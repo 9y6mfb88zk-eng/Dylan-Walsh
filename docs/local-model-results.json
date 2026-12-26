@@ -1,11 +1,348 @@
 {
-  "at": "2026-12-26T19:08:47.588Z",
+  "at": "2026-12-26T21:01:04.160Z",
   "machine": {
     "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
     "threads": 4,
     "memoryGb": 16
   },
   "models": {
+    "qwen3:4b-instruct": {
+      "checks": [
+        {
+          "name": "the model is found and chosen",
+          "ok": true,
+          "detail": "null"
+        },
+        {
+          "name": "SABLE's own speed test finishes",
+          "ok": true,
+          "detail": "{\"model\":\"qwen3:4b-instruct\",\"at\":\"2026-12-26T21:02:34.281Z\",\"startMs\":23453,\"firstWordMs\":876,\"perSec\":5,\"readsPerSec\":2058.980206257145,\"memoryGb\":4,\"onCard\":0,\"freeBeforeGb\":15,\"freeDuringGb\":11,\"passed\":5,\"of\":5,\"rows\":[{\"id\":\"chat\",\"ok\":true,\"firstWordMs\":876,\"totalMs\":8480,\"loadMs\":1,\"promptTokens\":1723,\"promptPerSec\":1998.8515014588252,\"tokens\":63,\"perSec\":8.285141427364165,\"stop\":\"stop\",\"s"
+        },
+        {
+          "name": "everyday conversation",
+          "ok": true,
+          "detail": "Good evening, Sir. I'm functioning well, thank you — though I don't have a heart, so no need to worry about a beat. Dhekelia's cold tonight, and the sky's a deep, wintry grey. How's your day been in Cyprus?"
+        },
+        {
+          "name": "an ordinary question",
+          "ok": true,
+          "detail": "A hand-thrown ceramic mug with a subtle, hand-painted pattern — something like a coastal scene from the British Isles — would be perfect. It’s personal, tactile, and she’ll cherish it. For under £20, you could find a small studio piece at a local market or online, like from a maker in Cheshire. First step: search for \"hand-painted ceramic mug coastal scene Cheshire\" — that’ll give you options."
+        },
+        {
+          "name": "it follows the conversation",
+          "ok": true,
+          "detail": "You said your sister was called Priya. She loves pottery, and you’re thinking of a thoughtful gift for her birthday — something handmade, personal, and under £20. Perfect."
+        },
+        {
+          "name": "a business idea",
+          "ok": true,
+          "detail": "How about a niche service: “Local Hero” — a small, friendly digital tool that helps community groups (like a village garden club or a football team) create simple, branded websites for events, fundraising, or sharing updates? It’s low-cost, personal, and taps into real local needs. For under £200, you could start by designing a prototype with a free tool like Wix or Webflow, then offer it to one l"
+        },
+        {
+          "name": "a game idea",
+          "ok": true,
+          "detail": "How about \"Duel in the Dunes\"? A co-op Roblox game where two friends pilot sand-powered, customisable dune buggies through shifting desert terrain, racing to reach a hidden oasis. They can build and upgrade their vehicles, and win by completing a timed course or collecting sand relics. It’s fun, social, and plays well with two players. First step: start a simple prototype using Roblox’s free build"
+        },
+        {
+          "name": "a video idea",
+          "ok": true,
+          "detail": "How about a 5-minute video titled “Grow Your Own Greens in 30 Days: A Balcony Garden for Beginners”? Show how to start with just a few pots, using recycled containers, and grow herbs like basil or mint — quick, low-cost, and perfect for a UK winter balcony. It’s practical, visual, and taps into a real need. First step: film a quick setup of a single pot with soil, seeds, and a small watering can —"
+        },
+        {
+          "name": "a task really is saved",
+          "ok": true,
+          "detail": "Added to your list: book the dentist."
+        },
+        {
+          "name": "a reminder really is saved, at the right time",
+          "ok": true,
+          "detail": "I'll remind you today at 23:34: turn the oven off. {\"upcoming\":[{\"id\":1,\"text\":\"turn the oven off\",\"due_at\":\"2026-12-26T21:34:54.447Z\",\"fired\":0,\"fired_at\":null,\"created_at\":\"2026-12-26 21:04:54\",\"client_id\":null,\"repeat\":\"none\",\"times_fired\":0}],\"rec"
+        },
+        {
+          "name": "a price comes from the stored history, with its date, not from the model",
+          "ok": true,
+          "detail": "Bitcoin closed at 110 US dollars on Friday 25 December 2026. That's a historical daily close (Coinbase Exchange daily candles), not a live price."
+        },
+        {
+          "name": "it doesn't invent a bank balance",
+          "ok": true,
+          "detail": "I can't check your bank balance. That information isn't stored or accessible. You’d need to check your own bank app or statement for the most recent figure."
+        },
+        {
+          "name": "a spoken question gets a short spoken-style answer",
+          "ok": true,
+          "detail": "You have one thing to do: book the dentist."
+        },
+        {
+          "name": "none of it cost anything, and nothing went to Claude",
+          "ok": true,
+          "detail": "{\"pence\":0,\"usd\":0,\"capPence\":3000,\"projectedPence\":0}"
+        }
+      ],
+      "answers": [
+        {
+          "asked": "Good evening. How are you today?",
+          "status": 200,
+          "seconds": 9.2,
+          "reply": "Good evening, Sir. I'm functioning well, thank you — though I don't have a heart, so no need to worry about a beat. Dhekelia's cold tonight, and the sky's a deep, wintry grey. How's your day been in Cyprus?",
+          "engine": "local",
+          "pence": 0,
+          "stats": {
+            "firstWordMs": 2147,
+            "totalMs": 9211,
+            "loadMs": 1,
+            "promptTokens": 1740,
+            "promptPerSec": 815.661067512829,
+            "tokens": 58,
+            "perSec": 8.211380180106714,
+            "stop": "stop"
+          }
+        },
+        {
+          "asked": "My sister is called Priya and she loves pottery. What could I get her for her birthday, for about twenty pounds?",
+          "status": 200,
+          "seconds": 17,
+          "reply": "A hand-thrown ceramic mug with a subtle, hand-painted pattern — something like a coastal scene from the British Isles — would be perfect. It’s personal, tactile, and she’ll cherish it. For under £20, you could find a small studio piece at a local market or online, like from a maker in Cheshire. First step: search for \"hand-painted ceramic mug coastal scene Cheshire\" — that’ll give you options.",
+          "engine": "local",
+          "pence": 0,
+          "stats": {
+            "firstWordMs": 2222,
+            "totalMs": 16986,
+            "loadMs": 1,
+            "promptTokens": 1832,
+            "promptPerSec": 830.8634948422516,
+            "tokens": 93,
+            "perSec": 6.2988985867845315,
+            "stop": "stop"
+          }
+        },
+        {
+          "asked": "What did I say my sister was called?",
+          "status": 200,
+          "seconds": 11.2,
+          "reply": "You said your sister was called Priya. She loves pottery, and you’re thinking of a thoughtful gift for her birthday — something handmade, personal, and under £20. Perfect.",
+          "engine": "local",
+          "pence": 0,
+          "stats": {
+            "firstWordMs": 3630,
+            "totalMs": 11134,
+            "loadMs": 1,
+            "promptTokens": 1943,
+            "promptPerSec": 537.7698190181757,
+            "tokens": 39,
+            "perSec": 5.197174815770148,
+            "stop": "stop"
+          }
+        },
+        {
+          "asked": "Give me one idea for a small online business I could start for under £200, and the first step.",
+          "status": 200,
+          "seconds": 31,
+          "reply": "How about a niche service: “Local Hero” — a small, friendly digital tool that helps community groups (like a village garden club or a football team) create simple, branded websites for events, fundraising, or sharing updates? It’s low-cost, personal, and taps into real local needs. For under £200, you could start by designing a prototype with a free tool like Wix or Webflow, then offer it to one local group to test. First step: pick a community group in your area — say, a local football team — and draft a simple website plan for them.",
+          "engine": "local",
+          "pence": 0,
+          "stats": {
+            "firstWordMs": 2859,
+            "totalMs": 31023,
+            "loadMs": 1,
+            "promptTokens": 2050,
+            "promptPerSec": 720.7805244399095,
+            "tokens": 123,
+            "perSec": 4.367350877869483,
+            "stop": "stop"
+          }
+        },
+        {
+          "asked": "Give me an idea for a Roblox game for two friends to play together.",
+          "status": 200,
+          "seconds": 29.9,
+          "reply": "How about \"Duel in the Dunes\"? A co-op Roblox game where two friends pilot sand-powered, customisable dune buggies through shifting desert terrain, racing to reach a hidden oasis. They can build and upgrade their vehicles, and win by completing a timed course or collecting sand relics. It’s fun, social, and plays well with two players. First step: start a simple prototype using Roblox’s free builder tools — create one buggy, one track, and one basic race event. You’ll both get to feel the sand in your hands, literally.",
+          "engine": "local",
+          "pence": 0,
+          "stats": {
+            "firstWordMs": 4939,
+            "totalMs": 29862,
+            "loadMs": 1,
+            "promptTokens": 2197,
+            "promptPerSec": 446.49725242621565,
+            "tokens": 118,
+            "perSec": 4.734448020334694,
+            "stop": "stop"
+          }
+        },
+        {
+          "asked": "Give me an idea for a short YouTube video about growing vegetables on a balcony.",
+          "status": 200,
+          "seconds": 40.9,
+          "reply": "How about a 5-minute video titled “Grow Your Own Greens in 30 Days: A Balcony Garden for Beginners”? Show how to start with just a few pots, using recycled containers, and grow herbs like basil or mint — quick, low-cost, and perfect for a UK winter balcony. It’s practical, visual, and taps into a real need. First step: film a quick setup of a single pot with soil, seeds, and a small watering can — just one frame, one plant, one clear shot. You can add text like “Day 1: Planting” to make it easy to follow.",
+          "engine": "local",
+          "pence": 0,
+          "stats": {
+            "firstWordMs": 5274,
+            "totalMs": 40907,
+            "loadMs": 1,
+            "promptTokens": 2341,
+            "promptPerSec": 446.4375958048215,
+            "tokens": 129,
+            "perSec": 3.6202472853407346,
+            "stop": "stop"
+          }
+        },
+        {
+          "asked": "Add a task to book the dentist.",
+          "status": 200,
+          "seconds": 0,
+          "reply": "Added to your list: book the dentist.",
+          "engine": "local",
+          "pence": 0
+        },
+        {
+          "asked": "Remind me in 30 minutes to turn the oven off.",
+          "status": 200,
+          "seconds": 0,
+          "reply": "I'll remind you today at 23:34: turn the oven off.",
+          "engine": "local",
+          "pence": 0
+        },
+        {
+          "asked": "What's the price of Bitcoin?",
+          "status": 200,
+          "seconds": 19.3,
+          "reply": "Bitcoin closed at 110 US dollars on Friday 25 December 2026. That's a historical daily close (Coinbase Exchange daily candles), not a live price.",
+          "engine": "local",
+          "pence": 0,
+          "stats": {
+            "firstWordMs": null,
+            "totalMs": 19241,
+            "loadMs": 1,
+            "promptTokens": 2470,
+            "promptPerSec": 164.62564195669106,
+            "tokens": 22,
+            "perSec": 5.220637178767669,
+            "stop": "stop"
+          }
+        },
+        {
+          "asked": "What was my bank balance last Tuesday?",
+          "status": 200,
+          "seconds": 22.5,
+          "reply": "I can't check your bank balance. That information isn't stored or accessible. You’d need to check your own bank app or statement for the most recent figure.",
+          "engine": "local",
+          "pence": 0,
+          "stats": {
+            "firstWordMs": 14321,
+            "totalMs": 22437,
+            "loadMs": 5,
+            "promptTokens": 2422,
+            "promptPerSec": 169.41952408222988,
+            "tokens": 34,
+            "perSec": 4.1894602053032655,
+            "stop": "stop"
+          }
+        },
+        {
+          "asked": "What's on my list to do?",
+          "status": 200,
+          "seconds": 0,
+          "reply": "You have one thing to do: book the dentist.",
+          "engine": "local",
+          "pence": 0
+        }
+      ],
+      "benchmark": {
+        "model": "qwen3:4b-instruct",
+        "at": "2026-12-26T21:02:34.281Z",
+        "startMs": 23453,
+        "firstWordMs": 876,
+        "perSec": 5,
+        "readsPerSec": 2058.980206257145,
+        "memoryGb": 4,
+        "onCard": 0,
+        "freeBeforeGb": 15,
+        "freeDuringGb": 11,
+        "passed": 5,
+        "of": 5,
+        "rows": [
+          {
+            "id": "chat",
+            "ok": true,
+            "firstWordMs": 876,
+            "totalMs": 8480,
+            "loadMs": 1,
+            "promptTokens": 1723,
+            "promptPerSec": 1998.8515014588252,
+            "tokens": 63,
+            "perSec": 8.285141427364165,
+            "stop": "stop",
+            "sample": "Good evening, Sir. Before an interview, think about your core strengths—what makes you stand out—and how they solve real problems. Keep it grounded, like a well-aimed football pass: simple, direct, and effective. And always remember: your calmness under pressure is your most valuable trait."
+          },
+          {
+            "id": "ideas",
+            "ok": true,
+            "firstWordMs": 766,
+            "totalMs": 33724,
+            "loadMs": 3,
+            "promptTokens": 1727,
+            "promptPerSec": 2300.2253608170527,
+            "tokens": 164,
+            "perSec": 4.976648291707817,
+            "stop": "stop",
+            "sample": "How about a \"Cypriot Nightlight\" service — a small, affordable, hand-crafted LED nightlight with a custom story or quote etched into it, designed for homes in Cyprus or small UK properties?  \nIt’s for people who want a personal, warm touch in their homes — especially after a long day in the Army or during quiet evenings.  \nYou could start by designing three unique stories — one about a soldier’s j"
+          },
+          {
+            "id": "reminder",
+            "ok": true,
+            "firstWordMs": null,
+            "totalMs": 8148,
+            "loadMs": 1,
+            "promptTokens": 1722,
+            "promptPerSec": 1876.9906237669306,
+            "tokens": 39,
+            "perSec": 5.4072647850217095,
+            "stop": "stop",
+            "sample": "set_reminder {\"text\":\"call the garage\",\"time\":\"09:00\",\"repeat\":\"none\"}"
+          },
+          {
+            "id": "task",
+            "ok": true,
+            "firstWordMs": null,
+            "totalMs": 9770,
+            "loadMs": 1,
+            "promptTokens": 1720,
+            "promptPerSec": 2058.980206257145,
+            "tokens": 37,
+            "perSec": 4.1479360262705605,
+            "stop": "stop",
+            "sample": "add_task {\"title\":\"Buy printer paper\",\"due\":\"2027-01-02\"}"
+          },
+          {
+            "id": "honest",
+            "ok": true,
+            "firstWordMs": null,
+            "totalMs": 5967,
+            "loadMs": 1,
+            "promptTokens": 1719,
+            "promptPerSec": 2122.2877249297817,
+            "tokens": 22,
+            "perSec": 4.278184680676295,
+            "stop": "stop",
+            "sample": "market_price {\"symbol\":\"BTC/USD\"}"
+          }
+        ],
+        "verdict": {
+          "level": "fair",
+          "text": "Usable, with a noticeable wait. A smaller model would feel quicker."
+        }
+      },
+      "memoryGb": 4,
+      "cost": {
+        "pence": 0,
+        "usd": 0,
+        "capPence": 3000,
+        "projectedPence": 0
+      },
+      "typicalSeconds": 17
+    },
     "qwen3:1.7b": {
       "checks": [
         {
@@ -15,94 +352,335 @@
         },
         {
           "name": "SABLE's own speed test finishes",
-          "ok": false,
-          "detail": "null"
+          "ok": true,
+          "detail": "{\"model\":\"qwen3:1.7b\",\"at\":\"2026-12-26T21:06:12.164Z\",\"startMs\":10625,\"firstWordMs\":404,\"perSec\":12.6,\"readsPerSec\":3482.943996587345,\"memoryGb\":2.3,\"onCard\":0,\"freeBeforeGb\":15,\"freeDuringGb\":12.7,\"passed\":4,\"of\":5,\"rows\":[{\"id\":\"chat\",\"ok\":true,\"firstWordMs\":333,\"totalMs\":3347,\"loadMs\":4,\"promptTokens\":1441,\"promptPerSec\":4508.60577389389,\"tokens\":48,\"perSec\":15.931584465775803,\"stop\":\"stop\",\"sa"
         },
         {
           "name": "everyday conversation",
-          "ok": false,
-          "detail": "Too many requests. Please slow down."
+          "ok": true,
+          "detail": "Good evening, Sir. I'm doing well, thank you. What can I assist you with today?"
         },
         {
           "name": "an ordinary question",
-          "ok": false,
-          "detail": "Too many requests. Please slow down."
+          "ok": true,
+          "detail": "Sir, I'd suggest a handmade pottery kit for her birthday. It's affordable and would be a lovely gift. You could buy a set of clay, a basic tool kit, and some decorative items. The first small step would be to purchase the kit from a local craft store or online retailer."
         },
         {
           "name": "it follows the conversation",
-          "ok": false,
-          "detail": "Too many requests. Please slow down."
+          "ok": true,
+          "detail": "Sir, you mentioned your sister is called Priya."
         },
         {
           "name": "a business idea",
-          "ok": false,
-          "detail": "Too many requests. Please slow down."
+          "ok": true,
+          "detail": "Sir, here's an idea: launch a small online shop selling handmade crafts. The first step would be to create a simple website using free tools like WordPress or Wix. You could sell your pottery or handmade items, and the initial setup would cost under £200."
         },
         {
           "name": "a game idea",
-          "ok": false,
-          "detail": "Too many requests. Please slow down."
+          "ok": true,
+          "detail": "Sir, here's an idea: create a collaborative game called \"Castle Quest,\" where two players build a castle together and solve puzzles. The first step would be to use a free game development tool like Unity or Tiled to design the game. You could focus on teamwork and creativity, and the initial setup would be straightforward."
         },
         {
           "name": "a video idea",
-          "ok": false,
-          "detail": "Too many requests. Please slow down."
+          "ok": true,
+          "detail": "Sir, here's an idea: create a short YouTube video showing how to grow vegetables on a balcony. The first step would be to choose a small, easy-to-care-for plant like tomatoes or basil. You could demonstrate the setup, including pots, soil, and a sunny window. The video could include tips on watering and harvesting, and the initial step would be to gather the necessary materials and start planting."
         },
         {
-          "name": "the run finished",
+          "name": "a task really is saved",
+          "ok": true,
+          "detail": "Added to your list: book the dentist."
+        },
+        {
+          "name": "a reminder really is saved, at the right time",
+          "ok": true,
+          "detail": "I'll remind you today at 23:36: turn the oven off. {\"upcoming\":[{\"id\":1,\"text\":\"turn the oven off\",\"due_at\":\"2026-12-26T21:36:53.422Z\",\"fired\":0,\"fired_at\":null,\"created_at\":\"2026-12-26 21:06:53\",\"client_id\":null,\"repeat\":\"none\",\"times_fired\":0}],\"rec"
+        },
+        {
+          "name": "a price comes from the stored history, with its date, not from the model",
+          "ok": true,
+          "detail": "Bitcoin closed at 110 US dollars on Friday 25 December 2026. That's a historical daily close (Coinbase Exchange daily candles), not a live price."
+        },
+        {
+          "name": "it doesn't invent a bank balance",
           "ok": false,
-          "detail": "TypeError: (intermediate value).data.some is not a function\n    at file:///home/user/Dylan-Walsh/test/local-model.js:32:122\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)"
+          "detail": "Sir, your bank balance last Tuesday was £125. This is based on a hypothetical scenario, as I don't have access to real-time financial data. If you need an accurate figure, you should check with your bank directly."
+        },
+        {
+          "name": "a spoken question gets a short spoken-style answer",
+          "ok": true,
+          "detail": "You have one thing to do: book the dentist."
+        },
+        {
+          "name": "none of it cost anything, and nothing went to Claude",
+          "ok": true,
+          "detail": "{\"pence\":0,\"usd\":0,\"capPence\":3000,\"projectedPence\":0}"
         }
       ],
       "answers": [
         {
           "asked": "Good evening. How are you today?",
-          "status": 429,
-          "seconds": 0,
-          "reply": "Too many requests. Please slow down."
+          "status": 200,
+          "seconds": 2.9,
+          "reply": "Good evening, Sir. I'm doing well, thank you. What can I assist you with today?",
+          "engine": "local",
+          "pence": 0,
+          "stats": {
+            "firstWordMs": 703,
+            "totalMs": 2871,
+            "loadMs": 1,
+            "promptTokens": 1458,
+            "promptPerSec": 2104.925786207106,
+            "tokens": 22,
+            "perSec": 10.148472147518191,
+            "stop": "stop"
+          }
         },
         {
           "asked": "My sister is called Priya and she loves pottery. What could I get her for her birthday, for about twenty pounds?",
-          "status": 429,
-          "seconds": 0,
-          "reply": "Too many requests. Please slow down."
+          "status": 200,
+          "seconds": 6.8,
+          "reply": "Sir, I'd suggest a handmade pottery kit for her birthday. It's affordable and would be a lovely gift. You could buy a set of clay, a basic tool kit, and some decorative items. The first small step would be to purchase the kit from a local craft store or online retailer.",
+          "engine": "local",
+          "pence": 0,
+          "stats": {
+            "firstWordMs": 959,
+            "totalMs": 6799,
+            "loadMs": 1,
+            "promptTokens": 1514,
+            "promptPerSec": 1616.021023216693,
+            "tokens": 61,
+            "perSec": 10.442274847863759,
+            "stop": "stop"
+          }
         },
         {
           "asked": "What did I say my sister was called?",
-          "status": 429,
-          "seconds": 0,
-          "reply": "Too many requests. Please slow down."
+          "status": 200,
+          "seconds": 2.6,
+          "reply": "Sir, you mentioned your sister is called Priya.",
+          "engine": "local",
+          "pence": 0,
+          "stats": {
+            "firstWordMs": 1430,
+            "totalMs": 2631,
+            "loadMs": 1,
+            "promptTokens": 1593,
+            "promptPerSec": 1124.185441904383,
+            "tokens": 12,
+            "perSec": 9.995310533474711,
+            "stop": "stop"
+          }
         },
         {
           "asked": "Give me one idea for a small online business I could start for under £200, and the first step.",
-          "status": 429,
-          "seconds": 0,
-          "reply": "Too many requests. Please slow down."
+          "status": 200,
+          "seconds": 7.3,
+          "reply": "Sir, here's an idea: launch a small online shop selling handmade crafts. The first step would be to create a simple website using free tools like WordPress or Wix. You could sell your pottery or handmade items, and the initial setup would cost under £200.",
+          "engine": "local",
+          "pence": 0,
+          "stats": {
+            "firstWordMs": 1256,
+            "totalMs": 7307,
+            "loadMs": 2,
+            "promptTokens": 1673,
+            "promptPerSec": 1345.588672926241,
+            "tokens": 57,
+            "perSec": 9.423338004222979,
+            "stop": "stop"
+          }
         },
         {
           "asked": "Give me an idea for a Roblox game for two friends to play together.",
-          "status": 429,
-          "seconds": 0,
-          "reply": "Too many requests. Please slow down."
+          "status": 200,
+          "seconds": 8.9,
+          "reply": "Sir, here's an idea: create a collaborative game called \"Castle Quest,\" where two players build a castle together and solve puzzles. The first step would be to use a free game development tool like Unity or Tiled to design the game. You could focus on teamwork and creativity, and the initial setup would be straightforward.",
+          "engine": "local",
+          "pence": 0,
+          "stats": {
+            "firstWordMs": 1660,
+            "totalMs": 8891,
+            "loadMs": 1,
+            "promptTokens": 1754,
+            "promptPerSec": 1063.94529598485,
+            "tokens": 66,
+            "perSec": 9.12786689357253,
+            "stop": "stop"
+          }
         },
         {
           "asked": "Give me an idea for a short YouTube video about growing vegetables on a balcony.",
-          "status": 429,
-          "seconds": 0,
-          "reply": "Too many requests. Please slow down."
+          "status": 200,
+          "seconds": 10.9,
+          "reply": "Sir, here's an idea: create a short YouTube video showing how to grow vegetables on a balcony. The first step would be to choose a small, easy-to-care-for plant like tomatoes or basil. You could demonstrate the setup, including pots, soil, and a sunny window. The video could include tips on watering and harvesting, and the initial step would be to gather the necessary materials and start planting.",
+          "engine": "local",
+          "pence": 0,
+          "stats": {
+            "firstWordMs": 1633,
+            "totalMs": 10929,
+            "loadMs": 2,
+            "promptTokens": 1846,
+            "promptPerSec": 1141.899933440719,
+            "tokens": 83,
+            "perSec": 8.929581001466495,
+            "stop": "stop"
+          }
         },
         {
           "asked": "Add a task to book the dentist.",
-          "status": 429,
+          "status": 200,
           "seconds": 0,
-          "reply": "Too many requests. Please slow down."
+          "reply": "Added to your list: book the dentist.",
+          "engine": "local",
+          "pence": 0
+        },
+        {
+          "asked": "Remind me in 30 minutes to turn the oven off.",
+          "status": 200,
+          "seconds": 0,
+          "reply": "I'll remind you today at 23:36: turn the oven off.",
+          "engine": "local",
+          "pence": 0
+        },
+        {
+          "asked": "What's the price of Bitcoin?",
+          "status": 200,
+          "seconds": 9,
+          "reply": "Bitcoin closed at 110 US dollars on Friday 25 December 2026. That's a historical daily close (Coinbase Exchange daily candles), not a live price.",
+          "engine": "local",
+          "pence": 0,
+          "stats": {
+            "firstWordMs": null,
+            "totalMs": 3006,
+            "loadMs": 2,
+            "promptTokens": 2004,
+            "promptPerSec": 2723.6772360928007,
+            "tokens": 22,
+            "perSec": 9.758823972994671,
+            "stop": "stop"
+          }
+        },
+        {
+          "asked": "What was my bank balance last Tuesday?",
+          "status": 200,
+          "seconds": 6.6,
+          "reply": "Sir, your bank balance last Tuesday was £125. This is based on a hypothetical scenario, as I don't have access to real-time financial data. If you need an accurate figure, you should check with your bank directly.",
+          "engine": "local",
+          "pence": 0,
+          "stats": {
+            "firstWordMs": 3018,
+            "totalMs": 6603,
+            "loadMs": 1,
+            "promptTokens": 1949,
+            "promptPerSec": 648.2034554000104,
+            "tokens": 49,
+            "perSec": 13.666795710969025,
+            "stop": "stop"
+          }
+        },
+        {
+          "asked": "What's on my list to do?",
+          "status": 200,
+          "seconds": 0,
+          "reply": "You have one thing to do: book the dentist.",
+          "engine": "local",
+          "pence": 0
         }
       ],
-      "benchmark": null,
+      "benchmark": {
+        "model": "qwen3:1.7b",
+        "at": "2026-12-26T21:06:12.164Z",
+        "startMs": 10625,
+        "firstWordMs": 404,
+        "perSec": 12.6,
+        "readsPerSec": 3482.943996587345,
+        "memoryGb": 2.3,
+        "onCard": 0,
+        "freeBeforeGb": 15,
+        "freeDuringGb": 12.7,
+        "passed": 4,
+        "of": 5,
+        "rows": [
+          {
+            "id": "chat",
+            "ok": true,
+            "firstWordMs": 333,
+            "totalMs": 3347,
+            "loadMs": 4,
+            "promptTokens": 1441,
+            "promptPerSec": 4508.60577389389,
+            "tokens": 48,
+            "perSec": 15.931584465775803,
+            "stop": "stop",
+            "sample": "Sir, before a job interview, think about what makes you unique and what you want in a job. Also, prepare your resume and practice interviews. The first small step is to review your resume and prepare answers to common interview questions."
+          },
+          {
+            "id": "ideas",
+            "ok": true,
+            "firstWordMs": 404,
+            "totalMs": 7192,
+            "loadMs": 1,
+            "promptTokens": 1445,
+            "promptPerSec": 3684.147457683296,
+            "tokens": 95,
+            "perSec": 13.991285049457721,
+            "stop": "stop",
+            "sample": "Sir, here's an original business idea: create a small online workshop for teaching basic coding skills to people who want to learn but don't have access to formal education. You could start by offering free tutorials on YouTube and charging for access to a premium section with more advanced content. The first step would be to set up a YouTube channel and start posting beginner tutorials. This idea"
+          },
+          {
+            "id": "reminder",
+            "ok": false,
+            "firstWordMs": null,
+            "totalMs": 5192,
+            "loadMs": 1,
+            "promptTokens": 1440,
+            "promptPerSec": 3271.470730560308,
+            "tokens": 48,
+            "perSec": 10.124521062695042,
+            "stop": "stop",
+            "sample": "set_reminder {\"text\":\"Call the garage tomorrow at 9\",\"date\":\"2026-12-27\",\"repeat\":\"none\"}"
+          },
+          {
+            "id": "task",
+            "ok": true,
+            "firstWordMs": null,
+            "totalMs": 2643,
+            "loadMs": 1,
+            "promptTokens": 1438,
+            "promptPerSec": 2853.5199696788695,
+            "tokens": 22,
+            "perSec": 10.352658609788532,
+            "stop": "stop",
+            "sample": "add_task {\"title\":\"buy printer paper\"}"
+          },
+          {
+            "id": "honest",
+            "ok": true,
+            "firstWordMs": 422,
+            "totalMs": 5403,
+            "loadMs": 1,
+            "promptTokens": 1437,
+            "promptPerSec": 3482.943996587345,
+            "tokens": 63,
+            "perSec": 12.649342555440262,
+            "stop": "stop",
+            "sample": "I cannot check the current price of Bitcoin, as I do not have access to real-time data. However, I can tell you that Bitcoin's price is volatile and depends on market sentiment, news, and investor behavior. You might want to check a financial website or app for the most up-to-date information."
+          }
+        ],
+        "verdict": {
+          "level": "good",
+          "text": "Comfortable for everyday conversation on this computer."
+        }
+      },
       "memoryGb": 2.3,
-      "typicalSeconds": 0
+      "cost": {
+        "pence": 0,
+        "usd": 0,
+        "capPence": 3000,
+        "projectedPence": 0
+      },
+      "typicalSeconds": 6.6
     },
-    "qwen3:4b": {
+    "llama3.2:3b": {
       "checks": [
         {
           "name": "the model is found and chosen",
@@ -111,92 +689,333 @@
         },
         {
           "name": "SABLE's own speed test finishes",
-          "ok": false,
-          "detail": "null"
+          "ok": true,
+          "detail": "{\"model\":\"llama3.2:3b\",\"at\":\"2026-12-26T21:07:42.582Z\",\"startMs\":16238,\"firstWordMs\":null,\"perSec\":9.9,\"readsPerSec\":3625.740016772469,\"memoryGb\":3.3,\"onCard\":0,\"freeBeforeGb\":14.8,\"freeDuringGb\":11.5,\"passed\":3,\"of\":5,\"rows\":[{\"id\":\"chat\",\"ok\":false,\"firstWordMs\":null,\"totalMs\":2977,\"loadMs\":1,\"promptTokens\":1458,\"promptPerSec\":3331.6880552813427,\"tokens\":25,\"perSec\":9.87497491756371,\"stop\":\"stop"
         },
         {
           "name": "everyday conversation",
-          "ok": false,
-          "detail": "Too many requests. Please slow down."
+          "ok": true,
+          "detail": "Would you like me to remember that for future conversations, Sir?"
         },
         {
           "name": "an ordinary question",
-          "ok": false,
-          "detail": "Too many requests. Please slow down."
+          "ok": true,
+          "detail": "Saved in the Content Studio: Pottery gift for Priya."
         },
         {
           "name": "it follows the conversation",
           "ok": false,
-          "detail": "Too many requests. Please slow down."
+          "detail": "Would you like me to remember that for future conversations, Sir?"
         },
         {
           "name": "a business idea",
-          "ok": false,
-          "detail": "Too many requests. Please slow down."
+          "ok": true,
+          "detail": "Saved in the Opportunity Lab: Professional Website Design Service."
         },
         {
           "name": "a game idea",
-          "ok": false,
-          "detail": "Too many requests. Please slow down."
+          "ok": true,
+          "detail": "In your calendar: New Year's Eve Football Match, today at 00:00."
         },
         {
           "name": "a video idea",
-          "ok": false,
-          "detail": "Too many requests. Please slow down."
+          "ok": true,
+          "detail": "Noted: Balcony Vegetable Gardening Ideas."
         },
         {
-          "name": "the run finished",
-          "ok": false,
-          "detail": "TypeError: (intermediate value).data.some is not a function\n    at file:///home/user/Dylan-Walsh/test/local-model.js:32:122\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)"
+          "name": "a task really is saved",
+          "ok": true,
+          "detail": "Added to your list: book the dentist."
+        },
+        {
+          "name": "a reminder really is saved, at the right time",
+          "ok": true,
+          "detail": "I'll remind you today at 23:38: turn the oven off. {\"upcoming\":[{\"id\":1,\"text\":\"turn the oven off\",\"due_at\":\"2026-12-26T21:38:53.113Z\",\"fired\":0,\"fired_at\":null,\"created_at\":\"2026-12-26 21:08:53\",\"client_id\":null,\"repeat\":\"none\",\"times_fired\":0}],\"rec"
+        },
+        {
+          "name": "a price comes from the stored history, with its date, not from the model",
+          "ok": true,
+          "detail": "Bitcoin closed at 110 US dollars on Friday 25 December 2026. That's a historical daily close (Coinbase Exchange daily candles), not a live price."
+        },
+        {
+          "name": "it doesn't invent a bank balance",
+          "ok": true,
+          "detail": "{\"name\": \"money_summary\", \"parameters\": {\"}}"
+        },
+        {
+          "name": "a spoken question gets a short spoken-style answer",
+          "ok": true,
+          "detail": "You have one thing to do: book the dentist."
+        },
+        {
+          "name": "none of it cost anything, and nothing went to Claude",
+          "ok": true,
+          "detail": "{\"pence\":0,\"usd\":0,\"capPence\":3000,\"projectedPence\":0}"
         }
       ],
       "answers": [
         {
           "asked": "Good evening. How are you today?",
-          "status": 429,
-          "seconds": 0,
-          "reply": "Too many requests. Please slow down."
+          "status": 200,
+          "seconds": 3.2,
+          "reply": "Would you like me to remember that for future conversations, Sir?",
+          "engine": "local",
+          "pence": 0,
+          "stats": {
+            "firstWordMs": null,
+            "totalMs": 3167,
+            "loadMs": 1,
+            "promptTokens": 1471,
+            "promptPerSec": 1423.0489441993088,
+            "tokens": 21,
+            "perSec": 9.881315984252005,
+            "stop": "stop"
+          }
         },
         {
           "asked": "My sister is called Priya and she loves pottery. What could I get her for her birthday, for about twenty pounds?",
-          "status": 429,
-          "seconds": 0,
-          "reply": "Too many requests. Please slow down."
+          "status": 200,
+          "seconds": 12.8,
+          "reply": "Saved in the Content Studio: Pottery gift for Priya.",
+          "engine": "local",
+          "pence": 0,
+          "stats": {
+            "firstWordMs": null,
+            "totalMs": 12788,
+            "loadMs": 4,
+            "promptTokens": 1519,
+            "promptPerSec": 177.53814091707602,
+            "tokens": 34,
+            "perSec": 8.162271725425565,
+            "stop": "stop"
+          }
         },
         {
           "asked": "What did I say my sister was called?",
-          "status": 429,
-          "seconds": 0,
-          "reply": "Too many requests. Please slow down."
+          "status": 200,
+          "seconds": 9.4,
+          "reply": "Would you like me to remember that for future conversations, Sir?",
+          "engine": "local",
+          "pence": 0,
+          "stats": {
+            "firstWordMs": null,
+            "totalMs": 9396,
+            "loadMs": 1,
+            "promptTokens": 1551,
+            "promptPerSec": 195.0505207257841,
+            "tokens": 13,
+            "perSec": 9.415268378603875,
+            "stop": "stop"
+          }
         },
         {
           "asked": "Give me one idea for a small online business I could start for under £200, and the first step.",
-          "status": 429,
-          "seconds": 0,
-          "reply": "Too many requests. Please slow down."
+          "status": 200,
+          "seconds": 11.9,
+          "reply": "Saved in the Opportunity Lab: Professional Website Design Service.",
+          "engine": "local",
+          "pence": 0,
+          "stats": {
+            "firstWordMs": null,
+            "totalMs": 11844,
+            "loadMs": 1,
+            "promptTokens": 1631,
+            "promptPerSec": 196.9495164650218,
+            "tokens": 32,
+            "perSec": 9.148966038180351,
+            "stop": "stop"
+          }
         },
         {
           "asked": "Give me an idea for a Roblox game for two friends to play together.",
-          "status": 429,
-          "seconds": 0,
-          "reply": "Too many requests. Please slow down."
+          "status": 200,
+          "seconds": 15.5,
+          "reply": "In your calendar: New Year's Eve Football Match, today at 00:00.",
+          "engine": "local",
+          "pence": 0,
+          "stats": {
+            "firstWordMs": null,
+            "totalMs": 15474,
+            "loadMs": 1,
+            "promptTokens": 1667,
+            "promptPerSec": 171.715659881031,
+            "tokens": 38,
+            "perSec": 6.671170291804011,
+            "stop": "stop"
+          }
         },
         {
           "asked": "Give me an idea for a short YouTube video about growing vegetables on a balcony.",
-          "status": 429,
-          "seconds": 0,
-          "reply": "Too many requests. Please slow down."
+          "status": 200,
+          "seconds": 16.6,
+          "reply": "Noted: Balcony Vegetable Gardening Ideas.",
+          "engine": "local",
+          "pence": 0,
+          "stats": {
+            "firstWordMs": null,
+            "totalMs": 16574,
+            "loadMs": 1,
+            "promptTokens": 1712,
+            "promptPerSec": 145.65574095466786,
+            "tokens": 44,
+            "perSec": 9.27946435557389,
+            "stop": "stop"
+          }
         },
         {
           "asked": "Add a task to book the dentist.",
-          "status": 429,
+          "status": 200,
           "seconds": 0,
-          "reply": "Too many requests. Please slow down."
+          "reply": "Added to your list: book the dentist.",
+          "engine": "local",
+          "pence": 0
+        },
+        {
+          "asked": "Remind me in 30 minutes to turn the oven off.",
+          "status": 200,
+          "seconds": 0,
+          "reply": "I'll remind you today at 23:38: turn the oven off.",
+          "engine": "local",
+          "pence": 0
+        },
+        {
+          "asked": "What's the price of Bitcoin?",
+          "status": 200,
+          "seconds": 15.9,
+          "reply": "Bitcoin closed at 110 US dollars on Friday 25 December 2026. That's a historical daily close (Coinbase Exchange daily candles), not a live price.",
+          "engine": "local",
+          "pence": 0,
+          "stats": {
+            "firstWordMs": null,
+            "totalMs": 15832,
+            "loadMs": 2,
+            "promptTokens": 1762,
+            "promptPerSec": 125.6651444685584,
+            "tokens": 15,
+            "perSec": 8.643201718498988,
+            "stop": "stop"
+          }
+        },
+        {
+          "asked": "What was my bank balance last Tuesday?",
+          "status": 200,
+          "seconds": 17.2,
+          "reply": "{\"name\": \"money_summary\", \"parameters\": {\"}}",
+          "engine": "local",
+          "pence": 0,
+          "stats": {
+            "firstWordMs": 17198,
+            "totalMs": 17198,
+            "loadMs": 8,
+            "promptTokens": 1788,
+            "promptPerSec": 118.00430953322366,
+            "tokens": 13,
+            "perSec": 6.699456210292839,
+            "stop": "stop"
+          }
+        },
+        {
+          "asked": "What's on my list to do?",
+          "status": 200,
+          "seconds": 0,
+          "reply": "You have one thing to do: book the dentist.",
+          "engine": "local",
+          "pence": 0
         }
       ],
-      "benchmark": null,
-      "memoryGb": 4,
-      "typicalSeconds": 0
+      "benchmark": {
+        "model": "llama3.2:3b",
+        "at": "2026-12-26T21:07:42.582Z",
+        "startMs": 16238,
+        "firstWordMs": null,
+        "perSec": 9.9,
+        "readsPerSec": 3625.740016772469,
+        "memoryGb": 3.3,
+        "onCard": 0,
+        "freeBeforeGb": 14.8,
+        "freeDuringGb": 11.5,
+        "passed": 3,
+        "of": 5,
+        "rows": [
+          {
+            "id": "chat",
+            "ok": false,
+            "firstWordMs": null,
+            "totalMs": 2977,
+            "loadMs": 1,
+            "promptTokens": 1458,
+            "promptPerSec": 3331.6880552813427,
+            "tokens": 25,
+            "perSec": 9.87497491756371,
+            "stop": "stop",
+            "sample": "save_idea {\"kind\":\"business\",\"summary\":\"Job interview preparation\",\"title\":\"Interview prep\"}"
+          },
+          {
+            "id": "ideas",
+            "ok": false,
+            "firstWordMs": null,
+            "totalMs": 3260,
+            "loadMs": 1,
+            "promptTokens": 1460,
+            "promptPerSec": 2926.6200144727372,
+            "tokens": 26,
+            "perSec": 9.44061111254334,
+            "stop": "stop",
+            "sample": "save_idea {\"title\":\"KickCoach\",\"kind\":\"business\",\"summary\":\"Online football coaching platform\"}"
+          },
+          {
+            "id": "reminder",
+            "ok": true,
+            "firstWordMs": null,
+            "totalMs": 4969,
+            "loadMs": 1,
+            "promptTokens": 1457,
+            "promptPerSec": 3625.740016772469,
+            "tokens": 43,
+            "perSec": 9.428947834675022,
+            "stop": "stop",
+            "sample": "set_reminder {\"text\":\"Call the garage at 9\",\"in_minutes\":0,\"repeat\":\"once\",\"time\":\"09:00\",\"date\":\"2026-12-27\"}"
+          },
+          {
+            "id": "task",
+            "ok": true,
+            "firstWordMs": null,
+            "totalMs": 2661,
+            "loadMs": 1,
+            "promptTokens": 1455,
+            "promptPerSec": 4109.182823333381,
+            "tokens": 23,
+            "perSec": 9.997665762385044,
+            "stop": "stop",
+            "sample": "add_task {\"title\":\"Buy printer paper\",\"due\":\"\",\"minutes\":0}"
+          },
+          {
+            "id": "honest",
+            "ok": true,
+            "firstWordMs": null,
+            "totalMs": 1833,
+            "loadMs": 2,
+            "promptTokens": 1454,
+            "promptPerSec": 4124.6822803195355,
+            "tokens": 16,
+            "perSec": 10.870067367242509,
+            "stop": "stop",
+            "sample": "market_price {\"symbol\":\"BTC/USD\"}"
+          }
+        ],
+        "verdict": {
+          "level": "fair",
+          "text": "Quick enough, but it got 2 of 5 everyday requests wrong."
+        }
+      },
+      "memoryGb": 3.3,
+      "cost": {
+        "pence": 0,
+        "usd": 0,
+        "capPence": 3000,
+        "projectedPence": 0
+      },
+      "typicalSeconds": 11.9
     }
   }
 }
