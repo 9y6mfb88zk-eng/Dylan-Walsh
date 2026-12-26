@@ -19,10 +19,12 @@ States: `queued → running → completed`, with `waiting_input`, `waiting_appro
 | Coordinator | Splits a goal between the others and combines their results | none of its own |
 | Business research | Finds and scores opportunities, with evidence (web) | opportunities, tasks, notes |
 | Market intelligence | Competitors, prices, news, with dates and sources (web) | market subjects, tasks, notes |
+| Game design | Original games, research and design documents (web) | studio projects, tasks, notes |
+| Video and content | Ideas, scripts, storyboards, plans (web) | content, tasks, notes |
 | Software development | Writes code in one isolated workspace | workspace files, checks, publish |
 | Quality assurance | Runs and adds tests, reports defects | workspace files, checks, tasks |
 | Financial analysis | Reads your recorded figures, prepares draft invoices | figures, calculator, draft invoice |
-| Trading research | Backtests on historical data | price data, strategies, backtests, journal |
+| Trading research | Market analysis, news and backtests; pretend money only (web) | price data, analysis, risk, strategies, backtests, journal |
 | Operations | Tasks, reminders, calendar, drafts, schedules | planning tools |
 
 ## Permission levels

@@ -1,5 +1,18 @@
 # Changelog
 
+## 7.2 — 26 December 2026: the directive
+
+- **Start-up:** dark, the core, light trails, the name, then five steps that report real checks. It opens by itself in about 2 seconds; optional services finish behind it. No percentages. Skip and reduced motion work.
+- **Trading Lab:** Bitcoin and GBP/USD history from Coinbase and the European Central Bank refreshes itself, says how old it is, is always labelled historical, and is kept when a source fails. Latest prices are called live only when they are. New: market analysis with sources and limits, the risk of a pretend trade, a daily briefing.
+- **Content Studio** and a content agent: ideas, scripts, storyboards, calendar, export, projects.
+- **Game Studio:** a game design agent, design documents, PC and mobile starters.
+- Opportunities, Game Studio, Content Studio and Trading each have a box to ask SABLE directly.
+- **The name is SABLE** in the program, installer, shortcuts, files you download and messages. Your data from JARVIS versions stays where it is and is used.
+- Fixed: new data arriving could wipe a form you were filling in; conversation search results were squashed; saving a script could lose a date just typed.
+- Fixed in the Windows app: the bundled Node was too old to run Creation Studio's tests. Now 22.24, and the test sandbox refuses to run if its network guard is missing.
+- CI installs the real installer on Windows, both on a clean computer and over 6.9, and can't publish until that passes.
+- Database: one new migration (`012_markets_and_content.sql`): prices' freshness, latest quotes, content.
+
 ## 7.1 — 26 December 2026: SABLE OS interface
 
 - New bright glass interface over a sunrise landscape: floating sidebar with sub-sections, top navigation, dock, new AI core with a look for each real state.

@@ -7,7 +7,7 @@
 | Account | One owner. Password of 10+ characters, stored as a scrypt hash. First set-up needs a one-time code. Eight sign-in tries per 15 minutes per address |
 | Recovery | Single-use recovery codes, stored as hashes. There is no email service, so losing both the password and the codes means no way in |
 | Devices | Each has its own session, which you can end in Settings → Devices. Tokens are stored as hashes, change daily and expire after 30 idle days |
-| Requests | Every route except sign-in, health and studio pages refuses anyone not signed in (all routes checked 26 December 2026). Changes need a custom header and a matching origin; rate limits throughout |
+| Requests | Every route except sign-in, health and studio pages refuses anyone not signed in (a test reads every route from the code and checks it). Changes need a custom header and a matching origin; rate limits throughout |
 | Browser | Strict content security policy: scripts only from the app itself, no framing by other sites |
 | Bank and calendar | Tokens encrypted with AES-256-GCM and never sent to a device. Bank access is read-only; no payment code exists |
 | Keys | Server side only. On Windows they are encrypted with your Windows account. Diagnostics and export never include them |
@@ -23,7 +23,7 @@
 
 ## Generated code
 
-Studio projects run in their own sandboxed origin: their scripts cannot read SABLE's cookies, data or API. Their tests run in a restricted Node process with no keys, no other programs, and limits on time and memory. On Linux the network is cut by the system where allowed. **On Windows it is cut by removing Node's networking modules, which is weaker**; don't run tests for code you have reason to distrust.
+Studio projects run in their own sandboxed origin: their scripts cannot read SABLE's cookies, data or API. Their tests run in a restricted Node process with no keys, no other programs, and limits on time and memory. On Linux the network is cut by the system where allowed. **On Windows it is cut by removing Node's networking modules, which is weaker**; don't run tests for code you have reason to distrust. If that guard can't be put in place, nothing is run.
 
 ## Dependencies (checked 26 December 2026)
 

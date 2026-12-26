@@ -14,7 +14,8 @@ export async function runJourney({ page, base, mock, check, out = null, setupCod
   /** Open a section from the sidebar the way a person does: unfold its group first if the entry is inside one. */
   async function openNav(page, tab) {
     const b = page.locator(`.sidebar [data-tab="${tab}"]`).first();
-    if (!(await b.isVisible())) await page.locator(".nav-sec", { has: page.locator(`[data-tab="${tab}"]`) }).first().locator("[data-open]").click();
+    const sec = page.locator(".nav-sec").filter({ has: page.locator(`[data-tab="${tab}"]`) }).first(), more = sec.locator("[data-open]");
+    if (!(await b.isVisible())) await (await more.isVisible() ? more : sec.locator(".nav-btn")).click();   // a narrow window shows only icons, which slide open
     await b.click();
   }
   const go = async (tab) => { await openNav(P, tab); await P.waitForFunction((t) => location.search.includes(`tab=${t}`) || t === "home", tab); await sleep(250); };

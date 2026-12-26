@@ -2,15 +2,19 @@
 
 ## Next
 
-1. Check the new speech-model file, record its checksum and get the installer building again.
-2. Upgrade Electron from 33 to 43 or later and test on a Windows laptop: wake word, alarms, tray, laptop actions.
-3. Try the app with a real Anthropic key: conversation, one research task, one coding task. Compare the cost shown with Anthropic's own figures.
-4. Merge this branch when you are happy with it, then publish the new installer.
-5. Check the interface on a real iPhone.
+1. Try SABLE with your real Anthropic key: one conversation, one opportunity search, one game idea, one script. Compare the cost shown with Anthropic's own figures.
+2. Merge this branch when you are happy; that publishes the installer.
+3. Upgrade Electron from 33 to 43 or later. The installed-app tests now make this safe to try.
+4. Decide on a hosted server, so work continues with the laptop off.
+5. Check the interface on a real iPhone, and a real sleeping laptop being woken by an alarm.
 
 ## Later
 
 - Wake word "Hey SABLE" (needs a newly trained model).
+- YouTube Analytics, read only.
+- "When this happens, do that" rules.
+- Working hours and a time limit for background work; how long data is kept.
+- Packaging games for Steam and phones; testing Roblox projects in Roblox Studio.
 - Card arrangement shared between devices.
 - Two-factor sign-in.
 - Emailing invoices, with approval each time (needs an email service).

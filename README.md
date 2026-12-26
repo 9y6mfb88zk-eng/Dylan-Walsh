@@ -1,4 +1,4 @@
-# SABLE OS 7.1
+# SABLE OS 7.2
 
 SABLE is your personal AI system. It runs **entirely on your Windows laptop**, with no cloud server and no hosting bill.
 - **On the laptop** it listens for **"Hey JARVIS"** (or just **"JARVIS"**), keeps the conversation going without the wake word, rings alarms even with the window closed, and sits in the system tray.
@@ -24,13 +24,13 @@ SABLE is your personal AI system. It runs **entirely on your Windows laptop**, w
 - **ElevenLabs voice** is optional and has a free tier.
 - **Weather** is free (Open-Meteo).
 
-## What's new in 7.1
+## What's new in 7.2
 
-A new bright glass interface, movable Home cards, a bank card on Home, and new pages for business, ideas, finance and trading. Everything you had is still there. The full list is in [`CHANGELOG.md`](CHANGELOG.md).
+A new start-up, market analysis with honest labels, a Content Studio, and game design. Everything you had is still there. The full list is in [`CHANGELOG.md`](CHANGELOG.md).
 
-**The published Windows download is still an older version**; see [`KNOWN_LIMITATIONS.md`](KNOWN_LIMITATIONS.md).
+**The published Windows download is still version 6.9** until this branch is merged; see [`DEPLOYMENT.md`](DEPLOYMENT.md).
 
-SABLE used to be called JARVIS. The wake word is still "Hey JARVIS", and the data folder and `JARVIS_…` setting names are unchanged, so existing installs keep working.
+SABLE used to be called JARVIS. The wake word is still "Hey JARVIS", and the `JARVIS_…` setting names are unchanged. If you update from a JARVIS version, your data stays in `%APPDATA%\JARVIS`; a new install uses `%APPDATA%\SABLE`.
 
 ## Documents
 
@@ -40,6 +40,7 @@ SABLE used to be called JARVIS. The wake word is still "Hey JARVIS", and the dat
 | Agents and approvals | [`AGENT_SYSTEM.md`](AGENT_SYSTEM.md) |
 | Safety and money | [`SECURITY.md`](SECURITY.md), [`COSTS.md`](COSTS.md) |
 | Installing and testing | [`DEPLOYMENT.md`](DEPLOYMENT.md), [`TESTING.md`](TESTING.md) |
+| Every feature and its status | [`FEATURE_REGISTER.md`](FEATURE_REGISTER.md), [`TEST_REPORT.md`](TEST_REPORT.md) |
 | What's left | [`KNOWN_LIMITATIONS.md`](KNOWN_LIMITATIONS.md), [`ROADMAP.md`](ROADMAP.md) |
 | Mission Control, voice, performance | [`docs/`](docs) |
 

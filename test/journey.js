@@ -18,7 +18,8 @@ let srv = await startServer(mock, prices.env, PORT); const base = srv.base.repla
 const results = [], errors = [];
 const check = (name, ok, detail = "") => { results.push(!!ok); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail && !ok ? ` (${String(detail).slice(0, 300)})` : ""}`); };
 const browser = await pw.chromium.launch({ args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"] });
-const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", acceptDownloads: true });
+const [width, height] = (process.env.JOURNEY_SIZE || "1440x900").split("x").map(Number), size = { width, height };   // 1008x729 is a small laptop, or half a large one
+const context = await browser.newContext({ viewport: size, reducedMotion: "reduce", acceptDownloads: true });
 const P = await context.newPage(); P.setDefaultTimeout(12_000);
 P.on("pageerror", (e) => errors.push(e.message)); P.on("console", (m) => m.type() === "error" && !/Failed to load resource|WebGL|GPU stall|GL Driver|WebSocket/.test(m.text()) && errors.push(m.text()));
 

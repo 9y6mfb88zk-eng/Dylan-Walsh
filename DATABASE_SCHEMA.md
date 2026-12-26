@@ -88,5 +88,7 @@ SQLite, one file (`jarvis.db`). Changes are numbered files in `server/migrations
 | `studio_projects` | 011 | games, sites and apps (design holds genre and cover) | id, project_id, type, design, budget, preview_token, published_slug, published_commit, published_at, head, created_at, updated_at |
 | `subscriptions` | 011 |  | id, client_id, product_id, project_id, amount, interval, status, started, cancelled_on, notes, created_at |
 | `tasks` | 001 |  | id, title, notes, due, done, source, created_at, completed_at, client_id, project_id, milestone_id, priority, updated_at, category, progress |
+| `market_quotes` | 012 |  | symbol, price, at, source: the latest price, kept apart from history |
+| `content_items` | 012 |  | title, format, status, script and the other parts, evidence, publish_on, project_id |
 | `trading_journal` | 011 |  | id, title, body, mood, backtest_id, trade_id, author, at |
 | `users` | 002 | the one owner account | id, username, password_hash, password_changed_at, created_at |

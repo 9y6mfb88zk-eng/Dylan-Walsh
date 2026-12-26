@@ -29,7 +29,8 @@ const SECTIONS = ["home", "talk", "briefings", "notifications", "agents", "appro
 /** Open a section from the sidebar the way a person does: unfold its group first if the entry is inside one. */
 async function openNav(page, tab) {
   const b = page.locator(`.sidebar [data-tab="${tab}"]`).first();
-  if (!(await b.isVisible())) await page.locator(".nav-sec", { has: page.locator(`[data-tab="${tab}"]`) }).first().locator("[data-open]").click();
+  const sec = page.locator(".nav-sec").filter({ has: page.locator(`[data-tab="${tab}"]`) }).first(), more = sec.locator("[data-open]");
+    if (!(await b.isVisible())) await (await more.isVisible() ? more : sec.locator(".nav-btn")).click();   // a narrow window shows only icons, which slide open
   await b.click();
 }
 /** The Home cards, dock and sub-sections: they must really move, fold, open and lead somewhere. */

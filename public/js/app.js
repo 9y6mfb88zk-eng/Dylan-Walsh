@@ -134,8 +134,13 @@ function buildNav() {
   const who = ctx.settings.profile || {}, name = who.name || who.preferredName || "";
   $("#sideUser").innerHTML = `<span class="ava">${icon("mark")}</span><span class="txt"><b>${esc(name || "Your profile")}</b><small>SABLE</small></span>`; $("#sideUser").onclick = () => go("settings", { section: "profile" });
   $("#moreBtn").addEventListener("click", () => openPalette({ sectionsOnly: true }));
+  // The narrow menu shows only icons. Choosing a group slides it open so that its pages can be chosen too.
+  const narrow = () => $("#app").classList.contains("collapsed") || matchMedia("(max-width: 1240px) and (min-width: 901px)").matches, peek = (on) => $("#app").classList.toggle("peek", on);
+  $("#nav").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"), sec = e.target.closest(".nav-sec"); if (!b || !narrow()) return; const group = b.classList.contains("nav-btn") && sec.querySelector(".nav-subs"); peek(!!group); if (group) openSection(sec.dataset.sec, true); });
+  document.addEventListener("pointerdown", (e) => { if (!e.target.closest(".sidebar")) peek(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") peek(false); });
   $("#collapse").innerHTML = icon("sidebar");
-  $("#collapse").onclick = () => { $("#app").classList.toggle("collapsed"); try { localStorage.setItem("jarvis.sidebar", $("#app").classList.contains("collapsed") ? "collapsed" : "expanded"); } catch {} };
+  $("#collapse").onclick = () => { peek(false); $("#app").classList.toggle("collapsed"); try { localStorage.setItem("jarvis.sidebar", $("#app").classList.contains("collapsed") ? "collapsed" : "expanded"); } catch {} };
   try { if (localStorage.getItem("jarvis.sidebar") === "collapsed") $("#app").classList.add("collapsed"); } catch {}
   const ver = ctx.session?.version || desktop?.version || "";
   if (ver) $("#sideUser small").textContent = `SABLE ${String(ver).replace(/^(\d+\.\d+)\.0$/, "$1")}`;

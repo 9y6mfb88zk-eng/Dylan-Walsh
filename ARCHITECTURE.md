@@ -35,7 +35,7 @@ the same interface. There is one owner and one database, so every device shows t
 - `public/sw.js`: offline copy of the interface. **Change the cache name whenever a listed file changes.**
 - Live updates arrive over one WebSocket; the interface reloads only the affected card.
 
-The redesign added views and changed appearance only. It added no tables and changed no API.
+The 7.1 redesign added views and changed appearance only. Version 7.2 added one migration (012), the content and market analysis routes, and no replacements.
 
 | New page | Where its data comes from |
 |---|---|
@@ -47,7 +47,10 @@ The redesign added views and changed appearance only. It added no tables and cha
 
 ## Files on disk
 
-`JARVIS_DATA_DIR` (`%APPDATA%\JARVIS\data` on Windows, `/data` in Docker) holds `jarvis.db`, `backups/`, `studio/` (workspaces),
-documents, sounds and the generated encryption key. Names containing "JARVIS" are kept on purpose: renaming them would lose existing data.
+`JARVIS_DATA_DIR` (on Windows `%APPDATA%\SABLE\data`, or `%APPDATA%\JARVIS\data` if you updated from a JARVIS version; `/data` in Docker) holds `jarvis.db`, `backups/`, `studio/` (workspaces),
+documents, sounds and the generated encryption key. 
+## Old names kept inside the program
+
+You don't see these. Renaming them would sign you out, lose data or break the update: `JARVIS_…` settings, `jarvis.db`, `jarvis.log`, the app id `com.jarvis.desktop` (Windows uses it to recognise an update), the cookie `jarvis_session`, the header `x-jarvis`, and `window.__jarvis…`. The wake word "Hey JARVIS" is the only one you meet; see `KNOWN_LIMITATIONS.md`.
 
 See also `AGENT_SYSTEM.md`, `DATABASE_SCHEMA.md`, `docs/mission-control.md`, `docs/voice.md`.
