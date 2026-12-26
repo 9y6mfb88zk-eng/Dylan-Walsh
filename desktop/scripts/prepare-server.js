@@ -44,6 +44,12 @@ if (target === "win32") { fs.mkdirSync(nodeDir, { recursive: true }); fs.copyFil
 else { fs.mkdirSync(path.join(nodeDir, "bin"), { recursive: true }); fs.copyFileSync(path.join(extracted, "bin", "node"), path.join(nodeDir, "bin", "node")); fs.chmodSync(path.join(nodeDir, "bin", "node"), 0o755); }
 fs.rmSync(tmp, { recursive: true, force: true });
 
+async function sha256Of(file) {
+  const hash = (await import("node:crypto")).createHash("sha256");
+  for await (const chunk of fs.createReadStream(file)) hash.update(chunk);
+  return hash.digest("hex");
+}
+
 /**
  * Download to a file while hashing, retrying up to 4 times. After a large download GitHub may have closed the kept-alive
  * connection that the next request would reuse ("other side closed"); a retry opens a fresh one.
@@ -59,7 +65,7 @@ async function downloadVerified(url, dest, sha256, what) {
       for await (const chunk of r.body) { hash.update(chunk); if (!out.write(chunk)) await new Promise((res) => out.once("drain", res)); }
       await new Promise((res, j) => out.end((e) => (e ? j(e) : res())));
       const got = hash.digest("hex");
-      if (got !== sha256) throw new Error(`Checksum mismatch for ${what}: received ${fs.statSync(dest).size} of ${r.headers.get("content-length")} bytes (${r.headers.get("content-type")}, last changed ${r.headers.get("last-modified")}) with sha256 ${got}`);
+      if (sha256 && got !== sha256) throw new Error(`Checksum mismatch for ${what}: received ${fs.statSync(dest).size} of ${r.headers.get("content-length")} bytes (${r.headers.get("content-type")}, last changed ${r.headers.get("last-modified")}) with sha256 ${got}`);
       return;
     } catch (e) {
       last = e;
@@ -73,9 +79,20 @@ async function downloadVerified(url, dest, sha256, what) {
 
 // Local speech recognition model: NVIDIA Parakeet TDT 0.6B v2 (int8) from the sherpa-onnx releases, checksum-pinned.
 // Chosen by measurement (scripts/asr-bench.mjs → docs/asr-benchmark.json): far fewer word errors than Whisper base.en.
-const ASR = { file: "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2", dir: "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8", sha256: "6fc4426b54aa549a0019b8a75b8dea59164e71790a37ac56a045ad57f915f714", files: ["encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt"] };
+const ASR = {
+  file: "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2", dir: "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8", id: "6fc4426b54aa549a0019b8a75b8dea59164e71790a37ac56a045ad57f915f714",
+  // Each model file is checked, not the archive: the publisher re-uploaded the archive on 25 December 2026, so its own
+  // checksum changed. These are the files shipped and tested in 6.9 (read from that installer). Any other content is refused.
+  sha256: {
+    "encoder.int8.onnx": "92a10bd9c23936ea0566c29f963bc57c2a5df4261b6a8921c39abea66557ca8b",
+    "decoder.int8.onnx": "4d097bae3bac5c96018d5293ba39f1b657296102b142affda40378f38b020f41",
+    "joiner.int8.onnx": "77a29f3e5ac7d37074e0af465391b80f314015d5b97f0f90c6c7767f1d56f428",
+    "tokens.txt": "ec182b70dd42113aff6c5372c75cac58c952443eb22322f57bbd7f53977d497d",
+  },
+  files: ["encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt"],
+};
 const asrDir = path.join(bundle, "asr");
-if (ASR.files.every((f) => fs.existsSync(path.join(asrDir, f))) && fs.existsSync(path.join(asrDir, ".source")) && fs.readFileSync(path.join(asrDir, ".source"), "utf8").trim() === ASR.sha256) {
+if (ASR.files.every((f) => fs.existsSync(path.join(asrDir, f))) && fs.existsSync(path.join(asrDir, ".source")) && fs.readFileSync(path.join(asrDir, ".source"), "utf8").trim() === ASR.id) {
   console.log("Speech model already bundled");
 } else {
   const asrUrl = `https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/${ASR.file}`;
@@ -83,7 +100,7 @@ if (ASR.files.every((f) => fs.existsSync(path.join(asrDir, f))) && fs.existsSync
   const atmp = fs.mkdtempSync(path.join(os.tmpdir(), "jarvis-asr-"));
   const archivePath = path.join(atmp, ASR.file);
   // Streamed to disk while hashing (the archive is ~480 MB).
-  await downloadVerified(asrUrl, archivePath, ASR.sha256, ASR.file);
+  await downloadVerified(asrUrl, archivePath, null, ASR.file);
   // Windows' built-in tar may lack bzip2; Git for Windows' tar (present on GitHub runners) has it.
   const tars = process.platform === "win32" ? ["C:\\Program Files\\Git\\usr\\bin\\tar.exe", "tar"] : ["tar"];
   const gitPath = (p) => p.replace(/\\/g, "/").replace(/^([A-Za-z]):/, "/$1");
@@ -94,11 +111,16 @@ if (ASR.files.every((f) => fs.existsSync(path.join(asrDir, f))) && fs.existsSync
     catch (e) { console.warn(`${t} could not extract: ${e.message}`); }
   }
   if (!extractedOk) throw new Error("Could not extract the speech model archive");
+  for (const f of ASR.files) {
+    const got = await sha256Of(path.join(atmp, ASR.dir, f));
+    if (!ASR.sha256[f] || got !== ASR.sha256[f]) throw new Error(`Checksum mismatch for ${f} in ${ASR.file}: received sha256 ${got}. The speech model has changed; it was not bundled.`);
+    console.log(`Checked ${f}`);
+  }
   fs.rmSync(asrDir, { recursive: true, force: true });
   fs.mkdirSync(asrDir, { recursive: true });
   // Move each file; the temp folder can be on another drive (C: vs D: on CI), where rename fails with EXDEV.
   for (const f of ASR.files) { const from = path.join(atmp, ASR.dir, f), to = path.join(asrDir, f); try { fs.renameSync(from, to); } catch (e) { if (e.code !== "EXDEV") throw e; fs.copyFileSync(from, to); fs.unlinkSync(from); } }
-  fs.writeFileSync(path.join(asrDir, ".source"), ASR.sha256);
+  fs.writeFileSync(path.join(asrDir, ".source"), ASR.id);
   fs.rmSync(atmp, { recursive: true, force: true });
 }
 // Local voice (6.8): Piper "northern_english_male" (medium) as converted by sherpa-onnx, checksum-pinned.

@@ -26,8 +26,8 @@ const CARDS = [
   { id: "pAlarms", title: "Alarms", col: "left", tools: link("alarms", "Alarm Centre") },
   { id: "pDiag", title: "System", col: "right", tint: true },
   { id: "pBank", title: "Bank", col: "right", tools: link("money", "Finance") },
-  { id: "pMedia", title: "Sound", col: "right" },
   { id: "pNotify", title: "Notifications", col: "right", tools: '<button class="btn tiny ghost" id="openBell">Centre</button>' },
+  { id: "pMedia", title: "Sound", col: "right" },
   { id: "pActivity", title: "Recent activity", col: "right" },
   { id: "pWork", title: "Agents", col: "right", tools: '<button class="btn tiny" id="hNew">New task</button>' },
 ];
@@ -42,8 +42,7 @@ export async function render(root, ctx, params = {}) {
       <div class="core-stage"></div>
       <div class="wordmark" aria-hidden="true"><b>SABEL</b><span>AI CORE</span><i></i></div>
       <div class="core-state" id="coreState" role="status">${STATE_LABEL[core.state]}</div>
-      <h1 class="greeting" id="greet">${esc(greet(ctx))}</h1>
-      <p class="subline" id="subline">SABEL is online. Checking systems…</p>
+      <div class="greetline"><h1 class="greeting" id="greet">${esc(greet(ctx))}</h1> <p class="subline" id="subline">SABEL is online. Checking systems…</p></div>
       <p class="caption" id="caption" aria-live="polite"></p>
       <div class="composer">
         <form class="pill-input" id="composer" autocomplete="off"><button type="button" class="mic" id="mic" aria-label="Speak to SABEL">${icon("mic")}</button><input id="say" placeholder="${d ? "Ask SABEL anything, or say “Hey JARVIS”" : "Ask SABEL anything…"}" enterkeyhint="send" aria-label="Message SABEL"><button class="send" aria-label="Send">${icon("send")}</button></form>
@@ -177,7 +176,7 @@ async function drawBank(root) {
   el.innerHTML = `<div class="bank-top"><div class="who"><i>${icon("bank")}</i><div><b>${esc(BANK[conn.provider] || conn.provider)}</b><span>${esc(main.name)}${accts.length > 1 ? `, and ${accts.length - 1} more` : ""}</span></div></div>${f.testData ? '<span class="pill test">TEST DATA</span>' : ""}</div>
     <div class="bal" style="margin-top:12px">${gbp(avail)}</div><div class="muted" style="font-size:12.8px">available, ${esc(cur)}${f.position.balances.overdraftUsed ? ` · overdraft in use ${gbp(f.position.balances.overdraftUsed)}` : ""}</div>
     <div class="flows"><div>${icon("arrowIn")}<span><b>${gbp(f.month.income)}</b>in this month</span></div><div>${icon("arrowOut")}<span><b>${gbp(f.month.spent)}</b>out this month</span></div></div>
-    <ul class="txs">${tx.slice(0, 8).map((t, i) => `<li class="${i > 2 ? "w-more" : ""}" ${i > 2 ? 'data-flex="1"' : ""}><span class="n">${esc(t.merchant || t.description)}</span><time>${esc(new Date(t.created).toLocaleDateString("en-GB", { day: "numeric", month: "short" }))}</time><b class="${t.amount > 0 ? "in" : ""}">${gbp(t.amount, { sign: true })}</b></li>`).join("") || '<li class="muted">No transactions yet.</li>'}</ul>
+    <ul class="txs">${tx.slice(0, 8).map((t, i) => `<li class="${i > 1 ? "w-more" : ""}"><span class="n">${esc(t.merchant || t.description)}</span><time>${esc(new Date(t.created).toLocaleDateString("en-GB", { day: "numeric", month: "short" }))}</time><b class="${t.amount > 0 ? "in" : ""}">${gbp(t.amount, { sign: true })}</b></li>`).join("") || '<li class="muted">No transactions yet.</li>'}</ul>
     <div class="spread" style="margin-top:9px"><span class="faint" style="font-size:12px">${bad ? `<span style="color:var(--bad)">${conn.status === "expired" ? "Access expired" : "Needs attention"}</span>` : conn.last_sync_at ? `Synced ${esc(fmtRel(conn.last_sync_at))}` : "Not synced yet"}</span><span class="row" style="gap:6px">${bad ? "" : '<button class="btn tiny ghost" id="bkSync">Sync now</button>'}<button class="btn tiny" data-go="money"${bad ? "" : ' data-view="transactions"'}>${bad ? "Reconnect" : "Transactions"}</button></span></div>`;
   $(".bank-top", el).style.cursor = "pointer"; $(".bank-top", el).onclick = () => CTX.go("money");
   $("#bkSync", el)?.addEventListener("click", async (e) => { e.target.disabled = true; try { await api("/api/finance/sync", { method: "POST" }); toast("Bank synced."); } catch (x) { toast(x.message, 6000); } drawBank(document); });
@@ -277,7 +276,7 @@ const NICON = { reminder: "alarm", alarm: "alarm", event: "calendar", briefing: 
 function drawNotifications(root) {
   const el = $("#pNotify .body", root), n = H.notifications, L = n.latest.slice(0, 8);
   sub(root, "pNotify", n.unread ? `${n.unread} unread` : "");
-  el.innerHTML = L.length ? `<div class="deck ${L.length === 1 ? "one" : ""}">${L.map((x) => `<div class="note-card"><i>${icon(NICON[x.kind] || "notifications")}</i><div><b>${esc(x.title)}</b>${x.body ? `<p>${esc(x.body)}</p>` : ""}</div><time>${esc(new Date(x.created_at).toLocaleTimeString("en-GB", { timeZone: H.timezone, hour: "2-digit", minute: "2-digit" }))}</time></div>`).join("")}</div>` : '<p class="muted" style="margin:0">All quiet.</p>';
+  el.innerHTML = L.length ? `<ul class="msgs">${L.map((x, i) => `<li class="${i > 2 ? "w-more" : ""}"><i>${icon(NICON[x.kind] || "notifications")}</i><div><b>${esc(x.title)}</b>${x.body ? `<p>${esc(x.body)}</p>` : ""}</div><time>${esc(new Date(x.created_at).toLocaleTimeString("en-GB", { timeZone: H.timezone, hour: "2-digit", minute: "2-digit" }))}</time></li>`).join("")}</ul>` : '<p class="muted" style="margin:0">All quiet.</p>';
 }
 
 function drawPriorities(root) {

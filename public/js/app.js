@@ -76,7 +76,7 @@ export const NAV = [
   { id: "system", label: "System", icon: "cpu", to: ["diagnostics"], subs: [["Diagnostics", "diagnostics"], ["Usage & costs", "usage"], ["Notifications", "notifications"]] },
   { id: "settings", label: "Settings", icon: "settings", to: ["settings"] },
 ];
-const TOPNAV = [["Home", "home"], ["Workspaces", "studio"], ["AI Core", "talk"], ["Automations", "automations"], ["Vault", "documents"]];
+const TOPNAV = [["Home", "home", "house"], ["Workspaces", "studio", "workspaces"], ["AI Core", "talk", "mark"], ["Automations", "automations", "automations"], ["Vault", "documents", "shield"]];
 const URL_PARAMS = ["id", "view", "kind", "cat"];     // the parts of a section's state that survive a reload or Back
 const pick = (p = {}) => Object.fromEntries(URL_PARAMS.filter((k) => p[k] != null && p[k] !== "").map((k) => [k, String(p[k])]));
 const MOBILE = ["home", "talk", "agents", "tasks"];
@@ -123,7 +123,7 @@ function buildNav() {
   $("#nav").innerHTML = NAV.map((n) => `<div class="nav-sec" data-sec="${n.id}">
     <div class="nav-row">${tabBtn("nav-btn", n.to[0], n.to[1], `${icon(n.icon)}<span>${esc(n.label)}</span><i class="badge" data-badge="${n.id}" hidden></i>`, n.label)}${n.subs ? `<button class="nav-open" data-open="${n.id}" aria-expanded="false" aria-label="${esc(n.label)} sections">${icon("chevron")}</button>` : ""}</div>
     ${n.subs ? `<div class="nav-subs"><div>${n.subs.map(([l, t, p]) => tabBtn("nav-sub", t, p, `<span>${esc(l)}</span>${p ? "" : `<i class="badge" data-badge="${t}" hidden></i>`}`)).join("")}</div></div>` : ""}</div>`).join("");
-  $("#tbNav").innerHTML = TOPNAV.map(([l, t]) => tabBtn("", t, null, esc(l))).join("");
+  $("#tbNav").innerHTML = TOPNAV.map(([l, t, i]) => tabBtn("", t, null, `${icon(i)}<span>${esc(l)}</span>`)).join("");
   $("#tbLogo").innerHTML = `${icon("mark")}<span>SABEL OS</span>`; $("#tbLogo").onclick = () => go("home");
   $("#mobileNav").innerHTML = MOBILE.map((id) => `<button data-tab="${id}">${icon(VIEWS[id].icon)}<span>${id === "home" ? "Home" : id === "talk" ? "Talk" : VIEWS[id].label.split(" ")[0]}</span><i class="badge" data-badge="${id}" hidden></i></button>`).join("")
     + `<button id="moreBtn">${icon("menu")}<span>More</span><i class="badge" data-badge="more" hidden></i></button>`;

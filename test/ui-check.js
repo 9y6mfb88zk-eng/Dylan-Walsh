@@ -500,7 +500,7 @@ try {
   await R.waitForFunction(() => (window.__mcTimeline || []).some((x) => x.stage === 4), null, { timeout: 30000 }).catch(() => {});
   const full = await R.evaluate(() => window.__mcTimeline || []);
   const tl = full.filter((x) => x.stage);
-  const moving = await R.evaluate(() => document.getAnimations().filter((a) => a.effect?.target?.closest?.("#mcView, #mcNav")).map((a) => `${a.constructor.name}:${a.animationName || a.transitionProperty || "js"}@${a.effect.target.id || a.effect.target.className}`));
+  const moving = await R.evaluate(() => document.getAnimations().filter((a) => a.effect?.target?.closest?.("#mcView, #mcNav")).map((a) => `${a.constructor.name}:${a.animationName || a.transitionProperty || "js"}@${a.effect.target.id || a.effect.target.className || a.effect.target.outerHTML.slice(0, 80)}`));
   check("reduced motion: the same stages and checks, with no movement", tl.length === 4 && moving.length === 0, `${tl.length >= 4 ? tl[3].t - tl[0].t : "?"} ms · ${full.map((x) => `${x.label || x.stage}@${x.t - full[0].t}`).join(" ")} · moving: ${moving.join(",")}`);
   await rm.close();
   await L.fill("#say", "Run a quick diagnostic"); await L.press("#say", "Enter");
