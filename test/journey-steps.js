@@ -42,12 +42,14 @@ export async function runJourney({ page, base, mock, local, check, out = null, s
   });
   /** The question SABLE asks before money is spent. */
   const paid = async (yes) => { await P.waitForSelector("dialog.paid"); const t = await P.textContent("dialog.paid"); await P.click(`dialog.paid [data-${yes ? "yes" : "no"}]`); await P.waitForSelector("dialog.paid", { state: "detached" }); return t; };
-  const ask = async (text) => { await go("talk"); await P.fill("#t", text); await P.keyboard.press("Enter"); }, lastSaid = () => P.locator(".msg.assistant").last().textContent();
+  const ask = async (text) => { await go("talk"); await P.fill("#t", text); await P.keyboard.press("Enter"); }, lastSaid = () => P.locator(".msg.assistant").last().textContent({ timeout: 1000 });
   const answer = async (re) => { for (let i = 0; i < 80; i++) { const t = await lastSaid().catch(() => ""); if (re.test(t) && !/thinking|answering/.test(t)) return t; await sleep(250); } return lastSaid().catch(() => ""); };
   await step("1b free assistant", async () => {
     const calls = () => mock.log.anthropic.length, n = calls();
     await go("usage"); check("1b a new SABLE has chosen the free AI, and says it isn't set up yet", await see(/No AI is answering yet/, "#uz") && await P.isChecked('[name="prov"][value="local"]'));
-    await ask("Hello there"); const q = await paid(false); check("1b without it SABLE asks before using Claude, and shows the most it can cost", /can't cost more than/.test(q), q); check("1b after a no, nothing is sent", /nothing was spent/i.test(await answer(/nothing was spent/i)) && calls() === n); await shot("ask-before-spending");
+    // The list of conversations arrives late, as on a slow computer: the question and the answer must stay on the screen.
+    await P.evaluate(() => { const real = window.fetch; window.fetch = async (u, o) => { const r = await real(u, o); if (/\/api\/conversations$/.test(String(u?.url || u))) await new Promise((f) => setTimeout(f, 1200)); return r; }; window.__realFetch = real; });
+    await ask("Hello there"); const q = await paid(false); await sleep(1800); await P.evaluate(() => { window.fetch = window.__realFetch; }); check("1b without it SABLE asks before using Claude, and shows the most it can cost", /can't cost more than/.test(q), q); check("1b after a no, nothing is sent", /nothing was spent/i.test(await answer(/nothing was spent/i)) && calls() === n); await shot("ask-before-spending");
     await go("usage"); await P.click("[data-check]"); check("1b the computer is checked and a model suggested", await see("Suggested for this computer", "#uz")); await P.locator("[data-get]:not([disabled])").first().click();
     check("1b the model is downloaded, put to use and timed here", await see(/In use/, "#uz") && await see(/Measured here/, "#uz", 30_000)); await shot("local-ai");
     await ask("Give me a business idea"); const idea = await answer(/Local AI, free/); check("1b everyday conversation is answered by the free AI, and says so", /Local AI, free/.test(idea) && calls() === n, idea);

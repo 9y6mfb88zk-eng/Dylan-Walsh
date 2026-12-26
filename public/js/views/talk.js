@@ -62,11 +62,11 @@ export async function render(root, ctx) {
   const offStream = ctx.conversation.onStream((ev) => {
     const box = $("#msgs", root); if (!box) return;
     let live = box.querySelector(".msg.live");
-    if (ev.type === "start") { live?.remove(); box.querySelector(".empty")?.remove(); box.insertAdjacentHTML("beforeend", `<div class="msg user live-user"><div class="who">You · now</div>${esc(ev.text)}</div><div class="msg assistant live"><div class="who">SABLE · thinking…</div><span class="txt"></span></div>`); }
+    if (ev.type === "start") { live?.remove(); box.querySelectorAll(".empty, .unsent").forEach((x) => x.remove()); box.insertAdjacentHTML("beforeend", `<div class="msg user live-user"><div class="who">You · now</div>${esc(ev.text)}</div><div class="msg assistant live"><div class="who">SABLE · thinking…</div><span class="txt"></span></div>`); }
     if (ev.type === "delta" && live) { live.querySelector(".txt").textContent = ev.reply; live.querySelector(".who").textContent = `SABLE · ${live.dataset.engine || "answering"}`; }
     if (ev.type === "engine" && live) live.dataset.engine = ev.engine === "local" ? "Local AI" : "Claude";
     // Declined: nothing was sent, so there is nothing saved to load. The question stays on screen.
-    if (ev.type === "done" && ev.unsent && live) { live.classList.remove("live"); live.querySelector(".who").textContent = "SABLE"; live.querySelector(".txt").textContent = ev.reply; }
+    if (ev.type === "done" && ev.unsent && live) { box.querySelector(".live-user")?.classList.replace("live-user", "unsent"); live.classList.replace("live", "unsent"); live.querySelector(".who").textContent = "SABLE"; live.querySelector(".txt").textContent = ev.reply; }
     else if (ev.type === "done") setTimeout(load, 300);
     box.scrollTop = box.scrollHeight;
   });
@@ -75,14 +75,18 @@ export async function render(root, ctx) {
 }
 
 async function load() {
-  const { current, list } = await api("/api/conversations");
+  const { current, list } = await api("/api/conversations"), same = current === convId || convId == null;
   convId = current;
   const sel = $("#convSel"); if (!sel) return;
   sel.innerHTML = list.map((c) => `<option value="${c.id}" data-t="${esc(c.title)}" ${c.id === current ? "selected" : ""}>${esc(c.title)} (${c.count})</option>`).join("");
   const msgs = await api(`/api/conversations/${current}/messages?limit=200`);
-  const box = $("#msgs");
+  const box = $("#msgs"); if (!box) return;
+  // A question can be asked before this has loaded. What is on the screen but not saved yet must not be wiped.
+  const said = msgs.findLast((m) => m.role === "user")?.content, busy = !!CTX?.conversation.abort;
+  const keep = same ? [...box.querySelectorAll(busy ? ".live-user, .live, .unsent" : ".unsent")].filter((x) => !(x.matches(".live-user") && x.lastChild?.textContent === said)) : [];
   box.innerHTML = msgs.length ? msgs.map(msgHtml).join("") : CTX?.session && !CTX.session.brain ? `<div class="empty"><p>No AI is set up yet, so SABLE can't hold a conversation. Setting up the free one takes a few minutes.</p><button class="btn small primary" id="noAi">Open AI & costs</button></div>` : `<p class="empty">Nothing yet. Say hello — this conversation follows you between your laptop and your phone.</p>`;
   $("#noAi", box)?.addEventListener("click", () => CTX.go("usage"));
+  if (keep.length) { box.querySelector(".empty")?.remove(); box.append(...keep); }
   box.scrollTop = box.scrollHeight;
 }
 

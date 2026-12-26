@@ -21,6 +21,8 @@ A release candidate is meant for real use and testing. What is finished and what
 - **Liquid Glass** for the top bar, the sidebar and the cards at the sides: the glass bends what is behind it at the edges and catches the light. The colours and the layout are the same.
 - "Remind me in 30 minutes to turn the oven off" and other plain requests need no AI at all. They work before any AI is set up.
 - If the Windows app stops unexpectedly, its server stops too.
+- Fixed: a question typed as soon as the Conversation page opened could vanish from the screen, with its answer, on a slow computer.
+- Fixed: signing a device out now ends its open connection at once, and stops its notifications.
 - "Delete everything" now also deletes projects, video plans, research files and trips.
 - **Tried with a real local model** for the first time. Real Claude is still untested: no key was available.
 

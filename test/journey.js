@@ -14,7 +14,7 @@ import { runJourney, PASSWORD } from "./journey-steps.js";
 
 let pw; try { pw = await import("playwright"); } catch { pw = createRequire(execSync("npm root -g").toString().trim() + "/")("playwright"); }
 const out = process.argv[2] ? path.resolve(process.argv[2]) : null; if (out) fs.mkdirSync(out, { recursive: true });
-const PORT = 3979, NEXT = "another long password", mock = await startMock(), prices = await startPrices({ candle: (t) => { const c = 40_000 + 9000 * Math.sin(t / 864e5 / 40); return [c * 0.98, c * 1.02, c, c * 1.004, 5]; } });
+const PORT = Number(process.env.JOURNEY_PORT) || 3979, NEXT = "another long password", mock = await startMock(), prices = await startPrices({ candle: (t) => { const c = 40_000 + 9000 * Math.sin(t / 864e5 / 40); return [c * 0.98, c * 1.02, c, c * 1.004, 5]; } });
 const local = await startOllama({ models: [] }); let srv = await startServer(mock, { ...prices.env, ...local.env }, PORT); const base = srv.base.replace("127.0.0.1", "localhost");
 const results = [], errors = [];
 const check = (name, ok, detail = "") => { results.push(!!ok); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail && !ok ? ` (${String(detail).slice(0, 300)})` : ""}`); };

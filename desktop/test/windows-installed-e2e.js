@@ -147,7 +147,9 @@ async function upgrade() {
   const old = ps("schtasks /Query /FO CSV 2>$null | Select-String 'JARVIS NextAlarm' | Out-String"); check("3 no wake-up task from the old version is left", !old.trim(), old); await shot(P, "after-update"); await quit(); check("3 the database is sound", readDb(DB, (d) => d.prepare("PRAGMA integrity_check").get().integrity_check) === "ok");
 }
 
+// A step that never ends must say where it stopped, instead of using up the whole time allowed.
+const tooLong = setTimeout(() => { check("the run finished in time", false, "stopped after 20 minutes; the last PASS above is where it was"); save(); try { kill(); } catch {} process.exit(1); }, 20 * 60_000);
 try { await ({ fresh, upgrade })[phase](); check("no page errors anywhere", errors.length === 0, errors.slice(0, 4).join(" | ")); }
 catch (e) { check("the run finished", false, e.stack?.split("\n").slice(0, 4).join(" | ")); try { const w0 = app?.windows().find((w) => /^http:/.test(w.url())); if (w0) await explain(w0); for (const w of app?.windows() || []) await shot(w, `stopped-${app.windows().indexOf(w)}`); } catch {} }
-finally { try { if (app) kill(); } catch {} mock.server.close(); await local.close(); for (const d of ["SABLE", "JARVIS"]) for (const f of ["server.log", "jarvis.log"]) try { fs.copyFileSync(path.join(process.env.APPDATA, d, f), path.join(out, `${d}-${f}`)); } catch {} }
+finally { clearTimeout(tooLong); try { if (app) kill(); } catch {} mock.server.close(); await local.close(); for (const d of ["SABLE", "JARVIS"]) for (const f of ["server.log", "jarvis.log"]) try { fs.copyFileSync(path.join(process.env.APPDATA, d, f), path.join(out, `${d}-${f}`)); } catch {} }
 console.log(`\n${results.filter((r) => r.ok).length}/${results.length} passed`); save(); process.exit(results.every((r) => r.ok) ? 0 : 1);
