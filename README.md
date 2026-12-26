@@ -46,9 +46,9 @@ SABLE used to be called JARVIS. The wake word is still "Hey JARVIS", and the dat
 ## The 15 things to know
 
 ### 1. Install or update
-Download **`SABLE-Setup-….exe`** from **[Releases → "JARVIS for Windows (latest)"](https://github.com/9y6mfb88zk-eng/Dylan-Walsh/releases/tag/desktop-latest)** and run it.
+Download **`SABLE-Setup-….exe`** from **[Releases → "SABLE for Windows (latest)"](https://github.com/9y6mfb88zk-eng/Dylan-Walsh/releases/tag/desktop-latest)** and run it.
 - **Updating from 3.x:** your data, keys and settings are kept.
-  - Before the database is upgraded, SABLE saves a full copy to `%APPDATA%\JARVIS\data\backups\pre-migration-007-….db`.
+  - Before the database is upgraded, SABLE saves a full copy to `%APPDATA%\SABLE\data\backups\pre-migration-007-….db`.
 - **SmartScreen or Smart App Control** may block the unsigned installer:
   - SmartScreen: choose **More info → Run anyway**.
   - Smart App Control: it has to be turned off in Windows Security → App & browser control.
@@ -200,7 +200,7 @@ Everything on it is real and live.
    - If it says it couldn't confirm sound, check the Windows volume and output device.
 2. Set a real alarm 2 minutes ahead, close the SABLE window, and wait. It rings.
 3. **Sleep test:** set an alarm, put the laptop to sleep (not shut down) and leave it plugged in.
-   - SABLE registers a Windows Task Scheduler task called **"JARVIS NextAlarm"** with "wake the computer to run this task".
+   - SABLE registers a Windows Task Scheduler task called **"SABLE NextAlarm"** with "wake the computer to run this task".
    - Windows must allow wake timers: Control Panel → Power Options → Change plan settings → Change advanced power settings → **Sleep → Allow wake timers → Enable**. This is on by default when plugged in; turn it on for battery too if you want.
 4. **Limits (honest):**
    - No software alarm can ring if the laptop is **shut down, hibernating or out of battery**. Your phone still gets the alarm notification if it's connected.
@@ -267,15 +267,15 @@ There's no App Store download. Apple only allows downloadable iPhone apps throug
 
 ### 14. Diagnostics and troubleshooting
 - **Diagnostics** shows every check with when it ran. **Test** makes a real request; history and logs (errors, API calls, security audit) are at the bottom. On the laptop you can also test the **microphone** and **speakers**.
-- **Log files:** in `%APPDATA%\JARVIS\`: `jarvis.log` (app, wake word, alarms), `server.log` (server), `actions.log` (laptop actions).
+- **Log files:** in `%APPDATA%\SABLE\`: `jarvis.log` (app, wake word, alarms), `server.log` (server), `actions.log` (laptop actions).
 
 ### 15. Backups, your data and updating
-- **Daily backups:** kept in `%APPDATA%\JARVIS\data\backups` (last 7).
+- **Daily backups:** kept in `%APPDATA%\SABLE\data\backups` (last 7).
   - A copy is also made before every database upgrade and before any "Delete" in **Settings → Your data**.
 - **Export:** **Settings → Your data → Download my data** (JSON). It never contains passwords or bank tokens.
 - **Restore:**
   1. Exit SABLE.
-  2. Copy a backup over `%APPDATA%\JARVIS\data\jarvis.db`.
+  2. Copy a backup over `%APPDATA%\SABLE\data\jarvis.db`.
   3. Start SABLE again.
 - **Updating:** download the newest `SABLE-Setup-<version>.exe` from Releases and run it over the top. Data, keys and settings are kept, and the database upgrades itself (with a backup first).
 

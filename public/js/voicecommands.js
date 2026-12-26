@@ -41,7 +41,7 @@ const REGION_WORDS = { cyprus: "cyprus", europe: "europe", mediterranean: "medit
 const EVENT_WORDS = { "global events": null, conflict: "conflict", conflicts: "conflict", war: "conflict", wars: "conflict", "war tracker": "conflict", "armed conflict": "conflict", "armed conflicts": "conflict", "natural disaster": "disaster", "natural disasters": "disaster", disaster: "disaster", disasters: "disaster", ceasefire: "ceasefire", ceasefires: "ceasefire", protest: "unrest", protests: "unrest", "civil unrest": "unrest", "humanitarian emergencies": "humanitarian" };
 /** missionOpen: section names ("show system architecture") only mean something while Mission Control is open. */
 export function uiCommand(text, { missionOpen = false } = {}) {
-  const t = String(text || "").toLowerCase().replace(/^(hey |ok |okay )?jarvis[,.!]?\s*/, "").replace(/[,.!?]+$/g, "").replace(/\bplease\b/g, "").replace(/\s+/g, " ").trim();
+  const t = String(text || "").toLowerCase().replace(/^(hey |ok |okay )?(jarvis|sable)[,.!]?\s*/, "").replace(/[,.!?]+$/g, "").replace(/\bplease\b/g, "").replace(/\s+/g, " ").trim();
   if (/^(activate|engage|enter|open|start|launch|initiate|go to|switch to) mission control( mode)?$/.test(t) || t === "mission control") return { kind: "mission", on: true };
   if (/^(exit|close|leave|deactivate|disengage|end|stop|quit) mission control( mode)?$/.test(t) || /^(stand down|exit mission mode)$/.test(t)) return { kind: "mission", on: false };
   let m = t.match(/^(?:switch to|change to|go to|use|activate|enable|engage|enter|set) (standard|normal|cinematic|concise|short|professional|focus) mode$/) || t.match(/^(standard|cinematic|concise|professional|focus) mode(?: on)?$/);

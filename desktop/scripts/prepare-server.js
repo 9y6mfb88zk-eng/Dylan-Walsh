@@ -94,7 +94,8 @@ const ASR = {
   },
   mirror: "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8/resolve/main",
   // This project's own 6.9 installer contains the same files.
-  installer: { url: "https://github.com/9y6mfb88zk-eng/Dylan-Walsh/releases/download/desktop-latest/JARVIS-Setup-6.9.exe", sha256: "9973a62098f6d0cb943b2c3fb89bc4b32757b887f5f65ee2534bf257b388d047" },
+  // "installer-6.9" keeps it once a newer version is published (see ci.yml).
+  installer: { urls: ["installer-6.9", "desktop-latest"].map((tag) => `https://github.com/9y6mfb88zk-eng/Dylan-Walsh/releases/download/${tag}/JARVIS-Setup-6.9.exe`), sha256: "9973a62098f6d0cb943b2c3fb89bc4b32757b887f5f65ee2534bf257b388d047" },
 };
 const asrDir = path.join(bundle, "asr"), asrFiles = Object.keys(ASR.sha256);
 const verifyAsr = async (dir) => { for (const f of asrFiles) { const got = await sha256Of(path.join(dir, f)); if (got !== ASR.sha256[f]) throw new Error(`Checksum mismatch for speech model file ${f}: received sha256 ${got}`); } };
@@ -106,10 +107,15 @@ async function fetchAsr(dir) {
   } catch (e) { console.warn(`The mirror can't be used: ${e.message}`); }
   console.log("Taking the speech model from the 6.9 installer instead");
   const exe = path.join(dir, "installer.exe");
-  await downloadVerified(ASR.installer.url, exe, ASR.installer.sha256, "JARVIS-Setup-6.9.exe");
+  const [kept, latest] = ASR.installer.urls, has = await fetch(kept, { method: "HEAD" }).then((r) => r.ok, () => false);
+  await downloadVerified(has ? kept : latest, exe, ASR.installer.sha256, "JARVIS-Setup-6.9.exe");
   const { path7za } = createRequire(import.meta.url)("7zip-bin");
   if (process.platform !== "win32") fs.chmodSync(path7za, 0o755);
-  execFileSync(path7za, ["e", "-y", `-o${dir}`, exe, ...asrFiles.map((f) => `resources/models/asr/${f}`)], { stdio: "ignore" });
+  // Windows can hold a file this large for a while after it is written (it is scanned first), so try more than once.
+  for (let attempt = 1; ; attempt++) {
+    try { execFileSync(path7za, ["e", "-y", "-bso0", "-bsp0", `-o${dir}`, exe, ...asrFiles.map((f) => `resources/models/asr/${f}`)], { stdio: ["ignore", "inherit", "inherit"] }); break; }
+    catch (e) { if (attempt === 4) throw e; console.warn(`Unpacking attempt ${attempt} failed (exit ${e.status}); trying again`); await new Promise((r) => setTimeout(r, 10_000 * attempt)); }
+  }
   return "the 6.9 installer";
 }
 fs.mkdirSync(asrDir, { recursive: true });

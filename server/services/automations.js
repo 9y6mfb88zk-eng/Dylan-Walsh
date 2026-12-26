@@ -98,7 +98,7 @@ export const routines = {
   find(q) { return db.prepare("SELECT * FROM routines WHERE name LIKE ? OR builtin = ? LIMIT 1").get(`%${String(q).slice(0, 60)}%`, String(q).toLowerCase()); },
   /** A macro whose trigger phrase (or name) is what was said: "start my working session", "SABLE, prepare my morning". */
   matchPhrase(text) {
-    const norm = (t) => String(t || "").toLowerCase().replace(/^(hey |ok |okay )?jarvis[, ]*/, "").replace(/\b(please|now|for me)\b/g, "").replace(/[^a-z0-9' ]+/g, " ").replace(/\s+/g, " ").trim();
+    const norm = (t) => String(t || "").toLowerCase().replace(/^(hey |ok |okay )?(jarvis|sable)\b[, ]*/, "").replace(/\b(please|now|for me)\b/g, "").replace(/[^a-z0-9' ]+/g, " ").replace(/\s+/g, " ").trim();
     const said = norm(text);
     if (!said) return null;
     for (const r of db.prepare("SELECT id, name, trigger_phrase FROM routines WHERE enabled = 1").all()) {

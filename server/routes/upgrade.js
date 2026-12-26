@@ -358,7 +358,7 @@ router.get("/api/export", (req, res) => {
   // Hand-entered money only (bank data stays with the bank); never tokens or passwords.
   try { out.tables.manual_transactions = db.prepare("SELECT * FROM fin_transactions WHERE account_id = 'manual-entries'").all(); } catch {}
   auditFromReq(req, "data.exported");
-  res.setHeader("content-disposition", `attachment; filename="jarvis-export-${new Date().toISOString().slice(0, 10)}.json"`);
+  res.setHeader("content-disposition", `attachment; filename="sable-export-${new Date().toISOString().slice(0, 10)}.json"`);
   res.json(out);
 });
 const WIPE = {

@@ -169,7 +169,7 @@ router.delete("/api/memories/:id", (req, res) => { auditFromReq(req, "memory.del
 router.delete("/api/memories", (req, res) => { memory.removeAll(); auditFromReq(req, "memory.deleted_all"); res.json({ ok: true }); });
 router.get("/api/memories/export", (req, res) => {
   auditFromReq(req, "memory.exported");
-  res.setHeader("content-disposition", `attachment; filename="jarvis-memories-${new Date().toISOString().slice(0, 10)}.json"`);
+  res.setHeader("content-disposition", `attachment; filename="sable-memories-${new Date().toISOString().slice(0, 10)}.json"`);
   res.json(memory.export());
 });
 

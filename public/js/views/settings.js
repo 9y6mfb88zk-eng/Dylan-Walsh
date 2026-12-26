@@ -61,9 +61,9 @@ const SECTIONS = {
     const s = await d.getSettings(), st = await d.getStatus();
     el.innerHTML = `<div class="grid cols-2">
       <article class="panel"><div class="panel-head"><span class="label">Hey JARVIS (local wake word)</span><span class="pill ${st.wakeWord === "listening" ? "ok" : st.wakeWord === "error" ? "bad" : ""}">${esc(st.wakeWord)}</span></div>
-        <p class="muted" style="font-size:13px;margin-top:0">Detection runs entirely on this laptop with the openWakeWord “hey_jarvis” model. No audio leaves the computer until the phrase is heard; then only your command is sent for transcription.</p>
+        <p class="muted" style="font-size:13px;margin-top:0">The wake word is still “JARVIS”: the detector on this laptop recognises that name reliably, and “SABLE” not yet. Detection runs entirely on this laptop. No audio leaves the computer until the phrase is heard; then only your command is sent for transcription.</p>
         ${row("Listen for “Hey JARVIS”", "", sw("wake", s.wakeEnabled))}
-        ${row("Also wake on just “SABLE”", st.kws === "ready" ? "Second on-device detector for the single word" : st.kws === "error" ? `Unavailable: ${esc(st.kwsError || "")}` : "Starting…", sw("wakeAlone", s.wakeJarvisAlone))}
+        ${row("Also wake on just “JARVIS”", st.kws === "ready" ? "Second on-device detector for the single word" : st.kws === "error" ? `Unavailable: ${esc(st.kwsError || "")}` : "Starting…", sw("wakeAlone", s.wakeJarvisAlone))}
         ${row("Mute microphone", "Stops all listening immediately (also in the tray menu and Ctrl+Shift+M)", sw("mute", st.muted))}
         ${row("Microphone", st.micDevice ? esc(st.micDevice) : "", `<select class="inp" id="mic" style="max-width:220px"><option value="">System default</option>${mics.map((m) => `<option value="${esc(m.deviceId)}" ${s.micDeviceId === m.deviceId ? "selected" : ""}>${esc(m.label || "Microphone")}</option>`).join("")}</select>`)}
         ${row("Detection threshold", "Higher = fewer false triggers, may need clearer speech", `<input type="range" id="thr" min="0.3" max="0.95" step="0.05" value="${s.threshold}"><span class="mono" id="thrV" style="width:36px">${s.threshold}</span>`)}
