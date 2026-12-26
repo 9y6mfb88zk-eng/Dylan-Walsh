@@ -14,12 +14,13 @@ const WORKING = [
   ["Customers, invoices, income and spending records", "You enter the figures. This is not tax advice."],
   ["Trading research", "Real past prices for Bitcoin and GBP/USD, strategy tests, and pretend trades only."],
   ["Starting files for websites and simple browser games", "With versions, a preview and checks."],
+  ["Reminders, tasks, alarms and notes by asking", "Plain requests are done at once, without any AI."],
   ["Speaking and listening", "On the laptop. No account needed."],
-  ["Background work", "Carries on with the window closed, while the laptop is on."],
+  ["Background work", "Carries on with the window closed, while the laptop is on and awake. You can set working hours and a time limit."],
   ["Approvals, spending limits, emergency stop and daily backups", "Always on."],
 ];
 const NEEDS = [
-  ["Conversation, and quick business, game and video ideas", "Need a free AI on this computer: install Ollama, then choose a model. Tested with a stand-in, not yet with a real model.", "usage", "AI & costs"],
+  ["Conversation, and quick business, game and video ideas", "Need a free AI on this computer: install Ollama, then choose a model. Real models were tried on a test computer; the speed test shows how yours does.", "usage", "AI & costs"],
   ["Web research, written market reports, full idea reports and code changes", "Need Claude: a key from Anthropic, and each use costs money. SABLE asks first. The real Claude has not been tested with this version.", "usage", "AI & costs"],
   ["Your bank, read only", "Needs a Monzo connection.", "money", "Finance"],
   ["Google Calendar", "Needs a Google connection. SABLE's own calendar works without it.", "calendar", "Calendar"],
@@ -35,7 +36,6 @@ const NOT_YET = [
   ["Taking card payments", "You mark invoices as paid yourself."],
   ["Games packaged for Steam or the app stores", "Games run in a browser."],
   ["“When this happens, do that” rules", "Repeating tasks work."],
-  ["A time limit per task, and working hours", "Tasks are limited by money and by number of steps."],
   ["Two-factor sign-in", "SABLE is protected by your password."],
   ["A signed installer", "Windows shows a warning before it installs SABLE."],
 ];
