@@ -2,7 +2,7 @@
 
 ## Needs attention
 
-1. **Claude itself has not been tried.** No key was available, so Claude was tested with a stand-in that returns fixed answers. The free local AI was tried for real, but on a test machine, not on your laptop: `docs/local-model-results.json`. The speed test in AI & costs measures your own computer.
+1. **Claude itself has not been tried.** No key was available, so Claude was tested with a stand-in that returns fixed answers. The free local AI was tried for real, but on a test machine, not on your laptop: `docs/local-model-results.json`. The speed test in AI & costs measures your own computer. Small models sometimes misunderstand; SABLE stops them making up your figures or changing things you didn't ask to change.
 2. **Nothing runs while the laptop is off.** That needs a hosted server (about $7 a month) and your decision. Even then, the local AI would run only on the machine SABLE is installed on, and most small servers can't run a useful model.
 3. **Electron 45 is new in this version.** It passes every app test on Linux and on a clean Windows computer. It has not been used on a real laptop yet.
 4. **The installer isn't code-signed**, so Windows warns before it runs.

@@ -6,10 +6,11 @@
 
 | Test | Where | Result |
 |---|---|---|
-| Server tests, with the voice files in place (`npm test`) | Linux | 288 of 288 |
+| Server tests, with the voice files in place (`npm test`) | Linux | 289 of 289 |
 | Desktop unit tests | Linux | 13 of 13 |
 | Whole journey in a browser: sign up, agents, approvals, money, trading, studio, restart, delete the account (`test/journey.js`) | Linux | 75 of 75 |
-| Interface checks (`test/ui-check.js`) | Linux | Still running |
+| The same journey in a narrow window (1008 × 681) | Linux | 75 of 75 |
+| Interface checks (`test/ui-check.js`) | Linux | 219 of 219 |
 | Packaged app: the same journey (`packaged-journey.js`) | Linux | 74 of 74 |
 | Packaged app: alarms, tray, voice, permissions (`electron-e2e.js`) | Linux | 28 of 28 |
 | Packaged app: a recorded question, understood and answered without the cloud (`electron-local-e2e.js`) | Linux | 21 of 21 |
@@ -18,7 +19,7 @@
 | **Installer on a clean Windows computer: install, use everything, restart, uninstall** | Windows | Still running |
 | **Installer over version 6.9, keeping its data** | Windows | Still running |
 
-The Windows build and its logs: GitHub, Actions, run 52007168162.
+The Windows build and its logs: GitHub, Actions, run 52010978700.
 
 ## What was real and what was a stand-in
 
@@ -33,7 +34,15 @@ The Windows build and its logs: GitHub, Actions, run 52007168162.
 
 ## SABLE with real local models
 
-Still running.
+Run with `test/local-model.js`; every question and answer is in [`docs/local-model-results.json`](docs/local-model-results.json).
+
+| Model | Checks | Memory | Usual answer | Slowest |
+|---|---|---|---|---|
+| qwen3:4b-instruct | 15 of 15 | 4.0 GB | 16 s | 29 s |
+| qwen3:1.7b | 15 of 15 | 2.3 GB | 6 s | 12 s |
+| llama3.2:3b | 15 of 15 | 3.3 GB | 14 s | 27 s |
+
+Reminders, tasks and lists were done at once, because they need no model. The checks ask whether an answer is usable and true to SABLE's own data, not whether it is good. The two smaller models are clumsy at times: asked for a bank balance, qwen3:1.7b only said it would look; asked for a video idea, llama3.2:3b gave the weather.
 
 These are one shared test computer's figures, with 4 processor threads and no graphics card. The speed test in AI & costs measures yours.
 
