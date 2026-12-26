@@ -4,8 +4,11 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import net from "node:net";
 import path from "node:path";
 import { AwsClient } from "aws4fetch";
+import { eq } from "drizzle-orm";
+import { db } from "./db";
 import { env } from "./env";
-import { UserError } from "./errors";
+import { explain, UserError } from "./errors";
+import { fileDeletions } from "./schema";
 
 /* ── Where files are kept. Never a public address: every download goes through /api/files. ── */
 
@@ -45,6 +48,29 @@ export async function deleteFile(key: string) {
   if (env().STORAGE_DRIVER === "disk") return rm(onDisk(key), { force: true });
   const res = await s3(key, { method: "DELETE" });
   if (!res.ok && res.status !== 404) throw new Error(`Storage could not delete the file (${res.status})`);
+}
+
+/** Deletes stored files once their records have gone. Any that fail are remembered, and the daily job tries them again. */
+export async function discardFiles(keys: string[]) {
+  const results = await Promise.allSettled(keys.map(deleteFile));
+  const failed = keys.filter((_, i) => results[i].status === "rejected");
+  if (failed.length) {
+    explain(new Error(`${failed.length} stored files could not be deleted yet`), "files.delete");
+    await db.insert(fileDeletions).values(failed.map((key) => ({ key }))).onConflictDoNothing();
+  }
+  return failed.length;
+}
+
+export async function retryDeletions() {
+  const keys = (await db.select({ key: fileDeletions.key }).from(fileDeletions).limit(500)).map((r) => r.key);
+  for (const key of keys) {
+    try {
+      await deleteFile(key);
+      await db.delete(fileDeletions).where(eq(fileDeletions.key, key));
+    } catch (e) {
+      explain(e, "files.delete-again");
+    }
+  }
 }
 
 /* ── Checks on what people upload ─────────────────────────────────────────────── */

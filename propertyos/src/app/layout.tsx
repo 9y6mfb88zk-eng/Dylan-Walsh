@@ -8,6 +8,9 @@ import { env } from "@/server/env";
 import { siteUrl } from "@/server/site";
 import "./globals.css";
 
+/** Pages depend on settings and cookies, so none are made at build time. The build needs no configuration or secrets. */
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata(): Promise<Metadata> {
   // Search engines are only let in when that has been switched on, so test copies of the site never appear in results.
   return {

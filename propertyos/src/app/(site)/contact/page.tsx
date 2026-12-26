@@ -17,7 +17,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         {email ? (
           <p className="mt-4 text-base">
             You can also email{" "}
-            <a href={`mailto:${email}`} className="text-accent hover:underline">
+            <a href={`mailto:${email}`} className="text-accent underline underline-offset-2">
               {email}
             </a>
             .
@@ -25,7 +25,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         ) : null}
         <h2 className="mt-9 text-base font-semibold">Need a repair?</h2>
         <p className="mt-1 max-w-md text-[15px] leading-relaxed">
-          We can&apos;t arrange repairs. <Link href="/sign-in" className="text-accent hover:underline">Sign in</Link> to report one, or contact your landlord. If you smell gas, call 0800 111 999. If anyone is in danger, call 999.
+          We can&apos;t arrange repairs. <Link href="/sign-in" className="text-accent underline underline-offset-2">Sign in</Link> to report one, or contact your landlord. If you smell gas, call 0800 111 999. If anyone is in danger, call 999.
         </p>
       </div>
       <ContactForm topic={typeof topic === "string" ? topic : undefined} />

@@ -38,14 +38,14 @@ function Cell({ c, showLabel, onOpen }: { c: Certificate; showLabel?: boolean; o
     <button
       type="button"
       onClick={onOpen}
-      aria-label={`${c.type.label}, ${c.property.address}: ${TITLE[c.state].toLowerCase()}${date ? ` ${c.state === "Current" ? "until " : ""}${date}` : ""}${c.renewal ? ", renewal under way" : ""}`}
       className={clsx("flex h-full min-h-15 w-full items-start gap-2 px-3 py-2.5 text-left hover:bg-sunken focus-visible:-outline-offset-2", cell)}
     >
       <Icon className={clsx("mt-0.5 size-4 shrink-0", mark)} aria-hidden />
       <span className="min-w-0 text-[13px] leading-snug">
-        {showLabel ? <span className="block font-medium text-ink">{c.type.label}</span> : null}
+        <span className={showLabel ? "block font-medium text-ink" : "sr-only"}>{c.type.label}</span>
+        <span className="sr-only">, {c.property.address}: </span>
         <span className={clsx("block", c.state === "Not needed" || c.state === "No record" ? "text-muted" : showLabel ? "" : "font-medium text-ink")}>{TITLE[c.state]}</span>
-        {date ? <span className="block text-body">{date}</span> : null}
+        {date ? <span className="block text-body"> {date}</span> : null}
         {c.renewal ? <span className="mt-0.5 block font-medium text-accent">Renewal under way</span> : null}
       </span>
     </button>

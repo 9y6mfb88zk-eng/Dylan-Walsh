@@ -172,3 +172,20 @@ test("a contractor can register without an invitation", async ({ browser }) => {
   await expect(page.getByText("No landlord has added you yet")).toBeVisible();
   noTrouble(page);
 });
+
+test("nobody can make themselves an administrator, or reach parts of sign-in we don't use", async ({ browser }) => {
+  const page = await visitor(browser);
+  const headers = { origin: "http://localhost:3100" };
+  const email = unique("sneaky");
+  await page.request.post("/api/auth/sign-up/email", { headers, data: { name: "Sneaky", email, password: PASSWORD, platformAdmin: true, emailVerified: true, termsAcceptedAt: "x" } });
+  expect(await database('select id from "user" where email = $1 and (platform_admin or email_verified)', [email])).toEqual([]);
+  const spam = await page.request.post("/api/auth/sign-up/email", { headers, data: { name: "Win money at https://evil.example", email: unique("victim"), password: PASSWORD } });
+  expect(spam.status()).toBe(400);
+
+  const mine = await landlord(page);
+  for (const path of ["update-user", "delete-user", "list-accounts", "sign-in/social"]) expect((await page.request.post(`/api/auth/${path}`, { headers, data: { name: "x", platformAdmin: true, provider: "google" } })).status(), path).toBe(404);
+  expect(await database('select id from "user" where email = $1 and platform_admin', [mine])).toEqual([]);
+  // The same request from another website is refused, even with the person's cookies.
+  const forged = await page.request.post("/api/auth/change-password", { headers: { origin: "https://evil.example" }, data: { currentPassword: PASSWORD, newPassword: "taken over by someone" } });
+  expect(forged.status()).toBe(403);
+});

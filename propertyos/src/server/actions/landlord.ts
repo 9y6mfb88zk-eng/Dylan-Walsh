@@ -67,9 +67,9 @@ const propertyInput = z.object({
   bedrooms: z.int().min(0).max(50), bathrooms: z.int().min(0).max(50), rent: inp.pounds, tenancy: z.enum(TENANCY_STATUSES), occupants: z.int().min(0).max(50).optional(), deposit: inp.pounds.optional(),
   tenancyStart: inp.maybeDate, tenancyEnd: inp.maybeDate, boilerServiceDue: inp.maybeDate,
   /** Shortcut for the main tenant. More people can be added on the property's page. */
-  tenant: z.object({ name: inp.line(100, "The tenant's name"), email: inp.maybeEmail, phone: inp.phone }).optional(),
+  tenant: z.object({ name: inp.name(100, "The tenant's name"), email: inp.maybeEmail, phone: inp.phone }).optional(),
 });
-const tenantInput = z.object({ name: inp.line(100, "The tenant's name"), email: inp.maybeEmail, phone: inp.phone });
+const tenantInput = z.object({ name: inp.name(100, "The tenant's name"), email: inp.maybeEmail, phone: inp.phone });
 
 async function moveOut(c: Ctx, propertyId: string, only?: string) {
   const gone = await c.tx.update(tenants).set({ movedOutAt: c.now }).where(and(eq(tenants.orgId, c.orgId), eq(tenants.propertyId, propertyId), isNull(tenants.movedOutAt), only ? eq(tenants.id, only) : undefined)).returning({ id: tenants.id });
@@ -174,7 +174,7 @@ export const landlordActions = {
   }),
 
   /* ── Contractors ── */
-  saveContractor: def("manage", z.tuple([z.object({ company: inp.line(120, "The company name"), name: inp.line(100, "The contact name"), trade: z.enum(TRADES), phone: inp.phone, email: inp.maybeEmail, area: inp.line(160, "The area"), status: z.enum(CONTRACTOR_STATUSES) }), inp.uuid.optional()]), async (c, input, id) => {
+  saveContractor: def("manage", z.tuple([z.object({ company: inp.name(120, "The company name"), name: inp.name(100, "The contact name"), trade: z.enum(TRADES), phone: inp.phone, email: inp.maybeEmail, area: inp.line(160, "The area"), status: z.enum(CONTRACTOR_STATUSES) }), inp.uuid.optional()]), async (c, input, id) => {
     const values = { ...input, phone: input.phone ?? "", email: input.email ?? "" };
     let saved = id;
     if (id) {
@@ -430,7 +430,7 @@ export const landlordActions = {
     await log(c, "sample.removed");
     return "Sample data removed";
   }),
-  saveAccount: def("own", z.tuple([z.object({ name: inp.line(100, "The account name"), billingName: inp.maybeLine(120), address: inp.maybeProse(300, "The address"), email: inp.maybeEmail, phone: inp.phone, vatNumber: inp.maybeLine(20) })]), async (c, input) => {
+  saveAccount: def("own", z.tuple([z.object({ name: inp.name(100, "The account name"), billingName: inp.maybeLine(120), address: inp.maybeProse(300, "The address"), email: inp.maybeEmail, phone: inp.phone, vatNumber: inp.maybeLine(20) })]), async (c, input) => {
     if (input.vatNumber && !isVatNumber(input.vatNumber)) throw new UserError("That VAT number doesn't look right. It should be 9 digits, with or without GB.");
     await c.tx.update(organisations).set({ name: input.name, billingName: input.billingName ?? null, address: input.address ?? null, email: input.email ?? null, phone: input.phone ?? null, vatNumber: input.vatNumber ?? null }).where(eq(organisations.id, c.orgId));
     await log(c, "account.updated");
@@ -462,7 +462,8 @@ export const landlordActions = {
   }),
   removeMember: def("own", z.tuple([z.string().min(1).max(64)]), async (c, userId) => {
     if (!(await otherOwners(c, userId))) throw new UserError(LAST_OWNER);
-    await c.tx.delete(memberships).where(and(eq(memberships.orgId, c.orgId), eq(memberships.userId, userId)));
+    const gone = await c.tx.delete(memberships).where(and(eq(memberships.orgId, c.orgId), eq(memberships.userId, userId))).returning({ id: memberships.userId });
+    if (!gone.length) throw notFound("That person");
     await log(c, "member.removed");
     return "Removed from your team";
   }),

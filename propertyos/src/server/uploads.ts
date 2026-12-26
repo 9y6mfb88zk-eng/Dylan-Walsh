@@ -7,7 +7,7 @@ import { log, newCtx, tellTenants, type Ctx } from "./context";
 import { db, scoped, type Tx } from "./db";
 import { flushEmails } from "./email";
 import { explain, forbidden, notFound, UserError } from "./errors";
-import { checkUpload, deleteFile, newStorageKey, putFile, type Checked } from "./files";
+import { checkUpload, discardFiles, newStorageKey, putFile, type Checked } from "./files";
 import { documentDetails, firstProblem } from "./input";
 import { need } from "./permissions";
 import { lockReason, subscriptionOf } from "./plan";
@@ -58,7 +58,7 @@ export async function receive(actor: Actor, form: FormData): Promise<{ message?:
       if (c.emails.length) void flushEmails(c.emails).catch((e) => explain(e, "email"));
       return out;
     } catch (e) {
-      await deleteFile(key).catch(() => undefined);
+      await discardFiles([key]);
       throw e;
     }
   };

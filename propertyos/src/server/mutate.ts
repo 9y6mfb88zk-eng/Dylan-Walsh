@@ -10,7 +10,7 @@ import { newCtx, type Ctx } from "./context";
 import { scoped } from "./db";
 import { flushEmails, sendPrivate } from "./email";
 import { explain, forbidden, UserError } from "./errors";
-import { deleteFile } from "./files";
+import { discardFiles } from "./files";
 import { firstProblem } from "./input";
 import { need } from "./permissions";
 import { lockReason, subscriptionOf } from "./plan";
@@ -39,7 +39,7 @@ function parse<A extends unknown[]>(schema: z.ZodType<A>, args: unknown[]): A {
 async function afterSaving(c: Ctx, done: Done | string | void): Promise<{ message?: string; data?: unknown; link?: string }> {
   const { message, data, invite }: Done = typeof done === "string" ? { message: done } : (done ?? {});
   // A file that cannot be deleted now is picked up by the daily job.
-  await Promise.allSettled(c.orphans.map(deleteFile));
+  await discardFiles(c.orphans);
   if (c.emails.length) void flushEmails(c.emails).catch((e) => explain(e, "email"));
   if (!invite) return { message, data };
   const sent = await sendPrivate(invite.to, invite.mail, c.orgId);

@@ -42,9 +42,10 @@ export function TabBar({ onNew, onMore }: { onNew: () => void; onMore: () => voi
         </li>
         <li>{link("/app/maintenance", "Cases", Wrench)}</li>
         <li>
-          <button type="button" onClick={onMore} aria-label="Open navigation" className={clsx(item, "text-muted")}>
+          <button type="button" onClick={onMore} className={clsx(item, "text-muted")}>
             <Menu className="size-5.5" strokeWidth={1.75} aria-hidden />
             More
+            <span className="sr-only"> pages</span>
           </button>
         </li>
       </ul>

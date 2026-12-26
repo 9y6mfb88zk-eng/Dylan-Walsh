@@ -8,7 +8,7 @@ export default defineConfig({
   timeout: 90_000,
   expect: { timeout: 10_000 },
   workers: 3,
-  fullyParallel: false,
+  fullyParallel: true,
   retries: 0,
   reporter: [["list"]],
   globalSetup: "./tests/e2e/setup.ts",

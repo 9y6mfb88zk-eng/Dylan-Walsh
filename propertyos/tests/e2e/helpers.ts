@@ -1,4 +1,5 @@
 import { expect, type Browser, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import pg from "pg";
 import { testEnv } from "./env";
 
@@ -93,4 +94,31 @@ export async function database<T extends pg.QueryResultRow>(query: string, value
   } finally {
     await client.end();
   }
+}
+
+const SHOTS = process.env.SHOTS;
+/** Opens a page at three widths and checks it fits, has a title and one main heading, and passes the automated accessibility rules. */
+export async function inspect(page: Page, path: string, name: string) {
+  const problems: string[] = [];
+  for (const [width, height] of [[1280, 850], [768, 1024], [360, 740]]) {
+    await page.setViewportSize({ width, height });
+    if (width === 1280) await page.goto(path);
+    await expect(page.locator("h1").first()).toBeVisible();
+    await page.waitForTimeout(350);
+    const over = await page.evaluate(() => {
+      const wide = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+      const text = [...document.querySelectorAll("button, a, h1, h2, label")].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > innerWidth + 1 && !e.closest("[class*=overflow-x], [class*=overflow-hidden], .sr-only, [aria-hidden]"); }).map((e) => e.textContent?.slice(0, 40));
+      return { wide, text };
+    });
+    if (over.wide > 0 || over.text.length) problems.push(`${path} at ${width}: too wide by ${over.wide}, ${over.text.join(" | ")}`);
+    if (width !== 768) {
+      const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+      problems.push(...violations.map((v) => `${path} at ${width}: ${v.id} (${v.impact}) ${v.nodes.slice(0, 3).map((n) => n.target.join(" ") + " " + (n.any[0]?.message ?? "")).join(" || ")}`));
+    }
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}-${width}.png`, fullPage: true });
+  }
+  const headings = await page.locator("h1:visible").count();
+  if (headings !== 1) problems.push(`${path}: ${headings} main headings`);
+  if (!(await page.title())) problems.push(`${path}: no title`);
+  return problems;
 }

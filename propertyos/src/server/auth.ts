@@ -8,6 +8,7 @@ import { eq } from "drizzle-orm";
 import { audit } from "./audit";
 import { db } from "./db";
 import { sendPrivate } from "./email";
+import { personName } from "./input";
 import { emailReady, env, isProduction } from "./env";
 import * as schema from "./schema";
 import { clear, count, current } from "./throttle";
@@ -28,6 +29,8 @@ function create() {
     secret: e.BETTER_AUTH_SECRET,
     trustedOrigins: [e.APP_URL],
     telemetry: { enabled: false },
+    // Parts of the library PropertyOS does not use. Profiles are changed through our own checked action.
+    disabledPaths: ["/update-user", "/update-session", "/delete-user", "/delete-user/callback", "/sign-in/social", "/link-social", "/unlink-account", "/list-accounts", "/account-info", "/refresh-token", "/get-access-token", "/two-factor/send-otp", "/two-factor/verify-otp", "/set-password"],
     database: drizzleAdapter(db, { provider: "pg", schema }),
     emailAndPassword: {
       enabled: true,
@@ -64,7 +67,8 @@ function create() {
       sendVerificationEmail: async ({ user, url }) => {
         void sendPrivate(user.email, {
           template: "verify-email", subject: "Confirm your email address", heading: "Confirm your email address",
-          lines: [`Hello ${user.name},`, "Confirm that this is your email address to use it with PropertyOS. The link expires in 24 hours."],
+          // No name here: anyone can type any name and any address into the form, and this must not carry their words.
+          lines: ["Confirm that this is your email address to use it with PropertyOS. The link expires in 24 hours."],
           button: { label: "Confirm email address", href: url }, note: "If you were not expecting this, you can ignore this email.",
         });
       },
@@ -116,7 +120,11 @@ function create() {
     databaseHooks: {
       user: {
         create: {
-          before: async (user) => ({ data: { ...user, name: String(user.name).trim().slice(0, 100), termsAcceptedAt: new Date().toISOString() } }),
+          before: async (user) => {
+            const name = personName.safeParse(user.name);
+            if (!name.success) throw new APIError("BAD_REQUEST", { message: "Enter your name, without a web address." });
+            return { data: { ...user, name: name.data, termsAcceptedAt: new Date().toISOString() } };
+          },
           after: async (user) => audit(db, { userId: user.id, actor: user.name, action: "account.registered" }),
         },
       },

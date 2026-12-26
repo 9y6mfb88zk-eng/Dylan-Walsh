@@ -20,6 +20,7 @@ const nextConfig: NextConfig = {
   // A self-contained server for the Docker image.
   output: "standalone",
   poweredByHeader: false,
+  agentRules: false,
   // These read their own data files at run time, so they can't be bundled.
   serverExternalPackages: ["pdfkit", "nodemailer"],
   outputFileTracingIncludes: { "/api/invoices/[id]/pdf": [...fonts, "./node_modules/pdfkit/js/data/**"], "/opengraph-image": fonts },

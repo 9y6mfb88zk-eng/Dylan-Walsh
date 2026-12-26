@@ -10,6 +10,7 @@ import { env } from "./env";
 import { notFound, UserError } from "./errors";
 import { businesses, contractors, invitations, memberships, organisations, tenants, user } from "./schema";
 import type { Actor } from "./session";
+import { limit } from "./throttle";
 
 const DAYS = 14;
 const hash = (token: string) => createHash("sha256").update(token).digest("hex");
@@ -23,6 +24,7 @@ export interface Invite {
 /** Makes a single-use link tied to one email address. Any earlier link for the same person stops working. */
 export async function createInvite(c: Ctx, input: { type: "team" | "tenant" | "contractor"; email: string; role?: MemberRole; tenantId?: string; contractorId?: string; name?: string }): Promise<Invite> {
   if (/\.(example|test|invalid)$/i.test(input.email)) throw new UserError("That is a made-up sample address, so nobody would get the invitation. Add a real one first.");
+  await limit(`invite:${c.orgId}`, 150, 86_400, "You have sent a lot of invitations today. Please carry on tomorrow.");
   const token = randomBytes(32).toString("base64url");
   const same = input.type === "team" ? eq(invitations.email, input.email) : input.type === "tenant" ? eq(invitations.tenantId, input.tenantId!) : eq(invitations.contractorId, input.contractorId!);
   await c.tx.update(invitations).set({ revokedAt: c.now }).where(and(eq(invitations.orgId, c.orgId), eq(invitations.type, input.type), same, isNull(invitations.acceptedAt), isNull(invitations.revokedAt)));

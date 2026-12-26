@@ -7,7 +7,7 @@ import { fullAddress, invoiceState, owed } from "@/lib/selectors";
 import { audit } from "./audit";
 import { loadCases } from "./cases";
 import { db, scoped } from "./db";
-import { explain } from "./errors";
+import { explain, forbidden } from "./errors";
 import { getFile } from "./files";
 import { invoiceDetail, loadInvoices } from "./invoices";
 import { businesses, cases, caseEvents, contactMessages, files, notifications, organisations, session, tenants, user } from "./schema";
@@ -19,6 +19,7 @@ const day = (iso?: string) => (iso ? isoDate(iso) : "");
 
 /** Every record in a landlord account, as spreadsheets and as complete data, with the stored files. Sent as it is made, so a large account does not fill the server's memory. */
 export async function exportAccount(orgId: string, actor: Actor): Promise<ReadableStream<Uint8Array>> {
+  if (!actor.memberships.some((m) => m.orgId === orgId && m.role === "owner" && !m.suspended)) throw forbidden("Only the account owner can download the account's data.");
   const data = await scoped(orgId, async (tx) => {
     const [org] = await tx.select().from(organisations).where(eq(organisations.id, orgId));
     const list = await loadInvoices(tx, orgId);

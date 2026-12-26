@@ -510,6 +510,9 @@ export const emailOutbox = pgTable("email_outbox", {
 /** Stops the daily job sending the same reminder twice. */
 export const remindersSent = pgTable("reminders_sent", { orgId: orgRef(), key: text("key").notNull(), at: at("at").notNull().defaultNow() }, (t) => [primaryKey({ columns: [t.orgId, t.key] })]);
 
+/** Stored files whose record has gone but which storage failed to delete. The daily job tries again until it works. */
+export const fileDeletions = pgTable("file_deletions", { key: text("key").primaryKey(), since: at("since").notNull().defaultNow() });
+
 export const subscriptions = pgTable("subscriptions", {
   orgId: uuid("org_id").primaryKey().references(() => organisations.id, { onDelete: "cascade" }),
   plan: text("plan").notNull(),

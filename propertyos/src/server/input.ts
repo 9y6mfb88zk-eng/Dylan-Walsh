@@ -6,6 +6,9 @@ import { AREAS, CATEGORIES, DOCUMENT_CATEGORIES, PRIORITIES, VISIT_WINDOWS } fro
 export const line = (max: number, what = "This") =>
   z.string(`${what} is needed.`).transform((t) => t.replace(/[\u0000-\u001f\u007f]+/g, " ").trim()).pipe(z.string().min(1, `${what} is needed.`).max(max, `${what} is too long. The limit is ${max} characters.`));
 export const maybeLine = (max: number, what?: string) => z.preprocess((v) => (typeof v === "string" && !v.trim() ? undefined : (v ?? undefined)), line(max, what).optional());
+/** Names appear in emails we send to other people, so they can't carry a link. */
+export const name = (max: number, what: string) => line(max, what).refine((v) => !/:\/\/|www\./i.test(v), `${what} can't contain a web address.`);
+export const personName = name(100, "Your name");
 /** Text that can run over several lines. */
 export const prose = (max: number, what = "This") =>
   z.string().transform((t) => t.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, " ").trim()).pipe(z.string().min(1, `${what} is needed.`).max(max, `${what} is too long. The limit is ${max} characters.`));

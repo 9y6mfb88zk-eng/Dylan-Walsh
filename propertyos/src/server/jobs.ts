@@ -7,7 +7,7 @@ import { db, scoped } from "./db";
 import { flushEmails } from "./email";
 import { billingReady, env } from "./env";
 import { explain } from "./errors";
-import { deleteFile } from "./files";
+import { discardFiles, retryDeletions } from "./files";
 import { audit } from "./audit";
 import { auditLog, caseEvents, cases, contactMessages, contractors, documents, emailOutbox, files, invitations, invoices, notifications, organisations, properties, rateLimit, remindersSent, session, subscriptions, tenants, throttle, verification, visits } from "./schema";
 
@@ -144,7 +144,7 @@ export async function runDaily() {
         report.removed += await retention(c, org);
         return c;
       });
-      for (const key of c.orphans) await deleteFile(key).catch((e) => explain(e, "daily.delete-file"));
+      await discardFiles(c.orphans);
       report.accounts += 1;
     } catch (e) {
       report.problems += 1;
@@ -153,6 +153,7 @@ export async function runDaily() {
   }
   try {
     await tidy();
+    await retryDeletions();
   } catch (e) {
     report.problems += 1;
     explain(e, "daily.tidy");

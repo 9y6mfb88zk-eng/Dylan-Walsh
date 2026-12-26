@@ -46,7 +46,7 @@ export const markNotifications = async (id?: string) =>
 
 export const saveProfile = async (input: { name: string; phone?: string }) =>
   act("profile", async (actor) => {
-    const p = z.object({ name: inp.line(100, "Your name"), phone: inp.phone }).parse(input);
+    const p = z.object({ name: inp.personName, phone: inp.phone }).parse(input);
     await db.update(user).set({ name: p.name, phone: p.phone ?? null, updatedAt: new Date() }).where(eq(user.id, actor.id));
     refresh();
     return { message: "Profile saved" };
@@ -69,7 +69,7 @@ export const switchAccount = async (orgId: string) =>
 /** The first step after registering as a landlord. */
 export const openAccount = async (input: { name: string }) =>
   act("onboarding", async (actor) => {
-    const { name } = z.object({ name: inp.line(100, "The account name") }).parse(input);
+    const { name } = z.object({ name: inp.name(100, "The account name") }).parse(input);
     if (actor.memberships.some((m) => m.role === "owner")) throw new UserError("You already have an account.");
     const orgId = await db.transaction(async (tx) => {
       const [org] = await tx.insert(organisations).values({ name, billingName: name, email: actor.email }).returning({ id: organisations.id });

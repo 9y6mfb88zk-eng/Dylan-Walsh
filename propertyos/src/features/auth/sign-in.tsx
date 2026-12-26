@@ -31,7 +31,7 @@ export function SignIn({ next, email: given, notice }: { next: string; email?: s
       below={
         <>
           New to PropertyOS?{" "}
-          <Link href="/register" className="font-medium text-accent hover:underline">
+          <Link href="/register" className="font-medium text-accent underline underline-offset-2">
             Create an account
           </Link>
         </>
@@ -64,7 +64,7 @@ export function SignIn({ next, email: given, notice }: { next: string; email?: s
           {busy ? "Signing in" : "Sign in"}
         </Button>
         <p className="text-center text-sm">
-          <Link href="/forgot-password" className="text-accent hover:underline">
+          <Link href="/forgot-password" className="text-accent underline underline-offset-2">
             Forgotten password
           </Link>
         </p>
@@ -108,7 +108,7 @@ function SecondStep({ onDone, onBack }: { onDone: () => void; onBack: () => void
         <div className="flex flex-wrap justify-between gap-3 text-sm">
           <button
             type="button"
-            className="text-accent hover:underline"
+            className="text-accent underline underline-offset-2"
             onClick={() => {
               setRecovery(!recovery);
               setCode("");

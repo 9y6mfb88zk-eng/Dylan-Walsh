@@ -1,71 +1,67 @@
-# PropertyOS: phase 1 prototype
+# PropertyOS
 
-Property maintenance management for UK landlords. This phase is a frontend prototype: a marketing site, a landlord app and a tenant portal, all running on fictional data in the browser. There is no backend, sign-in, payment or live AI, and no API keys are needed.
+Property maintenance management for UK landlords, their tenants and their contractors: repairs, quotations, visits, invoices, certificates and costs, each landlord's records kept apart from everyone else's.
 
-## Run it
+It is a Next.js app on Postgres. Nothing it needs has to be paid for to run or test it.
 
-You need Node.js 20.9 or newer.
+**Status: beta. Not yet ready for public launch.** What is left, and who has to do it, is in [docs/LAUNCH.md](docs/LAUNCH.md).
+
+This folder is separate from the JARVIS project in the same repository. It has its own packages, checks and deployment.
+
+## Run it on your computer
+
+You need Node.js 22 or newer and Postgres 16 or newer.
 
 ```bash
 cd propertyos
 npm install
-npm run dev
+cp .env.example .env       # fill in the "Needed" section
+npm run db:migrate
+npm run dev                # http://localhost:3000
 ```
 
-Open http://localhost:3000. For a faster, production-style run use `npm run build` and then `npm start`.
+In development, emails that can't be sent because no email service is set up are printed in the terminal, so you can still follow the links.
 
-Checks: `npm run typecheck` and `npm run lint`.
+To look around with data in place, register, open an account and choose **Add sample data**. It is fictional, clearly marked and removed in one click.
 
-## Pages
+## Checks
 
-| Address | What it is |
+| Command | What it does |
 | --- | --- |
-| `/` | Marketing site |
-| `/app` | Dashboard, led by a list of decisions to make |
-| `/app/properties`, `/app/properties/[id]` | Portfolio, and a profile per property with overview, maintenance, costs, visits, documents and intelligence tabs |
-| `/app/maintenance`, `/app/maintenance/[id]` | Case list, board and case view |
-| `/app/coordinator` | Simulated AI coordinator |
-| `/app/intelligence` | Simulated property intelligence: patterns across cases, visits and invoices |
-| `/app/contractors` | Contractor directory |
-| `/app/finance` | Trends, comparisons, repeat repairs and invoices by payment stage |
-| `/app/documents` | Certificates by property, all files and demo upload |
-| `/tenant`, `/tenant/report`, `/tenant/reports/[id]` | Tenant portal |
+| `npm run typecheck`, `npm run lint` | Types and code rules |
+| `npm test` | Rules, sums, permissions and account isolation, against a real database |
+| `npm run build` then `npm run test:e2e` | Whole journeys in a real browser, at three screen widths, with accessibility rules |
+| `npm audit` | Known problems in packages |
 
-## How the code is organised
+The tests wipe the databases they use. They refuse to run unless the database name ends in `_test` or `_e2e`. Set `TEST_DATABASE_URL` and `E2E_DATABASE_URL`, and run `npm run db:migrate` against each first. The browser tests use a stand-in for Stripe and a local mail catcher: nothing leaves your computer.
+
+## Where things are
 
 ```
-src/app          Routes. Thin files that set a title and render a feature.
-src/features     One folder per area of the product.
-src/components   Shared interface pieces: ui, charts, shell, brand.
-src/lib          Data model, sample data, store, calculations, triage rules.
+src/app            Pages and routes
+src/features       One folder per area of the product
+src/components     Shared interface pieces
+src/lib            Shared rules: workflow, calculations, certificates, triage
+src/config         Plans and prices, legal facts
+src/server         Everything that touches the database, files, email or Stripe
+  mutate.ts        The one way in for changes: checks sign-in, role, account and input, then runs an action
+  actions/         What landlords, tenants and contractors can do
+  db.ts            Database access, limited to one account by row-level security
+  jobs.ts          Daily reminders and data retention
+drizzle            Database migrations
+deploy             Docker Compose and Caddy, for a single server
+scripts            Migrations, daily job, administrator access, backup, restore
 ```
 
-The files in `src/lib` that hold the rules:
+## Documents
 
-- `workflow.ts`: every step a case can take. The sample data and the store both use it, so status, quotations, visits, invoices and case history stay in step.
-- `selectors.ts`: every figure shown in the product. Spend is the total of invoices, counted on the day each one arrives. Approved quotations with no invoice are shown separately and never counted as spend.
-- `tasks.ts`: sorts all open work into "needs you" and "waiting". Every open case is in exactly one list.
-- `certificates.ts`: which records each property holds and whether they are in date.
-- `contractors.ts`: how contractors are ranked for a job.
-- `ask.ts`: answers typed questions in search by matching keywords and adding up records.
-- `persist.ts`: saves the demo to local storage and keeps open windows in step.
-- `intelligence.ts`: the five pattern checks, as fixed rules with thresholds.
-- `triage.ts`: the keyword rules behind the AI coordinator.
+- [Configuration](docs/CONFIGURATION.md): every setting, and what stops working without it
+- [Deployment](docs/DEPLOYMENT.md): installing, updating, rolling back, backups, restoring, monitoring
+- [Security](docs/SECURITY.md): how it is protected, what has been checked, what has not
+- [Launch checklist](docs/LAUNCH.md): what is left before real customers
 
-Design tokens (colours, radii, shadows) are in `src/app/globals.css`.
+## Worth knowing
 
-## Adding a backend later
-
-- `src/lib/types.ts` is the data model. An API should return these shapes.
-- Every change goes through `actions` in `src/lib/store.ts`. Replace those functions with API calls one at a time.
-- `analyseReport` in `src/lib/triage.ts` is a keyword matcher. Swap it for a server call that returns the same `TriageResult`.
-- `findings` in `src/lib/intelligence.ts` can be replaced the same way.
-- `src/lib/seed.ts` and `src/lib/seed-history.ts` hold the sample data. Dates are relative to the day you open the app.
-
-## Known limits
-
-- Changes are kept in one browser's local storage, not on a server. After 14 days the sample data starts again, because its dates are relative to the day it was made. Files opened from disk keep their record after a refresh, but not the file.
-- The AI coordinator uses keyword rules, so unusual wording can be categorised wrongly.
-- Property intelligence points out patterns in the records. It does not diagnose a building.
-- Property pictures are illustrations, not photographs.
-- The tenant picker stands in for sign-in.
+- **AI coordinator and property intelligence** follow fixed rules written in this code. No AI service is used and nothing is sent to one. Suggestions are for a person to check and are not professional advice.
+- **PropertyOS doesn't move money** between landlords and contractors. It records invoices and payments made elsewhere. It isn't an accounting or tax compliance system.
+- Landlords receive and approve contractors' invoices. Raising invoices to tenants, such as for rent, is not included.

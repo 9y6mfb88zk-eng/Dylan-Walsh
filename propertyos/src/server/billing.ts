@@ -58,7 +58,7 @@ export async function checkoutUrl(orgId: string, actor: Actor, planId: string, i
   const session = await stripe().checkout.sessions.create({
     mode: "subscription", customer, client_reference_id: orgId, line_items: [{ price, quantity: 1 }],
     success_url: `${settingsPage()}&checkout=done`, cancel_url: `${settingsPage()}&checkout=cancelled`,
-    subscription_data: { metadata: { orgId } }, metadata: { orgId }, allow_promotion_codes: true, billing_address_collection: "required", customer_update: { name: "auto", address: "auto" }, tax_id_collection: { enabled: true },
+    subscription_data: { metadata: { orgId } }, metadata: { orgId }, allow_promotion_codes: true, billing_address_collection: "required", customer_update: { name: "auto", address: "auto" }, tax_id_collection: { enabled: true }, automatic_tax: { enabled: env().STRIPE_AUTOMATIC_TAX },
   });
   if (!session.url) throw new UserError("Stripe did not give us a payment page. Please try again.");
   await audit(db, { orgId, userId: actor.id, actor: actor.name, action: "billing.checkout", detail: `${plan.name}, ${interval}ly` });

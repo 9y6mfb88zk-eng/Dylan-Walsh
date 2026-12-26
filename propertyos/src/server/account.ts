@@ -2,7 +2,7 @@ import "server-only";
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { db } from "./db";
 import { UserError } from "./errors";
-import { deleteFile } from "./files";
+import { discardFiles } from "./files";
 import { audit } from "./audit";
 import { files, memberships, organisations, subscriptions, user } from "./schema";
 import type { Actor } from "./session";
@@ -27,8 +27,7 @@ export async function deleteOrganisation(orgId: string, by: Actor) {
   const stored = await db.select({ key: files.storageKey }).from(files).where(eq(files.orgId, orgId));
   await db.delete(organisations).where(eq(organisations.id, orgId));
   await audit(db, { orgId, userId: by.id, actor: by.name, action: "account.closed" });
-  const failed = (await Promise.allSettled(stored.map((f) => deleteFile(f.key)))).filter((r) => r.status === "rejected").length;
-  if (failed) console.error(JSON.stringify({ level: "error", where: "account.closed", message: `${failed} stored files could not be deleted`, orgId }));
+  await discardFiles(stored.map((f) => f.key));
 }
 
 /** Deletes a person's sign-in. Landlords keep their own records of repairs and invoices, without the link to this person. */

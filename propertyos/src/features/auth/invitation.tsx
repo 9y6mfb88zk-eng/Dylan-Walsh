@@ -31,7 +31,7 @@ export function Invitation({ token, type, landlord, email, signedInAs }: { token
         below={
           <>
             Already use PropertyOS?{" "}
-            <Link href={`/sign-in?next=${encodeURIComponent(here)}&email=${encodeURIComponent(email)}`} className="font-medium text-accent hover:underline">
+            <Link href={`/sign-in?next=${encodeURIComponent(here)}&email=${encodeURIComponent(email)}`} className="font-medium text-accent underline underline-offset-2">
               Sign in to accept
             </Link>
           </>

@@ -25,7 +25,7 @@ export function Register({ initialKind = "landlord" }: { initialKind?: Kind }) {
       below={
         <>
           Already have an account?{" "}
-          <Link href="/sign-in" className="font-medium text-accent hover:underline">
+          <Link href="/sign-in" className="font-medium text-accent underline underline-offset-2">
             Sign in
           </Link>
           <span className="mt-2 block text-[13px] text-muted">Renting? Your landlord needs to invite you, so use the link in their email.</span>
@@ -94,11 +94,11 @@ export function NewPerson({ kind, email: fixed, callbackURL, onSent }: { kind: K
       </Button>
       <p className="text-[13px] text-muted">
         By creating an account you agree to the{" "}
-        <Link href="/terms" target="_blank" className="text-accent hover:underline">
+        <Link href="/terms" target="_blank" className="text-accent underline underline-offset-2">
           terms
         </Link>
         . The{" "}
-        <Link href="/privacy" target="_blank" className="text-accent hover:underline">
+        <Link href="/privacy" target="_blank" className="text-accent underline underline-offset-2">
           privacy policy
         </Link>{" "}
         says how we use your details.

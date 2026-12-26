@@ -220,7 +220,7 @@ export const contractorActions = {
 export type ContractorActions = typeof contractorActions;
 
 export const businessInput = z.object({
-  company: inp.line(120, "The business name"), contactName: inp.line(100, "Your name"), email: inp.email, phone: inp.phone, trade: z.enum(TRADES), area: inp.line(160, "The area you cover"), address: inp.maybeProse(300, "The address"), companyNumber: inp.maybeLine(12, "The company number"),
+  company: inp.name(120, "The business name"), contactName: inp.personName, email: inp.email, phone: inp.phone, trade: z.enum(TRADES), area: inp.line(160, "The area you cover"), address: inp.maybeProse(300, "The address"), companyNumber: inp.maybeLine(12, "The company number"),
   vatNumber: inp.maybeLine(20).refine((v) => !v || isVatNumber(v), "That VAT number doesn't look right. It should be 9 digits, with or without GB."), paymentDetails: inp.maybeProse(300, "The payment details"),
   invoicePrefix: z.string().trim().regex(/^[A-Za-z0-9/-]{0,10}$/, "Use up to 10 letters, numbers, dashes or slashes."),
 });

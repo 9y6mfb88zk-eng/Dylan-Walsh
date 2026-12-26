@@ -1,0 +1,13 @@
+*.tsbuildinfo
+.e2e
+.env*
+.next
+backups
+docs
+node_modules
+playwright-report
+playwright.config.ts
+storage
+test-results
+tests
+vitest.config.ts

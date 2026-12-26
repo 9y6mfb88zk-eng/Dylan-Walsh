@@ -282,7 +282,7 @@ function Report({ item }: { item: MaintenanceCase }) {
         {finding ? (
           <p className="mt-3 text-sm">
             Opened from{" "}
-            <Link href={`/app/properties/${finding.id}?tab=intelligence`} className="font-medium text-accent hover:underline">
+            <Link href={`/app/properties/${finding.id}?tab=intelligence`} className="font-medium text-accent underline underline-offset-2">
               property intelligence for {finding.address}
             </Link>
             .
@@ -489,7 +489,7 @@ function Invoices({ item, onAdd }: { item: MaintenanceCase; onAdd: () => void })
               <li key={i.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5 sm:px-5">
                 <div className="min-w-0 flex-1 basis-52">
                   <p className="text-sm font-medium text-ink">
-                    <Link href={`/app/finance/invoices/${i.id}`} className="tabular-nums hover:text-accent hover:underline">
+                    <Link href={`/app/finance/invoices/${i.id}`} className="tabular-nums hover:text-accent underline underline-offset-2">
                       {i.number}
                     </Link>
                     , {contractorOf(s, i.contractorId)?.company ?? "contractor not recorded"}
@@ -701,7 +701,7 @@ function Side({ item, onVisit }: { item: MaintenanceCase; onVisit: () => void })
         <Panel className="overflow-hidden">
           <PropertyPicture property={p} className="h-28 w-full" />
           <div className="px-4 py-3.5 text-sm sm:px-5">
-            <Link href={`/app/properties/${p.id}`} className="font-medium text-ink hover:text-accent hover:underline">
+            <Link href={`/app/properties/${p.id}`} className="font-medium text-ink hover:text-accent underline underline-offset-2">
               {p.address}
             </Link>
             <p className="text-muted">

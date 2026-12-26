@@ -1,0 +1,78 @@
+name: PropertyOS
+
+on:
+  push:
+    paths: ["propertyos/**", ".github/workflows/propertyos.yml"]
+  workflow_dispatch:
+
+# Read-only: this workflow checks PropertyOS. It never deploys, publishes or touches JARVIS.
+permissions:
+  contents: read
+
+concurrency:
+  group: propertyos-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: propertyos
+
+env:
+  NEXT_TELEMETRY_DISABLED: 1
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: propertyos, POSTGRES_PASSWORD: ci, POSTGRES_DB: propertyos_test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U propertyos" --health-interval 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://propertyos:ci@localhost:5432/propertyos_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: propertyos/package-lock.json }
+      - run: npm ci
+      - run: npm audit --audit-level=moderate
+      - run: npx next typegen && npm run typecheck
+      - run: npm run lint
+      - run: npm run db:migrate
+        env: { DATABASE_URL: "${{ env.TEST_DATABASE_URL }}" }
+      - run: npm test
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: propertyos, POSTGRES_PASSWORD: ci, POSTGRES_DB: propertyos_e2e }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U propertyos" --health-interval 5s --health-retries 10
+    env:
+      E2E_DATABASE_URL: postgres://propertyos:ci@localhost:5432/propertyos_e2e
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: propertyos/package-lock.json }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run db:migrate
+        env: { DATABASE_URL: "${{ env.E2E_DATABASE_URL }}" }
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: browser-test-failures, path: propertyos/test-results, retention-days: 7 }
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t propertyos .
+      - run: SITE_DOMAIN=example.test POSTGRES_PASSWORD=ci docker compose -f deploy/docker-compose.yml config --quiet --no-env-resolution

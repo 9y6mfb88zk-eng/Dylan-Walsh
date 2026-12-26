@@ -33,9 +33,12 @@ export function ProfileMenu({ name, email, settings, areas, accounts = [], curre
 
   return (
     <>
-      <button ref={trigger} type="button" aria-haspopup="menu" aria-expanded={open} aria-label={`Account menu for ${name}`} onClick={() => setOpen(!open)} className="flex h-10 items-center gap-2 rounded-md px-1.5 hover:bg-sunken sm:h-9">
+      <button ref={trigger} type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} className="flex h-10 items-center gap-2 rounded-md px-1.5 hover:bg-sunken sm:h-9">
         <Avatar name={name} className="size-7! bg-navy-800! text-white!" />
-        <span className="hidden max-w-44 truncate text-sm font-medium text-ink md:block">{name}</span>
+        <span className="hidden max-w-44 truncate text-sm font-medium text-ink md:block" aria-hidden>
+          {name}
+        </span>
+        <span className="sr-only">Account menu for {name}</span>
         <ChevronDown className="hidden size-3.5 text-muted md:block" aria-hidden />
       </button>
       {open ? (

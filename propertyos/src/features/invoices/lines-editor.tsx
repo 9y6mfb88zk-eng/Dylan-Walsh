@@ -48,9 +48,15 @@ export function LinesEditor({ lines, onChange, vat }: { lines: DraftLine[]; onCh
           return (
             <li key={l.key} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] gap-2 rounded-md bg-canvas p-2.5">
               <Input aria-label={`Description of ${name}`} className="col-span-3" placeholder="Labour, two hours" maxLength={300} value={l.description} onChange={(e) => set(l.key, { description: e.target.value })} />
-              <Input aria-label={`Quantity for ${name}`} inputMode="decimal" placeholder="Quantity" value={l.quantity} onChange={(e) => set(l.key, { quantity: e.target.value })} />
-              <Input aria-label={`Unit price in pounds${vat ? ", before VAT," : ""} for ${name}`} inputMode="decimal" placeholder={vat ? "Unit price before VAT (£)" : "Unit price (£)"} value={l.unitPrice} onChange={(e) => set(l.key, { unitPrice: e.target.value })} />
-              <IconButton label={`Remove ${name}`} disabled={lines.length === 1} onClick={() => onChange(lines.filter((x) => x.key !== l.key))}>
+              <label className="text-[13px] text-muted">
+                Quantity <span className="sr-only">for {name}</span>
+                <Input className="mt-1" inputMode="decimal" value={l.quantity} onChange={(e) => set(l.key, { quantity: e.target.value })} />
+              </label>
+              <label className="text-[13px] text-muted">
+                {vat ? "Unit price before VAT (£)" : "Unit price (£)"} <span className="sr-only">for {name}</span>
+                <Input className="mt-1" inputMode="decimal" value={l.unitPrice} onChange={(e) => set(l.key, { unitPrice: e.target.value })} />
+              </label>
+              <IconButton label={`Remove ${name}`} className="self-end" disabled={lines.length === 1} onClick={() => onChange(lines.filter((x) => x.key !== l.key))}>
                 <Trash2 className="size-4" strokeWidth={1.75} />
               </IconButton>
               {vat ? (

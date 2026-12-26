@@ -29,7 +29,7 @@ export function ConsentProvider({ version, inUse, choice, children }: { version:
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 py-4 lg:px-8">
             <p className="max-w-2xl flex-1 basis-80 text-sm text-ink">
               We use cookies to keep you signed in. {inUse ? "With your agreement, we would also like to count visits so we can improve the site." : "We don't use analytics at the moment, and would only turn it on for you with your agreement."}{" "}
-              <Link href="/cookies" className="text-accent hover:underline">
+              <Link href="/cookies" className="text-accent underline underline-offset-2">
                 About our cookies
               </Link>
             </p>

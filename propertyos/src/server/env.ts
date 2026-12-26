@@ -34,6 +34,8 @@ const Env = z.object({
   STRIPE_WEBHOOK_SECRET: optional,
   /** Live keys are refused unless this is set on purpose. */
   STRIPE_ALLOW_LIVE: flag,
+  /** Lets Stripe Tax work out VAT at checkout. Needs a VAT registration set up in Stripe. */
+  STRIPE_AUTOMATIC_TAX: flag,
   /** For automated tests only. */
   STRIPE_API_HOST: optional,
 

@@ -34,7 +34,7 @@ export function Company() {
 
 export function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
   return (
-    <div className="my-4 overflow-x-auto rounded-lg border border-line">
+    <div role="region" aria-label={head.join(", ")} tabIndex={0} className="my-4 overflow-x-auto rounded-lg border border-line">
       <table className="w-full min-w-[520px] text-left text-sm">
         <thead className="bg-canvas text-[13px] text-muted">
           <tr>

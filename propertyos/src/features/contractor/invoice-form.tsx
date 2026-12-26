@@ -72,7 +72,7 @@ export function InvoiceForm({ job, draft, copyOf, vatNumber, paymentDetails, now
           </div>
           <p className="text-[13px] text-muted">
             {vat ? `Your VAT number, ${vatNumber}, is printed on the invoice.` : "No VAT is charged, because your business details don't have a VAT number."}{" "}
-            <Link href="/contractor/settings" className="text-accent hover:underline">
+            <Link href="/contractor/settings" className="text-accent underline underline-offset-2">
               Business details
             </Link>
           </p>
@@ -88,7 +88,7 @@ export function InvoiceForm({ job, draft, copyOf, vatNumber, paymentDetails, now
           ) : (
             <p className="rounded-md bg-warn-tint px-3 py-2.5 text-[13px] text-ink">
               Your invoice won&apos;t say how to pay you.{" "}
-              <Link href="/contractor/settings" className="font-medium text-accent hover:underline">
+              <Link href="/contractor/settings" className="font-medium text-accent underline underline-offset-2">
                 Add your payment details
               </Link>
             </p>
