@@ -1,0 +1,56 @@
+# PropertyOS: phase 1 prototype
+
+Property maintenance management for UK landlords. This phase is a frontend prototype: a marketing site, a landlord app and a tenant portal, all running on fictional data in the browser. There is no backend, sign-in, payment or live AI, and no API keys are needed.
+
+## Run it
+
+You need Node.js 20.9 or newer.
+
+```bash
+cd propertyos
+npm install
+npm run dev
+```
+
+Open http://localhost:3000. For a faster, production-style run use `npm run build` and then `npm start`.
+
+Checks: `npm run typecheck` and `npm run lint`.
+
+## Pages
+
+| Address | What it is |
+| --- | --- |
+| `/` | Marketing site |
+| `/app` | Dashboard |
+| `/app/properties`, `/app/properties/[id]` | Portfolio and property profile |
+| `/app/maintenance`, `/app/maintenance/[id]` | Case list, board and case view |
+| `/app/coordinator` | Simulated AI coordinator |
+| `/app/contractors` | Contractor directory |
+| `/app/finance` | Spending, invoices and approved quotations |
+| `/app/documents` | Documents and demo upload |
+| `/tenant`, `/tenant/report`, `/tenant/reports/[id]` | Tenant portal |
+
+## How the code is organised
+
+```
+src/app          Routes. Thin files that set a title and render a feature.
+src/features     One folder per area of the product.
+src/components   Shared interface pieces: ui, charts, shell, brand.
+src/lib          Data model, sample data, store, calculations, triage rules.
+```
+
+Design tokens (colours, radii, shadows) are in `src/app/globals.css`.
+
+## Adding a backend later
+
+- `src/lib/types.ts` is the data model. An API should return these shapes.
+- Every change goes through `actions` in `src/lib/store.ts`. Replace those functions with API calls one at a time.
+- `analyseReport` in `src/lib/triage.ts` is a keyword matcher. Swap it for a server call that returns the same `TriageResult`.
+- `src/lib/seed.ts` holds the sample data. Dates are relative to the day you open the app.
+
+## Known limits
+
+- Refreshing the page resets everything, including uploaded files.
+- The AI coordinator uses keyword rules, so unusual wording can be categorised wrongly.
+- Property pictures are illustrations, not photographs.
+- The tenant picker stands in for sign-in.
