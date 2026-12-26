@@ -66,7 +66,7 @@ These are kept for comparison. They are not the results for 7.3.0.
 ## Not tested
 
 - Real Claude answers (no key was available), so answer quality is unmeasured.
-- A real local model: no computer with Ollama has run this version yet. Answer quality and speed are unmeasured.
+- The local AI on your laptop. Real models were tried on a test machine only: `docs/local-model-results.json`.
 - "Hey SABLE" with a real person's voice.
 - A real bank connection, real Google Calendar and ElevenLabs.
 - The interface on a real iPhone.

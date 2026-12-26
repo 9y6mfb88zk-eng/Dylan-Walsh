@@ -27,7 +27,7 @@ Prices belong to the companies that charge them and can change. **Check before b
 | Service | You pay for | When SABLE uses it | What limits it |
 |---|---|---|---|
 | **Claude API** (Anthropic) | Each request, by its length. Web searches are extra: $10 per 1,000 | Only when you ask for it or press a button that needs it: web research, specialist agents, reading PDFs, or a fuller answer | SABLE asks first and shows the most it can cost. The daily, monthly and per-task limits below also apply |
-| **ElevenLabs voice** | Each character spoken. It has a free tier | Only if you add a key **and** either allow paid voices in AI & costs, or pick ElevenLabs yourself in Settings → Voice & conversation | Not counted in SABLE's limits. Set a limit in your ElevenLabs account |
+| **ElevenLabs voice** | Each character spoken. It has a free tier | Only if you add a key **and** allow paid cloud voices in AI & costs. Picking ElevenLabs by name isn't enough | Not counted in SABLE's limits. Set a limit in your ElevenLabs account |
 | **OpenAI voice** | Speech produced | As above, with OpenAI | Not counted in SABLE's limits. Set a limit in your OpenAI account |
 | **OpenAI transcription** | Each minute listened to | Only if you add a key, allow paid voices, and the free recognition isn't available or fails | As above |
 | **OpenAI memory search** | Text indexed | Only if you add a key and allow paid voices and memory search | As above |

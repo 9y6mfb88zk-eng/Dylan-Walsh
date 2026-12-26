@@ -17,7 +17,12 @@ A release candidate is meant for real use and testing. What is finished and what
 - The free AI can't make up a weather or price figure: SABLE words those answers itself, from its own data, and says how old a price is.
 - If you update: your data and keys are kept, and Local AI is selected. Until you choose a local model, SABLE offers Claude for each message if you have a key. If ElevenLabs was your "Automatic" voice, the free voice is used until you allow paid voices.
 - Database: one new migration, `014_paid_permission.sql`.
-- **Not yet tried:** a real local model or real Claude. Both were tested with stand-ins.
+- **Claude as the main assistant:** choose the Claude model for conversation and for bigger work in AI & costs. Set a daily amount and you can talk to Claude without being asked each time; research, agents and files still ask.
+- **Liquid Glass** for the top bar, the sidebar and the cards at the sides: the glass bends what is behind it at the edges and catches the light. The colours and the layout are the same.
+- "Remind me in 30 minutes to turn the oven off" and other plain requests need no AI at all. They work before any AI is set up.
+- If the Windows app stops unexpectedly, its server stops too.
+- "Delete everything" now also deletes projects, video plans, research files and trips.
+- **Tried with a real local model** for the first time. Real Claude is still untested: no key was available.
 
 ## 7.2 — 26 December 2026: the directive
 

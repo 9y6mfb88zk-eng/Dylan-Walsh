@@ -5,7 +5,7 @@ Version 7.3.0 Release Candidate 1, 26 December 2026. Every feature asked for in 
 | Status | Meaning here |
 |---|---|
 | VERIFIED | A test that exercises the feature itself has passed (not just that its page opens) |
-| TESTING | It works from start to finish with a stand-in for Claude or for the local AI. How good the real answers are has not been measured |
+| TESTING | It works from start to finish with a stand-in for Claude or for the local AI. How good the real answers are has not been measured, unless the row says so |
 | IMPLEMENTED | Built, but no test covers it fully |
 | IN DEVELOPMENT | Partly there; the gap is named |
 | REQUIRES EXTERNAL CONNECTION | Built, and needs an account, key or service of yours to be tried for real |
@@ -31,9 +31,11 @@ Version 7.3.0 Release Candidate 1, 26 December 2026. Every feature asked for in 
 | Feature | Page | Server | Data | Needs | Tests | Status | Outstanding |
 |---|---|---|---|---|---|---|---|
 | Starts and works with no API key | `keys.html` (tray only) | `routes/auth.js`, desktop | — | — | E: "with no API key at all, SABLE opens without asking for one" | VERIFIED | — |
-| Local AI: conversation, ideas, tasks by asking, briefings, summaries, proposals, text documents | `talk.js`, `usage.js` | `ai/assistant.js`, `ai/ollama.js` | settings, conversations | Ollama and a downloaded model | S: `local-ai.test.js`, J, W, E | TESTING | **No real model has been run with SABLE yet.** The tests use a stand-in for Ollama. Quality and speed are not measured |
+| Local AI: conversation, ideas, tasks by asking, briefings, summaries, proposals, text documents | `talk.js`, `usage.js` | `ai/assistant.js`, `ai/ollama.js` | settings, conversations | Ollama and a downloaded model | S: `local-ai.test.js`, J, W, E | TESTING | Tried with real models too (`test/local-model.js`, results in `docs/local-model-results.json`). Quality and speed on your computer are not measured until you run the speed test |
 | Weather and price figures come from SABLE's own data, never from the model | `talk.js` | `ai/assistant.js` | market_series | — | S: "a price or forecast the model makes up is not passed on"; "a Bitcoin price is answered on this computer from the stored figure, with its date" | VERIFIED | It covers weather, Bitcoin and pounds to dollars. The model can still be wrong about other facts |
 | Choosing who answers: Local AI, Automatic hybrid, Claude API | `usage.js` | `ai/policy.js` | settings | — | S: "hybrid answers locally, and offers Claude for harder questions without using it", J | VERIFIED | — |
+| Claude as the main assistant: choose its model; a daily amount for conversation without being asked | `usage.js` | `ai/policy.js`, `config.js` | settings, ai_permits | Claude key | S: "with Claude chosen, conversation can flow up to a daily amount…", "the Claude model is chosen in the app…" | TESTING | Tested with a stand-in for Claude |
+| Plain requests without any AI: reminders, to-dos, alarms, notes, reading the list | `talk.js` | `ai/plain.js` | as each module | — | S: `plain.test.js`, "a plain request is done at once, without asking the model" | VERIFIED | English only |
 | Never switches to Claude by itself, also when the local AI stops | `talk.js` | `ai/policy.js` | — | — | S: "when the local AI stops, SABLE says so, offers Claude and waits" | VERIFIED | — |
 | Permission before every paid request, with the most it can cost | `paid.js` | `ai/policy.js`, `sable/usage.js` | ai_permits | — | S: "Claude is asked for by name, priced first, and only used after a yes"; "an approval can't be moved to another request, another device, or approved after a no"; J | VERIFIED | — |
 | Scheduled tasks and tasks started by the assistant wait for a yes | `approvals.js` | `sable/service.js`, `approvals.js` | agent_runs, approvals | — | S: "web research and agents ask first; the assistant and schedules can only leave them waiting" | VERIFIED | — |
@@ -41,7 +43,7 @@ Version 7.3.0 Release Candidate 1, 26 December 2026. Every feature asked for in 
 | Claude credit runs out: says so, answers locally, never buys more | `usage.js` | `brain.js` | kv | — | S: "running out of Claude credit: said plainly, answered locally, and never topped up" | VERIFIED | — |
 | Check of this computer, suggested model, download, speed test | `usage.js` | `ai/hardware.js` | kv | Ollama for the download and the speed test | S: "the hardware check, download and speed test work and pick something sensible", J, W | TESTING | The suggestion comes from memory, processor and graphics figures, not from tries on many computers. Reading a graphics card on Windows isn't tested |
 | Free background drafting | `agents.js` | `sable/worker.js` | agent_runs | Local AI | S: "free drafting works in the background, and waits by itself when the local AI is off" | TESTING | One pass, no web. Quality not measured |
-| Cloud voices and paid memory search off until allowed | `usage.js` | `voice.js`, `services/memory.js` | settings | — | S: "cloud voices and paid memory search stay off until they are turned on" | VERIFIED | Picking a cloud voice by name in Settings also counts as allowing it |
+| Cloud voices and paid memory search off until allowed | `usage.js` | `voice.js`, `services/memory.js` | settings | — | S: "cloud voices and paid memory search stay off until they are turned on" | VERIFIED | Picking a cloud voice by name isn't enough |
 | What runs where, and what must be switched on | `usage.js` | `routes/ai.js` | — | — | — | IMPLEMENTED | No test of the page's contents |
 
 ## Assistant

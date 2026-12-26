@@ -312,7 +312,7 @@ All are entered in the app's keys window (tray → API keys & AI model). **Every
 | Key | Needed for | Where |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | Claude, paid for each request, asks first: web research, specialist agents, PDFs, fuller answers | console.anthropic.com → API Keys |
-| `ELEVENLABS_API_KEY` | A paid cloud voice (British butler). Used only if you allow paid voices, or pick it by name | elevenlabs.io → API keys |
+| `ELEVENLABS_API_KEY` | A paid cloud voice (British butler). Used only if you allow paid cloud voices in AI & costs | elevenlabs.io → API keys |
 | `OPENAI_API_KEY` | Paid backup speech recognition, voice and memory search. Used only if you allow paid voices, or pick its voice by name | platform.openai.com |
 | `MONZO_CLIENT_ID` / `MONZO_CLIENT_SECRET` | Monzo (read-only) | §11 |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google Calendar | §10 |

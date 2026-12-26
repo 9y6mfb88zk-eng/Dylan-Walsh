@@ -8,7 +8,7 @@ _Last updated 26 December 2026, version 7.3.0 Release Candidate 1. SABLE was cal
 | How it works now | Free AI on your own computer answers by default. Claude is optional and asks before every paid request |
 | Every feature and its state | `FEATURE_REGISTER.md` |
 | Test results | `TEST_REPORT.md` |
-| Not tested | A real local model; real Claude, bank, calendar and cloud voice accounts; "Hey SABLE" with your own voice; a real iPhone |
+| Not tested | Real Claude, bank, calendar and cloud voice accounts; "Hey SABLE" with your own voice; a real iPhone |
 | Known gaps | `KNOWN_LIMITATIONS.md` |
 | Next | `ROADMAP.md` |
 

@@ -2,7 +2,7 @@
 
 ## Needs attention
 
-1. **No real AI has been tried in this version.** The free local AI and Claude were both tested with stand-ins that return fixed answers. The features work from start to finish; how good, and how quick, the real answers are is unknown. The speed test in AI & costs measures your own computer.
+1. **Claude itself has not been tried.** No key was available, so Claude was tested with a stand-in that returns fixed answers. The free local AI was tried for real, but on a test machine, not on your laptop: `docs/local-model-results.json`. The speed test in AI & costs measures your own computer.
 2. **Nothing runs while the laptop is off.** That needs a hosted server (about $7 a month) and your decision. Even then, the local AI would run only on the machine SABLE is installed on, and most small servers can't run a useful model.
 3. **Electron 33 is out of date** and has known security problems (`SECURITY.md`).
 4. **The installer isn't code-signed**, so Windows warns before it runs.
@@ -21,7 +21,8 @@
 
 - One owner; not a service for other customers.
 - No payments, live trading or automatic sending of messages.
-- SABLE asks before every paid request, unless you set an amount below which it needn't.
+- SABLE asks before every paid request, unless you set an amount below which it needn't, or a daily amount for conversation with Claude.
+- A Claude Pro or Max subscription can't be used. It doesn't include API use, and Anthropic asks apps to use an API key.
 - SABLE's spending limits cover Claude only. Cloud voices are billed by their own companies and aren't counted.
 - On the laptop, nothing runs while it is off or asleep. Work continues when it wakes.
 - Trading prices are daily closes and backtests are simplified. Results say nothing certain about the future.
