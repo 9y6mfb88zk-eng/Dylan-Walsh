@@ -10,6 +10,8 @@ export const testEnv = {
   EMAIL_FROM: "PropertyOS <no-reply@propertyos.test>",
   SUPPORT_EMAIL: "support@propertyos.test",
   STORAGE_DIR: "./.e2e/storage",
+  // Set STORAGE_DRIVER=database to run the same tests with files kept in the database.
+  STORAGE_DRIVER: process.env.STORAGE_DRIVER ?? "disk",
   CRON_SECRET: "browser-tests-cron",
   STRIPE_SECRET_KEY: "sk_test_browser_tests",
   STRIPE_WEBHOOK_SECRET: "whsec_browser_tests",

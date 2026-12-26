@@ -29,6 +29,13 @@
       "when": 1798280630512,
       "tag": "0003_file_deletions",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798285431138,
+      "tag": "0004_stored_files",
+      "breakpoints": true
     }
   ]
 }

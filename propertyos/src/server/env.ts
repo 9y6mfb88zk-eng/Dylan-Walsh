@@ -20,7 +20,7 @@ const Env = z.object({
   EMAIL_FROM: optional,
   SUPPORT_EMAIL: optional,
 
-  STORAGE_DRIVER: z.enum(["disk", "s3"]).default("disk"),
+  STORAGE_DRIVER: z.enum(["disk", "s3", "database"]).default("disk"),
   STORAGE_DIR: z.string().default("./storage"),
   S3_ENDPOINT: optional,
   S3_BUCKET: optional,

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigint, bigserial, boolean, check, date, foreignKey, index, integer, jsonb, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { bigint, bigserial, boolean, check, customType, date, foreignKey, index, integer, jsonb, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 import {
   AREAS, ASSIGNMENTS, CASE_EVENT_KINDS, CASE_STATUSES, CATEGORIES, CONTRACTOR_STATUSES, DOCUMENT_CATEGORIES, INVOICE_STATUSES, MEMBER_ROLES, NOTIFICATION_KINDS, PRIORITIES, PROPERTY_TYPES,
   QUOTE_STATUSES, TENANCY_STATUSES, TRADES, VISIT_STATES, type Availability, type Party, type Slot,
@@ -509,6 +509,11 @@ export const emailOutbox = pgTable("email_outbox", {
 
 /** Stops the daily job sending the same reminder twice. */
 export const remindersSent = pgTable("reminders_sent", { orgId: orgRef(), key: text("key").notNull(), at: at("at").notNull().defaultNow() }, (t) => [primaryKey({ columns: [t.orgId, t.key] })]);
+
+const bytes = customType<{ data: Buffer }>({ dataType: () => "bytea" });
+
+/** Uploaded files, when STORAGE_DRIVER is `database`. Reached only through src/server/files.ts, never by the role customers' queries run as. */
+export const storedFiles = pgTable("stored_files", { key: text("key").primaryKey(), body: bytes("body").notNull(), createdAt: at("created_at").notNull().defaultNow() });
 
 /** Stored files whose record has gone but which storage failed to delete. The daily job tries again until it works. */
 export const fileDeletions = pgTable("file_deletions", { key: text("key").primaryKey(), since: at("since").notNull().defaultNow() });

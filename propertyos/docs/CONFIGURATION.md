@@ -25,7 +25,7 @@ All settings are environment variables, read by the server only. None reach the 
 
 | Setting | What it is |
 | --- | --- |
-| `STORAGE_DRIVER` | `disk` (default) or `s3` |
+| `STORAGE_DRIVER` | `disk` (default), `s3`, or `database`, which keeps files in Postgres. Use `database` only for small set-ups on hosts without a permanent disk: files count towards the database's size limit |
 | `STORAGE_DIR` | Folder for `disk`. It must be on permanent storage and in your backups |
 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Any S3-compatible service. Keep the bucket private: files are always served through the app, which checks who is asking |
 | `CLAMAV_HOST`, `CLAMAV_PORT` | A ClamAV server for virus scanning. Without it, uploads are still checked by content, but not scanned |

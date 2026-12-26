@@ -32,6 +32,28 @@ Build `propertyos/Dockerfile` with `propertyos` as the folder. Set the variables
 
 The root `render.yaml` and `Dockerfile` belong to JARVIS. Don't use them for PropertyOS.
 
+## Free hosting: Render and Neon
+
+For trying PropertyOS out, not for real customers. As of December 2026, a free Render server sleeps after 15 idle minutes and then takes about a minute to wake, has no permanent disk, and blocks email on ports 25, 465 and 587. A free Neon database holds 1 GB. Don't use Render's own free database: it expires after 30 days.
+
+Create a web service from this repository with:
+
+| Setting | Value |
+| --- | --- |
+| Root directory | `propertyos` |
+| Runtime, Dockerfile | Docker, `./Dockerfile` |
+| Docker command | `node scripts/host.mjs` |
+| Health check | `/api/health` |
+| Plan | Free |
+| `DATABASE_URL` | From Neon, the direct address rather than the pooled one |
+| `BETTER_AUTH_SECRET` | A new random value |
+| `STORAGE_DRIVER` | `database` |
+| `CLIENT_IP_HEADER` | `cf-connecting-ip` |
+
+`scripts/host.mjs` updates the database, starts the server on the address Render gives it, and runs the daily job itself. While the server sleeps nothing runs, so reminders go out when it next wakes. An email service needs a port that isn't blocked, such as 2525 or 2587.
+
+The root `render.yaml`, and any button that uses it, sets up JARVIS on a paid plan.
+
 ## First administrator
 
 Register and confirm your email in the app like anyone else. Then, on the server: `node scripts/admin.mjs grant you@your-company`. The admin area opens at `/admin` once you turn on two-step sign-in. There is no default administrator and no built-in password.

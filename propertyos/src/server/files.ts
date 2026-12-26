@@ -8,7 +8,7 @@ import { eq } from "drizzle-orm";
 import { db } from "./db";
 import { env } from "./env";
 import { explain, UserError } from "./errors";
-import { fileDeletions } from "./schema";
+import { fileDeletions, storedFiles } from "./schema";
 
 /* ── Where files are kept. Never a public address: every download goes through /api/files. ── */
 
@@ -16,6 +16,10 @@ const KEY = /^[0-9a-f-]{36}\/[0-9a-f-]{36}$/;
 const onDisk = (key: string) => {
   if (!KEY.test(key)) throw new Error("Bad storage key");
   return path.resolve(/* turbopackIgnore: true */ env().STORAGE_DIR, key);
+};
+const inDatabase = (key: string) => {
+  if (!KEY.test(key)) throw new Error("Bad storage key");
+  return eq(storedFiles.key, key);
 };
 const s3 = async (key: string, init: RequestInit & { method: string }) => {
   if (!KEY.test(key)) throw new Error("Bad storage key");
@@ -33,12 +37,22 @@ export async function putFile(key: string, body: Buffer) {
     await writeFile(file, body, { mode: 0o600 });
     return;
   }
+  if (env().STORAGE_DRIVER === "database") {
+    inDatabase(key);
+    await db.insert(storedFiles).values({ key, body });
+    return;
+  }
   const res = await s3(key, { method: "PUT", body: new Uint8Array(body) });
   if (!res.ok) throw new Error(`Storage refused the file (${res.status})`);
 }
 
 export async function getFile(key: string): Promise<Buffer> {
   if (env().STORAGE_DRIVER === "disk") return readFile(onDisk(key));
+  if (env().STORAGE_DRIVER === "database") {
+    const [file] = await db.select({ body: storedFiles.body }).from(storedFiles).where(inDatabase(key));
+    if (!file) throw new Error("Storage has no such file");
+    return file.body;
+  }
   const res = await s3(key, { method: "GET" });
   if (!res.ok) throw new Error(`Storage could not return the file (${res.status})`);
   return Buffer.from(await res.arrayBuffer());
@@ -46,6 +60,7 @@ export async function getFile(key: string): Promise<Buffer> {
 
 export async function deleteFile(key: string) {
   if (env().STORAGE_DRIVER === "disk") return rm(onDisk(key), { force: true });
+  if (env().STORAGE_DRIVER === "database") return void (await db.delete(storedFiles).where(inDatabase(key)));
   const res = await s3(key, { method: "DELETE" });
   if (!res.ok && res.status !== 404) throw new Error(`Storage could not delete the file (${res.status})`);
 }
