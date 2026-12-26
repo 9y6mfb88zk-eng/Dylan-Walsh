@@ -33,10 +33,11 @@ router.post("/api/chat", rateLimit({ name: "chat", limit: 30, windowMs: 60_000 }
   try { res.json(await chat({ text, conversationId: req.body?.conversationId, clientId: req.body?.clientId || null, deviceId: req.auth.deviceId, deviceKind: req.auth.kind, loc: req.body?.loc })); }
   catch (e) { throw friendlyAiError(e); }
 }));
-router.get("/api/conversations", (req, res) => res.json({ current: conversations.currentId(), list: conversations.list() }));
+router.get("/api/conversations", (req, res) => res.json({ current: conversations.currentId(), list: conversations.list(60, req.query.q) }));
 router.get("/api/conversations/:cid/messages", (req, res) => res.json(conversations.messages(req.params.cid, { afterId: Number(req.query.after || 0), limit: Math.min(Number(req.query.limit || 100), 300) })));
 router.post("/api/conversations", (req, res) => res.status(201).json(conversations.create()));
 router.post("/api/conversations/:cid/current", (req, res) => res.json({ ok: conversations.setCurrent(req.params.cid) }));
+router.patch("/api/conversations/:cid", (req, res) => { const c = conversations.rename(req.params.cid, req.body?.title); c ? res.json(c) : res.status(404).json({ error: "Not found" }); });
 router.delete("/api/conversations/:cid", (req, res) => { conversations.remove(req.params.cid); auditFromReq(req, "conversation.deleted"); res.json({ ok: true }); });
 
 router.get("/api/briefing", wrap(async (req, res) => {
@@ -117,7 +118,7 @@ router.patch("/api/settings", (req, res) => {
   if (patch.personality?.mode && !["standard", "cinematic", "concise", "professional", "focus"].includes(patch.personality.mode)) return res.status(400).json({ error: "Unknown voice mode" });
   for (const k of ["formality", "humour", "cinematic"]) if (patch.personality?.[k] != null && typeof patch.personality[k] === "number") patch.personality[k] = clamp(patch.personality[k], 0, 3, 1);
   if (patch.memory?.mode && !["ask", "auto", "off"].includes(patch.memory.mode)) return res.status(400).json({ error: "Memory mode must be ask, auto or off" });
-  // 6.8: how often JARVIS says "Sir"; whether long conversations' summaries are kept as memories; voice delivery.
+  // 6.8: how often SABLE says "Sir"; whether long conversations' summaries are kept as memories; voice delivery.
   if (patch.personality?.sir != null && !["never", "rarely", "occasionally", "often"].includes(patch.personality.sir)) return res.status(400).json({ error: "Form of address must be never, rarely, occasionally or often" });
   if (patch.memory && "saveSummaries" in patch.memory) patch.memory.saveSummaries = patch.memory.saveSummaries === true;
   if (patch.voice) {
@@ -211,7 +212,7 @@ router.post("/api/push/subscribe", (req, res) => {
   res.json({ ok: true });
 });
 router.post("/api/push/unsubscribe", (req, res) => { if (req.body?.endpoint) pushSubs.remove(req.body.endpoint); res.json({ ok: true }); });
-router.post("/api/push/test", wrap(async (req, res) => res.json({ sent: await notifyAll({ title: "JARVIS", body: `Notifications are working, ${getSettings().profile?.title || "Sir"}.`, tag: "test", url: "/" }) })));
+router.post("/api/push/test", wrap(async (req, res) => res.json({ sent: await notifyAll({ title: "SABLE", body: `Notifications are working, ${getSettings().profile?.title || "Sir"}.`, tag: "test", url: "/" }) })));
 
 // ---------------- Health
 router.get("/api/health", (req, res) => {

@@ -70,7 +70,7 @@ export const DEFAULT_SETTINGS = {
   awareness: { integrationAlerts: true, headsUp: true },   // proactive notices: integration failures, upcoming events     // ask = ask before remembering things you mention; auto; off = memory disabled
   computer: { enabled: true },
   timezone: config.timezone,
-  // How JARVIS talks and listens. continuous: after "Hey JARVIS", follow-up questions need no wake word until
+  // How SABLE talks and listens. continuous: after "Hey JARVIS", follow-up questions need no wake word until
   // `timeoutSec` of silence; "Stay with me" extends that to `stayWithMeSec`.
   voice: { continuous: true, timeoutSec: 8, stayWithMeSec: 120, bargeIn: true, rate: 1, voiceName: "", speakReplies: true, speakBriefings: true, speakNotifications: true, chime: true, provider: "auto", speed: 1, volume: 1, pronunciations: [], interruptWords: true },
   personality: { style: "jarvis", humour: "dry", verbosity: "brief", sir: "occasionally" },

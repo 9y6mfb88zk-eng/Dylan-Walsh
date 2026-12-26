@@ -1,4 +1,4 @@
-// Cinematic diagnostics and system awareness. Every line JARVIS says is generated from a real check made just now;
+// Cinematic diagnostics and system awareness. Every line SABLE says is generated from a real check made just now;
 // the phrasing varies, the facts never do. Failures are reported with the real error. Untested things are never "passed".
 import os from "node:os";
 import { db, getSettings } from "../db.js";

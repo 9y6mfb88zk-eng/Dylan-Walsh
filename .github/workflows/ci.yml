@@ -1,4 +1,4 @@
-name: JARVIS CI and Windows installer
+name: SABLE checks and Windows installer
 
 on:
   push:
@@ -39,7 +39,7 @@ jobs:
       - name: Alarm wake-up task is accepted by Windows Task Scheduler (WakeToRun)
         working-directory: desktop
         run: node scripts/schtasks-smoke.js
-      - name: Build JARVIS-Setup.exe (bundles Node 22 + the JARVIS server)
+      - name: Build the installer (bundles Node 22 + the server)
         working-directory: desktop
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
@@ -49,12 +49,14 @@ jobs:
         run: bundle\node\node.exe scripts\bundle-smoke.js
       - uses: actions/upload-artifact@v4
         with:
-          name: JARVIS-Windows-Installer
+          name: SABLE-Windows-Installer
           path: desktop/dist/*.exe
+      # Only the default branch may replace the download people use. Every other branch builds and tests, and stops here.
       - name: Publish to the "desktop-latest" release
+        if: github.ref_name == github.event.repository.default_branch
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete desktop-latest --yes --cleanup-tag || true
-          gh release create desktop-latest desktop/dist/*.exe --title "JARVIS for Windows (latest)" --notes "Built from ${GITHUB_SHA::7}. Download JARVIS-Setup-*.exe and run it — JARVIS runs entirely on your laptop. Windows SmartScreen may warn because the installer isn't code-signed: choose More info → Run anyway." --target "$GITHUB_SHA"
+          gh release create desktop-latest desktop/dist/*.exe --title "SABLE for Windows (latest)" --notes "Built from ${GITHUB_SHA::7}. Download SABLE-Setup-*.exe and run it. SABLE runs entirely on your laptop. Windows SmartScreen may warn because the installer isn't code-signed: choose More info → Run anyway." --target "$GITHUB_SHA"

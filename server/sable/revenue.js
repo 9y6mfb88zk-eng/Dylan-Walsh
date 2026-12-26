@@ -104,9 +104,9 @@ export function overview() {
 export function projectProfit() {
   return db.prepare("SELECT id, title, status FROM projects").all().map((p) => {
     const revenue = one(`SELECT SUM(${INV}) AS v FROM invoices WHERE status = 'paid' AND currency = 'GBP' AND project_id = ?`, p.id) + one("SELECT SUM(CASE kind WHEN 'refund' THEN -amount ELSE amount END) AS v FROM income WHERE project_id = ?", p.id);
-    const costs = one("SELECT SUM(amount) AS v FROM business_expenses WHERE project_id = ?", p.id), ai = Math.round(microsToPence(one("SELECT SUM(cost_micros) AS v FROM ai_usage WHERE project_id = ?", p.id)));
-    return { ...p, revenue, costs, ai, profit: revenue - costs - ai };
-  }).filter((p) => p.revenue || p.costs || p.ai).sort((a, b) => b.profit - a.profit);
+    const costs = one("SELECT SUM(amount) AS v FROM business_expenses WHERE project_id = ?", p.id), aiExact = microsToPence(one("SELECT SUM(cost_micros) AS v FROM ai_usage WHERE project_id = ?", p.id)), ai = Math.round(aiExact);
+    return { ...p, revenue, costs, ai, aiExact, profit: revenue - costs - ai };
+  }).filter((p) => p.revenue || p.costs || p.aiExact).sort((a, b) => b.profit - a.profit);
 }
 export const auditTrail = (limit = 100) => db.prepare("SELECT id, action, detail, at FROM audit_log WHERE action LIKE 'finance.%' ORDER BY id DESC LIMIT ?").all(limit).map((r) => ({ ...r, detail: JSON.parse(r.detail) }));
 

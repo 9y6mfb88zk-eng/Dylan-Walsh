@@ -22,9 +22,21 @@ export const conversations = {
     if (!db.prepare("SELECT 1 FROM conversations WHERE id = ?").get(id)) return false;
     kvSet("currentConversation", id); changed("conversations"); return true;
   },
-  list(limit = 30) {
-    return db.prepare(`SELECT c.*, (SELECT COUNT(*) FROM messages m WHERE m.conversation_id = c.id) AS count
-      FROM conversations c ORDER BY updated_at DESC LIMIT ?`).all(limit);
+  rename(id, title) {
+    const t = String(title || "").trim().slice(0, 80);
+    if (!t) throw Object.assign(new Error("Give the conversation a name."), { status: 400, expose: true });
+    const n = db.prepare("UPDATE conversations SET title = ? WHERE id = ?").run(t, id).changes;
+    if (n) changed("conversations");
+    return conversations.get(id) || null;
+  },
+  /** Newest first. With a search, only conversations whose name or messages contain it, with the matching line. */
+  list(limit = 60, search = "") {
+    const q = String(search || "").trim().slice(0, 100), like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+    const count = "(SELECT COUNT(*) FROM messages m WHERE m.conversation_id = c.id) AS count";
+    if (!q) return db.prepare(`SELECT c.*, ${count} FROM conversations c ORDER BY updated_at DESC LIMIT ?`).all(limit);
+    return db.prepare(`SELECT c.*, ${count}, (SELECT content FROM messages m WHERE m.conversation_id = c.id AND m.content LIKE ? ESCAPE '\\' ORDER BY m.id DESC LIMIT 1) AS hit
+      FROM conversations c WHERE c.title LIKE ? ESCAPE '\\' OR EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id = c.id AND m.content LIKE ? ESCAPE '\\') ORDER BY updated_at DESC LIMIT ?`).all(like, like, like, limit)
+      .map((c) => { const i = c.hit ? c.hit.toLowerCase().indexOf(q.toLowerCase()) : -1; return { ...c, hit: i < 0 ? null : `${i > 40 ? "…" : ""}${c.hit.slice(Math.max(0, i - 40), i + 90)}` }; });
   },
   get(id) { return db.prepare("SELECT * FROM conversations WHERE id = ?").get(id); },
   messages(id, { limit = 100, afterId = 0 } = {}) {
@@ -37,7 +49,7 @@ export const conversations = {
     if (clientId) { const ex = conversations.findByClientId(clientId); if (ex) return { message: ex, duplicate: true }; }
     const r = db.prepare("INSERT INTO messages (conversation_id, role, content, device_id, client_id, sources, meta) VALUES (?, ?, ?, ?, ?, ?, ?)")
       .run(conversationId, role, String(content).slice(0, 20000), deviceId, clientId, sources ? JSON.stringify(sources) : null, meta ? JSON.stringify(meta) : null);
-    const isFirstUser = role === "user" && db.prepare("SELECT COUNT(*) AS n FROM messages WHERE conversation_id = ?").get(conversationId).n === 1;
+    const isFirstUser = role === "user" && db.prepare("SELECT title FROM conversations WHERE id = ?").get(conversationId)?.title === "Conversation" && db.prepare("SELECT COUNT(*) AS n FROM messages WHERE conversation_id = ?").get(conversationId).n === 1;
     db.prepare(`UPDATE conversations SET updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')${isFirstUser ? ", title = ?" : ""} WHERE id = ?`)
       .run(...(isFirstUser ? [String(content).slice(0, 60), conversationId] : [conversationId]));
     const message = hydrate(db.prepare("SELECT m.*, d.name AS device_name FROM messages m LEFT JOIN devices d ON d.id = m.device_id WHERE m.id = ?").get(r.lastInsertRowid));
@@ -47,7 +59,7 @@ export const conversations = {
   /**
    * Recent turns in model format, preceded by the running summary of older turns. A reply the user interrupted is
    * given as what they actually heard (followed by "…"), so "explain that again" refers to the right thing.
-   * Also returns JARVIS's recent replies and their metadata (what it looked up), for follow-up context.
+   * Also returns SABLE's recent replies and their metadata (what it looked up), for follow-up context.
    */
   context(id, n = 20) {
     const c = conversations.get(id);
@@ -67,7 +79,7 @@ export const conversations = {
     return { summary: c?.summary || "", turns: out, replies: assistant.map((a) => a.text), metas: assistant.map((a) => a.meta), interrupted: last?.meta?.interrupted ? { heard: last.meta.heard || "", full: last.text } : null };
   },
   /**
-   * The user cut JARVIS off: record how much of the reply to their message `clientId` they actually heard.
+   * The user cut SABLE off: record how much of the reply to their message `clientId` they actually heard.
    * The reply may still be being saved (the interrupted request stops a moment later), so this waits briefly for it.
    */
   async markInterrupted(clientId, heard = "", { waitMs = 2500 } = {}) {

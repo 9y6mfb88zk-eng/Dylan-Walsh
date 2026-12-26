@@ -200,6 +200,23 @@ test("a recovery code resets the password once and signs every other device out"
   me = other;
 });
 
+test("conversations can be renamed and searched, and a name you gave is kept", async () => {
+  const { id } = (await post("/api/conversations")).data;
+  assert.equal((await me.call(`/api/conversations/${id}`, { method: "PATCH", body: { title: "  Gym 100% plan " } })).data.title, "Gym 100% plan");
+  assert.equal((await me.call(`/api/conversations/${id}`, { method: "PATCH", body: { title: " " } })).status, 400);
+  assert.equal((await me.call("/api/conversations/none", { method: "PATCH", body: { title: "x" } })).status, 404);
+  await post("/api/chat", { text: "Remind me about the pomegranate supplier" });
+  const find = async (q) => (await me.call(`/api/conversations?q=${encodeURIComponent(q)}`)).data.list;
+  const [hit] = await find("POMEGRANATE"); assert.equal(hit.id, id); assert.match(hit.hit, /pomegranate/); assert.equal(hit.title, "Gym 100% plan");
+  assert.equal((await find("100%")).length, 1); assert.equal((await find("zebra")).length, 0); assert.equal((await find("%")).length, 1, "a percent sign is a character, not a wildcard");
+});
+
+test("the Command Centre overview shows recorded figures only", async () => {
+  const o = (await me.call("/api/sable/overview")).data;
+  assert.ok(Array.isArray(o.runs) && o.runs.length <= 4); assert.equal(o.revenue.target, 200000); assert.ok(o.usage.capPence > 0); assert.equal(typeof o.halted === "object" || typeof o.halted === "boolean", true);
+  assert.equal((await new Device(srv.base).call("/api/sable/overview")).status, 401);
+});
+
 test("your data can be exported, and the whole account deleted", async () => {
   const e = (await me.call("/api/export")).data, tables = JSON.stringify(Object.keys(e.data || e.tables || e));
   for (const t of ["agent_runs", "approvals", "opportunities", "income", "studio_projects"]) assert.match(tables, new RegExp(t));

@@ -1,4 +1,4 @@
-// Mission Control operations (JARVIS 6.6): Blackbox, Wayfinder, Sentinel, Orbit and the Global Situation Report,
+// Mission Control operations (6.6): Blackbox, Wayfinder, Sentinel, Orbit and the Global Situation Report,
 // against stand-in providers. Checks provenance, labelling, validation of citations and the privacy rules.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -158,7 +158,7 @@ test("Global Situation Report: every item has a source, a time and a data-kind l
   assert.ok(items.every((i) => i.source && i.nature && (i.when || i.retrievedAt)), "provenance on every line");
   const kinds = new Set(items.map((i) => i.nature));
   for (const k of ["recent", "calculated", "scheduled", "user"]) assert.ok(kinds.has(k), `has ${k} items`);
-  assert.ok(D.summary && /Written by the JARVIS AI/.test(D.summaryNote));
+  assert.ok(D.summary && /Written by the SABLE AI/.test(D.summaryNote));
   assert.ok(D.sections.some((s) => s.id === "research"), "includes saved research");
   assert.ok(D.sections.some((s) => s.id === "travel"), "includes travel plans");
   assert.equal((await d.call("/api/ops/records?op=report")).data.length, 1);

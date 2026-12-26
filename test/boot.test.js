@@ -1,4 +1,5 @@
 // Start-up checks (JARVIS 6.4): every check does real work and reports an honest status.
+import fs from "node:fs";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { startMock } from "./mock-upstream.js";
@@ -16,7 +17,7 @@ const STATUSES = ["operational", "connected", "degraded", "not_configured", "per
 
 test("the start-up list names every server-side check and the real version", async () => {
   const r = (await d.call("/api/boot")).data;
-  assert.equal(r.version, "6.9.0");
+  assert.equal(r.version, JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url))).version);
   assert.deepEqual(r.checks.map((c) => c.name), ["runtime", "os", "hardware", "database", "storage", "ai", "stt", "tts", "scheduler", "notifications", "weather", "calendar"]);
   assert.deepEqual(r.checks.filter((c) => c.critical).map((c) => c.name), ["runtime", "database", "storage"]);
 });

@@ -1,4 +1,4 @@
-// The complete allowlist of computer actions JARVIS may request. Shared by the backend
+// The complete allowlist of computer actions SABLE may request. Shared by the backend
 // (validates before dispatch) and the Windows app (validates again before executing).
 // There is deliberately no shell, no delete, no install and no settings action.
 
@@ -19,7 +19,7 @@ export const FOLDERS = ["downloads", "documents", "desktop", "pictures", "music"
 export const ACTIONS = {
   open_app: { description: "Open an application from the allowlist.", confirm: false },
   open_folder: { description: "Open a standard user folder.", confirm: false },
-  open_bookmark: { description: "Open a folder, file or website the user saved as a named shortcut in the JARVIS desktop settings (for example their project folder).", confirm: false },
+  open_bookmark: { description: "Open a folder, file or website the user saved as a named shortcut in the SABLE desktop settings (for example their project folder).", confirm: false },
   open_url: { description: "Open an https web address in the default browser.", confirm: false },
   create_document: { description: "Create a new text or Markdown document in Documents\\JARVIS and open it.", confirm: false },
   search_files: { description: "Search file names in the user's standard folders. Returns up to 20 matches, newest first.", confirm: false },

@@ -1,5 +1,5 @@
 // Optional free credentials for Global Operations data providers, stored encrypted (AES-256-GCM) in the database.
-// None is required: without them JARVIS uses each provider's anonymous allowance and says so.
+// None is required: without them SABLE uses each provider's anonymous allowance and says so.
 //   adsbKey           ADSB.lol free key (anonymous 500 requests/day → 1,000 with an ad-hoc key)
 //   openskyClientId / openskyClientSecret   OpenSky OAuth2 client credentials (anonymous 400 credits/day → 4,000)
 //   reliefwebAppname  ReliefWeb pre-approved appname (required by ReliefWeb for any request)

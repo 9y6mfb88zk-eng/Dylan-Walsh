@@ -140,3 +140,18 @@ html:not(.mc-mode) .panel::before, html:not(.mc-mode) .panel::after { display: n
   .halt-bar { margin: 10px 14px 0; } #haltBtn .txt { display: none; } #agentChip .txt { display: none; } .fig b { font-size: 18px; } .fig.lead b { font-size: 25px; } .preview { height: 440px; }
 }
 @media (prefers-reduced-motion: reduce) { .st.live svg { animation: none; } } html.reduce-motion .st.live svg, html.idle .st.live svg { animation: none; }
+
+/* ---- Details */
+.sys-chip > svg { width: 15px; height: 15px; flex: none; }
+.kvs.sect { margin-top: 20px; }
+button.fig { text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; } button.fig:hover { background: rgba(110, 160, 255, .06); }
+.qa button { font-weight: 500; align-items: flex-start; } .qa button span { white-space: normal; overflow: visible; }
+.run .m .st, .panel .st { white-space: nowrap; }
+.core-stage .core-state { text-shadow: 0 0 10px #07090d, 0 0 4px #07090d; }
+/* Start-up: plain words, quiet type; the light trails carry the atmosphere. */
+.boot2 { font-family: var(--body); } .b2-title { letter-spacing: .3em; font-size: 28px; } .b2-sub, .b2-head, .b2-status, .b2-summary, .b2-enter { letter-spacing: 0; font-family: var(--body); }
+.b2-sub { font-size: 13px; } .b2-head { font-size: 13px; font-weight: 600; color: var(--ice); margin-top: 12px; } .b2-line { font-size: 12.5px; } .b2-status { font-weight: 500; } .b2-t { font-variant-numeric: tabular-nums; }
+.b2-dot { box-shadow: none !important; } .b2-summary { font-size: 15px; } .b2-greet { font-size: 26px; font-weight: 600; letter-spacing: -.02em; text-shadow: none; } .b2-enter { font-size: 14px; } .b2-tap { margin-top: 4px; color: var(--muted); }
+.b2-cursor { display: none; } .b2-inner { background: rgba(7, 9, 13, .78); box-shadow: 0 0 60px 46px rgba(7, 9, 13, .78); } .b2-skip { font-family: var(--body); }
+.head-wrap { align-items: flex-start; gap: 12px 16px; } @media (max-width: 760px) { .head-wrap { flex-direction: column; } }
+@media (min-width: 1100px) { .convo > .spread > .row { flex-wrap: nowrap; } .convo #convSel { max-width: 210px; } }

@@ -1,5 +1,5 @@
 // Session history: one searchable timeline of what happened — conversations, voice commands, tasks completed,
-// diagnostics, errors, automations and decisions — built from the records JARVIS already keeps (no extra tracking).
+// diagnostics, errors, automations and decisions — built from the records SABLE already keeps (no extra tracking).
 import { db } from "../db.js";
 
 export const HISTORY_KINDS = ["conversation", "command", "task", "diagnostic", "error", "automation", "decision"];
@@ -12,7 +12,7 @@ export function sessionHistory({ q = "", kind = "", limit = 100, before = "" } =
   const out = [];
   if (want("conversation")) out.push(...db.prepare(`SELECT m.id, m.role, m.content, m.created_at, m.conversation_id, c.title FROM messages m LEFT JOIN conversations c ON c.id = m.conversation_id
       WHERE m.role IN ('user','assistant') AND m.content LIKE ? ORDER BY m.id DESC LIMIT ?`).all(like, limit)
-    .map((r) => ({ kind: "conversation", at: iso(r.created_at), title: r.role === "user" ? `You: ${r.content.slice(0, 160)}` : `JARVIS: ${r.content.slice(0, 160)}`, detail: r.title || "", ref: { conversation: r.conversation_id } })));
+    .map((r) => ({ kind: "conversation", at: iso(r.created_at), title: r.role === "user" ? `You: ${r.content.slice(0, 160)}` : `SABLE: ${r.content.slice(0, 160)}`, detail: r.title || "", ref: { conversation: r.conversation_id } })));
   if (want("command")) out.push(...db.prepare("SELECT id, at, summary, detail FROM activity WHERE kind = 'command' AND summary LIKE ? ORDER BY id DESC LIMIT ?").all(like, limit)
     .map((r) => ({ kind: "command", at: iso(r.at), title: r.summary, detail: JSON.parse(r.detail || "{}").text || "" })));
   if (want("task")) out.push(...db.prepare("SELECT id, title, completed_at FROM tasks WHERE done = 1 AND completed_at IS NOT NULL AND title LIKE ? ORDER BY completed_at DESC LIMIT ?").all(like, limit)

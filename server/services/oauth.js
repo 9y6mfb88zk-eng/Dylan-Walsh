@@ -14,7 +14,7 @@ export function consumeState(state, provider) {
   const row = state && db.prepare("SELECT * FROM oauth_states WHERE state_hash = ?").get(sha256(state));
   if (row) db.prepare("DELETE FROM oauth_states WHERE state_hash = ?").run(row.state_hash);
   if (!row || row.provider !== provider || Date.parse(row.expires_at) < Date.now()) {
-    throw Object.assign(new Error("This sign-in link has expired or was not started by JARVIS. Please try connecting again."), { status: 400 });
+    throw Object.assign(new Error("This sign-in link has expired or was not started by SABLE. Please try connecting again."), { status: 400 });
   }
   return row;
 }

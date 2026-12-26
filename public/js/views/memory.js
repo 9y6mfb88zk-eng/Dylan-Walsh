@@ -1,4 +1,4 @@
-// Memory & Notes: everything JARVIS remembers (inspect, edit, export, delete), your notes, and conversation history.
+// Memory & Notes: everything SABLE remembers (inspect, edit, export, delete), your notes, and conversation history.
 import { api } from "../api.js";
 import { $, $$, esc, toast, confirmDialog, formDialog, ago, icon, fmtWhen, debounce } from "../util.js";
 let tab = "memory";
@@ -35,7 +35,7 @@ async function memoryView(root) {
       <div class="row wrap"><label class="row" style="gap:6px"><span class="label" style="margin:0">Memory</span><select class="inp" id="mmode" style="width:auto" aria-label="Memory mode">
         <option value="ask"${mode === "ask" ? " selected" : ""}>Ask before remembering</option><option value="auto"${mode === "auto" ? " selected" : ""}>Remember automatically</option><option value="off"${mode === "off" ? " selected" : ""}>Off</option></select></label>
         <button class="btn small" id="add">${icon("plus")}Add</button><a class="btn small" href="/api/memories/export" download>Export</a><button class="btn small danger" id="wipe">Delete all</button></div></div>
-    <p class="muted" style="margin-top:0">This is what JARVIS knows about you — only what you've told it or agreed to keep. ${mode === "off" ? "<b>Memory is off:</b> nothing is used or saved." : "Correct anything that's out of date; JARVIS uses this to give personal answers."} Passwords, PINs and bank details are never stored. Pinned facts (📌) are always available to JARVIS.</p>
+    <p class="muted" style="margin-top:0">This is what SABLE knows about you — only what you've told it or agreed to keep. ${mode === "off" ? "<b>Memory is off:</b> nothing is used or saved." : "Correct anything that's out of date; SABLE uses this to give personal answers."} Passwords, PINs and bank details are never stored. Pinned facts (📌) are always available to SABLE.</p>
     <div class="row" style="margin-bottom:12px"><input class="inp" id="q" placeholder="Search memory…" aria-label="Search memory"><select class="inp" id="cat" style="max-width:200px" aria-label="Category"><option value="">All categories</option>${catOptions.map(([c, l]) => `<option value="${c}">${l}</option>`).join("")}</select></div>
     <div id="pendingMem"></div><div id="mems"></div>`;
   $$("[data-v]", root).forEach((b) => b.onclick = () => { view = b.dataset.v; $$("[data-v]", root).forEach((x) => x.classList.toggle("active", x === b)); load(); });
@@ -45,7 +45,7 @@ async function memoryView(root) {
     memoryView(root);
   };
   $("#add", root).onclick = async () => {
-    const v = await formDialog("Remember", [{ name: "fact", label: "What should I remember?", type: "textarea", required: true }, { name: "category", label: "Category", type: "select", value: "profile", options: catOptions }, { name: "pinned", label: "Pin (always available to JARVIS)", type: "checkbox", value: false }]);
+    const v = await formDialog("Remember", [{ name: "fact", label: "What should I remember?", type: "textarea", required: true }, { name: "category", label: "Category", type: "select", value: "profile", options: catOptions }, { name: "pinned", label: "Pin (always available to SABLE)", type: "checkbox", value: false }]);
     if (!v) return;
     const r = await api("/api/memories", { method: "POST", body: v });
     toast(r.refused ? r.reason : "Remembered."); load();
@@ -67,7 +67,7 @@ async function load() {
   $("#pendingMem").innerHTML = pending.map((m) => `<div class="panel spread" style="margin-bottom:10px;border-color:rgba(251,191,36,.4)" data-id="${m.id}"><div><span class="label" style="color:var(--warn)">Sensitive — keep this?</span><div>${esc(m.fact)}</div></div><div class="row"><button class="btn small ghost" data-no>Forget</button><button class="btn small primary" data-yes>Keep</button></div></div>`).join("");
   $$("[data-yes]").forEach((b) => b.onclick = async () => { await api(`/api/memories/${b.closest("[data-id]").dataset.id}/approve`, { method: "POST" }); load(); });
   $$("[data-no]").forEach((b) => b.onclick = async () => { await api(`/api/memories/${b.closest("[data-id]").dataset.id}`, { method: "DELETE" }); load(); });
-  if (!items.length) el.innerHTML = '<p class="empty">Nothing here yet. Tell JARVIS about yourself, or press Add.</p>';
+  if (!items.length) el.innerHTML = '<p class="empty">Nothing here yet. Tell SABLE about yourself, or press Add.</p>';
   else if (view === "profile" && !q) {
     const groups = {};
     for (const m of items) (groups[m.category] ||= []).push(m);
@@ -76,7 +76,7 @@ async function load() {
   } else el.innerHTML = `<article class="panel"><ul class="list">${items.map(row).join("")}</ul></article>`;
   $$("[data-edit]", el).forEach((b) => b.onclick = async () => {
     const m = items.find((x) => String(x.id) === b.closest("[data-id]").dataset.id);
-    const v = await formDialog("Edit memory", [{ name: "fact", label: "Fact", type: "textarea", value: m.fact, required: true }, { name: "category", label: "Category", type: "select", value: m.category, options: catOptions }, { name: "pinned", label: "Pin (always available to JARVIS)", type: "checkbox", value: !!m.pinned }]);
+    const v = await formDialog("Edit memory", [{ name: "fact", label: "Fact", type: "textarea", value: m.fact, required: true }, { name: "category", label: "Category", type: "select", value: m.category, options: catOptions }, { name: "pinned", label: "Pin (always available to SABLE)", type: "checkbox", value: !!m.pinned }]);
     if (v) { try { await api(`/api/memories/${m.id}`, { method: "PATCH", body: v }); toast("Updated."); load(); } catch (e) { toast(e.message); } }
   });
   $$("[data-del]", el).forEach((b) => b.onclick = async () => { await api(`/api/memories/${b.closest("[data-id]").dataset.id}`, { method: "DELETE" }); toast("Forgotten."); load(); });
@@ -124,7 +124,7 @@ async function timelineView(el) {
   el.innerHTML = `<div class="row wrap" style="margin-bottom:12px"><input class="inp" id="hq" placeholder="Search history…" aria-label="Search history" style="max-width:320px">
       <select class="inp" id="hk" style="max-width:200px" aria-label="Filter"><option value="">Everything</option>${Object.entries(KIND_LABEL).map(([k, l]) => `<option value="${k}" ${hKind === k ? "selected" : ""}>${l}</option>`).join("")}</select>
       <span class="grow"></span><button class="btn small ghost" id="hclear" hidden>Clear these records</button></div>
-    <p class="muted" style="margin-top:0;font-size:13px">Built from what JARVIS already records on this laptop — nothing extra is tracked or sent anywhere. Conversations, tasks and memories are deleted from their own pages; command, diagnostic, error and automation logs can be cleared here.</p>
+    <p class="muted" style="margin-top:0;font-size:13px">Built from what SABLE already records on this laptop — nothing extra is tracked or sent anywhere. Conversations, tasks and memories are deleted from their own pages; command, diagnostic, error and automation logs can be cleared here.</p>
     <article class="panel"><ul class="list" id="hl"><li class="empty">Loading…</li></ul></article>`;
   const load = async () => {
     const q = $("#hq").value.trim(); hKind = $("#hk").value;

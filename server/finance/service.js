@@ -1,4 +1,4 @@
-// Finance service: Monzo connection lifecycle, sync, storage and the questions JARVIS answers.
+// Finance service: Monzo connection lifecycle, sync, storage and the questions SABLE answers.
 import { db, tx, getSettings } from "../db.js";
 import { config, isProd } from "../config.js";
 import * as monzo from "../integrations/monzo.js";

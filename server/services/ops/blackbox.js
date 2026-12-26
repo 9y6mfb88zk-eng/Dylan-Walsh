@@ -23,7 +23,7 @@ export const CATEGORIES = {
   aircraft: "Aircraft / flight", airport: "Airport", space: "Space mission", history: "Historical event", conflict: "War / historical conflict",
   technology: "Technology", science: "Science", aerospace: "Aerospace", news: "News development", institution: "Public institution", general: "General subject",
 };
-const UA = "JARVIS-personal-assistant/6.6 (non-commercial; single user)";
+const UA = "SABLE-personal-assistant/6.6 (non-commercial; single user)";
 const WIKI = () => (process.env.WIKIPEDIA_URL || "https://en.wikipedia.org").replace(/\/$/, "");
 const COMMONS = () => (process.env.COMMONS_URL || "https://commons.wikimedia.org").replace(/\/$/, "");
 
@@ -172,7 +172,7 @@ ${found.text.slice(0, 24000) || "(none)"}`);
     executiveSummary: synth.executiveSummary, overview: synth.overview, findings, timeline, locations, historicalContext: synth.historicalContext,
     contradictions: synth.contradictions.map((c) => ({ topic: c.topic, positions: c.positions.map((p) => ({ claim: p.claim, sources: valid(p.sources) })) })),
     documents: synth.documents.filter((d) => d.source >= 1 && d.source <= sources.length), images: wiki?.image ? [wiki.image] : [], limitations: [...synth.limitations, ...(found.sources.length ? [] : ["Web search returned no sources; the dossier rests on reference lookups only."])],
-    aiNote: "Summaries, comparisons and interpretations are written by the JARVIS AI from the numbered sources. Findings marked 'interpretation' are analysis, not facts stated by a source.",
+    aiNote: "Summaries, comparisons and interpretations are written by the SABLE AI from the numbered sources. Findings marked 'interpretation' are analysis, not facts stated by a source.",
     generatedAt: new Date().toISOString(),
   };
   step("Dossier generated and saved");

@@ -47,7 +47,7 @@ function validatePassword(pw) {
 }
 
 export function createOwner({ username = "owner", password, code, deviceName, ua = "", ip }) {
-  if (isSetupComplete()) throw Object.assign(new Error("JARVIS is already set up. Sign in instead."), { status: 409 });
+  if (isSetupComplete()) throw Object.assign(new Error("SABLE is already set up. Sign in instead."), { status: 409 });
   if (!code || !safeEqual(String(code).trim().toUpperCase(), setupCode().toUpperCase())) {
     audit("setup.failed", { ip });
     throw Object.assign(new Error("That setup code is not right. Find it in the server log or your JARVIS_SETUP_TOKEN setting."), { status: 403 });

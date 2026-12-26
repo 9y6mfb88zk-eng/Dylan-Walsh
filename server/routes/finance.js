@@ -47,16 +47,16 @@ callback.get("/oauth/monzo/callback", wrap(async (req, res) => {
   const inApp = !!req.auth;
   if (req.query.error) {
     const msg = String(req.query.error_description || req.query.error);
-    return inApp ? res.redirect(`/?tab=finance&error=${encodeURIComponent(msg)}`) : oauthResultPage(res, { ok: false, title: "Monzo wasn't connected", lines: [msg, "Go back to JARVIS → Money and press Connect Monzo to try again."] });
+    return inApp ? res.redirect(`/?tab=finance&error=${encodeURIComponent(msg)}`) : oauthResultPage(res, { ok: false, title: "Monzo wasn't connected", lines: [msg, "Go back to SABLE → Money and press Connect Monzo to try again."] });
   }
   try {
     const conn = await finance.finishMonzo({ state: req.query.state, code: req.query.code, redirectUri: redirectUri(req) });
     const waiting = conn.status === "pending_approval";
-    notify({ kind: "finance", title: waiting ? "Approve JARVIS in your Monzo app" : "Monzo connected", body: waiting ? "Open the Monzo app and tap Allow, then press Sync now in JARVIS → Money." : "Your accounts are syncing (read-only).", url: "/?tab=finance" }).catch(() => {});
+    notify({ kind: "finance", title: waiting ? "Approve access in your Monzo app" : "Monzo connected", body: waiting ? "Open the Monzo app and tap Allow, then press Sync now in SABLE → Money." : "Your accounts are syncing (read-only).", url: "/?tab=finance" }).catch(() => {});
     if (inApp) return res.redirect(`/?tab=finance&connected=monzo&status=${conn.status}`);
     oauthResultPage(res, { ok: true, title: waiting ? "Nearly there — approve in the Monzo app" : "Monzo is connected", lines: waiting
-      ? ["JARVIS has signed in to Monzo (read-only).", "Monzo needs one more step: open the Monzo app on your phone, look for the notification asking to allow access to your data, and tap Allow.", "Then go back to JARVIS → Money and press Sync now."]
-      : ["Your Monzo accounts are now syncing to JARVIS (read-only — JARVIS can never move money).", "Go back to JARVIS → Money to see them."] });
+      ? ["SABLE has signed in to Monzo (read-only).", "Monzo needs one more step: open the Monzo app on your phone, look for the notification asking to allow access to your data, and tap Allow.", "Then go back to SABLE → Money and press Sync now."]
+      : ["Your Monzo accounts are now syncing to SABLE (read-only — SABLE can never move money).", "Go back to SABLE → Money to see them."] });
   } catch (e) {
     inApp ? res.redirect(`/?tab=finance&error=${encodeURIComponent(e.message)}`) : oauthResultPage(res, { ok: false, title: "Monzo wasn't connected", lines: [e.message] });
   }

@@ -1,8 +1,8 @@
 {
   "name": "jarvis-desktop",
   "productName": "JARVIS",
-  "version": "6.9.0",
-  "description": "JARVIS for Windows: runs your whole JARVIS on this laptop — local Hey JARVIS wake word, private server, tray app.",
+  "version": "7.0.0",
+  "description": "SABLE for Windows: runs all of SABLE on this laptop — local Hey JARVIS wake word, private server, tray app.",
   "author": "JARVIS",
   "license": "UNLICENSED",
   "private": true,
@@ -55,7 +55,7 @@
         }
       ],
       "icon": "build/icon.png",
-      "artifactName": "JARVIS-Setup-6.9.exe"
+      "artifactName": "SABLE-Setup-7.0.exe"
     },
     "nsis": {
       "oneClick": false,

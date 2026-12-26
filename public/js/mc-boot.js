@@ -1,5 +1,5 @@
-// Mission Control activation sequence (JARVIS 6.9): a choreographed full-screen sequence that brings Mission Control
-// online around the living JARVIS core.
+// Mission Control activation sequence (SABLE 6.9): a choreographed full-screen sequence that brings Mission Control
+// online around the living SABLE core.
 //
 //   1 SYSTEM ACTIVATION   the screen darkens; tactical grid, scanning line, frame and readouts wake up; identifier and
 //                         "INITIALISING MISSION CONTROL" are typed out
@@ -10,7 +10,7 @@
 //   then the overlay irises open and the command centre is revealed around the core (mission.js does the reveal).
 //
 // Every readout shown is real (time, your home coordinates, link state, app version, check results). Nothing claims
-// military capability or security JARVIS doesn't have. Skip: the button, Esc, Enter or Space.
+// military capability or security SABLE doesn't have. Skip: the button, Esc, Enter or Space.
 import { esc } from "./util.js";
 
 const MIL = {   // the check rows, in military register (the underlying checks are unchanged)
@@ -63,9 +63,9 @@ export function createSequence({ mode = "full", info = {}, sound = () => {} } = 
   el.innerHTML = `
     <div class="mcb-dark"></div><div class="mcb-grid"></div><div class="mcb-scan"></div><div class="mcb-vignette"></div>
     <div class="mcb-frame" aria-hidden="true"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i></div>
-    <div class="mcb-rail top" aria-hidden="true"><span>SYS ID · JARVIS-808</span><span class="mcb-dtg">${esc(dtg())}</span><span>NODE · ${esc(info.node || "BROWSER")}</span><span>BUILD · ${esc(info.version || "—")}</span></div>
+    <div class="mcb-rail top" aria-hidden="true"><span>SYS ID · SABLE-808</span><span class="mcb-dtg">${esc(dtg())}</span><span>NODE · ${esc(info.node || "BROWSER")}</span><span>BUILD · ${esc(info.version || "—")}</span></div>
     <div class="mcb-rail bottom" aria-hidden="true"><span>REF · ${esc(fmtCoord(info.lat, info.lon))}</span><span>AO · ${esc((info.place || "HOME").toUpperCase())}</span><span class="mcb-link">LINK · ${info.online ? "UP" : "DOWN"}</span><span class="mcb-phase">PHASE · 1/4</span></div>
-    <div class="mcb-ident"><b>J.A.R.V.I.S.</b><span>JOINT ARTIFICIAL RESEARCH AND VIRTUAL INTELLIGENCE SYSTEM</span></div>
+    <div class="mcb-ident"><b>SABLE</b><span>PERSONAL INTELLIGENCE SYSTEM</span></div>
     <div class="mcb-centre"><div class="mcb-stage">${reticleSvg()}<div class="mcb-core-slot"></div><div class="mcb-core-label">CORE 808 · <b>STANDBY</b></div></div></div>
     <div class="mcb-title" aria-live="polite"><h1></h1><p></p></div>
     <ol class="mcb-checks" aria-label="Initialisation"></ol>
@@ -103,7 +103,7 @@ export function createSequence({ mode = "full", info = {}, sound = () => {} } = 
       el.getBoundingClientRect(); el.classList.add("on");
       await wait(P.darken);
       el.classList.add("s1");
-      if (P.ident) { await type($(".mcb-ident b"), "J.A.R.V.I.S.", 36); el.classList.add("ident-on"); await wait(P.ident); } else el.classList.add("ident-on");
+      if (P.ident) { await type($(".mcb-ident b"), "SABLE", 36); el.classList.add("ident-on"); await wait(P.ident); } else el.classList.add("ident-on");
       el.classList.add("title-on");
       await type($(".mcb-title h1"), "INITIALISING MISSION CONTROL", 90);
       await wait(P.title);
@@ -124,7 +124,7 @@ export function createSequence({ mode = "full", info = {}, sound = () => {} } = 
       $(".mcb-core-label b").textContent = "ONLINE";
       sound("coreOnline");
       $(".mcb-title h1").textContent = "MISSION CONTROL";
-      $(".mcb-title p").innerHTML = "JARVIS CORE 808 <span>·</span> PREPARING FOR OPERATIONS";
+      $(".mcb-title p").innerHTML = "SABLE CORE 808 <span>·</span> PREPARING FOR OPERATIONS";
       el.classList.add("sub-on");
       await hold("core");
       await wait(mode === "full" ? 250 : 0);
@@ -165,7 +165,7 @@ export function createSequence({ mode = "full", info = {}, sound = () => {} } = 
       el.classList.add("s4");
       const done = results.filter(Boolean), bad = done.filter((r) => r.state !== "ok").length, pend = results.length - done.length;
       const status = bad ? `${bad} SYSTEM${bad === 1 ? "" : "S"} UNAVAILABLE OR DEGRADED` : pend ? `${pend} CHECK${pend === 1 ? "" : "S"} STILL RUNNING` : "";
-      $(".mcb-confirm").innerHTML = `<b>J.A.R.V.I.S.</b><strong>CORE 808 ONLINE</strong><span>MISSION CONTROL INITIALISED</span><em>ALL AVAILABLE OPERATIONAL SYSTEMS READY</em>${status ? `<i class="${bad ? "warn" : ""}">${esc(status)}</i>` : ""}`;
+      $(".mcb-confirm").innerHTML = `<b>SABLE</b><strong>CORE 808 ONLINE</strong><span>MISSION CONTROL INITIALISED</span><em>ALL AVAILABLE OPERATIONAL SYSTEMS READY</em>${status ? `<i class="${bad ? "warn" : ""}">${esc(status)}</i>` : ""}`;
       el.classList.add("confirm-on");
       sound("confirm", bad ? "warn" : "ok");
       await hold("confirm");

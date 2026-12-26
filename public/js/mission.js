@@ -1,4 +1,4 @@
-// Mission Control: a second operating mode of the same JARVIS app (not an overlay, not a reload).
+// Mission Control: a second operating mode of the same SABLE app (not an overlay, not a reload).
 // Activation is a four-stage transformation of the live interface:
 //   1 ACTIVATING      the Command Centre dims, the core brightens and shifts to violet, an energy pulse, the banner
 //   2 TRANSFORMATION  panels move away, the sidebar becomes Mission Control navigation, the same living core travels to
@@ -527,7 +527,7 @@ function startChecks(ctx) {
       return { state: ctx.desktop && ag?.wakeWord !== "listening" ? "warn" : "ok", detail: `recognition ready${tts && tts.status !== "off" ? ", voice output ready" : ""}${wake}` };
     }),
     run("Establishing local system connections", async () => {
-      if (!sync.status.online) return { state: "bad", detail: "live link to the JARVIS server is down — working offline" };
+      if (!sync.status.online) return { state: "bad", detail: "live link to the SABLE server is down — working offline" };
       const dv = await api("/api/devices").then((x) => (D.devices = x)).catch(() => null);
       const live = dv ? dv.filter((x) => !x.revoked_at && x.online).length : null;
       const agent = ctx.desktop ? (ctx.agent ? "Windows agent connected" : "Windows agent not reporting") : "browser session";
@@ -611,12 +611,12 @@ function build() {
   root.innerHTML = `<div class="mc-tabs" role="tablist" aria-label="Mission Control sections">${MC_SECTIONS.map(([id, l, ic]) => `<button class="mc-tab" role="tab" data-mc="${id}">${icon(ic)}<span>${esc(l)}</span></button>`).join("")}<button class="mc-tab exit" data-mcexit>${icon("x")}<span>Exit</span></button></div>
     <div class="mc-goc" hidden></div>
     <div class="mc-grid">
-      <article class="panel mc-panel mc-core-panel" data-panel="core" aria-label="JARVIS core">
+      <article class="panel mc-panel mc-core-panel" data-panel="core" aria-label="SABLE core">
         <div class="mc-core-head" aria-hidden="true"><span>AI core</span><b>808</b></div>
         <div class="mc-core-slot"><span class="mc-ring r1" aria-hidden="true"></span><span class="mc-ring r2" aria-hidden="true"></span></div>
         <div class="mc-core-state" id="mcState">${esc(STATE_LABEL[core.state] || "Standing by")}</div>
         <div class="mc-caption" id="mcCaption" aria-live="polite"></div>
-        <form class="mc-cmd" autocomplete="off"><div class="pill-input"><input id="mcSay" placeholder="Command JARVIS…" aria-label="Command JARVIS" enterkeyhint="send"><button class="icon-btn" aria-label="Send">${icon("send")}</button></div><button type="button" class="mic" id="mcMic" aria-label="Speak to JARVIS">${icon("mic")}</button></form>
+        <form class="mc-cmd" autocomplete="off"><div class="pill-input"><input id="mcSay" placeholder="Command SABLE…" aria-label="Command SABLE" enterkeyhint="send"><button class="icon-btn" aria-label="Send">${icon("send")}</button></div><button type="button" class="mic" id="mcMic" aria-label="Speak to SABLE">${icon("mic")}</button></form>
         <ol class="mc-init" hidden aria-label="Initialisation checks"></ol>
       </article>
       ${ALL_PANELS.filter((id) => id !== "core").map((id) => `<article class="panel mc-panel" data-panel="${id}" hidden><div class="panel-head"><span class="label">${esc(PANELS[id].title)}</span><span class="mc-meta faint"></span></div><div class="mc-body"></div></article>`).join("")}

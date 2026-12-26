@@ -29,7 +29,7 @@ export async function mount(el, A) {
       <form id="wfNew" class="bb-new"><input class="goc-in" id="wfDest" placeholder="Destination — e.g. Iceland, Kyoto, Cairngorms" aria-label="Destination" required>
         <div class="goc-filters"><select class="goc-sel" id="wfKind" aria-label="Type">${Object.entries(KIND_LABEL).map(([k, n]) => `<option value="${k}">${n}</option>`).join("")}</select><input class="goc-in" id="wfDays" type="number" min="1" max="30" value="5" aria-label="Days"></div>
         <div class="goc-filters"><input class="goc-in" id="wfStart" type="date" aria-label="Departure date"><button class="goc-btn">Plan</button></div>
-        <p class="goc-muted goc-small">JARVIS looks up the place, forecast, FCDO advice and nearest airports, then drafts an itinerary (labelled as an AI draft). You can edit everything.</p></form>
+        <p class="goc-muted goc-small">SABLE looks up the place, forecast, FCDO advice and nearest airports, then drafts an itinerary (labelled as an AI draft). You can edit everything.</p></form>
       <ol class="goc-evlist">${S.list.map((t) => `<li class="goc-ev"><button class="goc-ev-head" data-open="${t.id}"><span class="goc-ev-cat" style="--c:#6fc3d6"></span><span class="goc-ev-title">${esc(t.title)}</span></button><div class="goc-ev-meta"><span>${esc(KIND_LABEL[t.data.kind] || "Trip")}</span><span>${esc(t.data.destination?.name || "")}</span><span>${t.data.depart ? `${esc(t.data.depart)} → ${esc(t.data.return || "?")}` : "dates not set"}</span></div></li>`).join("") || '<li class="goc-muted">No trips yet.</li>'}</ol>`;
     el.querySelector("#wfNew").onsubmit = async (e) => {
       e.preventDefault(); if (S.busy) return; S.busy = true;
@@ -81,7 +81,7 @@ export async function mount(el, A) {
     },
     itinerary(body, t, d) {
       const days = d.itinerary || [];
-      body.innerHTML = `${d.aiDraft ? '<p class="goc-muted goc-small">Days marked “AI draft” were written by JARVIS — check opening times and bookings yourself.</p>' : ""}${days.map((x, i) => `<div class="wf-day"><div class="goc-filters"><b>Day ${x.day}${d.depart ? ` · ${esc(fmt(new Date(Date.parse(d.depart) + (x.day - 1) * 86400_000).toISOString(), { weekday: "short" }))}` : ""}</b><span class="goc-tag">${esc(x.by || "you")}</span></div>
+      body.innerHTML = `${d.aiDraft ? '<p class="goc-muted goc-small">Days marked “AI draft” were written by SABLE — check opening times and bookings yourself.</p>' : ""}${days.map((x, i) => `<div class="wf-day"><div class="goc-filters"><b>Day ${x.day}${d.depart ? ` · ${esc(fmt(new Date(Date.parse(d.depart) + (x.day - 1) * 86400_000).toISOString(), { weekday: "short" }))}` : ""}</b><span class="goc-tag">${esc(x.by || "you")}</span></div>
         <input class="goc-in" data-day="${i}" data-f="title" value="${esc(x.title || "")}" placeholder="Theme of the day"><textarea class="goc-in" data-day="${i}" data-f="items" rows="3" placeholder="One plan item per line">${esc((x.items || []).join("\n"))}</textarea></div>`).join("")}<button class="goc-btn" id="wfAddDay">Add a day</button>`;
       body.querySelectorAll("[data-day]").forEach((inp) => inp.onchange = () => { const x = days[+inp.dataset.day]; if (inp.dataset.f === "items") x.items = inp.value.split("\n").map((s) => s.trim()).filter(Boolean); else x.title = inp.value; x.by = "you (edited)"; patch({ itinerary: days }); });
       body.querySelector("#wfAddDay").onclick = () => { days.push({ day: days.length + 1, title: "", items: [], by: "you" }); patch({ itinerary: days }).then(render); };

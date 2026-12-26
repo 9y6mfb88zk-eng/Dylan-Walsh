@@ -70,7 +70,7 @@ const RING = 16000 * 0.5;
 let ring = new Int16Array(0);
 let capture = null;   // { id, chunks, spoke, quietSince, started, floor, noSpeechMs, maxMs, lastProgress, lastLevel }
 // A capture starts after a wake word (with the 0.5 s pre-roll, so nothing said right after "JARVIS" is lost) or when the
-// conversation asks for a follow-up (no pre-roll, so the tail of JARVIS's own voice isn't included).
+// conversation asks for a follow-up (no pre-roll, so the tail of SABLE's own voice isn't included).
 function startCapture({ id = "wake", preRoll = true, noSpeechMs = 6000, maxMs = 15000 } = {}) {
   if (capture) { if (id !== "wake") { const prev = capture; capture = null; bridge.captured(null, prev.id); } else return; }
   capture = { id, chunks: preRoll ? [ring.slice()] : [], spoke: false, quietSince: Date.now(), started: Date.now(), floor: 0.008, noSpeechMs, maxMs, lastProgress: 0, lastLevel: 0 };
@@ -125,7 +125,7 @@ async function pump() {
       merged.set(pcm.subarray(Math.max(0, pcm.length - RING)), merged.length - Math.min(pcm.length, RING));
       ring = merged;
       if (capture) { captureChunk(pcm); continue; }   // recording a command: don't look for wake words
-      if (!cfg?.detect) continue;            // in a conversation (and JARVIS isn't talking): the mic is only kept warm
+      if (!cfg?.detect) continue;            // in a conversation (and SABLE isn't talking): the mic is only kept warm
       bridge.pcm(pcm);                       // also feed the "JARVIS" keyword spotter (local, separate process)
       const scores = await engine.push(pcm);
       for (const s of scores) {

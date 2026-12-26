@@ -318,7 +318,7 @@ $("#palInput").addEventListener("keydown", (e) => {
   if (e.key === "Enter") { e.preventDefault(); runPal(palSel); }
 });
 $("#searchBtn").addEventListener("click", () => openPalette());
-// Mission Control button (also: "JARVIS, activate Mission Control").
+// Mission Control button (also: "SABLE, activate Mission Control").
 $("#mcBtn").innerHTML = `${icon("cpu")}<span class="hide-m">Mission Control</span>`;
 // A click while Mission Control is closing reopens it once the close finishes (never needs a second click).
 $("#mcBtn").addEventListener("click", () => { if (mission.phase === "activating") return; ctx.handleUi({ kind: "mission", on: mission.phase === "deactivating" ? true : !mission.open }, { speak: shouldSpeakTyped() }); });
@@ -439,7 +439,7 @@ addEventListener("pointermove", (e) => {
     if (t) { const r = t.getBoundingClientRect(); t.style.setProperty("--ry", (((lastPtr.clientX - r.left) / r.width - 0.5) * 5).toFixed(2)); t.style.setProperty("--rx", ((0.5 - (lastPtr.clientY - r.top) / r.height) * 5).toFixed(2)); }
   });
 }, { passive: true });
-// Idle mode: after 15 s without input (or 3 s after switching to another window) while JARVIS is idle, decorative
+// Idle mode: after 15 s without input (or 3 s after switching to another window) while SABLE is idle, decorative
 // animations pause — every animated frame re-composites all the blurred glass panels. Any activity resumes them.
 let idleTimer = 0;
 function wake() {
@@ -466,7 +466,7 @@ function wireDesktop() {
   desktop.onStatus((s) => { ctx.agent = s; sync.sendWs({ type: "agent.status", status: s }); renderSysbar(); });
   // Wake word heard. If the laptop is already recording the command (it always is in newer versions), just show it.
   desktop.onWake((w) => {
-    // "Wait"/"Hold on" heard while JARVIS talks: ignore it if JARVIS itself was just saying a similar word (its own
+    // "Wait"/"Hold on" heard while SABLE talks: ignore it if SABLE itself was just saying a similar word (its own
     // voice coming back through the speakers), otherwise stop at once and listen.
     if (w?.interruptWord && /\b(wait|weight|await|hold)/i.test(`${voice.lastSpoken || ""} ${voice.currentText}`)) { ignoreWakeAudio = true; return; }
     if (current !== "talk") go("home");
@@ -615,7 +615,7 @@ async function coreReady() {
   const c = await warmCore(ctx.settings);
   return { kind: c.kind, tier: c.tier || "2d", ...(await c.firstFrame) };
 }
-/** Entering JARVIS: wake the core, say hello, and surface problems the start-up found. */
+/** Entering SABLE: wake the core, say hello, and surface problems the start-up found. */
 function afterStartup(r) {
   const c = document.querySelector("#core")?.__core;
   c?.pulse?.(1.4);

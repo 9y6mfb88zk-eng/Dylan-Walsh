@@ -12,7 +12,7 @@ const score = (o) => (o.overall == null ? '<span class="dial"><small>Not scored<
 const conf = (o) => (o.overall == null ? "" : `${Math.round(o.evidenced * 100)}% of the score rests on evidence${o.coverage < 0.995 ? `, ${Math.round(o.coverage * 100)}% of criteria scored` : ""}`);
 
 export async function render(root, ctx, params = {}) {
-  CTX = ctx; if (params.id) sel = Number(params.id); META = await api("/api/opportunities/meta");
+  CTX = ctx; if (params.id) { sel = Number(params.id); show = null; } META = await api("/api/opportunities/meta");
   root.innerHTML = `<div class="page-head"><div><h2 class="title">Opportunity Lab</h2><p>Business ideas scored the same way every time. 10 is always the good end, and each score says whether it rests on evidence or a guess.</p></div><div class="row wrap"><button class="btn" id="addO">${icon("plus")}Add your own</button><button class="btn primary" id="findO">${icon("intelligence")}Research an idea</button></div></div>
     <div class="split"><div class="stack stick"><div class="spread"><div class="seg">${[["open", "Open"], ["converted", "Projects"], ["rejected", "Rejected"]].map(([k, l]) => `<button data-s="${k}">${l}</button>`).join("")}</div><button class="btn small ghost" id="cmp" hidden></button></div><div class="stack" style="gap:6px" id="oL"></div></div><div id="oD"></div></div>`;
   $("#addO", root).onclick = () => edit(); $("#findO", root).onclick = () => newRun({ agent: "business_research", objective: "" });
@@ -24,6 +24,7 @@ export function refresh(e) { if (e.includes("*") || e.includes("opportunities"))
 let all = [];
 async function load() {
   const L = $("#oL"); if (!L) return; all = await api("/api/opportunities"); if (!L.isConnected) return;
+  if (show === null) { const s = all.find((o) => o.id === sel)?.status; show = ["rejected", "converted"].includes(s) ? s : "open"; }
   const list = all.filter((o) => (show === "open" ? !["rejected", "converted"].includes(o.status) : o.status === show));
   $$("[data-s]").forEach((b) => b.classList.toggle("active", b.dataset.s === show));
   if (sel && !all.some((o) => o.id === sel)) sel = null; sel ??= list[0]?.id ?? null; compare = new Set([...compare].filter((id) => all.some((o) => o.id === id)));

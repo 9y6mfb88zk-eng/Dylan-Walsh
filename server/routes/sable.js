@@ -51,6 +51,12 @@ publicRouter.get("/preview/:token/{*path}", rateLimit({ name: "site", limit: 300
 // ---------------------------------------------------------------- Overview and settings
 export const statusLine = () => ({ counts: runs.counts(), approvals: approvals.pendingCount(), halted: usage.isHalted(), phase: runs.currentPhase(), worker: workerStatus(), ai: brainReady() });
 router.get("/api/sable/status", (_req, res) => res.json(statusLine()));
+/** What the Command Centre shows about agents and the business, in one request. */
+router.get("/api/sable/overview", (_req, res) => {
+  const r = revenue.overview(), u = usage.usageSummary(), best = opp.list().find((o) => !["rejected", "converted"].includes(o.status) && o.overall != null);
+  res.json({ ...statusLine(), runs: runs.list({ limit: 4 }), pending: approvals.list({ status: "pending" }).map((a) => ({ id: a.id, title: a.title, expiresAt: a.expiresAt })),
+    revenue: { hasRecords: r.hasRecords, month: r.month, profit: r.current.profit, target: r.target.pence, fraction: r.target.fraction }, usage: { pence: u.month.pence, capPence: u.month.capPence }, best: best ? { id: best.id, title: best.title, overall: best.overall } : null });
+});
 
 const MONEY = { monthlyCapPence: [0, 1_000_000], dailyBackgroundCapPence: [0, 100_000], runCapPence: [1, 20_000], targetProfitPence: [0, 100_000_000] };
 router.patch("/api/sable/settings", (req, res) => {

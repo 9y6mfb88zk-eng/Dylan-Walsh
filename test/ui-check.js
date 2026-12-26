@@ -1,8 +1,9 @@
 // Drives the real UI in Chromium (laptop-sized and iPhone-sized) against stand-in upstreams.
 // Covers: first-run setup, the Command Centre (3D core, truthful status, live panels), streamed conversation with
-// a speaking core, the command palette, every one of the 21 sections, alarms, notifications, QR pairing of the
+// a speaking core, the command palette, every one of the 30 sections, alarms, notifications, QR pairing of the
 // phone, cross-device sync, the mobile layout, offline queueing and reconnection. Saves screenshots.
-// Usage: node test/ui-check.js [outDir]
+// Usage: node test/ui-check.js [outDir] [app|mission|core|voice]   (no part = everything, one after another)
+// The parts don't depend on each other: run them side by side to finish sooner.
 import { execSync } from "node:child_process";
 import { createRequire } from "node:module";
 import fs from "node:fs";
@@ -17,11 +18,13 @@ const { chromium, devices } = pw;
 const out = path.resolve(process.argv[2] || "docs/screenshots");
 fs.mkdirSync(out, { recursive: true });
 const mock = await startMock();
-const srv = await startServer(mock, { JARVIS_DEMO_FINANCE: "true" }, 3988);
+const PARTS = ["app", "mission", "core", "voice"], part = process.argv[3] || "", on = (p) => !part || part === p;
+if (part && !PARTS.includes(part)) throw new Error(`Unknown part ${part}`);
+const srv = await startServer(mock, { JARVIS_DEMO_FINANCE: "true" }, 3980 + PARTS.indexOf(part) + 1);
 const base = srv.base.replace("127.0.0.1", "localhost");
 const results = [];
 const check = (name, ok, detail = "") => { results.push({ name, ok: !!ok, detail }); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? ` — ${detail}` : ""}`); };
-const SECTIONS = ["home", "talk", "briefings", "notifications", "alarms", "calendar", "tasks", "focus", "goals", "projects", "business", "money", "intelligence", "documents", "memory", "world", "automations", "computer", "smarthome", "diagnostics", "settings"];
+const SECTIONS = ["home", "talk", "briefings", "notifications", "agents", "approvals", "usage", "opportunities", "market", "studio", "games", "revenue", "trading", "alarms", "calendar", "tasks", "focus", "goals", "projects", "business", "money", "intelligence", "documents", "memory", "world", "automations", "computer", "smarthome", "diagnostics", "settings"];
 
 const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"] });
 const errors = [];
@@ -57,10 +60,11 @@ try {
   await L.waitForSelector(".wx-days");
   check("greeting addresses the user as Sir", /^Good (morning|afternoon|evening), Sir\.$/.test(await L.textContent("#greet")));
   await L.waitForFunction(() => !/Checking systems/.test(document.querySelector("#subline")?.textContent || ""), null, { timeout: 15000 }).catch(() => {});
-  check("status line comes from real diagnostics", /^JARVIS is online\. (All available systems are ready\.|\d+ items? needs? attention\.)$/.test(await L.textContent("#subline")), await L.textContent("#subline"));
+  check("status line comes from real diagnostics", /^SABLE is online\. (All available systems are ready\.|\d+ items? needs? attention\.)$/.test(await L.textContent("#subline")), await L.textContent("#subline"));
   await L.waitForFunction(() => document.querySelector("#core")?.dataset.core, null, { timeout: 10000 }).catch(() => {});
   const coreKind = await L.getAttribute("#core", "data-core");
   check("Command Centre core is the 3D (WebGL) core", coreKind === "3d", `core ${coreKind}`);
+  if (on("app")) {
   check("weather panel shows UV, sunrise and a 5-day outlook", (await L.locator(".wx-days > div").count()) === 5 && /UV index/.test(await L.textContent("#pWeather")) && /sunrise/.test(await L.textContent("#pWeather")));
   check("alarm panel shows the next alarm", /07:00/.test(await L.textContent("#pAlarms")));
   check("priorities show TEST DATA money label", await L.locator("#pPriorities .pill.test").count() >= 1);
@@ -98,7 +102,7 @@ try {
     check(`section renders: ${tab}`, bad === 0, bad ? await L.locator("#view .error:not(.check-card)").first().textContent() : "");
     await L.screenshot({ path: path.join(out, `laptop-${tab}.png`), fullPage: ["money", "diagnostics", "alarms", "settings"].includes(tab) });
   }
-  check("sidebar lists 21 sections", (await L.locator(".sidebar [data-tab]").count()) === 21);
+  check("sidebar lists 30 sections", (await L.locator(".sidebar [data-tab]").count()) === 30);
 
   // Alarm Centre: create through the dialog
   await L.click('.sidebar [data-tab="alarms"]');
@@ -157,15 +161,42 @@ try {
   await P.screenshot({ path: path.join(out, "iphone-talk.png") });
   await L.click('.sidebar [data-tab="talk"]');
   check("laptop sees the message sent from the phone", await L.waitForSelector(".msg.user >> text=Remind me to call my mum at six", { timeout: 8000 }).then(() => true, () => false));
-  for (const tab of ["alarms", "calendar"]) { await P.click(`#mobileNav [data-tab="${tab}"]`); await sleep(800); await P.screenshot({ path: path.join(out, `iphone-${tab}.png`) }); }
+  for (const tab of ["agents", "tasks"]) { await P.click(`#mobileNav [data-tab="${tab}"]`); await sleep(800); await P.screenshot({ path: path.join(out, `iphone-${tab}.png`) }); }
   await P.click("#moreBtn");
-  check("phone More menu lists all sections", (await P.locator("#palList li").count()) >= 21);
+  check("phone More menu lists all sections", (await P.locator("#palList li").count()) >= 30);
   await P.keyboard.press("Escape");
   await P.evaluate(() => { location.search = "?tab=tasks&tab2=reminders"; });
   await P.waitForSelector("[data-t=reminders]");
   await P.click("[data-t=reminders]");
   check("phone shows the reminder created by voice", await P.waitForSelector("#body >> text=Call your mum", { timeout: 5000 }).then(() => true, () => false));
 
+  // ---------------- Mission Control on the phone
+  await P.click("#mcBtn");
+  check("phone: Mission Control activates", await P.waitForFunction(() => document.documentElement.classList.contains("mc-active"), null, { timeout: 60000 }).then(() => true, () => false));
+  check("phone: no sideways scrolling in Mission Control", await P.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2));
+  check("phone: sections are reachable from the tab bar", await P.isVisible('.mc-tabs [data-mc="personal"]'));
+  await P.click('.mc-tabs [data-mc="personal"]');
+  await sleep(1500);
+  await P.screenshot({ path: path.join(out, "phone-mission-control.png") });
+  await P.click(".mc-tabs [data-mcexit]");
+  check("phone: Mission Control exits", await P.waitForSelector("#mcView", { state: "detached", timeout: 30000 }).then(() => true, () => false));
+
+  // ---------------- Offline → reconnect
+  await P.click('[data-t="tasks"]');
+  await phoneCtx.setOffline(true);
+  await sleep(300);
+  await P.click("#add");
+  await P.fill('#modal input[name="title"]', "Buy milk (added offline)");
+  await P.click('#modal button[value="ok"]');
+  await sleep(500);
+  const queued = await P.evaluate(() => JSON.parse(localStorage.getItem("jarvis.outbox") || "[]").length);
+  check("offline task is queued on the phone", queued === 1);
+  await phoneCtx.setOffline(false);
+  await P.evaluate(() => dispatchEvent(new Event("online")));
+  const synced = await (async () => { for (let i = 0; i < 40; i++) { const r = await L.request.get(`${base}/api/tasks`); const t = await r.json(); if (t.some((x) => x.title === "Buy milk (added offline)")) return t.filter((x) => x.title === "Buy milk (added offline)").length; await sleep(250); } return 0; })();
+  check("after reconnecting, the queued task syncs exactly once", synced === 1, `${synced} copies`);
+  }
+  if (on("mission")) {
   // ---------------- Personal intelligence, Mission Control, narrated diagnostics, start-up (laptop)
   await L.click('[data-tab="memory"]');
   await L.waitForSelector("#mems .panel-head h3");
@@ -180,7 +211,7 @@ try {
   await L.evaluate(() => { window.__mcTimeline = []; });
   await L.fill("#say", "JARVIS, activate Mission Control"); await L.press("#say", "Enter");
   check("Stage 1: dims the interface and shows “ACTIVATING MISSION CONTROL”", await L.waitForFunction(() => document.documentElement.classList.contains("mc-activating") && /ACTIVATING MISSION CONTROL/.test(document.querySelector(".mc-banner")?.textContent || ""), null, { timeout: 8000, polling: 30 }).then(() => true, () => false));
-  check("the activation sequence takes over the screen and Core 808 assembles in the centre", await L.waitForFunction(() => !!document.querySelector(".mcb.s2 .mcb-core-slot canvas#core") && /J\.A\.R\.V\.I\.S\./.test(document.querySelector(".mcb-ident")?.textContent || ""), null, { timeout: 20000, polling: 50 }).then(() => true, () => false));
+  check("the activation sequence takes over the screen and Core 808 assembles in the centre", await L.waitForFunction(() => !!document.querySelector(".mcb.s2 .mcb-core-slot canvas#core") && /SABLE/.test(document.querySelector(".mcb-ident")?.textContent || ""), null, { timeout: 20000, polling: 50 }).then(() => true, () => false));
   check("each real check appears in the sequence with its actual result", await L.waitForFunction(() => document.querySelectorAll(".mcb-checks li[data-state]").length >= 6 && [...document.querySelectorAll(".mcb-checks li[data-state]")].every((li) => /^(ONLINE|DEGRADED|UNAVAILABLE)$/.test(li.querySelector(".mcb-ck-tag").textContent) && li.querySelector("small").textContent.length > 3), null, { timeout: 20000, polling: 50 }).then(() => true, () => false));
   const confirmText = await L.waitForFunction(() => document.querySelector(".mcb.confirm-on .mcb-confirm")?.textContent || null, null, { timeout: 20000, polling: 50 }).then((h) => h.jsonValue(), () => "");
   const seqStates = await L.evaluate(() => [...document.querySelectorAll(".mcb-checks li")].map((li) => li.dataset.state || "pending"));
@@ -295,6 +326,8 @@ try {
   await L.fill("#mcSay", "JARVIS, deactivate Mission Control"); await L.press("#mcSay", "Enter");
   check("“Deactivate Mission Control” reverses the transformation", await L.waitForSelector("#mcView", { state: "detached", timeout: 30000 }).then(() => true, () => false));
   check("Command Centre is back with its core, normal colours and sidebar", await L.evaluate(() => !!document.querySelector("#view .core-stage canvas#core") && !document.documentElement.classList.contains("mc-mode") && !document.querySelector("#nav").hidden && !document.querySelector("#mcNav")));
+  }
+  if (on("core")) {
   // ---- 6.7: one persistent core, timed transitions, sounds, interface settings, map workspace
   const coreState = () => L.evaluate(() => new Promise((ok) => { const f0 = window.__jarvisCore?.frames ?? 0; setTimeout(() => { const c = document.querySelectorAll("canvas#core"); ok({ n: c.length, home: !!document.querySelector("#view .core-stage canvas#core"), shown: !!c[0] && c[0].getBoundingClientRect().width > 50 && c[0].checkVisibility(), alive: window.__jarvisCore?.alive ?? 1, drew: (window.__jarvisCore?.frames ?? 0) - f0 }); }, 1200); }));
   const exitRoutes = [
@@ -386,6 +419,8 @@ try {
   await L.waitForSelector("#mcView", { state: "detached", timeout: 30000 });
   await L.evaluate(async () => { const { api } = await import("/js/api.js"); await api("/api/settings", { method: "PATCH", body: { interface: { transitions: true } } }); });
   await L.goto(base); await L.waitForSelector("#view canvas#core", { timeout: 20000 });
+  }
+  if (on("voice")) {
   // ---- 6.8: natural conversation and voice
   const conv68 = await L.evaluate(async () => {
     const { conversation } = await import("/js/conversation.js"); const { voice } = await import("/js/voice.js"); const { core } = await import("/js/corestate.js");
@@ -449,7 +484,7 @@ try {
   const F = await fresh.newPage(); watch(F, "startup");
   await F.goto(base);
   check("launch opens the initialisation screen, not the Command Centre", await F.waitForSelector(".boot2", { timeout: 25000 }).then(() => true, () => false));
-  check("Stage 1: J.A.R.V.I.S. branding and POWER ON", /J\.A\.R\.V\.I\.S\./.test(await F.textContent(".b2-title")) && await F.waitForFunction(() => /POWER ON/.test(document.querySelector(".b2-log")?.textContent || ""), null, { timeout: 8000 }).then(() => true, () => false));
+  check("Stage 1: SABLE branding and the first step", /SABLE/.test(await F.textContent(".b2-title")) && await F.waitForFunction(() => /Starting/.test(document.querySelector(".b2-log")?.textContent || ""), null, { timeout: 8000 }).then(() => true, () => false));
   await F.waitForFunction(() => window.__jarvisBootReady, null, { timeout: 120000 });
   const boot = await F.evaluate(() => window.__jarvisBoot);
   const want = ["Application runtime", "Operating system", "Hardware", "Database", "Local storage", "AI provider", "Voice input", "Speech synthesis", "Microphone", "Background scheduler", "Notification service", "Weather integration", "Calendar integration", "World Explorer", "3D rendering", "Neural core rendering"];
@@ -463,16 +498,16 @@ try {
   const initLabels = ["Initialise AI engine", "Load application configuration", "Load persistent memory", "Restore saved preferences", "Restore pending tasks and reminders", "Initialise voice interface", "Initialise neural energy core", "Prepare the Command Centre"];
   check("Stage 3: AI initialisation restores real state", initLabels.every((w) => boot.lines.some((l) => l.label === w)) && /\d+ facts restored/.test(boot.lines.find((l) => l.label === "Load persistent memory").detail));
   const crit = boot.lines.filter((l) => l.critical && ["failed", "offline"].includes(l.status)).length, bad = boot.lines.filter((l) => !l.critical && ["failed", "offline"].includes(l.status)).length, lim = boot.lines.filter((l) => ["degraded", "permission_required", "initialising"].includes(l.status)).length;
-  const expected = crit ? "SYSTEM INITIALISATION FAILED" : bad ? "SYSTEM INITIALISED — ATTENTION REQUIRED" : lim ? "SYSTEM OPERATIONAL — LIMITED SERVICES" : "SYSTEM OPERATIONAL";
+  const expected = crit ? "SABLE couldn't start fully" : bad ? "Ready, with problems to look at" : lim ? "Ready, with some services limited" : "Ready";
   check("Stage 4: the summary matches the actual results", boot.summary === expected && (await F.textContent(".b2-summary")) === expected, `${boot.summary} (expected ${expected})`);
   check("problems are listed in plain language with a diagnostics action", bad + lim + crit === 0 || ((await F.locator(".b2-problems li").count()) > 0 && await F.isVisible("#b2Diag")));
-  check("Stage 5: greeting uses the real time of day and asks for a tap", /ALL AVAILABLE SYSTEMS INITIALISED\./.test(await F.textContent(".b2-enter")) && /GOOD (MORNING|AFTERNOON|EVENING), SIR\./.test(await F.textContent(".b2-greet")) && /TAP ANYWHERE TO WAKE JARVIS/.test(await F.textContent(".b2-tap")));
+  check("Stage 5: greeting uses the real time of day and asks for a tap", /All available systems are ready\./.test(await F.textContent(".b2-enter")) && /Good (morning|afternoon|evening), Sir\./.test(await F.textContent(".b2-greet")) && /Tap anywhere to continue/.test(await F.textContent(".b2-tap")));
   check("sound is reported honestly (played only with a measured signal)", ["playing", "blocked", "no signal", "unavailable", "off", "deferred"].includes(boot.sound) && (boot.sound !== "playing" || boot.soundLevel > 0), `${boot.sound} · level ${boot.soundLevel}`);
   await F.screenshot({ path: path.join(out, "laptop-startup.png") });
   const navBefore = await F.evaluate(() => performance.getEntriesByType("navigation").length);
   await F.locator(".boot2").click({ position: { x: 30, y: 30 } });
   check("tap enters the Command Centre without reloading", await F.waitForSelector(".boot2", { state: "detached", timeout: 8000 }).then(() => true, () => false) && navBefore === await F.evaluate(() => performance.getEntriesByType("navigation").length) && await F.evaluate(() => !!document.querySelector("#view canvas#core")?.__core));
-  check("the Command Centre agrees with the start-up result", /JARVIS is online\./.test(await F.textContent("#subline")) && (boot.problems.length === 0) === /All available systems are ready/.test(await F.textContent("#subline")), await F.textContent("#subline"));
+  check("the Command Centre agrees with the start-up result", /SABLE is online\./.test(await F.textContent("#subline")) && (boot.problems.length === 0) === /All available systems are ready/.test(await F.textContent("#subline")), await F.textContent("#subline"));
   await F.click('[data-tab="diagnostics"]');
   check("Diagnostics shows the last start-up report", await F.waitForSelector("text=Last startup", { timeout: 8000 }).then(() => true, () => false));
   await fresh.close();
@@ -492,36 +527,12 @@ try {
   await L.screenshot({ path: path.join(out, "laptop-settings-performance.png") });
   await L.click('[data-tab="home"]'); await L.waitForSelector("#core");
 
-  // ---------------- Mission Control on the phone
-  await P.click("#mcBtn");
-  check("phone: Mission Control activates", await P.waitForFunction(() => document.documentElement.classList.contains("mc-active"), null, { timeout: 60000 }).then(() => true, () => false));
-  check("phone: no sideways scrolling in Mission Control", await P.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2));
-  check("phone: sections are reachable from the tab bar", await P.isVisible('.mc-tabs [data-mc="personal"]'));
-  await P.click('.mc-tabs [data-mc="personal"]');
-  await sleep(1500);
-  await P.screenshot({ path: path.join(out, "phone-mission-control.png") });
-  await P.click(".mc-tabs [data-mcexit]");
-  check("phone: Mission Control exits", await P.waitForSelector("#mcView", { state: "detached", timeout: 30000 }).then(() => true, () => false));
-
-  // ---------------- Offline → reconnect
-  await P.click('[data-t="tasks"]');
-  await phoneCtx.setOffline(true);
-  await sleep(300);
-  await P.click("#add");
-  await P.fill('#modal input[name="title"]', "Buy milk (added offline)");
-  await P.click('#modal button[value="ok"]');
-  await sleep(500);
-  const queued = await P.evaluate(() => JSON.parse(localStorage.getItem("jarvis.outbox") || "[]").length);
-  check("offline task is queued on the phone", queued === 1);
-  await phoneCtx.setOffline(false);
-  await P.evaluate(() => dispatchEvent(new Event("online")));
-  const synced = await (async () => { for (let i = 0; i < 40; i++) { const r = await L.request.get(`${base}/api/tasks`); const t = await r.json(); if (t.some((x) => x.title === "Buy milk (added offline)")) return t.filter((x) => x.title === "Buy milk (added offline)").length; await sleep(250); } return 0; })();
-  check("after reconnecting, the queued task syncs exactly once", synced === 1, `${synced} copies`);
+  }
 } catch (e) {
   check("ui run completed", false, e.stack?.split("\n").slice(0, 3).join(" ") || e.message);
 } finally {
   await browser.close(); await srv.stop(); mock.server.close();
 }
 check("no JavaScript errors in either device", errors.length === 0, errors.slice(0, 6).join(" | "));
-fs.writeFileSync(path.join(out, "ui-results.json"), JSON.stringify(results, null, 2));
+fs.writeFileSync(path.join(out, `ui-results${part ? `-${part}` : ""}.json`), JSON.stringify(results, null, 2));
 process.exit(results.every((r) => r.ok) ? 0 : 1);

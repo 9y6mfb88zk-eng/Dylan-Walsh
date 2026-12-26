@@ -1,4 +1,4 @@
-// Calendar: JARVIS's own events plus Google Calendar when authorised. Conflict detection built in.
+// Calendar: SABLE's own events plus Google Calendar when authorised. Conflict detection built in.
 import { db, tx, getSettings } from "../db.js";
 import * as google from "../integrations/google.js";
 import { createState, consumeState, connections } from "./oauth.js";

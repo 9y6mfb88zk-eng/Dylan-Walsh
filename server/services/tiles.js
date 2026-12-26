@@ -1,11 +1,11 @@
-// Map tiles for Global Operations, fetched through JARVIS so they can be cached on disk and the providers' usage rules
+// Map tiles for Global Operations, fetched through SABLE so they can be cached on disk and the providers' usage rules
 // enforced in one place (identifying User-Agent, zoom limits, cache lifetimes, a polite number of parallel requests).
 // Only free sources whose terms allow this personal, non-commercial use. Attribution for each is shown on the map.
 import fs from "node:fs";
 import path from "node:path";
 import { config } from "../config.js";
 
-const UA = "JARVIS-personal-assistant/6.6 (non-commercial; single user; tile cache)";
+const UA = "SABLE-personal-assistant/6.6 (non-commercial; single user; tile cache)";
 const day = 86400;
 const yesterday = () => new Date(Date.now() - 36 * 3600_000).toISOString().slice(0, 10);   // GIBS daily imagery is complete ~a day later
 export const LAYERS = {

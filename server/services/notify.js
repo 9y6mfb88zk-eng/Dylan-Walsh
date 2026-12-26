@@ -58,7 +58,7 @@ export const notifications = {
   },
 };
 
-// ---------------------------------------------------------------- Activity log (what JARVIS actually did)
+// ---------------------------------------------------------------- Activity log (what SABLE actually did)
 export function logActivity(kind, summary, detail = {}, deviceId = null) {
   db.prepare("INSERT INTO activity (kind, summary, detail, device_id) VALUES (?, ?, ?, ?)").run(kind, String(summary).slice(0, 300), JSON.stringify(detail), deviceId);
   changed("activity");

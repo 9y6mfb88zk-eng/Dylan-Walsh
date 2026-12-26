@@ -1,5 +1,6 @@
 // Business: pipeline, clients (with communication history), proposals (AI drafts), invoices, expenses and revenue.
 import { api } from "../api.js";
+import { words } from "../sable-ui.js";
 import { $, $$, esc, icon, toast, formDialog, confirmDialog, gbp, toPence, pounds, fmtDay, fmtWhen, localDateStr } from "../util.js";
 
 const STAGES = [["lead", "Lead"], ["contacted", "Contacted"], ["qualified", "Qualified"], ["proposal", "Proposal"], ["won", "Won"], ["active", "Active"], ["lost", "Lost"], ["past", "Past"]];
@@ -7,7 +8,7 @@ let tab = "pipeline", openClient = null;
 
 export async function render(root, ctx, params = {}) {
   if (params.focus) { tab = "clients"; openClient = Number(params.focus); }
-  root.innerHTML = `<div class="page-head"><div><h2 class="title">Business</h2><p>Clients, leads, proposals and invoices. Nothing is ever sent to a client without you.</p></div>
+  root.innerHTML = `<div class="page-head"><div><h2 class="title">Customers & invoices</h2><p>Leads, customers, proposals and invoices. SABLE never sends anything to a customer; you download and send it yourself.</p></div>
     <div class="row wrap"><button class="btn small primary" id="addClient">${icon("plus")}Client / lead</button></div></div>
     <div class="grid cols-4" id="kpis" style="margin-bottom:14px"></div>
     <div class="tabs">${[["pipeline", "Pipeline"], ["clients", "Clients"], ["proposals", "Proposals"], ["invoices", "Invoices"], ["expenses", "Expenses"]].map(([k, l]) => `<button data-t="${k}">${l}</button>`).join("")}</div><div id="bz"></div>`;
@@ -53,21 +54,21 @@ async function draw() {
     }
   } else if (tab === "proposals") {
     const [ps, clients] = await Promise.all([api("/api/proposals"), api("/api/clients")]);
-    el.innerHTML = `<div class="row end" style="margin-bottom:10px"><button class="btn small" id="np">${icon("plus")}Proposal</button></div><div class="stack">${ps.map((p) => `<article class="panel"><div class="spread"><div><b>${esc(p.title)}</b><div class="meta muted" style="font-size:12px">${esc(clients.find((c) => c.id === p.client_id)?.name || "No client")} · ${gbp(p.amount)} · ${esc(p.status)}</div></div><div class="row"><button class="btn tiny" data-draft="${p.id}">${icon("bolt")}Draft with JARVIS</button><button class="btn tiny ghost" data-ep="${p.id}">${icon("edit")}</button></div></div>${p.body ? `<details style="margin-top:8px"><summary class="faint" style="cursor:pointer;font-size:12.5px">Read</summary><p style="white-space:pre-wrap;font-size:13.5px">${esc(p.body)}</p></details>` : ""}</article>`).join("") || '<p class="empty">No proposals yet.</p>'}</div>`;
+    el.innerHTML = `<div class="row end" style="margin-bottom:10px"><button class="btn small" id="np">${icon("plus")}Proposal</button></div><div class="stack">${ps.map((p) => `<article class="panel"><div class="spread"><div><b>${esc(p.title)}</b><div class="meta muted" style="font-size:12px">${esc(clients.find((c) => c.id === p.client_id)?.name || "No client")} · ${gbp(p.amount)} · ${esc(p.status)}</div></div><div class="row"><button class="btn tiny" data-draft="${p.id}">${icon("bolt")}Draft with SABLE</button><button class="btn tiny ghost" data-ep="${p.id}">${icon("edit")}</button></div></div>${p.body ? `<details style="margin-top:8px"><summary class="faint" style="cursor:pointer;font-size:12.5px">Read</summary><p style="white-space:pre-wrap;font-size:13.5px">${esc(p.body)}</p></details>` : ""}</article>`).join("") || '<p class="empty">No proposals yet.</p>'}</div>`;
     $("#np", el).onclick = () => editProposal();
     $$("[data-ep]", el).forEach((b) => b.onclick = () => editProposal(ps.find((p) => String(p.id) === b.dataset.ep)));
     $$("[data-draft]", el).forEach((b) => b.onclick = async () => { b.disabled = true; b.textContent = "Drafting…"; try { await api(`/api/proposals/${b.dataset.draft}/draft`, { method: "POST" }); toast("Draft written — review it before sending anything."); } catch (e) { toast(e.message); } draw(); });
   } else if (tab === "invoices") {
     const [inv, clients] = await Promise.all([api("/api/invoices"), api("/api/clients")]);
     el.innerHTML = `<div class="row end" style="margin-bottom:10px"><button class="btn small" id="ni">${icon("plus")}Invoice</button></div><article class="panel"><div class="scroll-x"><table class="tbl"><thead><tr><th>Number</th><th>Client</th><th>Issued</th><th>Due</th><th>Status</th><th class="amt">Total</th><th></th></tr></thead><tbody>${inv.map((i) => `<tr><td class="mono">${esc(i.number)}</td><td>${esc(i.client_name || clients.find((c) => c.id === i.client_id)?.name || "")}</td><td class="faint">${esc(i.issued || "")}</td><td class="${i.status === "sent" && i.due < localDateStr() ? "" : "faint"}" style="${i.status === "sent" && i.due < localDateStr() ? "color:var(--bad)" : ""}">${esc(i.due || "")}</td>
-      <td><select class="inp" data-st="${i.id}" style="width:auto;padding:4px 28px 4px 8px">${["draft", "sent", "paid", "void"].map((s) => `<option ${s === i.status ? "selected" : ""}>${s}</option>`).join("")}</select></td><td class="amt">${gbp(i.total)}</td><td><button class="btn tiny ghost" data-ei="${i.id}">${icon("edit")}</button></td></tr>`).join("") || '<tr><td colspan="7" class="empty">No invoices yet.</td></tr>'}</tbody></table></div></article>`;
+      <td><select class="inp" data-st="${i.id}" style="width:auto;padding:4px 28px 4px 8px">${["draft", "sent", "paid", "void"].map((s) => `<option ${s === i.status ? "selected" : ""}>${s}</option>`).join("")}</select></td><td class="amt">${gbp(i.total)}</td><td class="nowrap"><a class="btn tiny" href="/api/invoices/${i.id}/print" target="_blank" rel="noopener">Open</a> <button class="btn tiny ghost" data-ei="${i.id}" aria-label="Edit ${esc(i.number)}">${icon("edit")}</button></td></tr>`).join("") || '<tr><td colspan="7" class="empty">No invoices yet.</td></tr>'}</tbody></table></div></article><p class="note" style="margin-top:10px">An invoice asks for payment; it doesn't collect it. Mark it paid when the money arrives. Your business details for invoices are under Settings → Business & limits.</p>`;
     $("#ni", el).onclick = () => editInvoice();
-    $$("[data-st]", el).forEach((s) => s.onchange = () => api(`/api/invoices/${s.dataset.st}`, { method: "PATCH", body: { status: s.value } }).then(() => toast(s.value === "paid" ? "Marked paid." : "Updated.")));
+    $$("[data-st]", el).forEach((s) => s.onchange = () => api(`/api/invoices/${s.dataset.st}`, { method: "PATCH", body: { status: s.value } }).then(() => toast(s.value === "paid" ? "Marked paid. It now counts as income." : s.value === "sent" ? "Marked as sent. Its amounts are now fixed." : "Updated.")).catch((e) => { toast(e.message, 7000); draw(); }));
     $$("[data-ei]", el).forEach((b) => b.onclick = () => editInvoice(inv.find((i) => String(i.id) === b.dataset.ei)));
   } else {
     const ex = await api("/api/expenses");
-    el.innerHTML = `<div class="row end" style="margin-bottom:10px"><button class="btn small" id="ne">${icon("plus")}Expense</button></div><article class="panel"><div class="scroll-x"><table class="tbl"><thead><tr><th>Date</th><th>Description</th><th>Category</th><th class="amt">Amount</th><th></th></tr></thead><tbody>${ex.map((x) => `<tr><td class="faint">${esc(x.date)}</td><td>${esc(x.description)}</td><td><span class="pill">${esc(x.category)}</span></td><td class="amt">${gbp(x.amount)}</td><td><button class="x" data-dx="${x.id}" aria-label="Delete">×</button></td></tr>`).join("") || '<tr><td colspan="5" class="empty">No expenses recorded.</td></tr>'}</tbody></table></div><p class="faint" style="font-size:12.5px;margin-bottom:0">This month: ${gbp(sum.expensesMonth)}</p></article>`;
-    $("#ne", el).onclick = async () => { const v = await formDialog("Business expense", [{ name: "description", label: "Description", required: true }, { name: "amount", label: "Amount (£)", type: "number", step: "0.01", required: true }, { name: "category", label: "Category", value: "general" }, { name: "date", label: "Date", type: "date", value: localDateStr() }]); if (v) api("/api/expenses", { method: "POST", body: { ...v, amount: toPence(v.amount) } }).catch((e) => toast(e.message)); };
+    el.innerHTML = `<div class="row end" style="margin-bottom:10px"><button class="btn small" id="ne">${icon("plus")}Expense</button></div><article class="panel"><div class="scroll-x"><table class="tbl"><thead><tr><th>Date</th><th>Description</th><th>Category</th><th class="amt">Amount</th><th></th></tr></thead><tbody>${ex.map((x) => `<tr><td class="faint">${esc(x.date)}</td><td>${esc(x.description)}</td><td><span class="pill">${esc(words(x.tax_category || x.category))}</span></td><td class="amt">${gbp(x.amount)}</td><td><button class="x" data-dx="${x.id}" aria-label="Delete">×</button></td></tr>`).join("") || '<tr><td colspan="5" class="empty">No expenses recorded.</td></tr>'}</tbody></table></div><p class="faint" style="font-size:12.5px;margin-bottom:0">This month: ${gbp(sum.expensesMonth)}</p></article>`;
+    $("#ne", el).onclick = async () => { const v = await formDialog("Business expense", [{ name: "description", label: "Description", required: true }, { name: "amount", label: "Amount (£)", type: "number", step: "0.01", required: true }, { name: "tax_category", label: "Tax category, for your own records", type: "select", value: "uncategorised", options: (await api("/api/revenue")).categories.expense.map((c) => [c, c === "ai_api" ? "AI services" : words(c)]) }, { name: "date", label: "Date", type: "date", value: localDateStr() }]); if (v) api("/api/expenses", { method: "POST", body: { ...v, amount: toPence(v.amount) } }).catch((e) => toast(e.message)); };
     $$("[data-dx]", el).forEach((b) => b.onclick = async () => { if (await confirmDialog("Delete this expense?", "", { ok: "Delete", danger: true })) api(`/api/expenses/${b.dataset.dx}`, { method: "DELETE" }); });
   }
 }
@@ -94,23 +95,25 @@ async function editProposal(p = {}) {
     { name: "client_id", label: "Client", type: "select", value: String(p.client_id || ""), options: [["", "None"], ...clients.map((c) => [String(c.id), c.name])] },
     { name: "amount", label: "Amount (£)", type: "number", step: "0.01", value: pounds(p.amount) },
     { name: "status", label: "Status", type: "select", value: p.status || "draft", options: [["draft", "Draft"], ["sent", "Sent"], ["accepted", "Accepted"], ["rejected", "Rejected"]] },
-    { name: "body", label: "Notes / text (JARVIS can draft it from these)", type: "textarea", value: p.body || "" },
+    { name: "body", label: "Notes / text (SABLE can draft it from these)", type: "textarea", value: p.body || "" },
   ]);
   if (!v) return;
   const body = { ...v, client_id: v.client_id ? Number(v.client_id) : null, amount: v.amount ? toPence(v.amount) : 0 };
   try { p.id ? await api(`/api/proposals/${p.id}`, { method: "PATCH", body }) : await api("/api/proposals", { method: "POST", body }); tab = "proposals"; draw(); } catch (e) { toast(e.message); }
 }
 async function editInvoice(i = {}) {
-  const clients = await api("/api/clients");
+  const [clients, projects] = await Promise.all([api("/api/clients"), api("/api/projects")]), draft = !i.id || i.status === "draft";
   const lines = (i.items || []).map((it) => `${it.description} | ${it.quantity} | ${pounds(it.unit)}`).join("\n");
   const v = await formDialog(i.id ? `Invoice ${i.number}` : "New invoice", [
-    { name: "client_id", label: "Client", type: "select", value: String(i.client_id || ""), options: [["", "None"], ...clients.map((c) => [String(c.id), c.name])] },
-    { name: "items", label: "Items — one per line: description | quantity | unit price £", type: "textarea", value: lines, placeholder: "Website design | 1 | 1200\nHosting (months) | 12 | 10" },
+    ...(draft ? [{ name: "client_id", label: "Customer", type: "select", value: String(i.client_id || ""), options: [["", "None"], ...clients.map((c) => [String(c.id), c.name])] },
+      { name: "items", label: "Items, one per line: description | quantity | unit price £", type: "textarea", value: lines, placeholder: "Website design | 1 | 1200\nHosting (months) | 12 | 10" },
+      { name: "tax_rate", label: "VAT or sales tax rate (%)", type: "number", step: "0.1", min: 0, max: 100, value: i.tax_rate ?? 0, hint: "Leave at 0 unless you're registered to charge it. SABLE doesn't know your tax position." }] : []),
+    { name: "project_id", label: "Project it belongs to", type: "select", value: String(i.project_id || ""), options: [["", "None"], ...projects.map((p) => [String(p.id), p.title])] },
     { name: "due", label: "Due date", type: "date", value: i.due || "" },
-    { name: "notes", label: "Notes", value: i.notes || "" },
+    { name: "notes", label: draft ? "Notes on the invoice" : "Notes (amounts are fixed once an invoice is sent)", value: i.notes || "" },
   ]);
   if (!v) return;
-  const items = v.items.split("\n").map((l) => l.split("|").map((s) => s.trim())).filter((p) => p[0]).map(([d, q, u]) => ({ description: d, quantity: Number(q) || 1, unit: toPence(u || 0) }));
-  const body = { client_id: v.client_id ? Number(v.client_id) : null, items, due: v.due || undefined, notes: v.notes };
-  try { const r = i.id ? await api(`/api/invoices/${i.id}`, { method: "PATCH", body }) : await api("/api/invoices", { method: "POST", body }); toast(`${r.number}: ${gbp(r.total)} (draft — nothing has been sent).`); tab = "invoices"; draw(); } catch (e) { toast(e.message); }
+  const body = { project_id: v.project_id ? Number(v.project_id) : null, due: v.due || undefined, notes: v.notes };
+  if (draft) Object.assign(body, { client_id: v.client_id ? Number(v.client_id) : null, tax_rate: Number(v.tax_rate) || 0, items: v.items.split("\n").map((l) => l.split("|").map((s) => s.trim())).filter((p) => p[0]).map(([d, q, u]) => ({ description: d, quantity: Number(q) || 1, unit: toPence(u || 0) })) });
+  try { const r = i.id ? await api(`/api/invoices/${i.id}`, { method: "PATCH", body }) : await api("/api/invoices", { method: "POST", body }); toast(`${r.number} saved: ${gbp(r.total)}.${r.status === "draft" ? " It's a draft; nothing has been sent." : ""}`); tab = "invoices"; draw(); } catch (e) { toast(e.message, 7000); }
 }

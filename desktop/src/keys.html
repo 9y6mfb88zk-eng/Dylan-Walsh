@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'self'">
-<title>JARVIS — keys</title>
+<title>SABLE — keys</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
@@ -30,7 +30,7 @@
 <body>
 <main>
   <div class="orb"></div>
-  <h1>JARVIS</h1>
+  <h1>SABLE</h1>
   <p class="lead" id="lead">Everything runs on this laptop. Paste your keys once; they're stored encrypted by Windows.</p>
   <form id="f">
     <fieldset><legend>Brain (required)</legend>
@@ -40,9 +40,9 @@
     </fieldset>
     <fieldset><legend>Voice</legend>
       <label><span>OpenAI API key <b class="set" id="s_OPENAI_API_KEY"></b></span><input name="OPENAI_API_KEY" type="password" placeholder="sk-…" autocomplete="off">
-        <span class="hint">Optional. JARVIS understands your voice for free on this laptop; an OpenAI key is only a backup. <a data-url="https://platform.openai.com/api-keys">Open</a></span></label>
+        <span class="hint">Optional. SABLE understands your voice for free on this laptop; an OpenAI key is only a backup. <a data-url="https://platform.openai.com/api-keys">Open</a></span></label>
       <label><span>ElevenLabs API key <b class="set" id="s_ELEVENLABS_API_KEY"></b></span><input name="ELEVENLABS_API_KEY" type="password" autocomplete="off">
-        <span class="hint">Optional British butler voice (free tier available). Without it JARVIS uses the Windows voice. <a data-url="https://elevenlabs.io/app/settings/api-keys">Open</a></span></label>
+        <span class="hint">Optional British butler voice (free tier available). Without it SABLE uses the Windows voice. <a data-url="https://elevenlabs.io/app/settings/api-keys">Open</a></span></label>
     </fieldset>
     <fieldset><legend>Bank & calendar (optional, add later)</legend>
       <label><span>Monzo client ID <b class="set" id="s_MONZO_CLIENT_ID"></b></span><input name="MONZO_CLIENT_ID" autocomplete="off"></label>
@@ -55,10 +55,10 @@
     <fieldset><legend>Smart home (optional)</legend>
       <label><span>Home Assistant address <b class="set" id="s_HOME_ASSISTANT_URL"></b></span><input name="HOME_ASSISTANT_URL" placeholder="http://homeassistant.local:8123" autocomplete="off"></label>
       <label><span>Home Assistant token <b class="set" id="s_HOME_ASSISTANT_TOKEN"></b></span><input name="HOME_ASSISTANT_TOKEN" type="password" autocomplete="off">
-        <span class="hint">Home Assistant → your profile → Security → Long-lived access tokens → Create token. JARVIS only controls devices you allow in Smart Home.</span></label>
+        <span class="hint">Home Assistant → your profile → Security → Long-lived access tokens → Create token. SABLE only controls devices you allow in Smart Home.</span></label>
     </fieldset>
     <p class="err" id="err"></p>
-    <div class="row"><button type="button" class="ghost" id="later">Skip for now</button><button id="save">Save and start JARVIS</button></div>
+    <div class="row"><button type="button" class="ghost" id="later">Skip for now</button><button id="save">Save and start SABLE</button></div>
     <p class="note" id="enc"></p>
   </form>
 </main>

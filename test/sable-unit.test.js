@@ -4,9 +4,21 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import http from "node:http";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sable-unit-"));
 Object.assign(process.env, { JARVIS_DATA_DIR: dir, ANTHROPIC_API_KEY: "test", IDEAS_ENABLED: "false" });
+// Stand-ins for the two public price sources, answering in the documented shapes of the real ones.
+const prices = { mode: "ok", hits: [] };
+const feed = http.createServer((req, res) => {
+  prices.hits.push(req.url); const u = new URL(req.url, "http://x"), send = (v, s = 200) => { res.writeHead(s, { "content-type": "application/json" }); res.end(JSON.stringify(v)); };
+  if (prices.mode === "limited") return send({ message: "slow down" }, 429);
+  if (u.pathname.endsWith("/candles")) { const out = [], a = Date.parse(u.searchParams.get("start")), b = Date.parse(u.searchParams.get("end")); for (let t = Math.floor(b / 864e5) * 864e5; t >= a; t -= 864e5) out.push([t / 1000, 90, 120, 100, 110, 5]); return send(out.slice(0, 300)); }
+  const from = Date.parse(u.pathname.split("/").pop().replace("..", "")), rates = {}; for (let t = from; t < Date.now(); t += 864e5) if (![0, 6].includes(new Date(t).getUTCDay())) rates[new Date(t).toISOString().slice(0, 10)] = { [u.searchParams.get("symbols")]: 1.25 };
+  send({ base: u.searchParams.get("base"), rates });
+});
+await new Promise((r) => feed.listen(0, "127.0.0.1", r));
+Object.assign(process.env, { COINBASE_URL: `http://127.0.0.1:${feed.address().port}`, FRANKFURTER_URL: `http://127.0.0.1:${feed.address().port}/v1` });
 const { db, migrate, updateSettings, getSettings } = await import("../server/db.js");
 migrate();
 const { clients, invoices, expenses } = await import("../server/services/records.js");
@@ -22,7 +34,7 @@ const { TOOLS, calc, definitions, levelOf } = await import("../server/sable/tool
 const { AGENTS, COMMON_TOOLS } = await import("../server/sable/agents.js");
 const { checkPlan, checkStatements } = await import("../server/sable/worker.js");
 const { localDate, addDays } = await import("../server/services/time.js");
-after(() => { db.close(); fs.rmSync(dir, { recursive: true, force: true }); });
+after(() => { feed.close(); db.close(); fs.rmSync(dir, { recursive: true, force: true }); });
 const today = localDate(), month = today.slice(0, 7);
 const run = (o = {}) => runs.enqueue({ agent: "operations", objective: "Plan the week", ...o });
 
@@ -266,5 +278,15 @@ test("project tests run sealed off from SABLE's files, network and secrets", asy
     test("no processes", async () => { let cp; try { cp = await import("node:child_process"); } catch { return; } assert.throws(() => cp.execSync("id")); });` });
   const r = await studio.runChecks(s.id);
   assert.equal(r.ok, true, r.log);
+});
+
+test("price downloads read each source's own column order, page through long histories and drop today's unfinished day", async () => {
+  const c = await trading.fetchSeries("BTC-USD", { days: 700 }), bars = trading.series(c.id, { bars: true }).bars, last = bars.at(-1);
+  assert.deepEqual(last.slice(1), [100, 120, 90, 110, 5], "open, high, low, close, volume"); assert.ok(last[0] < new Date().toISOString().slice(0, 10));
+  assert.ok(bars.length >= 695 && new Set(bars.map((b) => b[0])).size === bars.length, `${bars.length} days, none twice`); assert.equal(c.source, "coinbase"); assert.equal(c.currency, "USD");
+  assert.ok(prices.hits.filter((h) => h.includes("candles")).length >= 3);
+  const f = await trading.fetchSeries("GBP/USD", { days: 365 }); assert.equal(f.source, "ecb"); assert.equal(f.last, 1.25); assert.match(f.delay, /./);
+  prices.mode = "limited"; await assert.rejects(() => trading.fetchSeries("BTC-USD")); prices.mode = "ok";
+  await assert.rejects(() => trading.fetchSeries("MADE-UP"), /listed markets/);
 });
 void getSettings;

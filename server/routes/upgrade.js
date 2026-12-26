@@ -62,7 +62,7 @@ router.post("/api/chat/stream", rateLimit({ name: "chat", limit: 30, windowMs: 6
   } catch (e) {
     const err = friendlyAiError(e);
     diagnostics.logError("chat", err.message);
-    send({ type: "error", error: err.expose || err.status < 500 ? err.message : "Something unexpected went wrong in JARVIS." });
+    send({ type: "error", error: err.expose || err.status < 500 ? err.message : "Something unexpected went wrong in SABLE." });
   } finally { clearInterval(ping); res.end(); }
 }));
 
@@ -149,7 +149,7 @@ router.post("/api/alarms/:id/event", (req, res) => {
 // "Test alarm": rings on connected Windows apps right now (and records it), without touching your real alarms.
 router.post("/api/alarms/test", (req, res) => {
   const d = getSettings().alarms;
-  const test = { alarmId: 0, label: "Test alarm", sound: req.body?.sound || d.defaultSound, volume: Number(req.body?.volume ?? d.defaultVolume), gradual: !!(req.body?.gradual ?? false), message: "This is a test of the JARVIS alarm system.", snoozeMinutes: 1, at: new Date().toISOString(), test: true };
+  const test = { alarmId: 0, label: "Test alarm", sound: req.body?.sound || d.defaultSound, volume: Number(req.body?.volume ?? d.defaultVolume), gradual: !!(req.body?.gradual ?? false), message: "This is a test of the SABLE alarm system.", snoozeMinutes: 1, at: new Date().toISOString(), test: true };
   // Rings on the device you pressed it on (the Windows app's agent shares the app's session), or everywhere if asked.
   const msg = { type: "alarm.test", alarm: test, speech: alarms.speech({ label: "Test alarm", message: test.message }) };
   const sent = req.body?.everywhere ? (broadcast(msg), true) : sendToDevice(req.auth.deviceId, msg);

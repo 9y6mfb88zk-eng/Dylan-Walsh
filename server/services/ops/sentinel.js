@@ -2,14 +2,14 @@
 //
 // Watchlists: countries, regions and places (with a radius) × event categories × a minimum verification level.
 // New matching events are sent to the notification centre; during quiet hours they are recorded silently.
-// Alerts only ever come from events JARVIS actually retrieved.
+// Alerts only ever come from events SABLE actually retrieved.
 //
 // Webcams (published for public viewing only; nothing discovered by scanning, nothing behind a login):
 //   Windy Webcams API (free key): a timelapse player that may be embedded, and preview images whose links expire after
 //                                 15 minutes. These are periodically refreshed images, NOT continuous live video.
-//   YouTube (operator-published live cameras in JARVIS's registry): embedded with YouTube's official player. Whether a
+//   YouTube (operator-published live cameras in SABLE's registry): embedded with YouTube's official player. Whether a
 //                                 stream is live right now is checked with the YouTube Data API (free key); without the
-//                                 key the status is "not verified" and JARVIS links to the operator's page instead.
+//                                 key the status is "not verified" and SABLE links to the operator's page instead.
 // Cameras in countries with active armed conflict are not offered (see CONFLICT_EXCLUDED), so the layer can't become a
 // live view of conflict areas. A camera image is never treated as evidence for or against a reported event.
 import fs from "node:fs";
@@ -22,7 +22,7 @@ import * as events from "../events.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const REGISTRY = JSON.parse(fs.readFileSync(path.join(here, "..", "..", "data", "webcams.json"), "utf8"));
-const UA = "JARVIS-personal-assistant/6.6 (non-commercial; single user)";
+const UA = "SABLE-personal-assistant/6.6 (non-commercial; single user)";
 const URL_ = { windy: () => process.env.WINDY_URL || "https://api.windy.com/webcams/api/v3/webcams", youtube: () => (process.env.YOUTUBE_API_URL || "https://www.googleapis.com/youtube/v3").replace(/\/$/, "") };
 /** ISO 3166-1 alpha-2 codes of countries with active armed conflict on their territory (reviewed 17 Nov 2026). */
 export const CONFLICT_EXCLUDED = ["UA", "RU", "IL", "PS", "LB", "SY", "SD", "SS", "YE", "MM", "CD", "SO", "ML", "BF", "LY", "AF", "HT"];

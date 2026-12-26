@@ -3,6 +3,7 @@ import { api, send } from "../api.js";
 import { voice } from "../voice.js";
 import { core, STATE_LABEL } from "../corestate.js";
 import { ensureCore, attachCore, parkCore } from "../corehost.js";
+import { runCard, cost } from "../sable-ui.js";
 import { $, $$, esc, gbp, fmtTime, wxIcon, icon, toast, formDialog, confirmDialog, fmtRel, debounce, statusDot } from "../util.js";
 
 let H = null, CTX = null, coreCtl = null, briefingPending = null;
@@ -25,11 +26,11 @@ export async function render(root, ctx, params = {}) {
     <section class="cc-centre">
       <div class="core-stage"><div class="core-state" id="coreState">${STATE_LABEL[core.state]}</div></div>
       <h1 class="greeting" id="greet">${esc(greet(ctx))}</h1>
-      <p class="subline" id="subline">JARVIS is online. Checking systems…</p>
+      <p class="subline" id="subline">SABLE is online. Checking systems…</p>
       <p class="caption" id="caption" aria-live="polite">${d ? "Say “Hey JARVIS”, press Ctrl+Shift+Space, or tap the core." : "Tap the core or the microphone to speak."}</p>
       <div class="composer">
-        <form class="pill-input" id="composer" autocomplete="off"><input id="say" placeholder="Ask JARVIS anything…" enterkeyhint="send" aria-label="Message JARVIS"><button class="icon-btn" aria-label="Send">${icon("send")}</button></form>
-        <button class="mic" id="mic" aria-label="Speak to JARVIS">${icon("mic")}</button>
+        <form class="pill-input" id="composer" autocomplete="off"><input id="say" placeholder="Ask SABLE anything…" enterkeyhint="send" aria-label="Message SABLE"><button class="icon-btn" aria-label="Send">${icon("send")}</button></form>
+        <button class="mic" id="mic" aria-label="Speak to SABLE">${icon("mic")}</button>
       </div>
       <div class="voice-ctl">
         <button class="btn small ghost" id="stopBtn">${icon("stop")}Stop speaking</button>
@@ -37,6 +38,7 @@ export async function render(root, ctx, params = {}) {
         <button class="btn small ghost" data-go="talk">${icon("talk")}Conversation</button>
         <button class="btn small ghost" id="newConv">${icon("plus")}New topic</button>
       </div>
+      <article class="panel" id="pWork" style="width:100%;margin-top:22px;text-align:left"></article>
     </section>
     <div class="cc-col cc-right">
       <article class="panel tilt clickable" id="pWeather" data-go="world"><div class="panel-head"><span class="label">Weather</span><span class="faint" style="font-size:12px" id="wxPlace"></span></div><div class="body"><p class="empty">Fetching forecast…</p></div></article>
@@ -80,6 +82,7 @@ export async function render(root, ctx, params = {}) {
   root.addEventListener("click", (e) => { const g = e.target.closest("[data-go]"); if (g && !e.target.closest("button:not([data-go]), input, .item")) ctx.go(g.dataset.go); });
   quickCommands(root, ctx);
 
+  drawWork(root);
   await load(root);
   const tick = setInterval(() => { const g = $("#greet", root); if (g) g.textContent = greet(ctx); drawCountdowns(root); }, 30_000);
   const diagT = setInterval(() => drawDiag(root), 15_000);
@@ -87,16 +90,32 @@ export async function render(root, ctx, params = {}) {
   return () => { offCore(); offCap(); clearInterval(tick); clearInterval(diagT); ls.abort(); if (stage.contains(document.getElementById("core"))) parkCore(); coreCtl = null; };
 }
 
-const reload = debounce(() => load(document), 400);
+const reload = debounce(() => load(document), 400), rework = debounce(() => drawWork(document), 400);
 export function refresh(entities) {
   if (entities.includes("*") || entities.some((e) => ["tasks", "reminders", "calendar", "alarms", "notifications", "activity", "projects", "focus", "habits", "finance", "briefing", "settings", "pending", "business"].includes(e))) reload();
+  if (entities.includes("*") || entities.some((e) => ["runs", "approvals", "opportunities", "business", "settings"].includes(e))) rework();
   if (entities.includes("health")) drawDiag(document);
 }
 
 async function load(root) {
-  try { H = await api("/api/home"); } catch (e) { const s = $("#subline", root); if (s) s.textContent = e.status === 0 ? "Offline — reconnecting to JARVIS…" : e.message; return; }
+  try { H = await api("/api/home"); } catch (e) { const s = $("#subline", root); if (s) s.textContent = e.status === 0 ? "Offline — reconnecting to SABLE…" : e.message; return; }
   if (!$("#pWeather", root)) return;
   drawWeather(root); drawSchedule(root); drawAlarms(root); drawTasks(root); drawNotifications(root); drawPriorities(root); drawProjects(root); drawActivity(root); drawDiag(root); drawCountdowns(root);
+}
+
+/** Agents and business at a glance. Only recorded figures and real tasks. */
+async function drawWork(root) {
+  let o; try { o = await api("/api/sable/overview"); } catch { return; }
+  const el = $("#pWork", root); if (!el) return;
+  const c = o.counts, busy = (c.running || 0) + (c.queued || 0), r = o.revenue;
+  el.innerHTML = `<div class="panel-head"><span class="label">Agents</span><button class="btn tiny" id="hNew">${icon("plus")}New task</button></div>
+    ${o.pending.map((a) => `<div class="spread" style="padding:10px 12px;margin-bottom:8px;border:1px solid rgba(226,169,74,.4);border-radius:8px"><span class="st wait">${icon("approvals")}</span><span class="grow">${esc(a.title)}</span><button class="btn small" data-appr="${esc(a.id)}">Review</button></div>`).join("")}
+    ${o.runs.length ? `<div class="stack" style="gap:6px">${o.runs.map((x) => runCard(x)).join("")}</div>` : '<p class="muted" style="margin:0 0 4px">No tasks yet. Give an agent something to research, plan or build.</p>'}
+    <div class="figs" style="margin-top:12px"><button class="fig" data-to="revenue"><b>${r.hasRecords ? gbp(r.profit) : "—"}</b><span>${r.hasRecords ? `profit this month, target ${gbp(r.target)}` : `no income recorded, target ${gbp(r.target)}`}</span></button><button class="fig" data-to="usage"><b>${esc(cost(o.usage.pence))}</b><span>AI cost this month, limit ${gbp(o.usage.capPence)}</span></button>${o.best ? `<button class="fig" data-to="opportunities" data-id="${o.best.id}"><b>${Math.round(o.best.overall)}<small style="display:inline"> / 100</small></b><span>${esc(o.best.title)}</span></button>` : `<button class="fig" data-to="agents"><b>${busy}</b><span>tasks working or queued</span></button>`}</div>`;
+  $("#hNew", el).onclick = () => CTX.go("agents", { new: "1" });
+  $$("[data-run]", el).forEach((b) => b.onclick = () => CTX.go("agents", { id: b.dataset.run }));
+  $$("[data-appr]", el).forEach((b) => b.onclick = () => CTX.go("approvals", { id: b.dataset.appr }));
+  $$("[data-to]", el).forEach((b) => b.onclick = () => CTX.go(b.dataset.to, b.dataset.id ? { id: b.dataset.id } : {}));
 }
 
 function drawDiag(root) {
@@ -108,8 +127,8 @@ function drawDiag(root) {
   // Device-side problems found at start-up (microphone, voice, graphics) count too, so the two never disagree.
   const bootIssues = (window.__jarvisBoot?.problems || []).filter((p) => !issues.some((c) => c.label === p.label));
   const n = issues.length + bootIssues.length;
-  if (sub) sub.textContent = !CTX.session?.brain ? "JARVIS is online, but the AI isn't set up yet — add an Anthropic key in API keys."
-    : n ? `JARVIS is online. ${n} item${n === 1 ? " needs" : "s need"} attention.` : "JARVIS is online. All available systems are ready.";
+  if (sub) sub.textContent = !CTX.session?.brain ? "SABLE is online, but the AI isn't set up yet — add an Anthropic key in API keys."
+    : n ? `SABLE is online. ${n} item${n === 1 ? " needs" : "s need"} attention.` : "SABLE is online. All available systems are ready.";
   $("#diagAll", root).innerHTML = `<span class="pill ${d.overall === "ok" ? "ok" : d.overall === "warn" ? "warn" : "bad"}">${d.overall === "ok" ? "nominal" : d.overall === "warn" ? "check" : "fault"}</span>`;
   const pick = ["ai", "stt", "mic", "database", "network", "cpu", "ram", "storage"].map((n) => d.checks.find((c) => c.name === n)).filter(Boolean);
   el.innerHTML = `<div class="diag-mini">${pick.map((c) => `<div title="${esc(c.detail)}">${statusDot(c.status)}<span>${esc(c.label.replace(" (Anthropic)", ""))}${c.value != null ? ` · ${c.value}%` : ""}</span></div>`).join("")}</div>
@@ -177,7 +196,7 @@ function drawPriorities(root) {
 
 function drawProjects(root) {
   const el = $("#pProjects .body", root);
-  el.innerHTML = H.projects.length ? `<div class="stack" style="gap:10px">${H.projects.map((p) => `<div><div class="spread" style="font-size:13.5px"><span class="clip">${esc(p.title)}</span><span class="num faint">${p.progress.percent}%</span></div><div class="bar" style="margin-top:5px"><i style="width:${p.progress.percent}%"></i></div>${p.progress.overdue ? `<div class="faint" style="font-size:11.5px;color:var(--bad)">${p.progress.overdue} overdue</div>` : ""}</div>`).join("")}</div>` : '<p class="muted" style="margin:0">No active projects. Say “I want to start…” and JARVIS will plan one.</p>';
+  el.innerHTML = H.projects.length ? `<div class="stack" style="gap:10px">${H.projects.map((p) => `<div><div class="spread" style="font-size:13.5px"><span class="clip">${esc(p.title)}</span><span class="num faint">${p.progress.percent}%</span></div><div class="bar" style="margin-top:5px"><i style="width:${p.progress.percent}%"></i></div>${p.progress.overdue ? `<div class="faint" style="font-size:11.5px;color:var(--bad)">${p.progress.overdue} overdue</div>` : ""}</div>`).join("")}</div>` : '<p class="muted" style="margin:0">No active projects. Say “I want to start…” and SABLE will plan one.</p>';
 }
 
 function drawActivity(root) {

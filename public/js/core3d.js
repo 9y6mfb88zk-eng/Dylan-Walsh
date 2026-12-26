@@ -1,5 +1,5 @@
 // The SABLE core in 3D (Three.js, vendored): the neural core (neural.js) and Mission Control's Core 808. Every visual state is driven by core.state (real events) and by
-// real audio levels: the microphone while listening, JARVIS's own voice while speaking.
+// real audio levels: the microphone while listening, SABLE's own voice while speaking.
 // Quality adapts to the machine; "reduced" slows everything down and "off" renders a still frame.
 import { core } from "./corestate.js";
 import { buildNeural } from "./neural.js";
@@ -462,7 +462,7 @@ export async function mountCore3D(canvas, { quality = "auto", animation = "full"
   function idleInterval(now) {
     if (state !== "idle" || core.levels().level != null) return 0;
     const quiet = now - lastActivity;
-    if (!windowFocused && quiet > 3000) return 1000 / BACKGROUND_FPS;   // JARVIS visible behind another window
+    if (!windowFocused && quiet > 3000) return 1000 / BACKGROUND_FPS;   // SABLE visible behind another window
     if (quiet > IDLE_AFTER_MS) return 1000 / IDLE_FPS;
     return 0;
   }
