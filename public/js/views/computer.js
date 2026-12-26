@@ -7,7 +7,7 @@ let info = null, CTX = null;
 
 export async function render(root, ctx) {
   CTX = ctx;
-  root.innerHTML = `<div class="page-head"><div><h2 class="title">Computer</h2><p>SABLE can only do what's listed here. No shell, no deleting files, no installing, no settings changes.</p></div><span id="deskState"></span></div>
+  root.innerHTML = `<div class="page-head"><div><h2 class="title">Computer</h2><p>SABEL can only do what's listed here. No shell, no deleting files, no installing, no settings changes.</p></div><span id="deskState"></span></div>
     <div class="grid cols-3" id="acts"></div>
     <div class="grid cols-2" style="margin-top:14px"><article class="panel"><div class="panel-head"><span class="label">Open windows</span><button class="btn tiny" id="refreshW">${icon("refresh")}Refresh</button></div><ul class="list" id="wins"><li class="faint" style="font-size:13px">Press Refresh to list them.</li></ul></article>
     <article class="panel"><div class="panel-head"><span class="label">Clipboard</span></div><div class="stack"><textarea class="inp" id="clip" placeholder="Clipboard text"></textarea><div class="row end"><button class="btn small ghost" id="readClip">Read clipboard</button><button class="btn small" id="writeClip">Copy to clipboard</button></div></div></article></div>

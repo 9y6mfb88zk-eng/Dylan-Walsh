@@ -2,7 +2,25 @@
 const P = (d, extra = "") => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`;
 const C = (cx, cy, r, extra = "") => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="currentColor" stroke-width="1.7" ${extra}/>`;
 
+const F = (d, extra = "") => `<path d="${d}" fill="currentColor" ${extra}/>`;
 export const ICONS = {
+  mark: P("M12 3.800 21 19.500H3z", 'stroke-width="1.500"') + P("M12 9.500 16.200 16.700H7.800z", 'opacity=".75"'),
+  apps: F("M5 4h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM15 4h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM5 14h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zM15 14h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z"),
+  house: P("M4 10.800 12 4l8 6.800V20h-5.500v-5.500h-5V20H4z"),
+  folder: P("M3.500 6.500a1.500 1.500 0 0 1 1.500-1.500h4.200l2 2.300H19a1.500 1.500 0 0 1 1.500 1.500v8.700A1.500 1.500 0 0 1 19 19H5a1.500 1.500 0 0 1-1.500-1.500z") + P("M3.500 10.500h17", 'opacity=".6"'),
+  workspaces: '<rect x="3.500" y="4" width="10.500" height="8.500" rx="1.800" fill="none" stroke="currentColor" stroke-width="1.700"/><rect x="10" y="11.500" width="10.500" height="8.500" rx="1.800" fill="none" stroke="currentColor" stroke-width="1.700"/>',
+  terminal: '<rect x="3" y="4.500" width="18" height="15" rx="2.500" fill="none" stroke="currentColor" stroke-width="1.700"/>' + P("M7 9.500l3 2.500-3 2.500M12.500 15H17"),
+  media: '<rect x="3.500" y="4.500" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.700"/>' + F("M10 8.800v6.400l5.200-3.200z"),
+  bank: P("M3.500 9.500 12 4l8.500 5.500zM5.500 10v7M10 10v7M14 10v7M18.500 10v7M3.500 19.500h17"),
+  wifi: P("M3.500 9.800a12.500 12.500 0 0 1 17 0M6.500 13a8 8 0 0 1 11 0M9.500 16.200a3.700 3.700 0 0 1 5 0") + F("M12 18.300a.9.9 0 1 1 0 1.800.9.9 0 0 1 0-1.800z"),
+  offline: P("M3.500 9.800a12.500 12.500 0 0 1 17 0M6.500 13a8 8 0 0 1 11 0", 'opacity=".45"') + P("M4 4l16 16"),
+  grip: F("M9 5.500a1.200 1.200 0 1 1 0 2.400 1.200 1.200 0 0 1 0-2.400zM15 5.500a1.200 1.200 0 1 1 0 2.400 1.200 1.200 0 0 1 0-2.400zM9 10.800a1.200 1.200 0 1 1 0 2.400 1.200 1.200 0 0 1 0-2.400zM15 10.800a1.200 1.200 0 1 1 0 2.400 1.200 1.200 0 0 1 0-2.400zM9 16.100a1.200 1.200 0 1 1 0 2.400 1.200 1.200 0 0 1 0-2.400zM15 16.100a1.200 1.200 0 1 1 0 2.400 1.200 1.200 0 0 1 0-2.400z"),
+  expand: P("M13.500 4.500h6v6M10.500 19.500h-6v-6M19.500 4.500l-6.500 6.500M4.500 19.500 11 13"),
+  fold: P("M6 14.500 12 8.500l6 6"),
+  sliders: P("M4 7h9M17 7h3M4 17h3M11 17h9") + C(15, 7, 2) + C(9, 17, 2),
+  journal: P("M6 3.500h12v17H6zM6 3.500a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2M9.500 8h5M9.500 11.500h5"),
+  arrowIn: P("M17 7 7 17M7 9.500V17h7.500"),
+  arrowOut: P("M7 17 17 7M9.500 7H17v7.500"),
   intelligence: C(12, 12, 4.2) + P("M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.4 5.4l2 2M16.6 16.6l2 2M5.4 18.6l2-2M16.6 7.4l2-2", 'opacity=".55"'),
   agents: C(12, 6, 2.6) + C(5.5, 17.5, 2.4) + C(18.5, 17.5, 2.4) + P("M10.8 8.4 6.7 15.3M13.2 8.4l4.1 6.9M8 17.5h8", 'opacity=".7"'),
   approvals: P("M12 3 4.5 6v5.5c0 4.6 3.1 7.9 7.5 9.5 4.4-1.6 7.5-4.9 7.5-9.5V6z") + P("M8.8 12l2.3 2.3 4.2-4.4"),

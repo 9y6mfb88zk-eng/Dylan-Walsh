@@ -1,4 +1,4 @@
-// Home Assistant (optional). SABLE only controls devices the user has explicitly allowed, every command is
+// Home Assistant (optional). SABEL only controls devices the user has explicitly allowed, every command is
 // checked against an allowlist of safe services, security devices (locks, alarms, garage doors) need a separate
 // confirmation, and the resulting state is read back from Home Assistant before success is reported.
 import { db, kvSet } from "../db.js";

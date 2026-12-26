@@ -10,7 +10,7 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 export async function startServer(mock, extraEnv = {}, port = 3900 + Math.floor(Math.random() * 90)) {
   // A server left running on this port by an interrupted run would answer instead of the new one (with its own,
   // already set-up data), so refuse to start rather than test the wrong server.
-  try { await fetch(`http://127.0.0.1:${port}/api/health/ping`, { signal: AbortSignal.timeout(1500) }); throw new Error(`port ${port} is already in use by another server (a SABLE left over from an interrupted test run?)`); } catch (e) { if (/already in use/.test(e.message)) throw e; }
+  try { await fetch(`http://127.0.0.1:${port}/api/health/ping`, { signal: AbortSignal.timeout(1500) }); throw new Error(`port ${port} is already in use by another server (a SABEL left over from an interrupted test run?)`); } catch (e) { if (/already in use/.test(e.message)) throw e; }
   const dataDir = extraEnv.JARVIS_DATA_DIR || fs.mkdtempSync(path.join(os.tmpdir(), "jarvis-test-"));
   const proc = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", path.join(ROOT, "server/index.js")], {
     cwd: ROOT,
@@ -24,7 +24,7 @@ export async function startServer(mock, extraEnv = {}, port = 3900 + Math.floor(
   let up = false;
   for (let i = 0; i < 80 && proc.exitCode === null; i++) { try { if ((await fetch(base + "/api/health/ping")).ok) { up = true; break; } } catch {} await sleep(100); }
   // A server that crashed on start must fail the test run loudly, not leave it waiting forever.
-  if (!up) { if (proc.exitCode === null) proc.kill(); throw new Error(`SABLE server didn't start (exit ${proc.exitCode}):\n${out.slice(-3000)}`); }
+  if (!up) { if (proc.exitCode === null) proc.kill(); throw new Error(`SABEL server didn't start (exit ${proc.exitCode}):\n${out.slice(-3000)}`); }
   const stop = () => new Promise((r) => { if (proc.exitCode !== null || proc.signalCode) return r(); proc.once("exit", r); proc.kill(); });
   return { proc, base, dataDir, port, output: () => out, stop };
 }

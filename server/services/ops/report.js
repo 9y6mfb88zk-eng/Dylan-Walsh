@@ -31,7 +31,7 @@ export async function compile({ withSummary = true } = {}) {
     if (down.length) problems.push(...down.map((d) => `Events source ${d}`));
   }
   const watch = records.list({ op: "sentinel", kind: "watchlist" });
-  if (watch.length) sections.push({ id: "watchlists", title: "Sentinel watchlists", items: watch.map((w) => ({ text: `${w.title}: ${(w.data.lastMatches || []).length} matching reports`, when: w.data.lastCheckAt, nature: "recent", source: "SABLE watchlist (from the events above)", detail: (w.data.lastMatches || []).slice(0, 3).map((m) => m.title).join(" · ") })) });
+  if (watch.length) sections.push({ id: "watchlists", title: "Sentinel watchlists", items: watch.map((w) => ({ text: `${w.title}: ${(w.data.lastMatches || []).length} matching reports`, when: w.data.lastCheckAt, nature: "recent", source: "SABEL watchlist (from the events above)", detail: (w.data.lastMatches || []).slice(0, 3).map((m) => m.title).join(" · ") })) });
 
   const home = await safe("Weather", () => getWeather({ lat: s.home.lat, lon: s.home.lon, place: s.home.place, units: s.units }));
   if (home) sections.push({ id: "weather", title: `Weather · ${s.home.place}`, items: [{ text: `Now ${home.current.temp}${home.unitTemp}, ${home.current.summary}; today ${home.today.low}–${home.today.high}${home.unitTemp}, rain ${home.today.rain ?? "?"}%`, nature: "live / forecast", source: "Open-Meteo", when: home.fetchedAt, retrievedAt: home.fetchedAt }] });
@@ -47,7 +47,7 @@ export async function compile({ withSummary = true } = {}) {
 
   const fs_ = flights.status();
   sections.push({ id: "aviation", title: "Public aviation", items: [
-    { text: `Flight data: ADSB.lol ${fs_.providers.adsb.state}${fs_.providers.adsb.remaining != null ? ` (${fs_.providers.adsb.remaining} requests left today)` : ""}; OpenSky ${fs_.providers.opensky.state}`, nature: "live", source: "SABLE flight service", when: at },
+    { text: `Flight data: ADSB.lol ${fs_.providers.adsb.state}${fs_.providers.adsb.remaining != null ? ` (${fs_.providers.adsb.remaining} requests left today)` : ""}; OpenSky ${fs_.providers.opensky.state}`, nature: "live", source: "SABEL flight service", when: at },
     ...((ev?.items || []).filter((e) => e.provider === "faa").slice(0, 3).map((e) => ({ text: e.title, nature: "recent", source: "FAA", url: e.sources?.[0]?.url, when: e.publishedAt }))),
   ] });
 
@@ -79,6 +79,6 @@ export async function compile({ withSummary = true } = {}) {
       }
     } catch (e) { problems.push(`Executive summary: ${e.message}`); }
   }
-  const data = { compiledAt: at, summary, summaryNote: summary ? "Written by the SABLE AI from the items in this report only." : null, sections: sections.filter((x) => x.items.length), problems };
+  const data = { compiledAt: at, summary, summaryNote: summary ? "Written by the SABEL AI from the items in this report only." : null, sections: sections.filter((x) => x.items.length), problems };
   return records.create({ op: "report", kind: "situation_report", title: `Global Situation Report · ${new Date(at).toLocaleString("en-GB", { timeZone: s.timezone, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`, data });
 }

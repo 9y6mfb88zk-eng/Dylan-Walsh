@@ -1,4 +1,4 @@
-// Free, private speech synthesis on this machine (SABLE 6.8): a Piper voice run by sherpa-onnx, which SABLE already
+// Free, private speech synthesis on this machine (SABEL 6.8): a Piper voice run by sherpa-onnx, which SABEL already
 // uses for speech recognition — no new engine, no account, no per-use cost.
 //
 // Voice: Piper "northern_english_male" (medium), trained on the OpenSLR 83 dataset (CC-BY-SA 4.0). Text is turned into

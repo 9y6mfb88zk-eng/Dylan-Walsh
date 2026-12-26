@@ -19,14 +19,14 @@ function manualAccount() {
     conn = { id: Number(r.lastInsertRowid) };
   }
   if (!db.prepare("SELECT 1 FROM fin_accounts WHERE id = ?").get(MANUAL_ACCOUNT)) {
-    // Type 'manual' is deliberately not current/savings/credit: it never changes the balances SABLE reports.
+    // Type 'manual' is deliberately not current/savings/credit: it never changes the balances SABEL reports.
     db.prepare("INSERT INTO fin_accounts (id, connection_id, name, type, currency, balance, shared, updated_at) VALUES (?, ?, 'Manual entries', 'manual', 'GBP', NULL, 1, ?)")
       .run(MANUAL_ACCOUNT, conn.id, new Date().toISOString());
   }
   return MANUAL_ACCOUNT;
 }
 
-/** Record a spend or income the user tells SABLE about. amount in pence: positive = money out unless income. */
+/** Record a spend or income the user tells SABEL about. amount in pence: positive = money out unless income. */
 export function addManualTransaction({ amount, description = "", category, date, income = false, note = "" } = {}, { deviceId } = {}) {
   const pence = Math.round(Math.abs(Number(amount)));
   if (!Number.isFinite(pence) || pence <= 0) throw bad("The amount must be more than zero");

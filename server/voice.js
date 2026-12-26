@@ -128,8 +128,8 @@ export async function transcribe(buffer, mimeType = "audio/webm", { localOnly = 
   }
   if (!config.openaiKey) {
     throw Object.assign(new Error(localAsrAvailable()
-      ? "This device sent audio SABLE can't read locally. Update the app, or add an OpenAI key."
-      : "Voice input needs either SABLE's built-in speech recognition (Windows app) or an OpenAI API key. Add one via the tray icon → API keys."), { status: 503, expose: true, code: "no_stt" });
+      ? "This device sent audio SABEL can't read locally. Update the app, or add an OpenAI key."
+      : "Voice input needs either SABEL's built-in speech recognition (Windows app) or an OpenAI API key. Add one via the tray icon → API keys."), { status: 503, expose: true, code: "no_stt" });
   }
   const ext = mimeType.includes("mp4") || mimeType.includes("m4a") || mimeType.includes("aac") ? "m4a"
     : mimeType.includes("ogg") ? "ogg" : isWav ? "wav" : "webm";

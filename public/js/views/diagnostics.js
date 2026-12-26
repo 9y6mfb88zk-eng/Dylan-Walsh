@@ -50,7 +50,7 @@ async function load() {
   last = d;
   if (!$("#groups")) return;
   const c = d.counts;
-  $("#dsum").innerHTML = `${statusDot(d.overall)} ${d.overall === "ok" ? "All checked systems are working." : `${c.error || 0} fault${c.error === 1 ? "" : "s"}, ${c.warn || 0} warning${c.warn === 1 ? "" : "s"}.`} <span class="faint">Checked ${esc(fmtWhen(d.at))}${d.version ? ` · SABLE ${esc(d.version)}` : ""}</span>`;
+  $("#dsum").innerHTML = `${statusDot(d.overall)} ${d.overall === "ok" ? "All checked systems are working." : `${c.error || 0} fault${c.error === 1 ? "" : "s"}, ${c.warn || 0} warning${c.warn === 1 ? "" : "s"}.`} <span class="faint">Checked ${esc(fmtWhen(d.at))}${d.version ? ` · SABEL ${esc(d.version)}` : ""}</span>`;
   const g = (n) => d.checks.find((x) => x.name === n);
   $("#gauges").innerHTML = ["cpu", "ram", "storage"].map((n) => { const x = g(n); return x ? `<article class="panel"><div class="spread"><span class="label">${esc(x.label)}</span>${statusDot(x.status)}</div><div class="mid" style="margin:6px 0">${x.value != null ? `${x.value}%` : "—"}</div><div class="bar ${x.status === "warn" ? "warn" : x.status === "error" ? "bad" : ""}"><i style="width:${x.value || 0}%"></i></div><div class="faint" style="font-size:12px;margin-top:6px">${esc(x.detail)}</div></article>` : ""; }).join("")
     + (() => { const x = g("network"); return x ? `<article class="panel"><div class="spread"><span class="label">Network</span>${statusDot(x.status)}</div><div class="faint" style="font-size:12.5px;margin-top:8px">${esc(x.detail)}</div></article>` : ""; })();

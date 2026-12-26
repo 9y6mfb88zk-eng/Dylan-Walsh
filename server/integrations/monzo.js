@@ -32,7 +32,7 @@ async function api(token, path, params) {
   const j = await r.json().catch(() => ({}));
   if (r.status === 401) throw new MonzoError("Monzo access has expired. Reconnect your account.", { status: 401, code: j.code });
   if (r.status === 403) throw new MonzoError("Waiting for you to approve access in the Monzo app (Settings > Privacy & security, or the notification Monzo sent).", { status: 403, code: j.code || "forbidden.insufficient_permissions" });
-  if (r.status === 429) throw new MonzoError("Monzo is rate-limiting requests. SABLE will retry later.", { status: 429 });
+  if (r.status === 429) throw new MonzoError("Monzo is rate-limiting requests. SABEL will retry later.", { status: 429 });
   if (!r.ok) throw new MonzoError(j.message || `Monzo API error (${r.status})`, { status: r.status, code: j.code });
   return j;
 }
@@ -60,7 +60,7 @@ export async function logout(token) {
   try { await fetch(`${config.monzoApiUrl}/oauth2/logout`, { method: "POST", headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(8000) }); } catch {}
 }
 
-/** Map Monzo account types to SABLE types. */
+/** Map Monzo account types to SABEL types. */
 export function accountType(a) {
   if (/flex|credit/i.test(a.type || "")) return "credit";
   if (/saving|isa/i.test(a.type || "")) return "savings";

@@ -1,4 +1,4 @@
-// SABLE end to end over HTTP: agents, approvals, crash recovery, limits, publishing, recovery codes and account deletion.
+// SABEL end to end over HTTP: agents, approvals, crash recovery, limits, publishing, recovery codes and account deletion.
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -106,7 +106,7 @@ test("a question waits for the answer, then work carries on", async () => {
   assert.ok((await me.call("/api/notifications")).data.items.some((n) => /question for you/.test(n.title)));
 });
 
-test("killed without warning in the middle of a task, SABLE continues and repeats nothing", async () => {
+test("killed without warning in the middle of a task, SABEL continues and repeats nothing", async () => {
   // The note is saved in step 1; the server is killed while step 2 is with the model.
   mock.state.agent = (b, h) => { const { used } = agentTurn(b); if (!used.includes("save_note")) return tool(h, ["save_note", { title: "Only once", body: "x" }]); if (mock.state.hang) return { hang: true }; return tool(h, ["submit_result", done]); };
   mock.state.hang = true;
@@ -176,7 +176,7 @@ test("a repeating agent task needs approval, shows its cost, and then runs", asy
 test("chat can hand work to the agents and see how it is going, but not approve anything", async () => {
   await post("/api/chat", { text: "hello there" });
   const body = mock.log.anthropic.findLast((b) => /hello there/.test(JSON.stringify(b.messages)) && b.tools), sent = body.tools.map((t) => t.name); assert.ok(sent.includes("delegate_task") && sent.includes("agent_tasks")); assert.ok(!sent.some((n) => /approv/.test(n)));
-  assert.match(JSON.stringify(body.system), /You are SABLE/);
+  assert.match(JSON.stringify(body.system), /You are SABEL/);
 });
 
 test("revenue centre, invoices and their audit trail work over the API", async () => {

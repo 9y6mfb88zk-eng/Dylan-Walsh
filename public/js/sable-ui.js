@@ -1,4 +1,4 @@
-// Pieces shared by SABLE's workspaces: task status, claim labels, safe rendering of written reports, and charts.
+// Pieces shared by SABEL's workspaces: task status, claim labels, safe rendering of written reports, and charts.
 // Text from agents and web pages is untrusted: it only reaches the page through esc() or textContent.
 import { esc, icon, gbp } from "./util.js";
 
@@ -24,13 +24,13 @@ export function runStatus(r) {
 /** "Completed" means the agent finished; "checked" means the server verified the result itself. */
 export function verified(v) {
   if (!v) return "";
-  return v.status === "passed" ? `<span class="st ok" title="Checked by SABLE's own rules, not by the agent">${icon("check")}Checks passed</span>` : v.status === "failed" ? `<span class="st bad">${icon("warn")}Checks failed</span>` : `<span class="st wait">${icon("question")}Not verified</span>`;
+  return v.status === "passed" ? `<span class="st ok" title="Checked by SABEL's own rules, not by the agent">${icon("check")}Checks passed</span>` : v.status === "failed" ? `<span class="st bad">${icon("warn")}Checks failed</span>` : `<span class="st wait">${icon("question")}Not verified</span>`;
 }
 export const runCard = (r, agents = {}, sel = false) => `<button class="run ${sel ? "sel" : ""}" data-run="${esc(r.id)}"><span class="t">${esc(r.objective)}</span><span class="m">${runStatus(r)}<span>${esc(agents[r.agent]?.label || words(r.agent))}</span>${r.childCount ? `<span>${plural(r.childCount, "step")}</span>` : ""}<span>${esc(r.costPence ? cost(r.costPence) : "")}</span></span></button>`;
 
 // ---------------------------------------------------------------- Claims: where each statement comes from
 export const KIND = {
-  verified: ["Verified by a test", "check", "A tool run by SABLE produced this result"], external: ["External source", "globe", "Found on a page the agent actually opened or was shown by search"], recommendation: ["Recommendation", "intelligence", "The AI's own judgement"],
+  verified: ["Verified by a test", "check", "A tool run by SABEL produced this result"], external: ["External source", "globe", "Found on a page the agent actually opened or was shown by search"], recommendation: ["Recommendation", "intelligence", "The AI's own judgement"],
   estimate: ["Estimate", "usage", "Worked out from incomplete information"], assumption: ["Assumption", "question", "Taken as true without evidence"], unverified: ["Unverified", "warn", "No source or test supports this"],
 };
 export const kind = (k) => { const [l, i, t] = KIND[k] || KIND.unverified; return `<span class="kind ${esc(k)}" title="${esc(t)}">${icon(i)}${esc(l)}</span>`; };

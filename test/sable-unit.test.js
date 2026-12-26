@@ -1,4 +1,4 @@
-// SABLE engines, tested directly against a fresh database: money, queue rules, approvals, limits, scoring, trading, workspaces.
+// SABEL engines, tested directly against a fresh database: money, queue rules, approvals, limits, scoring, trading, workspaces.
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -268,7 +268,7 @@ test("a workspace keeps versions, restores them, and refuses paths outside itsel
   studio.commit(s.id, { "app.js": "const = ;" }); const bad = await studio.runChecks(s.id); assert.equal(bad.ok, false);
   studio.commit(s.id, { "app.js": 'const k = "sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789";' }); assert.equal((await studio.runChecks(s.id)).ok, false, "a leaked key fails the checks");
 });
-test("project tests run sealed off from SABLE's files, network and secrets", async () => {
+test("project tests run sealed off from SABEL's files, network and secrets", async () => {
   const s = studio.create({ title: "Hostile", type: "website", goal: "Test" });
   studio.commit(s.id, { "tests/escape.test.mjs": `import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs";
     test("no files outside", () => assert.throws(() => fs.readFileSync(${JSON.stringify(path.join(dir, "jarvis.db"))})));

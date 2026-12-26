@@ -5,7 +5,7 @@ import { $, $$, esc, icon, toast, formDialog, confirmDialog, fmtDay } from "../u
 const KINDS = [["short", "Short-term"], ["long", "Long-term"], ["career", "Career"], ["financial", "Financial"], ["learning", "Learning"], ["personal", "Personal"]];
 
 export async function render(root) {
-  root.innerHTML = `<div class="page-head"><div><h2 class="title">Goals & Habits</h2><p>Tell SABLE “I read today” or “tick off meditation” and it updates here.</p></div>
+  root.innerHTML = `<div class="page-head"><div><h2 class="title">Goals & Habits</h2><p>Tell SABEL “I read today” or “tick off meditation” and it updates here.</p></div>
     <div class="row wrap"><button class="btn small" id="addH">${icon("plus")}Habit</button><button class="btn small primary" id="addG">${icon("plus")}Goal</button></div></div>
     <div class="grid cols-2"><article class="panel"><div class="panel-head"><span class="label">Habits</span></div><ul class="list" id="habits"></ul></article>
     <article class="panel"><div class="panel-head"><span class="label">Goals</span></div><div class="stack" id="goals"></div></article></div>`;

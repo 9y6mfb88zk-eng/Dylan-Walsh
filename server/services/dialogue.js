@@ -1,11 +1,11 @@
-// Conversational continuity and delivery helpers (SABLE 6.8). Pure functions over the conversation's own records:
-// they shape how SABLE speaks and what it remembers *within* a conversation. Nothing here writes long-term memory.
+// Conversational continuity and delivery helpers (SABEL 6.8). Pure functions over the conversation's own records:
+// they shape how SABEL speaks and what it remembers *within* a conversation. Nothing here writes long-term memory.
 
-/** How often SABLE may address the user by title. Values: never | rarely | occasionally | often. */
+/** How often SABEL may address the user by title. Values: never | rarely | occasionally | often. */
 export const SIR_EVERY = { never: Infinity, rarely: 5, occasionally: 3, often: 1 };
 
 /**
- * A deterministic hint so "Sir" stays occasional: counts the user's title in SABLE's recent replies.
+ * A deterministic hint so "Sir" stays occasional: counts the user's title in SABEL's recent replies.
  * Returns "" when using it this turn is fine.
  */
 export function titleHint(recentReplies, title = "Sir", frequency = "occasionally") {
@@ -18,7 +18,7 @@ export function titleHint(recentReplies, title = "Sir", frequency = "occasionall
   return used ? `You called the user "${title}" ${used === 1 ? "once" : `${used} times`} in your last ${window.length === 1 ? "reply" : `${window.length} replies`}: don't use it in this one.` : "";
 }
 
-/** The first few words of SABLE's recent replies, so it doesn't open every answer the same way. */
+/** The first few words of SABEL's recent replies, so it doesn't open every answer the same way. */
 export function recentOpenings(recentReplies, n = 3) {
   return [...new Set(recentReplies.slice(-n).map((r) => String(r).trim().split(/\s+/).slice(0, 3).join(" ").replace(/[,.!?;:]+$/, "")).filter((x) => x.length > 2))];
 }
@@ -30,7 +30,7 @@ export function summariseArgs(input = {}) {
 }
 
 /**
- * What SABLE looked up in this conversation's recent replies ("2 replies ago: get_weather(place=Larnaca)"), newest first,
+ * What SABEL looked up in this conversation's recent replies ("2 replies ago: get_weather(place=Larnaca)"), newest first,
  * so "What about the weekend?" is understood as still being about the weather in that place.
  */
 export function toolTrace(assistantMetas, limit = 6) {

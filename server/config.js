@@ -5,7 +5,7 @@ const bool = (v, d) => (v === undefined || v === "" ? d : !["0", "false", "no", 
 export const config = {
   env: env.NODE_ENV || "development",
   port: Number(env.PORT || 3000),
-  // 127.0.0.1 when SABLE runs on your laptop (only the laptop itself and Tailscale's local proxy can reach it).
+  // 127.0.0.1 when SABEL runs on your laptop (only the laptop itself and Tailscale's local proxy can reach it).
   host: env.HOST || "0.0.0.0",
   // Base for OAuth redirect URLs. On the laptop this is http://localhost:<port>; in the cloud it's PUBLIC_URL.
   oauthBaseUrl: (env.OAUTH_BASE_URL || "").replace(/\/$/, ""),

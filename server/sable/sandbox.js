@@ -24,7 +24,7 @@ export function capabilities() {
 const GUARD = `
 import { registerHooks, syncBuiltinESMExports } from "node:module";
 const NET = /^(node:)?(net|dgram|dns|dns\\/promises|tls|http|https|http2|inspector|inspector\\/promises|child_process|worker_threads|cluster|repl|wasi)$/;
-const refuse = () => { throw new Error("Not available in the SABLE test sandbox"); };
+const refuse = () => { throw new Error("Not available in the SABEL test sandbox"); };
 if (registerHooks) registerHooks({ resolve(spec, ctx, next) { if (NET.test(spec)) refuse(); return next(spec, ctx); } });
 const get = process.getBuiltinModule?.bind(process);
 if (get) process.getBuiltinModule = (n) => (NET.test(n) ? refuse() : get(n));
@@ -36,7 +36,7 @@ syncBuiltinESMExports();
 /** Run one file. Resolves { ok, code, ms, output, reason } and never rejects for a failing test. */
 export async function runFile(root, file, { timeoutMs = 20_000, signal } = {}) {
   const c = await capabilities();
-  if (!c.available) return { ok: false, code: null, ms: 0, output: "", reason: "This Node.js version has no permission model, so SABLE won't run generated code." };
+  if (!c.available) return { ok: false, code: null, ms: 0, output: "", reason: "This Node.js version has no permission model, so SABEL won't run generated code." };
   root = fs.realpathSync(root);
   const tmp = path.join(root, ".sandbox");
   fs.mkdirSync(tmp, { recursive: true });

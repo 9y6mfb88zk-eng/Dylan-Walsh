@@ -36,7 +36,7 @@ export function startWorker() {
 /** Stop taking work and let go of what's running: it goes back to the queue with its progress saved. */
 export function stopWorker() {
   stopped = true; clearInterval(timer);
-  for (const id of active) { if (runs.move(id, "queued", { from: "running", owner, reason: "SABLE is restarting; this will continue" })) aborters.get(id)?.abort("shutdown"); }
+  for (const id of active) { if (runs.move(id, "queued", { from: "running", owner, reason: "SABEL is restarting; this will continue" })) aborters.get(id)?.abort("shutdown"); }
 }
 const aborters = new Map();
 let lastSweep = 0;
@@ -60,7 +60,7 @@ async function start(run) {
   const beat = setInterval(() => { if (!runs.renew(run.id, owner)) ac.abort("lost"); }, 15_000);
   beat.unref?.();
   try {
-    if (!client) throw new Permanent("SABLE needs an Anthropic API key before agents can work. Add it, then use Retry.");
+    if (!client) throw new Permanent("SABEL needs an Anthropic API key before agents can work. Add it, then use Retry.");
     await withUsageContext({ runId: run.id, rootId: run.parent_id || run.id, projectId: run.project_id }, () => (AGENTS[run.agent]?.coordinator ? coordinate(run, ac.signal) : work(run, ac.signal)));
   } catch (e) {
     if (!ac.signal.aborted) settle(run, e);             // aborted: whoever stopped it has already set the new state
@@ -233,10 +233,10 @@ async function runOne(run, u, names, cp, signal) {
     approvalId = a.id; ctx.payload = a.payload;
   }
   if (prior?.status === "started" && !tool.readOnly && !tool.idempotent) {
-    // It was running when SABLE stopped, so whether it happened isn't known. Don't risk doing it twice.
+    // It was running when SABEL stopped, so whether it happened isn't known. Don't risk doing it twice.
     runs.event(run.id, "error", `${LABEL(u.name)}: interrupted by a restart, not repeated`);
     if (approvalId) approvals.finish(approvalId, { ok: false, result: { error: "Interrupted; outcome unknown" } });
-    return finish("error", "SABLE restarted while this was running, so it may or may not have happened. Check before trying again.");
+    return finish("error", "SABEL restarted while this was running, so it may or may not have happened. Check before trying again.");
   }
   begin(level);
   runs.setPhase(run.id, owner, "executing");
@@ -268,7 +268,7 @@ function submit(run, input, cp, begin, finish) {
   const output = { ...input, statements: checkStatements(run, input.statements) };
   const verification = AGENTS[run.agent].verify?.(run, output) || { status: "none", checks: [] };
   const corrected = output.statements.filter((s) => s.corrected).length;
-  if (corrected) verification.checks.push({ name: "Labels hold up", ok: true, detail: `${corrected} corrected by SABLE` });
+  if (corrected) verification.checks.push({ name: "Labels hold up", ok: true, detail: `${corrected} corrected by SABEL` });
   if (verification.status === "failed" && cp.submits < 2) {
     cp.submits++; begin(1);
     runs.event(run.id, "verification", "Sent back: the work didn't pass its checks", verification.checks);
@@ -316,7 +316,7 @@ const TERMINAL = ["completed", "failed", "cancelled"];
 async function coordinate(run, signal) {
   if (!run.plan) {
     const input = JSON.parse(run.input);
-    const plan = checkPlan(await structured(run, "agent:orchestrator", PlanSchema, `You coordinate SABLE, a private system that works for one person. Split this goal into the fewest steps that will achieve it: often one or two, never more than six. Each step goes to one specialist, who sees only its own objective and the results of the steps it depends on, so make each objective complete. Steps that don't depend on each other run at the same time.
+    const plan = checkPlan(await structured(run, "agent:orchestrator", PlanSchema, `You coordinate SABEL, a private system that works for one person. Split this goal into the fewest steps that will achieve it: often one or two, never more than six. Each step goes to one specialist, who sees only its own objective and the results of the steps it depends on, so make each objective complete. Steps that don't depend on each other run at the same time.
 
 Goal: ${run.objective}
 ${input.context ? `\nBackground from the user:\n${String(input.context).slice(0, 8000)}\n` : ""}
@@ -330,7 +330,7 @@ Don't plan steps nobody can do: the specialists can't send messages, spend money
     runs.event(run.id, "note", `Planned ${plan.steps.length} step${plan.steps.length === 1 ? "" : "s"}`, plan);
   }
   const plan = JSON.parse(run.plan), ids = new Map(kids(run.id).map((k) => [k.step_key, k.id]));
-  // The idempotency key makes this safe to repeat if SABLE stops half way through creating the steps.
+  // The idempotency key makes this safe to repeat if SABEL stops half way through creating the steps.
   for (const s of plan.steps) if (!ids.has(s.key)) ids.set(s.key, runs.enqueue({ agent: s.agent, objective: s.objective, input: run.project_id && AGENTS[s.agent].tools.includes("list_files") ? { studioId: studioFor(run.project_id) } : {}, projectId: run.project_id, parentId: run.id, stepKey: s.key, dependsOn: s.depends_on.map((d) => ids.get(d)), permissionLevel: run.permission_level, priority: run.priority, origin: "agent", budgetPence: Math.round(microsToPence(run.budget_micros)), idempotencyKey: `${run.id}:${s.key}` }).id);
   const all = kids(run.id);
   if (all.some((k) => !TERMINAL.includes(k.status))) {

@@ -1,4 +1,4 @@
-name: SABLE checks and Windows installer
+name: SABEL checks and Windows installer
 
 on:
   push:
@@ -49,7 +49,7 @@ jobs:
         run: bundle\node\node.exe scripts\bundle-smoke.js
       - uses: actions/upload-artifact@v4
         with:
-          name: SABLE-Windows-Installer
+          name: SABEL-Windows-Installer
           path: desktop/dist/*.exe
       # Only the default branch may replace the download people use. Every other branch builds and tests, and stops here.
       - name: Publish to the "desktop-latest" release
@@ -59,4 +59,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete desktop-latest --yes --cleanup-tag || true
-          gh release create desktop-latest desktop/dist/*.exe --title "SABLE for Windows (latest)" --notes "Built from ${GITHUB_SHA::7}. Download SABLE-Setup-*.exe and run it. SABLE runs entirely on your laptop. Windows SmartScreen may warn because the installer isn't code-signed: choose More info → Run anyway." --target "$GITHUB_SHA"
+          gh release create desktop-latest desktop/dist/*.exe --title "SABEL for Windows (latest)" --notes "Built from ${GITHUB_SHA::7}. Download SABEL-Setup-*.exe and run it. SABEL runs entirely on your laptop. Windows SmartScreen may warn because the installer isn't code-signed: choose More info → Run anyway." --target "$GITHUB_SHA"

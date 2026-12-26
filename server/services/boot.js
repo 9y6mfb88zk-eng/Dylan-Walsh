@@ -32,7 +32,7 @@ function osName() {
 /** name → { label, critical, run(ctx) → { status, detail } } */
 export const BOOT_CHECKS = {
   runtime: { label: "Application runtime", critical: true, async run() {
-    return { status: "operational", detail: `SABLE ${appVersion()} · Node ${process.version} · server up ${Math.round(process.uptime())} s` };
+    return { status: "operational", detail: `SABEL ${appVersion()} · Node ${process.version} · server up ${Math.round(process.uptime())} s` };
   } },
   os: { label: "Operating system", async run() {
     return { status: "operational", detail: `${osName()} · ${os.arch()}` };
@@ -103,9 +103,9 @@ export const BOOT_CHECKS = {
   calendar: { label: "Calendar integration", async run() {
     const local = db.prepare("SELECT COUNT(*) AS n FROM events WHERE start >= ?").get(new Date().toISOString()).n;
     const google = db.prepare("SELECT 1 FROM connections WHERE provider = 'google'").get();
-    if (!google) return { status: "operational", detail: `SABLE calendar · ${local} upcoming event${local === 1 ? "" : "s"} · Google not connected (optional)` };
+    if (!google) return { status: "operational", detail: `SABEL calendar · ${local} upcoming event${local === 1 ? "" : "s"} · Google not connected (optional)` };
     const r = await testCheck("google");
-    return r.ok ? { status: "connected", detail: `Google Calendar synced · ${r.detail}` } : { status: netDown(r.detail) ? "offline" : "degraded", detail: `SABLE calendar works; Google sync failed: ${r.detail}` };
+    return r.ok ? { status: "connected", detail: `Google Calendar synced · ${r.detail}` } : { status: netDown(r.detail) ? "offline" : "degraded", detail: `SABEL calendar works; Google sync failed: ${r.detail}` };
   } },
 };
 export const BOOT_ORDER = Object.keys(BOOT_CHECKS);

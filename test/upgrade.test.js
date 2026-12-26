@@ -210,7 +210,7 @@ test("documents: text uploads are stored, and only analysed when asked", async (
   assert.equal((await laptop.call("/api/documents?name=x.exe", { method: "POST", raw: Buffer.from("MZ"), headers: { "content-type": "application/octet-stream" } })).status, 415);
 });
 
-test("Monzo sign-in finished in the laptop's normal browser shows a clear page, not the SABLE login", async () => {
+test("Monzo sign-in finished in the laptop's normal browser shows a clear page, not the SABEL login", async () => {
   const anon = new Device(srv.base);
   const r = await anon.call("/oauth/monzo/callback?error=access_denied&error_description=You%20cancelled");
   assert.equal(r.status, 400);
@@ -218,5 +218,5 @@ test("Monzo sign-in finished in the laptop's normal browser shows a clear page, 
   assert.match(r.data.toString(), /You cancelled/);
   const g = await anon.call("/oauth/google/callback?state=forged&code=x");
   assert.match(g.data.toString(), /Google Calendar wasn&#39;t connected/);
-  assert.match(g.data.toString(), /expired or was not started by SABLE/);
+  assert.match(g.data.toString(), /expired or was not started by SABEL/);
 });

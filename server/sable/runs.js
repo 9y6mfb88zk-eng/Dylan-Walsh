@@ -139,8 +139,8 @@ export function recover() {
     if (alive(r.lease_owner) && r.lease_until > now()) continue;
     if (r.lease_owner === WORKER_ID) continue;
     const attempts = r.attempts + 1;
-    if (attempts >= r.max_attempts) move(r.id, "failed", { reason: "Interrupted too many times", set: { attempts, error: `Its worker stopped ${attempts} times, so SABLE has stopped retrying. Its progress is saved: use Retry to continue.` } });
-    else { move(r.id, "queued", { reason: "SABLE restarted; continuing from the last saved step", set: { attempts } }); n++; }
+    if (attempts >= r.max_attempts) move(r.id, "failed", { reason: "Interrupted too many times", set: { attempts, error: `Its worker stopped ${attempts} times, so SABEL has stopped retrying. Its progress is saved: use Retry to continue.` } });
+    else { move(r.id, "queued", { reason: "SABEL restarted; continuing from the last saved step", set: { attempts } }); n++; }
   }
   return n;
 }

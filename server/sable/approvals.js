@@ -41,8 +41,8 @@ export function request({ run, toolUseId, action, payload, title, reason, conseq
   audit("approval.requested", { approval: id, action, run: run.id });
   changed("approvals");
   broadcast({ type: "approval", id, status: "pending" });
-  // The preview names the action only; amounts and message contents stay inside SABLE.
-  notify({ kind: "approval", title: "SABLE needs your approval", body: String(title).slice(0, 100), url: `/?tab=approvals&id=${id}`, urgency: "high", tag: `approval-${id}` }).catch(() => {});
+  // The preview names the action only; amounts and message contents stay inside SABEL.
+  notify({ kind: "approval", title: "SABEL needs your approval", body: String(title).slice(0, 100), url: `/?tab=approvals&id=${id}`, urgency: "high", tag: `approval-${id}` }).catch(() => {});
   return view(db.prepare("SELECT * FROM approvals WHERE id = ?").get(id));
 }
 export const forToolUse = (toolUseId) => { expireOld(); return view(db.prepare("SELECT * FROM approvals WHERE tool_use_id = ?").get(toolUseId)); };

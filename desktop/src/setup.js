@@ -7,6 +7,6 @@ document.getElementById("f").addEventListener("submit", async (e) => {
   if (!/^https?:\/\//.test(url)) url = "https://" + url;
   err.textContent = ""; btn.disabled = true; btn.textContent = "Checking…";
   const r = await window.setup.test(url);
-  if (!r.ok) { err.textContent = `Couldn't reach SABLE: ${r.error}`; btn.disabled = false; btn.textContent = "Connect"; return; }
+  if (!r.ok) { err.textContent = `Couldn't reach SABEL: ${r.error}`; btn.disabled = false; btn.textContent = "Connect"; return; }
   await window.setup.save(url);
 });

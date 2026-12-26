@@ -1,13 +1,13 @@
 {
-  "name": "SABLE",
-  "short_name": "SABLE",
-  "description": "SABLE, your personal intelligence system.",
+  "name": "SABEL",
+  "short_name": "SABEL",
+  "description": "SABEL, your personal intelligence system.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#07090d",
-  "theme_color": "#07090d",
+  "background_color": "#6f9bd3",
+  "theme_color": "#4f7fbd",
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },

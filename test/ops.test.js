@@ -158,7 +158,7 @@ test("Global Situation Report: every item has a source, a time and a data-kind l
   assert.ok(items.every((i) => i.source && i.nature && (i.when || i.retrievedAt)), "provenance on every line");
   const kinds = new Set(items.map((i) => i.nature));
   for (const k of ["recent", "calculated", "scheduled", "user"]) assert.ok(kinds.has(k), `has ${k} items`);
-  assert.ok(D.summary && /Written by the SABLE AI/.test(D.summaryNote));
+  assert.ok(D.summary && /Written by the SABEL AI/.test(D.summaryNote));
   assert.ok(D.sections.some((s) => s.id === "research"), "includes saved research");
   assert.ok(D.sections.some((s) => s.id === "travel"), "includes travel plans");
   assert.equal((await d.call("/api/ops/records?op=report")).data.length, 1);

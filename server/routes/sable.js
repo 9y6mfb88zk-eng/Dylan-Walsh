@@ -1,4 +1,4 @@
-// SABLE platform API: agents, approvals, spending, opportunities, revenue, studio, market, trading.
+// SABEL platform API: agents, approvals, spending, opportunities, revenue, studio, market, trading.
 import express from "express";
 import { getSettings, updateSettings } from "../db.js";
 import { auditFromReq } from "../security/audit.js";
@@ -32,7 +32,7 @@ const send = (res, v, status = 200) => (v ? res.status(status).json(v) : nf(res)
 
 // ---------------------------------------------------------------- Generated sites
 // These pages contain generated code. The sandbox directive gives them an origin of their own, so their scripts can't
-// read SABLE's cookies, storage or API even though they share its address. Their network access is limited to their own files.
+// read SABEL's cookies, storage or API even though they share its address. Their network access is limited to their own files.
 function serveSite(res, req, file, base) {
   if (!file) return res.status(404).type("text/plain").send("There's nothing at this address.");
   const own = `${req.protocol}://${req.get("host")}${base}`;
@@ -78,7 +78,7 @@ router.get("/api/sable/usage", (_req, res) => res.json({ ...usage.usageSummary()
 const LEVELS = [
   { level: 1, title: "On their own", items: ["Research and analysis", "Writing drafts", "Saving to your private records", "Writing code in an isolated workspace and testing it there"] },
   { level: 2, title: "Only after you approve that exact action", items: ["Publishing a site", "Adding to your Google calendar", "Making a task repeat, since it costs money each time"] },
-  { level: 3, title: "Never: no tool for it exists", items: ["Moving money or making payments", "Placing trades", "Sending email or messages", "Buying or subscribing to anything", "Reading private accounts", "Running commands on your computer", "Changing SABLE's own code or settings"] },
+  { level: 3, title: "Never: no tool for it exists", items: ["Moving money or making payments", "Placing trades", "Sending email or messages", "Buying or subscribing to anything", "Reading private accounts", "Running commands on your computer", "Changing SABEL's own code or settings"] },
 ];
 router.get("/api/agents", (_req, res) => res.json({ agents: describeAgents().map((a) => ({ ...a, tools: a.tools.map((t) => ({ name: t, description: TOOLS[t].description, level: typeof TOOLS[t].level === "function" ? 2 : TOOLS[t].level })) })), levels: LEVELS, settings: { runCapPence: usage.sableSettings().runCapPence }, ...statusLine() }));
 router.get("/api/runs", (req, res) => res.json(runs.list({ status: req.query.status, projectId: req.query.project, limit: Math.min(Number(req.query.limit) || 60, 200) })));
@@ -134,7 +134,7 @@ router.get("/api/studio/:id", wrap((req, res) => { const s = studio.get(req.para
 router.patch("/api/studio/:id", wrap((req, res) => res.json(studio.update(req.params.id, req.body || {}))));
 router.delete("/api/studio/:id", wrap((req, res) => { if (req.body?.confirm !== "DELETE") return res.status(400).json({ error: "Confirmation missing" }); studio.remove(req.params.id); auditFromReq(req, "studio.deleted", { id: req.params.id }); res.json({ ok: true }); }));
 router.get("/api/studio/:id/file", wrap((req, res) => res.json({ path: req.query.path, content: studio.readFile(req.params.id, req.query.path, req.query.version || null) })));
-router.put("/api/studio/:id/files", express.json({ limit: "2mb" }), wrap((req, res) => res.json(studio.commit(req.params.id, req.body?.files || {}, { message: req.body?.message || "Edited in SABLE" }))));
+router.put("/api/studio/:id/files", express.json({ limit: "2mb" }), wrap((req, res) => res.json(studio.commit(req.params.id, req.body?.files || {}, { message: req.body?.message || "Edited in SABEL" }))));
 router.get("/api/studio/:id/history", wrap((req, res) => res.json(studio.history(req.params.id))));
 router.post("/api/studio/:id/restore", wrap((req, res) => res.json(studio.restore(req.params.id, req.body?.version))));
 router.get("/api/studio/:id/checks", wrap((req, res) => res.json(studio.checks(req.params.id))));

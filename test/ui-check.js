@@ -1,6 +1,6 @@
 // Drives the real UI in Chromium (laptop-sized and iPhone-sized) against stand-in upstreams.
 // Covers: first-run setup, the Command Centre (3D core, truthful status, live panels), streamed conversation with
-// a speaking core, the command palette, every one of the 30 sections, alarms, notifications, QR pairing of the
+// a speaking core, the command palette, every section, the movable cards, alarms, notifications, QR pairing of the
 // phone, cross-device sync, the mobile layout, offline queueing and reconnection. Saves screenshots.
 // Usage: node test/ui-check.js [outDir] [app|mission|core|voice]   (no part = everything, one after another)
 // The parts don't depend on each other: run them side by side to finish sooner.
@@ -24,7 +24,34 @@ const srv = await startServer(mock, { JARVIS_DEMO_FINANCE: "true" }, 3980 + PART
 const base = srv.base.replace("127.0.0.1", "localhost");
 const results = [];
 const check = (name, ok, detail = "") => { results.push({ name, ok: !!ok, detail }); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? ` — ${detail}` : ""}`); };
-const SECTIONS = ["home", "talk", "briefings", "notifications", "agents", "approvals", "usage", "opportunities", "market", "studio", "games", "revenue", "trading", "alarms", "calendar", "tasks", "focus", "goals", "projects", "business", "money", "intelligence", "documents", "memory", "world", "automations", "computer", "smarthome", "diagnostics", "settings"];
+const SECTIONS = ["home", "talk", "briefings", "notifications", "agents", "approvals", "usage", "opportunities", "market", "studio", "games", "ideas", "venture", "revenue", "trading", "alarms", "calendar", "tasks", "focus", "goals", "projects", "business", "money", "intelligence", "documents", "memory", "world", "automations", "computer", "smarthome", "diagnostics", "settings"];
+
+/** Open a section from the sidebar the way a person does: unfold its group first if the entry is inside one. */
+async function openNav(page, tab) {
+  const b = page.locator(`.sidebar [data-tab="${tab}"]`).first();
+  if (!(await b.isVisible())) await page.locator(".nav-sec", { has: page.locator(`[data-tab="${tab}"]`) }).first().locator("[data-open]").click();
+  await b.click();
+}
+/** The Home cards, dock and sub-sections: they must really move, fold, open and lead somewhere. */
+async function desktopChecks(L) {
+  await openNav(L, "home"); await L.waitForSelector("#pTasks .body > *"); await sleep(900);
+  const layout = () => L.evaluate(() => JSON.parse(localStorage.getItem("sabel.desk") || "{}"));
+  const from = await L.locator("#pTasks .w-head .label").boundingBox(), to = await L.locator("#pDiag").boundingBox();
+  await L.mouse.move(from.x + 12, from.y + 8); await L.mouse.down(); await L.mouse.move(from.x + 60, from.y + 30, { steps: 4 }); await L.mouse.move(to.x + 120, to.y + 14, { steps: 14 }); await L.mouse.up(); await sleep(450);
+  check("a card can be dragged to the other side", (await layout()).right?.[0] === "pTasks", JSON.stringify(await layout()));
+  await L.hover("#pBank"); await L.click("#pBank .w-fold"); check("a card folds", await L.locator("#pBank.shut").count() === 1);
+  await L.reload(); await L.waitForSelector(".wx-days", { state: "attached" }); check("the arrangement survives a reload", await L.evaluate(() => document.querySelector(".cc-right > .w")?.id === "pTasks" && document.querySelector("#pBank").classList.contains("shut")));
+  await L.hover("#pBank"); await L.click("#pBank .w-fold"); await L.waitForSelector("#pBank .body b");
+  check("the bank card shows the balance and says it is test data", await L.evaluate(() => { const b = document.querySelector("#pBank .body"); return /TEST DATA/.test(b.textContent) && /£[\d,]+\.\d\d/.test(b.querySelector(".bal")?.textContent || "") && b.querySelectorAll(".txs li").length > 0; }), await L.textContent("#pBank .body"));
+  await L.hover("#pWeather"); await L.click("#pWeather .w-big"); await sleep(500); check("a card opens larger with its detail", await L.isVisible("#pWeather.open .wx-days")); await L.keyboard.press("Escape"); await sleep(450); check("Escape puts it back", await L.locator(".w.open, .w-veil").count() === 0);
+  await L.locator(".cc-left .w-foot button").scrollIntoViewIfNeeded(); await L.click(".cc-left .w-foot button"); await L.locator('[data-see="pAlarms"]').evaluate((b) => b.click()); check("a card can be hidden", await L.evaluate(() => document.querySelector("#pAlarms").hidden)); await L.click("#deskReset"); check("and everything can be put back", await L.evaluate(() => !document.querySelector("#pAlarms").hidden && document.querySelector(".cc-left > .w").id === "pWeather")); await L.click("#deskDone");
+  const subs = await L.evaluate(() => [...document.querySelectorAll(".nav-sub")].map((b) => [b.dataset.tab, b.dataset.params || "", b.textContent.trim()])); let wrong = [];
+  for (const [tab, params, label] of subs) { await L.evaluate(([t, p]) => [...document.querySelectorAll(".nav-sub")].find((b) => b.dataset.tab === t && (b.dataset.params || "") === p).click(), [tab, params]); await sleep(260); if (!(await L.evaluate(([t, p]) => { const u = new URLSearchParams(location.search), a = document.querySelector(".nav-sub.active"); return u.get("tab") === t && Object.entries(p ? JSON.parse(p) : {}).every(([k, v]) => u.get(k) === v) && a?.dataset.tab === t && (a.dataset.params || "") === p; }, [tab, params]))) wrong.push(label); }
+  check("each sidebar sub-section opens its own page and is marked", !wrong.length, wrong.join(", "));
+  await openNav(L, "home"); const dock = await L.locator("#dock button").count(); let dead = [];
+  for (let i = 0; i < dock; i++) { const name = await L.locator("#dock button").nth(i).getAttribute("aria-label"), was = L.url(); await L.locator("#dock button").nth(i).click(); await sleep(500); const did = L.url() !== was || await L.evaluate(() => document.querySelector("#palette")?.open || !!document.querySelector(".w.open") || document.querySelector("#core")?.dataset.state === "listening" || !/Standing by|Idle|Online|Ready/i.test(document.querySelector("#coreState")?.textContent || "")); if (!did) dead.push(name); await L.keyboard.press("Escape"); await L.keyboard.press("Escape"); await sleep(250); await openNav(L, "home"); await sleep(250); }
+  check("every dock button does something", dock === 7 && !dead.length, dead.join(", "));
+}
 
 const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"] });
 const errors = [];
@@ -51,16 +78,17 @@ try {
   await L.click("#authSubmit");
   check("first launch shows the initialisation screen", await enterJarvis(L));
   await L.waitForSelector("#core", { timeout: 8000 });
+  check("with no bank connected the card offers to connect and shows no balance", await L.waitForFunction(() => { const b = document.querySelector("#pBank .body"); return b && /No bank connected/.test(b.textContent) && !b.querySelector(".bal") && !!b.querySelector("#bkGo"); }, null, { timeout: 20000 }).then(() => true, () => false));
   await post(L, "/api/finance/demo");
   await post(L, "/api/tasks", { title: "Call the accountant about VAT", due: new Date().toISOString().slice(0, 10), priority: 1 });
   await post(L, "/api/projects", { title: "Website business", goal: "Launch a web design service", milestones: [{ title: "Validate", tasks: [{ title: "Interview 5 local businesses", priority: 1 }] }, { title: "Launch", tasks: [{ title: "Build portfolio site" }] }] });
   await post(L, "/api/alarms", { time: "07:00", label: "Wake up", repeat: "weekdays" });
   await post(L, "/api/habits", { name: "Read 20 pages" });
   await L.reload({ waitUntil: "networkidle" });
-  await L.waitForSelector(".wx-days");
+  await L.waitForSelector(".wx-days", { state: "attached" });
   check("greeting addresses the user as Sir", /^Good (morning|afternoon|evening), Sir\.$/.test(await L.textContent("#greet")));
   await L.waitForFunction(() => !/Checking systems/.test(document.querySelector("#subline")?.textContent || ""), null, { timeout: 15000 }).catch(() => {});
-  check("status line comes from real diagnostics", /^SABLE is online\. (All available systems are ready\.|\d+ items? needs? attention\.)$/.test(await L.textContent("#subline")), await L.textContent("#subline"));
+  check("status line comes from real diagnostics", /^SABEL is online\. (All available systems are ready\.|\d+ items? needs? attention\.)$/.test(await L.textContent("#subline")), await L.textContent("#subline"));
   await L.waitForFunction(() => document.querySelector("#core")?.dataset.core, null, { timeout: 10000 }).catch(() => {});
   const coreKind = await L.getAttribute("#core", "data-core");
   check("Command Centre core is the 3D (WebGL) core", coreKind === "3d", `core ${coreKind}`);
@@ -89,12 +117,12 @@ try {
   await sleep(300);
   await L.screenshot({ path: path.join(out, "laptop-palette.png") });
   await L.keyboard.press("Enter");
-  await L.waitForSelector("text=Alarm Centre >> nth=0");
+  await L.waitForSelector("#view h2:has-text(\"Alarm\")");
   check("Ctrl+K palette opens sections", /tab=alarms/.test(L.url()));
 
   // Every section renders without errors
   for (const tab of SECTIONS) {
-    await L.click(`.sidebar [data-tab="${tab}"]`);
+    await openNav(L, tab);
     await L.waitForFunction((t) => document.querySelector("#pageTitle")?.textContent && !document.querySelector("#view .empty:only-child"), tab, { timeout: 8000 }).catch(() => {});
     await sleep(tab === "world" || tab === "home" ? 1500 : 500);
     // Page errors only: a diagnostics card that honestly shows a failing service is not a page error.
@@ -102,10 +130,11 @@ try {
     check(`section renders: ${tab}`, bad === 0, bad ? await L.locator("#view .error:not(.check-card)").first().textContent() : "");
     await L.screenshot({ path: path.join(out, `laptop-${tab}.png`), fullPage: ["money", "diagnostics", "alarms", "settings"].includes(tab) });
   }
-  check("sidebar lists 30 sections", (await L.locator(".sidebar [data-tab]").count()) === 30);
+  check("every section can be reached from the sidebar", await L.evaluate(() => [...document.querySelectorAll(".sidebar [data-tab]")].map((b) => b.dataset.tab)).then((t) => SECTIONS.every((s) => t.includes(s))));
+  await desktopChecks(L);
 
   // Alarm Centre: create through the dialog
-  await L.click('.sidebar [data-tab="alarms"]');
+  await openNav(L, "alarms");
   await L.click("#add");
   await L.fill('#modal input[name="time"]', "06:15");
   await L.fill('#modal input[name="label"]', "Gym");
@@ -122,7 +151,7 @@ try {
   await L.click("#drawerClose");
 
   // ---------------- Pair the iPhone with the QR link
-  await L.click('.sidebar [data-tab="settings"]');
+  await openNav(L, "settings");
   await L.click('[data-s="devices"]');
   await L.click("#pair");
   await L.waitForSelector(".qr svg");
@@ -159,11 +188,11 @@ try {
   await P.fill("#t", "Remind me to call my mum at six"); await P.press("#t", "Enter");
   await P.waitForSelector(".msg.assistant >> text=call your mum", { timeout: 10000 });
   await P.screenshot({ path: path.join(out, "iphone-talk.png") });
-  await L.click('.sidebar [data-tab="talk"]');
+  await openNav(L, "talk");
   check("laptop sees the message sent from the phone", await L.waitForSelector(".msg.user >> text=Remind me to call my mum at six", { timeout: 8000 }).then(() => true, () => false));
   for (const tab of ["agents", "tasks"]) { await P.click(`#mobileNav [data-tab="${tab}"]`); await sleep(800); await P.screenshot({ path: path.join(out, `iphone-${tab}.png`) }); }
   await P.click("#moreBtn");
-  check("phone More menu lists all sections", (await P.locator("#palList li").count()) >= 30);
+  check("phone More menu lists all sections", (await P.locator("#palList li").count()) >= SECTIONS.length);
   await P.keyboard.press("Escape");
   await P.evaluate(() => { location.search = "?tab=tasks&tab2=reminders"; });
   await P.waitForSelector("[data-t=reminders]");
@@ -198,20 +227,21 @@ try {
   }
   if (on("mission")) {
   // ---------------- Personal intelligence, Mission Control, narrated diagnostics, start-up (laptop)
-  await L.click('[data-tab="memory"]');
+  await openNav(L, "memory");
   await L.waitForSelector("#mems .panel-head h3");
   const heads = await L.$$eval("#mems .panel-head h3", (h) => h.map((x) => x.textContent));
   check("memory shows the personal profile grouped by category", ["Personal profile", "Career", "Ambitions", "Businesses", "Creative projects", "Preferences"].every((h) => heads.includes(h)), heads.join(", "));
   check("profile has the website agency idea and KILL HOUSE", /website design agency/.test(await L.textContent("#mems")) && /KILL HOUSE/.test(await L.textContent("#mems")));
   await L.screenshot({ path: path.join(out, "laptop-memory-profile.png") });
+  const todo = await (await post(L, "/api/tasks", { title: "Book the dentist" })).json(); await L.request.patch(`${base}/api/tasks/${todo.id}`, { headers: { "x-jarvis": "1" }, data: { done: true } });
   await L.click('[data-t="timeline"]');
   check("session history timeline lists real events", await L.waitForSelector("#hl .item", { timeout: 5000 }).then(() => true, () => false));
-  await L.click('[data-tab="home"]'); await L.waitForSelector("#core");
+  await openNav(L, "home"); await L.waitForSelector("#core");
   // ---- Mission Control: a transformation of the same interface, driven by real checks
   await L.evaluate(() => { window.__mcTimeline = []; });
   await L.fill("#say", "JARVIS, activate Mission Control"); await L.press("#say", "Enter");
   check("Stage 1: dims the interface and shows “ACTIVATING MISSION CONTROL”", await L.waitForFunction(() => document.documentElement.classList.contains("mc-activating") && /ACTIVATING MISSION CONTROL/.test(document.querySelector(".mc-banner")?.textContent || ""), null, { timeout: 8000, polling: 30 }).then(() => true, () => false));
-  check("the activation sequence takes over the screen and Core 808 assembles in the centre", await L.waitForFunction(() => !!document.querySelector(".mcb.s2 .mcb-core-slot canvas#core") && /SABLE/.test(document.querySelector(".mcb-ident")?.textContent || ""), null, { timeout: 20000, polling: 50 }).then(() => true, () => false));
+  check("the activation sequence takes over the screen and Core 808 assembles in the centre", await L.waitForFunction(() => !!document.querySelector(".mcb.s2 .mcb-core-slot canvas#core") && /SABEL/.test(document.querySelector(".mcb-ident")?.textContent || ""), null, { timeout: 20000, polling: 50 }).then(() => true, () => false));
   check("each real check appears in the sequence with its actual result", await L.waitForFunction(() => document.querySelectorAll(".mcb-checks li[data-state]").length >= 6 && [...document.querySelectorAll(".mcb-checks li[data-state]")].every((li) => /^(ONLINE|DEGRADED|UNAVAILABLE)$/.test(li.querySelector(".mcb-ck-tag").textContent) && li.querySelector("small").textContent.length > 3), null, { timeout: 20000, polling: 50 }).then(() => true, () => false));
   const confirmText = await L.waitForFunction(() => document.querySelector(".mcb.confirm-on .mcb-confirm")?.textContent || null, null, { timeout: 20000, polling: 50 }).then((h) => h.jsonValue(), () => "");
   const seqStates = await L.evaluate(() => [...document.querySelectorAll(".mcb-checks li")].map((li) => li.dataset.state || "pending"));
@@ -281,7 +311,7 @@ try {
   await L.click(".goc-flist button");
   check("selecting an aircraft opens its card with ICAO24, freshness and source", await L.waitForFunction(() => { const c = document.querySelector("#gocCard"); return c && !c.hidden && /ICAO24/.test(c.textContent) && /(live|recent|stale)/.test(c.textContent) && /Data source/.test(c.textContent); }, null, { timeout: 10000 }).then(() => true, () => false));
   await L.fill("#gocFQ", "ZZZ999"); await L.click("#gocFSearch .goc-btn");
-  check("a flight that can't be found is reported as not visible", await L.waitForFunction(() => /not visible in the available data/.test(document.querySelector("#gocFRes")?.textContent || ""), null, { timeout: 10000 }).then(() => true, () => false));
+  check("a flight that can't be found is reported as not visible", await L.waitForFunction(() => /not visible in the available data/.test(document.querySelector("#gocFRes")?.textContent || ""), null, { timeout: 10000 }).then(() => true, () => false), await L.textContent("#gocFRes"));
   await L.fill("#mcSay", "Hide flight tracking"); await L.press("#mcSay", "Enter");
   check("“Hide flight tracking” works by voice/text", await L.waitForFunction(() => document.querySelector("#gocFShow")?.checked === false && /Flight tracking hidden/.test(document.querySelector("#mcCaption")?.textContent || ""), null, { timeout: 10000 }).then(() => true, () => false));
   await L.fill("#mcSay", "Show me aircraft around Cyprus"); await L.press("#mcSay", "Enter");
@@ -348,7 +378,7 @@ try {
     await leave();
     await L.waitForFunction(() => !document.documentElement.classList.contains("mc-mode") && !document.querySelector("#mcView"), null, { timeout: 30000 });
     const exitMs = await L.evaluate(() => { const t = window.__mcTimeline, a = t.find((x) => x.label === "exit start"), b = t.find((x) => x.label === "exit core home"); return a && b ? b.t - a.t : null; });
-    if (!/tab=home|^[^?]*$/.test(L.url()) || !(await L.$("#view .core-stage"))) { await L.click('.sidebar [data-tab="home"]').catch(() => {}); await sleep(600); }
+    if (!/tab=home|^[^?]*$/.test(L.url()) || !(await L.$("#view .core-stage"))) { await L.click('.sidebar [data-tab="home"] >> nth=0').catch(() => {}); await sleep(600); }
     coreRuns.push({ name, enterMs, exitMs, inMc, ...(await coreState()) });
   }
   check("the same single core moves into Mission Control and back on every route, with no second click", coreRuns.every((r) => r.inMc && r.n === 1 && r.home && r.shown && r.alive === 1 && r.drew > 0), JSON.stringify(coreRuns));
@@ -484,7 +514,7 @@ try {
   const F = await fresh.newPage(); watch(F, "startup");
   await F.goto(base);
   check("launch opens the initialisation screen, not the Command Centre", await F.waitForSelector(".boot2", { timeout: 25000 }).then(() => true, () => false));
-  check("Stage 1: SABLE branding and the first step", /SABLE/.test(await F.textContent(".b2-title")) && await F.waitForFunction(() => /Starting/.test(document.querySelector(".b2-log")?.textContent || ""), null, { timeout: 8000 }).then(() => true, () => false));
+  check("Stage 1: SABEL branding and the first step", /SABEL/.test(await F.textContent(".b2-title")) && await F.waitForFunction(() => /Starting/.test(document.querySelector(".b2-log")?.textContent || ""), null, { timeout: 8000 }).then(() => true, () => false));
   await F.waitForFunction(() => window.__jarvisBootReady, null, { timeout: 120000 });
   const boot = await F.evaluate(() => window.__jarvisBoot);
   const want = ["Application runtime", "Operating system", "Hardware", "Database", "Local storage", "AI provider", "Voice input", "Speech synthesis", "Microphone", "Background scheduler", "Notification service", "Weather integration", "Calendar integration", "World Explorer", "3D rendering", "Neural core rendering"];
@@ -498,7 +528,7 @@ try {
   const initLabels = ["Initialise AI engine", "Load application configuration", "Load persistent memory", "Restore saved preferences", "Restore pending tasks and reminders", "Initialise voice interface", "Initialise neural energy core", "Prepare the Command Centre"];
   check("Stage 3: AI initialisation restores real state", initLabels.every((w) => boot.lines.some((l) => l.label === w)) && /\d+ facts restored/.test(boot.lines.find((l) => l.label === "Load persistent memory").detail));
   const crit = boot.lines.filter((l) => l.critical && ["failed", "offline"].includes(l.status)).length, bad = boot.lines.filter((l) => !l.critical && ["failed", "offline"].includes(l.status)).length, lim = boot.lines.filter((l) => ["degraded", "permission_required", "initialising"].includes(l.status)).length;
-  const expected = crit ? "SABLE couldn't start fully" : bad ? "Ready, with problems to look at" : lim ? "Ready, with some services limited" : "Ready";
+  const expected = crit ? "SABEL couldn't start fully" : bad ? "Ready, with problems to look at" : lim ? "Ready, with some services limited" : "Ready";
   check("Stage 4: the summary matches the actual results", boot.summary === expected && (await F.textContent(".b2-summary")) === expected, `${boot.summary} (expected ${expected})`);
   check("problems are listed in plain language with a diagnostics action", bad + lim + crit === 0 || ((await F.locator(".b2-problems li").count()) > 0 && await F.isVisible("#b2Diag")));
   check("Stage 5: greeting uses the real time of day and asks for a tap", /All available systems are ready\./.test(await F.textContent(".b2-enter")) && /Good (morning|afternoon|evening), Sir\./.test(await F.textContent(".b2-greet")) && /Tap anywhere to continue/.test(await F.textContent(".b2-tap")));
@@ -507,7 +537,7 @@ try {
   const navBefore = await F.evaluate(() => performance.getEntriesByType("navigation").length);
   await F.locator(".boot2").click({ position: { x: 30, y: 30 } });
   check("tap enters the Command Centre without reloading", await F.waitForSelector(".boot2", { state: "detached", timeout: 8000 }).then(() => true, () => false) && navBefore === await F.evaluate(() => performance.getEntriesByType("navigation").length) && await F.evaluate(() => !!document.querySelector("#view canvas#core")?.__core));
-  check("the Command Centre agrees with the start-up result", /SABLE is online\./.test(await F.textContent("#subline")) && (boot.problems.length === 0) === /All available systems are ready/.test(await F.textContent("#subline")), await F.textContent("#subline"));
+  check("the Command Centre agrees with the start-up result", /SABEL is online\./.test(await F.textContent("#subline")) && (boot.problems.length === 0) === /All available systems are ready/.test(await F.textContent("#subline")), await F.textContent("#subline"));
   await F.click('[data-tab="diagnostics"]');
   check("Diagnostics shows the last start-up report", await F.waitForSelector("text=Last startup", { timeout: 8000 }).then(() => true, () => false));
   await fresh.close();
@@ -519,13 +549,13 @@ try {
   check("skip animation + auto-open: enters by itself after the real checks", await F2.waitForSelector(".boot2", { timeout: 8000 }).then(() => true, () => false) && await F2.waitForSelector(".boot2", { state: "detached", timeout: 120000 }).then(() => true, () => false) && await F2.evaluate(() => window.__jarvisBoot.lines.length >= 24));
   await fresh2.close();
   await L.request.patch(`${base}/api/settings`, { headers: { "x-jarvis": "1" }, data: { startup: { skipAnimation: false, autoOpen: false } } });
-  await L.click('[data-tab="settings"]');
+  await openNav(L, "settings");
   await L.click('[data-s="startup"]');
   check("Settings has a Startup section with every option", await L.waitForSelector("#stScreen", { timeout: 5000 }).then(() => true, () => false) && (await Promise.all(["#stSkip", "#stFull", "#stAuto", "#stSound", "#stSilent", "#stReduced", "#stVol", "#stTest"].map((x) => L.$(x)))).every(Boolean));
   await L.click('[data-s="performance"]');
   check("Settings has a Performance section (quality, particles, bloom, animation, updates, map)", await L.waitForSelector("#pfQ", { timeout: 5000 }).then(() => true, () => false) && !!(await L.$("#pfP")) && !!(await L.$("#pfB")) && !!(await L.$("#pfU")) && !!(await L.$("#pfM")));
   await L.screenshot({ path: path.join(out, "laptop-settings-performance.png") });
-  await L.click('[data-tab="home"]'); await L.waitForSelector("#core");
+  await openNav(L, "home"); await L.waitForSelector("#core");
 
   }
 } catch (e) {

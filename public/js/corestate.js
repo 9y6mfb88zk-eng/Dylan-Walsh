@@ -1,8 +1,8 @@
-// The single source of truth for what the SABLE core shows. Every state comes from a real event:
+// The single source of truth for what the SABEL core shows. Every state comes from a real event:
 //   alarm       — an alarm is ringing (server or Windows agent said so)
-//   offline     — the live connection to SABLE is down
+//   offline     — the live connection to SABEL is down
 //   listening   — the microphone is capturing a command (real mic level drives the core)
-//   speaking    — SABLE is talking (real output audio drives the core)
+//   speaking    — SABEL is talking (real output audio drives the core)
 //   researching — a web search / research tool is running
 //   executing   — any other tool (alarm, task, laptop action…) is running
 //   thinking    — waiting for the AI's reply
@@ -11,7 +11,7 @@
 //   approval    — an agent is waiting for your decision
 //   agent work  — background agents are researching / executing / thinking (the server reports each run's real phase)
 //   idle        — ready
-// What you are doing with SABLE now comes first, then a waiting approval, then work in the background.
+// What you are doing with SABEL now comes first, then a waiting approval, then work in the background.
 const PRIORITY = ["alarm", "offline", "listening", "speaking", "error", "researching", "executing", "thinking", "completed", "approval"];
 const flags = { alarm: false, offline: false, listening: false, speaking: false, error: false, researching: 0, executing: 0, thinking: false, completed: false, approval: false };
 let background = null, doneTimer = null;
@@ -45,7 +45,7 @@ export const core = {
   /** Background agents: what they are doing right now ("researching" | "executing" | "thinking" | null), and approvals waiting. */
   platform({ phase = null, approvals = 0 }) { background = ["researching", "executing", "thinking"].includes(phase) ? phase : phase ? "thinking" : null; flags.approval = approvals > 0; recompute(); },
   completed(detail = "", ms = 3200) { flags.completed = true; core.detail = detail; recompute(); clearTimeout(doneTimer); doneTimer = setTimeout(() => { flags.completed = false; recompute(); }, ms); },
-  /** True while the person is in the middle of something with SABLE, as opposed to agents working in the background. */
+  /** True while the person is in the middle of something with SABEL, as opposed to agents working in the background. */
   get interactive() { return !!(flags.listening || flags.speaking || flags.thinking || flags.researching || flags.executing); },
   on(fn) { listeners.add(fn); fn(core.state, core.detail); return () => listeners.delete(fn); },
   /** Where the audio level comes from (voice.js registers itself). */

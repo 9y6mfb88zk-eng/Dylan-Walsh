@@ -1,4 +1,4 @@
-// The whole SABLE journey in a real browser, by clicking what a person clicks, against a stand-in for the Claude API.
+// The whole SABEL journey in a real browser, by clicking what a person clicks, against a stand-in for the Claude API.
 // Sign up → ask an agent → approve and publish → stop and resume → idea to project → edit, check, restore → money →
 // trading → conversations → automations → server restart → forgotten password → delete the account.
 // Usage: node test/journey.js [screenshotDir]
@@ -20,7 +20,13 @@ const context = await browser.newContext({ viewport: { width: 1440, height: 900 
 const P = await context.newPage(); P.setDefaultTimeout(12_000);
 P.on("pageerror", (e) => errors.push(e.message)); P.on("console", (m) => m.type() === "error" && !/Failed to load resource|WebGL|GPU stall|GL Driver|WebSocket/.test(m.text()) && errors.push(m.text()));
 
-const go = async (tab) => { await P.click(`.sidebar [data-tab="${tab}"]`); await P.waitForFunction((t) => location.search.includes(`tab=${t}`) || t === "home", tab); await sleep(250); };
+/** Open a section from the sidebar the way a person does: unfold its group first if the entry is inside one. */
+async function openNav(page, tab) {
+  const b = page.locator(`.sidebar [data-tab="${tab}"]`).first();
+  if (!(await b.isVisible())) await page.locator(".nav-sec", { has: page.locator(`[data-tab="${tab}"]`) }).first().locator("[data-open]").click();
+  await b.click();
+}
+const go = async (tab) => { await openNav(P, tab); await P.waitForFunction((t) => location.search.includes(`tab=${t}`) || t === "home", tab); await sleep(250); };
 const see = (text, sel = "#view", ms = 15_000) => P.locator(sel).filter({ hasText: text }).first().waitFor({ timeout: ms }).then(() => true, () => false);
 /** Fills the open dialog and presses its main button. */
 const dialog = async (values = {}) => {

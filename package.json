@@ -2,7 +2,7 @@
   "name": "jarvis",
   "version": "7.0.0",
   "private": true,
-  "description": "SABLE: personal intelligence system with background agents, approvals, business tools, a Windows app and an iPhone web app.",
+  "description": "SABEL: personal intelligence system with background agents, approvals, business tools, a Windows app and an iPhone web app.",
   "type": "module",
   "engines": {
     "node": ">=22.13"

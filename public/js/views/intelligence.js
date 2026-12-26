@@ -5,6 +5,7 @@ import { $, $$, esc, icon, toast, formDialog, confirmDialog, ago } from "../util
 let tab = "research", openId = null, folder = "";
 
 export async function render(root, ctx, params = {}) {
+  if (["research", "compare", "sources", "ideas"].includes(params.view)) tab = params.view;
   if (params.tab === "ideas" || params.idea) tab = "ideas";
   if (params.id || params.focus) { tab = "research"; openId = Number(params.id || params.focus); }
   root.innerHTML = `<div class="page-head"><div><h2 class="title">Intelligence</h2><p>Every claim is cited. Research runs in the background and notifies you when it's ready.</p></div></div>
@@ -39,7 +40,7 @@ async function draw(focusIdea) {
     return;
   }
   if (tab === "compare") {
-    el.innerHTML = `<article class="panel" style="max-width:760px"><div class="panel-head"><span class="label">Compare options</span></div><p class="muted" style="margin-top:0">SABLE researches each option with web search and gives you a sourced comparison and a recommendation.</p>
+    el.innerHTML = `<article class="panel" style="max-width:760px"><div class="panel-head"><span class="label">Compare options</span></div><p class="muted" style="margin-top:0">SABEL researches each option with web search and gives you a sourced comparison and a recommendation.</p>
       <form class="stack" id="cf"><label class="field"><span>Options (one per line, 2–5)</span><textarea class="inp" id="items" placeholder="iPhone 17 Pro\nPixel 11 Pro\nGalaxy S26"></textarea></label><label class="field"><span>What matters to you (optional)</span><input class="inp" id="crit" placeholder="battery life, camera, price in Cyprus"></label><div class="row end"><button class="btn primary">Compare</button></div></form></article>`;
     $("#cf").onsubmit = async (e) => { e.preventDefault(); try { const r = await api("/api/research/compare", { method: "POST", body: { items: $("#items").value.split("\n"), criteria: $("#crit").value } }); openId = r.id; tab = "research"; folder = ""; toast("Comparing. I'll let you know when it's ready."); draw(); } catch (err) { toast(err.message); } };
     return;

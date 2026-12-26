@@ -1,5 +1,5 @@
-// SABLE start-up: a dedicated initialisation screen that shows the real start-up of the application.
-//   1 POWER ON · 2 SYSTEM CHECK · 3 AI INITIALISATION · 4 SYSTEM STATUS · 5 ENTER SABLE
+// SABEL start-up: a dedicated initialisation screen that shows the real start-up of the application.
+//   1 POWER ON · 2 SYSTEM CHECK · 3 AI INITIALISATION · 4 SYSTEM STATUS · 5 ENTER SABEL
 // Every line is the result of a real check (server checks via /api/boot, device checks here). Nothing is shown as
 // working unless it was checked and passed. Its length is the length of the actual work: there is no artificial wait.
 // The Command Centre is built underneath while this runs, so entering is a fade, not a reload.
@@ -43,7 +43,7 @@ async function checkMicrophone(ctx) {
   let perm = "unknown";
   try { perm = (await navigator.permissions.query({ name: "microphone" })).state; } catch {}
   const inputs = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter((d) => d.kind === "audioinput");
-  if (!inputs.length && perm !== "granted") return { status: perm === "denied" ? "permission_required" : "offline", detail: perm === "denied" ? "microphone access is blocked for SABLE in this browser" : "no microphone found" };
+  if (!inputs.length && perm !== "granted") return { status: perm === "denied" ? "permission_required" : "offline", detail: perm === "denied" ? "microphone access is blocked for SABEL in this browser" : "no microphone found" };
   if (perm === "granted") return { status: "operational", detail: `${inputs.length} microphone${inputs.length === 1 ? "" : "s"} available · permission granted` };
   if (perm === "denied") return { status: "permission_required", detail: `${inputs.length} microphone${inputs.length === 1 ? "" : "s"} found · access blocked in this browser's settings` };
   return { status: "permission_required", detail: `${inputs.length} microphone${inputs.length === 1 ? "" : "s"} found · permission will be asked the first time you talk` };
@@ -74,10 +74,10 @@ function checkWebGL() {
 function buildScreen(st) {
   const el = document.createElement("section");
   el.className = `boot2 ${st.screen === "minimal" ? "minimal" : ""} ${st.skipAnimation ? "still" : ""} ${st.fullDiagnostics ? "" : "brief"}`;
-  el.setAttribute("aria-label", "SABLE start-up");
+  el.setAttribute("aria-label", "SABEL start-up");
   el.innerHTML = `<canvas class="b2-fx" aria-hidden="true"></canvas><div class="b2-scan" aria-hidden="true"></div><div class="b2-pulse" aria-hidden="true"></div>
     <div class="b2-inner">
-      <header class="b2-brand"><div class="b2-title">SABLE</div><div class="b2-sub" id="b2Sub">Starting</div></header>
+      <header class="b2-brand"><div class="b2-title">SABEL</div><div class="b2-sub" id="b2Sub">Starting</div></header>
       <div class="b2-progress" role="progressbar" aria-label="Start-up progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
       <div class="b2-log" id="b2Log" aria-live="polite"></div>
       <div class="b2-final" id="b2Final" hidden></div>
@@ -179,7 +179,7 @@ export async function runStartup(ctx, hooks) {
 
   // ---- Stage 1 · POWER ON
   heading("Starting");
-  // Launched hidden (Start with Windows → tray): no sound out of nowhere; it plays when you open SABLE and enter.
+  // Launched hidden (Start with Windows → tray): no sound out of nowhere; it plays when you open SABEL and enter.
   const soundState = document.hidden ? "deferred" : await sounds.unlock();
   result.sound = soundState;
   const audioRow = el && document.createElement("div");
@@ -189,7 +189,7 @@ export async function runStartup(ctx, hooks) {
     blocked: ["Blocked", "warn", () => "this browser blocks sound until you tap — the activation sound will play when you enter"],
     off: ["Off", "info", () => "start-up sound off in Settings → Startup"],
     unavailable: ["Unavailable", "warn", () => "this device can't play generated sound"],
-    deferred: ["Waiting", "info", () => "SABLE started in the background — sound will play when you open it"],
+    deferred: ["Waiting", "info", () => "SABEL started in the background — sound will play when you open it"],
     "no signal": ["No signal", "warn", () => "the audio system started but no sound signal was measured"],
   };
   const showAudio = (state, lvl) => {
@@ -203,7 +203,7 @@ export async function runStartup(ctx, hooks) {
     audioRow.innerHTML = `<span class="b2-t">${stamp()}</span><span class="b2-dot"></span><span class="b2-name">Sound</span><span class="b2-status"></span><span class="b2-detail"></span>`;
     log.append(audioRow);
   }
-  // The sound is reported as playing only once a real signal is measured leaving SABLE (checked alongside the system checks).
+  // The sound is reported as playing only once a real signal is measured leaving SABEL (checked alongside the system checks).
   if (soundState === "playing") {
     sounds.powerOn(); showAudio("checking");
     sounds.measure(450).then((lvl) => { result.soundLevel = lvl; result.sound = lvl ? "playing" : "no signal"; showAudio(result.sound, lvl); });
@@ -212,8 +212,8 @@ export async function runStartup(ctx, hooks) {
   // ---- Stage 2 · SYSTEM CHECK (all started at once; each line updates as its result arrives)
   heading("System check");
   let list = null;
-  try { list = await timeout(api("/api/boot"), 8000, "The SABLE server"); }
-  catch (e) { list = null; result.serverError = e.status === 0 ? "the SABLE server can't be reached" : e.message; }
+  try { list = await timeout(api("/api/boot"), 8000, "The SABEL server"); }
+  catch (e) { list = null; result.serverError = e.status === 0 ? "the SABEL server can't be reached" : e.message; }
   const serverRows = new Map();
   const ORDER = ["runtime", "os", "hardware", "database", "storage", "ai", "stt", "tts", "mic", "scheduler", "notifications", "weather", "calendar", "world", "webgl", "core"];
   const labels = { tts: "Speech synthesis", mic: "Microphone", world: "World Explorer", webgl: "3D rendering", core: "Neural core rendering" };
@@ -228,7 +228,7 @@ export async function runStartup(ctx, hooks) {
     for (let attempt = 0; ; attempt++) {
       let r;
       try { r = await timeout(api(`/api/boot/check/${name}`), name === "ai" || name === "weather" || name === "tts" || name === "calendar" ? 15000 : 10000, row?.label || name); }
-      catch (e) { r = { status: e.status === 0 ? "offline" : "failed", detail: e.status === 0 ? "the SABLE server can't be reached" : e.message }; }
+      catch (e) { r = { status: e.status === 0 ? "offline" : "failed", detail: e.status === 0 ? "the SABEL server can't be reached" : e.message }; }
       if (r.status === "initialising" && performance.now() - t < 45000) { if (row) settle(row, r); await new Promise((res) => setTimeout(res, 1200)); continue; }
       if (r.status === "initialising") r = { status: "degraded", detail: `${r.detail} — still loading after 45 s; it will finish in the background` };
       r.ms = Math.round(performance.now() - t);
@@ -267,7 +267,7 @@ export async function runStartup(ctx, hooks) {
       try {
         const c = await timeout(hooks.core(), 25000, "The neural core");
         settle(row, { status: c.kind === "3d" ? "operational" : "degraded", detail: c.kind === "3d" ? `3D core live · ${c.tier} quality · first frame after ${c.ms ?? "?"} ms` : "WebGL isn't available — the 2D core is running instead", ms: Math.round(performance.now() - t) });
-      } catch (e) { settle(row, { status: "failed", detail: `${e.message} — the rest of SABLE works without it`, ms: Math.round(performance.now() - t) }); }
+      } catch (e) { settle(row, { status: "failed", detail: `${e.message} — the rest of SABEL works without it`, ms: Math.round(performance.now() - t) }); }
     })(),
   ];
   await Promise.all([serverP, ...clientP]);
@@ -278,7 +278,7 @@ export async function runStartup(ctx, hooks) {
   const ai = serverResults.ai, s = ctx.settings;
   const init = [
     ["engine", "Initialise AI engine", async () => (!ai ? { status: "failed", detail: "the AI check didn't run" } : ai.status === "connected" ? { status: "operational", detail: ai.detail } : { status: ai.status, detail: ai.detail })],
-    ["config", "Load application configuration", async () => ({ status: ctx.session?.signedIn ? "operational" : "failed", detail: `SABLE ${list?.version || ctx.session?.version || ""} · ${ctx.session?.hosting === "laptop" ? "running on this laptop" : "server"} · ${s.timezone || "time zone not set"}` })],
+    ["config", "Load application configuration", async () => ({ status: ctx.session?.signedIn ? "operational" : "failed", detail: `SABEL ${list?.version || ctx.session?.version || ""} · ${ctx.session?.hosting === "laptop" ? "running on this laptop" : "server"} · ${s.timezone || "time zone not set"}` })],
     ["memory", "Load persistent memory", async () => {
       if ((s.memory?.mode || "ask") === "off") return { status: "not_configured", detail: "memory is switched off by you" };
       const p = await timeout(api("/api/memories/profile"), 8000, "Memory"); const n = Object.values(p).flat().length;
@@ -308,7 +308,7 @@ export async function runStartup(ctx, hooks) {
   const failed = all.filter((r) => BAD.includes(r.status) && !r.critical);
   const limited = all.filter((r) => LIMITED.includes(r.status));
   const notSet = all.filter((r) => r.status === "not_configured");
-  const summary = criticalDown.length ? "SABLE couldn't start fully" : failed.length ? "Ready, with problems to look at" : limited.length ? "Ready, with some services limited" : "Ready";
+  const summary = criticalDown.length ? "SABEL couldn't start fully" : failed.length ? "Ready, with problems to look at" : limited.length ? "Ready, with some services limited" : "Ready";
   Object.assign(result, { summary, durationMs: Math.round(performance.now() - T0), problems: [...criticalDown, ...failed, ...limited].map((r) => ({ label: r.label, status: r.status, detail: r.detail })), notConfigured: notSet.map((r) => r.label) });
   heading("Result");
   window.__jarvisBootReady = true;
@@ -329,7 +329,7 @@ export async function runStartup(ctx, hooks) {
   el.querySelector("#b2Sub").textContent = `${summary} · ${(result.durationMs / 1000).toFixed(1)} s`;
   el.querySelector("#b2Skip").hidden = true;
 
-  // ---- Stage 5 · ENTER SABLE
+  // ---- Stage 5 · ENTER SABEL
   return new Promise((resolve) => {
     let entered = false;
     const enter = async (goTo) => {

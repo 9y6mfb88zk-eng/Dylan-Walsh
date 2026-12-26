@@ -64,7 +64,7 @@ export const voice = {
   gen: 0, src: null, ctrl: null, realAudio: false,
   /**
    * Speak a reply while it is still being written: push() text as it streams in, finish() at the end.
-   * Complete sentences are sent to the voice straight away (prefetched), so SABLE starts talking within a sentence.
+   * Complete sentences are sent to the voice straight away (prefetched), so SABEL starts talking within a sentence.
    * Returns { push, finish, cancel, done } — done resolves when everything has been spoken (or it was cancelled).
    */
   createSpeaker() {

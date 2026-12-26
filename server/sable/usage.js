@@ -1,4 +1,4 @@
-// Metered AI spending. Every Claude request in SABLE goes through metered(): it checks the spending limits before
+// Metered AI spending. Every Claude request in SABEL goes through metered(): it checks the spending limits before
 // the request, and records the tokens Anthropic reports after it. Nothing here is estimated except the conversion
 // to pounds and the price list below, and both are labelled that way in the interface.
 import { AsyncLocalStorage } from "node:async_hooks";

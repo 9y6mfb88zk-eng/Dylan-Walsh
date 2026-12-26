@@ -59,7 +59,7 @@ export const conversations = {
   /**
    * Recent turns in model format, preceded by the running summary of older turns. A reply the user interrupted is
    * given as what they actually heard (followed by "…"), so "explain that again" refers to the right thing.
-   * Also returns SABLE's recent replies and their metadata (what it looked up), for follow-up context.
+   * Also returns SABEL's recent replies and their metadata (what it looked up), for follow-up context.
    */
   context(id, n = 20) {
     const c = conversations.get(id);
@@ -79,7 +79,7 @@ export const conversations = {
     return { summary: c?.summary || "", turns: out, replies: assistant.map((a) => a.text), metas: assistant.map((a) => a.meta), interrupted: last?.meta?.interrupted ? { heard: last.meta.heard || "", full: last.text } : null };
   },
   /**
-   * The user cut SABLE off: record how much of the reply to their message `clientId` they actually heard.
+   * The user cut SABEL off: record how much of the reply to their message `clientId` they actually heard.
    * The reply may still be being saved (the interrupted request stops a moment later), so this waits briefly for it.
    */
   async markInterrupted(clientId, heard = "", { waitMs = 2500 } = {}) {

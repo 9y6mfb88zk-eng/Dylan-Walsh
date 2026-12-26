@@ -34,7 +34,7 @@ const SECTIONS = {
     el.innerHTML = `<div class="grid cols-2">
       ${local ? `<article class="panel" style="grid-column:1/-1"><div class="panel-head"><span class="label">iPhone access (free, private)</span><span id="tsBadge"></span></div><div id="ts"><p class="muted">Checking Tailscale…</p></div></article>` : ""}
       <article class="panel"><div class="panel-head"><span class="label">Pair your iPhone</span></div>
-        <ol style="padding-left:18px;margin:0 0 12px;font-size:14px">${local ? "<li>Turn on <b>iPhone access</b> above first.</li>" : ""}<li>Tap <b>Show pairing code</b>.</li><li>Point your iPhone camera at the QR code and open the link in Safari.</li><li>In Safari: Share → <b>Add to Home Screen</b>, then open SABLE from the icon and enable notifications.</li></ol>
+        <ol style="padding-left:18px;margin:0 0 12px;font-size:14px">${local ? "<li>Turn on <b>iPhone access</b> above first.</li>" : ""}<li>Tap <b>Show pairing code</b>.</li><li>Point your iPhone camera at the QR code and open the link in Safari.</li><li>In Safari: Share → <b>Add to Home Screen</b>, then open SABEL from the icon and enable notifications.</li></ol>
         <button class="btn primary" id="pair" ${local && !local.phoneAccess ? "disabled" : ""}>Show pairing code</button><div id="pairOut" style="margin-top:12px"></div></article>
       <article class="panel"><div class="panel-head"><span class="label">Signed-in devices</span></div><ul class="list">${devs.map((d) => `<li class="item" style="${d.revoked_at ? "opacity:.45" : ""}"><span class="dot ${d.revoked_at ? "" : "ok"}"></span><div class="grow"><div>${esc(d.name)} ${d.current ? '<span class="pill ok">this device</span>' : ""}</div><div class="meta">${d.kind} · ${d.revoked_at ? `signed out ${ago(d.revoked_at)}` : `last seen ${ago(d.last_seen)}`}</div></div>${d.revoked_at ? "" : `<button class="btn small ghost" data-ren="${d.id}">Rename</button><button class="btn small danger" data-rev="${d.id}">Sign out</button>`}</li>`).join("")}</ul></article></div>`;
     if (local) drawTailscale(ctx, local);
@@ -63,7 +63,7 @@ const SECTIONS = {
       <article class="panel"><div class="panel-head"><span class="label">Hey JARVIS (local wake word)</span><span class="pill ${st.wakeWord === "listening" ? "ok" : st.wakeWord === "error" ? "bad" : ""}">${esc(st.wakeWord)}</span></div>
         <p class="muted" style="font-size:13px;margin-top:0">Detection runs entirely on this laptop with the openWakeWord “hey_jarvis” model. No audio leaves the computer until the phrase is heard; then only your command is sent for transcription.</p>
         ${row("Listen for “Hey JARVIS”", "", sw("wake", s.wakeEnabled))}
-        ${row("Also wake on just “SABLE”", st.kws === "ready" ? "Second on-device detector for the single word" : st.kws === "error" ? `Unavailable: ${esc(st.kwsError || "")}` : "Starting…", sw("wakeAlone", s.wakeJarvisAlone))}
+        ${row("Also wake on just “SABEL”", st.kws === "ready" ? "Second on-device detector for the single word" : st.kws === "error" ? `Unavailable: ${esc(st.kwsError || "")}` : "Starting…", sw("wakeAlone", s.wakeJarvisAlone))}
         ${row("Mute microphone", "Stops all listening immediately (also in the tray menu and Ctrl+Shift+M)", sw("mute", st.muted))}
         ${row("Microphone", st.micDevice ? esc(st.micDevice) : "", `<select class="inp" id="mic" style="max-width:220px"><option value="">System default</option>${mics.map((m) => `<option value="${esc(m.deviceId)}" ${s.micDeviceId === m.deviceId ? "selected" : ""}>${esc(m.label || "Microphone")}</option>`).join("")}</select>`)}
         ${row("Detection threshold", "Higher = fewer false triggers, may need clearer speech", `<input type="range" id="thr" min="0.3" max="0.95" step="0.05" value="${s.threshold}"><span class="mono" id="thrV" style="width:36px">${s.threshold}</span>`)}
@@ -73,16 +73,16 @@ const SECTIONS = {
         ${st.error ? `<p class="error">${esc(st.error)}</p>` : ""}</div>
       </article>
       <article class="panel"><div class="panel-head"><span class="label">Windows app</span><span class="faint" style="font-size:12px">v${esc(d.version)}</span></div>
-        ${row("Start with Windows", "SABLE starts in the tray when you sign in", sw("autostart", s.autoStart))}
-        ${row("Close to tray", "Closing the window keeps SABLE running. Use Exit SABLE in the tray to quit.", sw("tray", s.closeToTray))}
+        ${row("Start with Windows", "SABEL starts in the tray when you sign in", sw("autostart", s.autoStart))}
+        ${row("Close to tray", "Closing the window keeps SABEL running. Use Exit SABEL in the tray to quit.", sw("tray", s.closeToTray))}
         ${row("Push-to-talk shortcut", "Works from any app", `<span class="mono">${esc(s.pttShortcut)}</span>`)}
-        ${row("Computer control", "Let SABLE open allowlisted apps, folders and documents", sw("computer", s.computerEnabled))}
-        ${d.mode === "local" ? row("API keys & AI model", "SABLE runs on this laptop; keys are stored encrypted by Windows", '<button class="btn small" id="keys">Open</button>') : ""}
+        ${row("Computer control", "Let SABEL open allowlisted apps, folders and documents", sw("computer", s.computerEnabled))}
+        ${d.mode === "local" ? row("API keys & AI model", "SABEL runs on this laptop; keys are stored encrypted by Windows", '<button class="btn small" id="keys">Open</button>') : ""}
         ${row("Voice output", ctx.session.tts ? `Neural (${ctx.session.tts})` : "Windows voice (add a TTS key on the server for the butler voice)", '<button class="btn small" id="test">Test</button>')}
-        <div class="label" style="margin-top:12px">Named shortcuts</div><p class="muted" style="font-size:13px;margin:4px 0 8px">“Open my SABLE project” opens the shortcut called “SABLE project”.</p>
+        <div class="label" style="margin-top:12px">Named shortcuts</div><p class="muted" style="font-size:13px;margin:4px 0 8px">“Open my SABEL project” opens the shortcut called “SABEL project”.</p>
         <ul class="list" id="bm">${Object.entries(s.bookmarks || {}).map(([k, v]) => `<li class="item"><div class="grow"><div>${esc(k)}</div><div class="meta mono">${esc(v)}</div></div><button class="x" data-bm="${esc(k)}" aria-label="Remove">×</button></li>`).join("") || '<li class="faint" style="font-size:13px">None yet.</li>'}</ul>
         <button class="btn small" id="addBm" style="margin-top:8px">+ Add shortcut</button>
-        <div class="row" style="margin-top:14px"><button class="btn danger small" id="exit">Exit SABLE</button></div>
+        <div class="row" style="margin-top:14px"><button class="btn danger small" id="exit">Exit SABEL</button></div>
       </article></div>`;
     const set = (patch) => d.setSettings(patch);
     $("#wake").onchange = (e) => set({ wakeEnabled: e.target.checked });
@@ -98,9 +98,9 @@ const SECTIONS = {
     $("#computer").onchange = (e) => set({ computerEnabled: e.target.checked });
     $("#test").onclick = () => { voice.ensureAudio(); voice.speak("Good evening, sir. I'm online, and all available systems are operational."); };
     $("#keys")?.addEventListener("click", () => d.openKeys());
-    $("#exit").onclick = async () => { if (await confirmDialog("Exit SABLE?", "The wake word and background services on this laptop will stop until you start SABLE again.", { ok: "Exit", danger: true })) d.quit(); };
+    $("#exit").onclick = async () => { if (await confirmDialog("Exit SABEL?", "The wake word and background services on this laptop will stop until you start SABEL again.", { ok: "Exit", danger: true })) d.quit(); };
     $("#addBm").onclick = async () => {
-      const v = await formDialog("New shortcut", [{ name: "name", label: "Name (what you'll say)", required: true, placeholder: "SABLE project" }, { name: "target", label: "Folder, file or https link", required: true, placeholder: "C:\\Users\\you\\Projects\\jarvis" }]);
+      const v = await formDialog("New shortcut", [{ name: "name", label: "Name (what you'll say)", required: true, placeholder: "SABEL project" }, { name: "target", label: "Folder, file or https link", required: true, placeholder: "C:\\Users\\you\\Projects\\jarvis" }]);
       if (v) { await set({ bookmarks: { ...(s.bookmarks || {}), [v.name]: v.target } }); draw(ctx); }
     };
     $$("[data-bm]", el).forEach((b) => b.onclick = async () => { const bm = { ...(s.bookmarks || {}) }; delete bm[b.dataset.bm]; await set({ bookmarks: bm }); draw(ctx); });
@@ -128,12 +128,12 @@ const SECTIONS = {
       </article>
       <article class="panel"><div class="panel-head"><span class="label">Intelligence</span></div>
         ${row("Background idea engine", `One new business idea ${s.ideas.everyMinutes >= 1440 ? "a day" : `every ${s.ideas.everyMinutes} minutes`}. Each uses paid AI, within your limits`, sw("ideas", s.ideas.enabled))}
-        ${row("Let SABLE save memories automatically", "Sensitive ones still need your approval", sw("memAuto", s.memory.autoSave))}
-        ${row("Keep summaries of long conversations as memories", "Off: a long conversation's summary stays with that conversation only. Things you ask SABLE to remember are always kept", sw("memSum", s.memory.saveSummaries === true))}
+        ${row("Let SABEL save memories automatically", "Sensitive ones still need your approval", sw("memAuto", s.memory.autoSave))}
+        ${row("Keep summaries of long conversations as memories", "Off: a long conversation's summary stays with that conversation only. Things you ask SABEL to remember are always kept", sw("memSum", s.memory.saveSummaries === true))}
         ${row("Computer control", "Allow actions on your laptop", sw("comp", s.computer.enabled))}
       </article>
       <article class="panel"><div class="panel-head"><span class="label">Finance</span></div>
-        ${row("Include finances in SABLE answers & briefings", "", sw("fin", s.finance.enabled))}
+        ${row("Include finances in SABEL answers & briefings", "", sw("fin", s.finance.enabled))}
         ${row("Safety buffer", "Kept aside in “can I afford it?” answers", `<input class="inp" type="number" id="buf" value="${(s.finance.buffer / 100).toFixed(0)}" style="width:100px"> £`)}
       </article></div>`;
     const patch = (p) => api("/api/settings", { method: "PATCH", body: p }).then(() => toast("Saved.")).catch((e) => toast(e.message));
@@ -169,13 +169,13 @@ const SECTIONS = {
     const i = h.integrations;
     const localMode = ctx.desktop?.mode === "local";
     const item = (name, ok, detail, how) => `<li class="item"><span class="dot ${ok === true ? "ok" : ok === "warn" ? "warn" : "bad"}"></span><div class="grow"><div><b>${name}</b></div><div class="meta">${detail}</div>${how ? `<div class="meta faint">${how}</div>` : ""}</div></li>`;
-    el.innerHTML = `<article class="panel">${localMode ? '<div class="spread" style="margin-bottom:10px"><span class="muted">SABLE runs on this laptop. Add or change keys in the keys window.</span><button class="btn small primary" id="openKeys">API keys & AI model</button></div>' : ""}<ul class="list">
+    el.innerHTML = `<article class="panel">${localMode ? '<div class="spread" style="margin-bottom:10px"><span class="muted">SABEL runs on this laptop. Add or change keys in the keys window.</span><button class="btn small primary" id="openKeys">API keys & AI model</button></div>' : ""}<ul class="list">
       ${item("AI (Claude)", i.ai.configured, i.ai.configured ? `Model ${esc(i.ai.model)}` : "Not configured", i.ai.configured ? "" : "Server needs ANTHROPIC_API_KEY.")}
       ${item("Web research", i.webSearch && i.ai.configured, i.webSearch ? "Claude web search with citations" : "Disabled (JARVIS_WEB_SEARCH=false)")}
       ${item("Voice output", i.voice.tts ? true : "warn", i.voice.tts ? `Neural voice via ${i.voice.tts}` : "Browser voices only", i.voice.tts ? "" : "Add ELEVENLABS_API_KEY (recommended) or OPENAI_API_KEY.")}
       ${item("Voice input", i.voice.stt ? true : "warn", i.voice.sttLocal?.available ? "Whisper on this laptop — free and private" : i.voice.stt ? "OpenAI Whisper" : "Not available", i.voice.stt ? "" : "Install the Windows app (built-in speech recognition) or add an OpenAI API key.")}
       ${item("Monzo", i.monzo.connection?.status === "active" ? true : i.monzo.configured ? "warn" : false, i.monzo.connection ? `Connection ${esc(i.monzo.connection.status)} · synced ${ago(i.monzo.connection.last_sync_at)}` : i.monzo.configured ? "Configured — connect from Money" : "Not configured", i.monzo.configured ? "" : "Create a confidential client at developers.monzo.com and add MONZO_CLIENT_ID / MONZO_CLIENT_SECRET.")}
-      ${item("Google Calendar", i.google.connection ? true : i.google.configured ? "warn" : false, i.google.connection ? `Connected · synced ${ago(i.google.connection.last_sync_at)}` : i.google.configured ? "Configured — connect from Agenda" : "Not configured (SABLE's own calendar works)", i.google.configured ? "" : "Create an OAuth client in Google Cloud and add GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET.")}
+      ${item("Google Calendar", i.google.connection ? true : i.google.configured ? "warn" : false, i.google.connection ? `Connected · synced ${ago(i.google.connection.last_sync_at)}` : i.google.configured ? "Configured — connect from Agenda" : "Not configured (SABEL's own calendar works)", i.google.configured ? "" : "Create an OAuth client in Google Cloud and add GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET.")}
       ${item("Weather", true, "Open-Meteo (no key required)")}
     </ul></article>`;
     $("#openKeys")?.addEventListener("click", () => ctx.desktop.openKeys());
@@ -188,7 +188,7 @@ const SECTIONS = {
     let sub = null; if (supported) { const reg = await navigator.serviceWorker.ready; sub = await reg.pushManager.getSubscription(); }
     el.innerHTML = `<article class="panel">
       ${ctx.desktop ? row("Windows notifications", "The Windows app shows native notifications and speaks reminders aloud while it's running.", '<span class="pill ok">on</span>') : ""}
-      ${!ctx.desktop ? row("Push notifications on this device", !supported ? (isIOS && !standalone ? "On iPhone: open in Safari → Share → Add to Home Screen, then open SABLE from the icon." : "Not supported in this browser.") : sub ? "On" : Notification.permission === "denied" ? "Blocked in system settings" : "Off", supported ? `<button class="btn small ${sub ? "" : "primary"}" id="push">${sub ? "Turn off" : "Turn on"}</button>` : "") : ""}
+      ${!ctx.desktop ? row("Push notifications on this device", !supported ? (isIOS && !standalone ? "On iPhone: open in Safari → Share → Add to Home Screen, then open SABEL from the icon." : "Not supported in this browser.") : sub ? "On" : Notification.permission === "denied" ? "Blocked in system settings" : "Off", supported ? `<button class="btn small ${sub ? "" : "primary"}" id="push">${sub ? "Turn off" : "Turn on"}</button>` : "") : ""}
       ${row("Send a test notification", "To every subscribed device", '<button class="btn small" id="test">Send</button>')}
       <p class="faint" style="font-size:13px">Reminders, the daily briefing, research results and new ideas are sent from the server, so they arrive even when every app is closed.</p></article>`;
     $("#test").onclick = async () => { const r = await api("/api/push/test", { method: "POST" }); toast(r.sent ? `Sent to ${r.sent} device(s).` : "No phones subscribed yet; open apps were notified live."); };
@@ -208,11 +208,11 @@ const SECTIONS = {
         ${row("Change password", "Signs out every other device", '<button class="btn small" id="pw">Change</button>')}
         ${row("Sign out of this device", "", '<button class="btn small" id="logout">Sign out</button>')}
         ${row("Recovery codes", `<span id="rcLeft">Checking…</span>`, '<button class="btn small" id="rc">New codes</button>')}
-        ${row("Export memories", "Download everything SABLE remembers", '<a class="btn small" href="/api/memories/export" download>Export</a>')}
+        ${row("Export memories", "Download everything SABEL remembers", '<a class="btn small" href="/api/memories/export" download>Export</a>')}
         ${row("Delete conversation history", "Removes every conversation on every device", '<button class="btn small danger" id="wipeConv">Delete</button>')}
         ${row("Delete account", "Removes your account, every record and every file from this server", '<button class="btn small danger" id="delAcc">Delete account</button>')}
         <div class="label" style="margin-top:14px">How your data is protected</div>
-        <ul style="font-size:13px;padding-left:18px" class="muted"><li>All traffic is HTTPS; sessions are random tokens stored only as hashes, rotated daily and expiring after inactivity.</li><li>Every device is individually authorised and can be signed out instantly.</li><li>Bank and calendar tokens are encrypted on the server (AES-256-GCM) and never sent to your devices. SABLE never sees your bank password.</li><li>Finance access is read-only. Calendar changes and clashing bookings need your confirmation.</li><li>The wake word runs locally on your laptop; idle microphone audio is never uploaded.</li><li>Computer control is limited to an allowlist: no shell, no deleting, installing or changing settings.</li></ul>
+        <ul style="font-size:13px;padding-left:18px" class="muted"><li>All traffic is HTTPS; sessions are random tokens stored only as hashes, rotated daily and expiring after inactivity.</li><li>Every device is individually authorised and can be signed out instantly.</li><li>Bank and calendar tokens are encrypted on the server (AES-256-GCM) and never sent to your devices. SABEL never sees your bank password.</li><li>Finance access is read-only. Calendar changes and clashing bookings need your confirmation.</li><li>The wake word runs locally on your laptop; idle microphone audio is never uploaded.</li><li>Computer control is limited to an allowlist: no shell, no deleting, installing or changing settings.</li></ul>
       </article>
       <article class="panel"><div class="panel-head"><span class="label">Audit log</span></div><div class="scroll-x" style="max-height:480px;overflow-y:auto"><table class="tbl"><tbody>${audit.map((a) => `<tr><td class="mono faint" style="white-space:nowrap">${fmtWhen(a.at)}</td><td>${esc(a.action)}</td><td class="muted">${esc(a.device_name || "")}${a.detail?.action ? ` · ${esc(a.detail.action)}` : ""}${a.ip ? ` · ${esc(a.ip)}` : ""}</td></tr>`).join("")}</tbody></table></div></article></div>`;
     $("#pw").onclick = async () => {
@@ -220,7 +220,7 @@ const SECTIONS = {
       if (!v) return;
       try { await api("/api/password", { method: "POST", body: v }); toast("Password changed. Other devices were signed out."); } catch (e) { toast(e.message); }
     };
-    api("/api/recovery-codes").then((r) => { const x = $("#rcLeft"); if (x) x.textContent = r.left ? `${r.left} unused. Each gets you back in once if you forget your password` : "None yet. Without one, a forgotten password can't be reset, because SABLE has no email service"; });
+    api("/api/recovery-codes").then((r) => { const x = $("#rcLeft"); if (x) x.textContent = r.left ? `${r.left} unused. Each gets you back in once if you forget your password` : "None yet. Without one, a forgotten password can't be reset, because SABEL has no email service"; });
     $("#rc").onclick = async () => {
       const v = await formDialog("New recovery codes", [{ name: "password", label: "Your password", type: "password", required: true, hint: "Older unused codes stop working." }], { ok: "Create codes" });
       if (!v) return;
@@ -248,7 +248,7 @@ const SECTIONS = {
         ${h.services.map((s) => `<div class="svc"><span class="dot ${label[s.state][1]}"></span><div><b>${esc(s.label)}</b><div class="muted" style="font-size:12px">${label[s.state][0]}${s.lastOk ? ` · last success ${ago(s.lastOk)}` : ""}${s.lastError ? ` · <span style="color:var(--bad)">${esc(s.lastError)}</span>` : ""}${s.note ? `<br>${esc(s.note)}` : ""}</div></div></div>`).join("")}
         <p class="faint" style="font-size:12px">Last backup: ${h.backup ? `${esc(h.backup.file)} (${ago(h.backup.at)})` : "none yet"}</p></article>
       <article class="panel"><div class="panel-head"><span class="label">Laptop (wake word & computer control)</span></div>
-        ${h.desktops.length ? h.desktops.map((d) => `<div class="svc"><span class="dot ${d.online ? (d.status?.wakeWord === "listening" ? "live" : "warn") : ""}"></span><div><b>${esc(d.deviceName)}</b><div class="muted" style="font-size:12px">${d.online ? `Online · wake word ${esc(d.status?.wakeWord || "unknown")}${d.status?.muted ? " · microphone muted" : ""}${d.status?.error ? ` · ${esc(d.status.error)}` : ""}` : `Offline since ${ago(d.offlineAt || d.at)} — asleep, shut down, or SABLE exited`}</div></div></div>`).join("")
+        ${h.desktops.length ? h.desktops.map((d) => `<div class="svc"><span class="dot ${d.online ? (d.status?.wakeWord === "listening" ? "live" : "warn") : ""}"></span><div><b>${esc(d.deviceName)}</b><div class="muted" style="font-size:12px">${d.online ? `Online · wake word ${esc(d.status?.wakeWord || "unknown")}${d.status?.muted ? " · microphone muted" : ""}${d.status?.error ? ` · ${esc(d.status.error)}` : ""}` : `Offline since ${ago(d.offlineAt || d.at)} — asleep, shut down, or SABEL exited`}</div></div></div>`).join("")
           : '<p class="muted">The Windows app hasn\'t connected yet. Install it and sign in; its status appears here.</p>'}
         <p class="faint" style="font-size:12px">While the laptop sleeps or is offline, the wake word is unavailable. Reminders and briefings still arrive on your phone from the server.</p></article></div>`;
   },
@@ -261,19 +261,19 @@ async function drawTailscale(ctx, local) {
   const badge = $("#tsBadge");
   if (local.phoneAccess && st.serving) {
     badge.innerHTML = '<span class="pill ok">on</span>';
-    el.innerHTML = `<p style="margin-top:0">Your iPhone reaches SABLE at <b class="mono">${esc(local.phoneUrl)}</b> through Tailscale. Only devices signed in to your Tailscale account can open it.</p>
+    el.innerHTML = `<p style="margin-top:0">Your iPhone reaches SABEL at <b class="mono">${esc(local.phoneUrl)}</b> through Tailscale. Only devices signed in to your Tailscale account can open it.</p>
       <ol style="padding-left:18px;font-size:14px"><li>On the iPhone, install <b>Tailscale</b> from the App Store and sign in with the same account. Leave it connected.</li><li>Below, tap <b>Show pairing code</b> and scan it with the iPhone camera.</li></ol>
-      <p class="faint" style="font-size:13px">When this laptop is off or asleep, the phone can't reach SABLE; reminders wait until it's back.</p>
+      <p class="faint" style="font-size:13px">When this laptop is off or asleep, the phone can't reach SABEL; reminders wait until it's back.</p>
       <button class="btn small ghost" id="tsOff">Turn off iPhone access</button>`;
     $("#tsOff").onclick = async () => { await d.tailscaleDisable(); toast("iPhone access turned off."); };
     return;
   }
   badge.innerHTML = '<span class="pill">off</span>';
   const steps = !st.installed
-    ? `<p style="margin-top:0">To use SABLE on your iPhone for free, install <b>Tailscale</b> (a free private network) on this laptop and your iPhone. Nothing is opened to the public internet.</p><div class="row wrap"><button class="btn small primary" id="tsGet">Download Tailscale for Windows</button><button class="btn small" id="tsCheck">I've installed it</button></div>`
+    ? `<p style="margin-top:0">To use SABEL on your iPhone for free, install <b>Tailscale</b> (a free private network) on this laptop and your iPhone. Nothing is opened to the public internet.</p><div class="row wrap"><button class="btn small primary" id="tsGet">Download Tailscale for Windows</button><button class="btn small" id="tsCheck">I've installed it</button></div>`
     : !st.running
       ? `<p style="margin-top:0">Tailscale is installed. Open it from the system tray and <b>sign in</b> (a free personal account is fine), then:</p><button class="btn small" id="tsCheck">Check again</button>`
-      : `<p style="margin-top:0">Tailscale is connected as <b class="mono">${esc(st.dnsName)}</b>. Turn on iPhone access to give your own devices a private HTTPS address for SABLE.</p><button class="btn small primary" id="tsOn">Turn on iPhone access</button><p class="error" id="tsErr"></p>`;
+      : `<p style="margin-top:0">Tailscale is connected as <b class="mono">${esc(st.dnsName)}</b>. Turn on iPhone access to give your own devices a private HTTPS address for SABEL.</p><button class="btn small primary" id="tsOn">Turn on iPhone access</button><p class="error" id="tsErr"></p>`;
   el.innerHTML = steps;
   $("#tsGet")?.addEventListener("click", () => d.tailscaleOpen("https://tailscale.com/download/windows"));
   $("#tsCheck")?.addEventListener("click", () => drawTailscale(ctx, local));
@@ -299,15 +299,15 @@ Object.assign(SECTIONS, {
     const pr = s.profile || {}, pe = s.personality || {};
     el.innerHTML = `<div class="grid cols-2"><article class="panel"><div class="panel-head"><span class="label">About you</span></div>
       <div class="stack"><label class="field"><span>Your name</span><input class="inp" id="pName" value="${esc(pr.name || "")}" placeholder="Dylan"></label>
-      <label class="field"><span>How SABLE addresses you</span><input class="inp" id="pTitle" value="${esc(pr.title || "Sir")}" placeholder="Sir"><span class="hint">“Good morning, ${esc(pr.title || "Sir")}.”</span></label>
+      <label class="field"><span>How SABEL addresses you</span><input class="inp" id="pTitle" value="${esc(pr.title || "Sir")}" placeholder="Sir"><span class="hint">“Good morning, ${esc(pr.title || "Sir")}.”</span></label>
       <div class="grid cols-2"><label class="field"><span>City</span><input class="inp" id="pCity" value="${esc(pr.city || "")}"></label><label class="field"><span>Country</span><input class="inp" id="pCountry" value="${esc(pr.country || "")}"></label></div>
       <div class="row end"><button class="btn small primary" id="pSave">Save</button></div></div></article>
       <article class="panel"><div class="panel-head"><span class="label">Personality</span></div>
         ${row("Reply length", "Spoken replies are kept short either way", `<select class="inp" id="verb" style="width:auto"><option value="brief" ${pe.verbosity !== "detailed" ? "selected" : ""}>Brief</option><option value="detailed" ${pe.verbosity === "detailed" ? "selected" : ""}>More detail</option></select>`)}
-        ${row("Form of address", `How often SABLE calls you “${esc(pr.title || "Sir")}”`, `<select class="inp" id="pSir" style="width:auto">${[["never", "Never"], ["rarely", "Rarely"], ["occasionally", "Occasionally"], ["often", "Often"]].map(([k, l]) => `<option value="${k}" ${(pe.sir || "occasionally") === k ? "selected" : ""}>${l}</option>`).join("")}</select>`)}
+        ${row("Form of address", `How often SABEL calls you “${esc(pr.title || "Sir")}”`, `<select class="inp" id="pSir" style="width:auto">${[["never", "Never"], ["rarely", "Rarely"], ["occasionally", "Occasionally"], ["often", "Often"]].map(([k, l]) => `<option value="${k}" ${(pe.sir || "occasionally") === k ? "selected" : ""}>${l}</option>`).join("")}</select>`)}
         ${row("Voice mode", "Or say “Hey JARVIS, switch to concise mode”", `<select class="inp" id="pMode" style="width:auto">${[["standard", "Standard"], ["cinematic", "Cinematic"], ["concise", "Concise"], ["professional", "Professional"], ["focus", "Focus (fewer interruptions)"]].map(([k, l]) => `<option value="${k}" ${(pe.mode || "standard") === k ? "selected" : ""}>${l}</option>`).join("")}</select>`)}
         ${[["formality", "Formality", "Relaxed → very formal", 2], ["humour", "Humour", "None → plenty of dry wit", 1], ["cinematic", "Cinematic language", "Plain → film-style system phrasing", 1]].map(([k, l, sub, d]) => row(l, sub, `<div class="row" style="gap:8px"><input type="range" min="0" max="3" step="1" id="pl-${k}" value="${lvlOf(pe[k], d)}" aria-label="${l}"><b id="plv-${k}" style="min-width:64px">${LVL[lvlOf(pe[k], d)]}</b></div>`)).join("")}
-        <p class="faint" style="font-size:12.5px">Whatever the setting, SABLE only states facts from your data or cited sources, and only confirms an action once it has actually been done.</p></article></div>`;
+        <p class="faint" style="font-size:12.5px">Whatever the setting, SABEL only states facts from your data or cited sources, and only confirms an action once it has actually been done.</p></article></div>`;
     $("#pSave").onclick = () => P({ profile: { name: $("#pName").value, title: $("#pTitle").value, city: $("#pCity").value, country: $("#pCountry").value } });
     $("#verb").onchange = (e) => P({ personality: { verbosity: e.target.value } });
     $("#pMode").onchange = (e) => P({ personality: { mode: e.target.value } });
@@ -327,10 +327,10 @@ Object.assign(SECTIONS, {
     const provLine = ctx.session?.tts ? `Speaking now: ${esc(PROV[ctx.session.tts] || ctx.session.tts)}` : "Speaking now: the browser / Windows voice";
     el.innerHTML = `<div class="grid cols-2"><article class="panel"><div class="panel-head"><span class="label">Continuous conversation</span></div>
       ${row("Keep listening after each answer", "After “Hey JARVIS”, ask follow-ups without the wake word. Ends on silence, “End conversation” or “Stop listening”.", sw("cont", v.continuous !== false))}
-      ${row("Silence before standby", "How long SABLE waits for a follow-up", `<input class="inp" type="number" id="tout" min="3" max="60" value="${v.timeoutSec || 8}" style="width:80px"> s`)}
+      ${row("Silence before standby", "How long SABEL waits for a follow-up", `<input class="inp" type="number" id="tout" min="3" max="60" value="${v.timeoutSec || 8}" style="width:80px"> s`)}
       ${row("“Stay with me” keeps listening for", "", `<input class="inp" type="number" id="stay" min="30" max="900" value="${v.stayWithMeSec || 120}" style="width:90px"> s`)}
-      ${row("Interrupt by saying “SABLE”", "Stops SABLE mid-sentence (barge-in)", sw("barge", v.bargeIn !== false))}
-      ${ctx.desktop ? row("Interrupt with “Wait” or “Hold on”", "While SABLE is talking: “Wait, explain that again” stops it and is taken as your next request. Ignored when it's SABLE's own voice saying a similar word", sw("iwords", v.interruptWords !== false)) : ""}
+      ${row("Interrupt by saying “SABEL”", "Stops SABEL mid-sentence (barge-in)", sw("barge", v.bargeIn !== false))}
+      ${ctx.desktop ? row("Interrupt with “Wait” or “Hold on”", "While SABEL is talking: “Wait, explain that again” stops it and is taken as your next request. Ignored when it's SABEL's own voice saying a similar word", sw("iwords", v.interruptWords !== false)) : ""}
       ${row("Listening chime", "", sw("chime", v.chime !== false))}
       <p class="faint" style="font-size:12.5px">The microphone only records after the wake word, a key press or a tap — never while idle — and audio is only processed on this laptop unless you use a cloud speech service.</p></article>
       <article class="panel"><div class="panel-head"><span class="label">Speaking</span></div>
@@ -410,7 +410,7 @@ Object.assign(SECTIONS, {
   },
   async data(el) {
     const SCOPES = [["conversations", "Conversations"], ["memories", "Memories"], ["notes", "Notes"], ["documents", "Documents"], ["research", "Research & ideas"], ["tasks", "Tasks & reminders"], ["alarms", "Alarms & history"], ["money", "Hand-entered money, goals & debts"], ["business", "Customers, invoices, income & expenses"], ["agents", "Agent tasks & approvals"], ["opportunities", "Opportunities"], ["market", "Market research"], ["studio", "Studio files & published pages"], ["trading", "Trading Lab"], ["productivity", "Goals, habits & focus"], ["activity", "Notifications & activity"]];
-    el.innerHTML = `<div class="grid cols-2"><article class="panel"><div class="panel-head"><span class="label">Export</span></div><p class="muted" style="margin-top:0">A JSON file with everything you've stored in SABLE (never your passwords or bank tokens).</p><a class="btn primary" href="/api/export" download>${"Download my data"}</a></article>
+    el.innerHTML = `<div class="grid cols-2"><article class="panel"><div class="panel-head"><span class="label">Export</span></div><p class="muted" style="margin-top:0">A JSON file with everything you've stored in SABEL (never your passwords or bank tokens).</p><a class="btn primary" href="/api/export" download>${"Download my data"}</a></article>
       <article class="panel"><div class="panel-head"><span class="label">Delete</span></div><p class="muted" style="margin-top:0">A backup copy of the database is made before anything is deleted (kept in the backups folder).</p>
       <ul class="list">${SCOPES.map(([k, l]) => `<li class="item"><div class="grow">${l}</div><button class="btn tiny danger" data-wipe="${k}">Delete</button></li>`).join("")}</ul>
       <div class="row end" style="margin-top:10px"><button class="btn danger" data-wipe="everything">Delete everything</button></div></article></div>`;
@@ -428,7 +428,7 @@ TABS.splice(TABS.findIndex((t) => t[0] === "integrations"), 0, ["appearance", "A
 TABS.splice(TABS.findIndex((t) => t[0] === "health"), 1, ["data", "Your data"]);
 
 
-// ---------------------------------------------------------------- Startup & Performance (SABLE 6.4)
+// ---------------------------------------------------------------- Startup & Performance (SABEL 6.4)
 const STARTUP_DEFAULTS = { screen: "cinematic", skipAnimation: false, sound: true, volume: 0.6, silent: false, reducedAudio: false, autoOpen: false, fullDiagnostics: true };
 const toggle = (id, on, label) => `<label class="switch" title="${label}"><input type="checkbox" id="${id}" ${on ? "checked" : ""} aria-label="${label}"><span></span></label>`;
 Object.assign(SECTIONS, {
@@ -437,16 +437,16 @@ Object.assign(SECTIONS, {
     const st = { ...STARTUP_DEFAULTS, ...(s.startup || {}) };
     const desk = ctx.desktop ? await ctx.desktop.getSettings().catch(() => null) : null;
     el.innerHTML = `<article class="panel" style="max-width:820px"><div class="panel-head"><span class="label">Startup</span></div>
-      <p class="muted" style="margin-top:0;font-size:13.5px">When SABLE opens it runs real checks on every system — the AI, database, voice, microphone, weather, calendar, the 3D core and more — and shows the honest result. These settings change how that looks and sounds; the checks themselves always run.</p>
+      <p class="muted" style="margin-top:0;font-size:13.5px">When SABEL opens it runs real checks on every system — the AI, database, voice, microphone, weather, calendar, the 3D core and more — and shows the honest result. These settings change how that looks and sounds; the checks themselves always run.</p>
       ${row("Startup screen", "Cinematic: the full initialisation screen · Minimal: progress bar and result only · Off: straight to the Command Centre (problems still appear as a banner)", `<div class="seg" id="stScreen">${[["cinematic", "Cinematic"], ["minimal", "Minimal"], ["off", "Off"]].map(([k, l]) => `<button data-v="${k}" class="${st.screen === k ? "active" : ""}">${l}</button>`).join("")}</div>`)}
       ${row("Skip animation", "No typing effect, particles or scanning — results appear the instant they're ready", toggle("stSkip", st.skipAnimation, "Skip animation"))}
       ${row("Show full diagnostics during startup", "Off: only problems and the summary are listed", toggle("stFull", st.fullDiagnostics, "Show full diagnostics"))}
-      ${row("Open the Command Centre automatically", "Otherwise SABLE waits for a tap after “Tap anywhere to wake SABLE”", toggle("stAuto", st.autoOpen, "Open automatically"))}
+      ${row("Open the Command Centre automatically", "Otherwise SABEL waits for a tap after “Tap anywhere to wake SABEL”", toggle("stAuto", st.autoOpen, "Open automatically"))}
       ${row("Startup sounds", "Generated on this device — no downloads or subscriptions", toggle("stSound", st.sound, "Startup sounds"))}
       ${row("Silent startup", "Keep sounds enabled elsewhere but start silently", toggle("stSilent", st.silent, "Silent startup"))}
       ${row("Reduced audio effects", "Only the power-on and activation sounds; no ticks or rising tone", toggle("stReduced", st.reducedAudio, "Reduced audio effects"))}
       ${row("Startup sound volume", "", `<div class="row" style="gap:8px"><input type="range" id="stVol" min="0" max="1" step="0.05" value="${st.volume}" aria-label="Startup sound volume"><b id="stVolV" style="min-width:42px">${Math.round(st.volume * 100)}%</b><button class="btn small ghost" id="stTest">Test sound</button></div>`)}
-      ${ctx.desktop && desk ? row("Start SABLE with Windows", "Starts quietly in the tray when you sign in to Windows", toggle("stWin", desk.autoStart, "Start with Windows")) : ""}
+      ${ctx.desktop && desk ? row("Start SABEL with Windows", "Starts quietly in the tray when you sign in to Windows", toggle("stWin", desk.autoStart, "Start with Windows")) : ""}
       <div class="row" style="margin-top:12px"><button class="btn small" id="stReplay">Run the startup sequence now</button><span class="faint" id="stLast" style="font-size:12.5px"></span></div></article>`;
     const P2 = (patch) => api("/api/settings", { method: "PATCH", body: { startup: patch } }).then(() => toast("Saved.")).catch((e) => toast(e.message));
     $$("#stScreen [data-v]", el).forEach((b) => b.onclick = async () => { await P2({ screen: b.dataset.v }); $$("#stScreen [data-v]", el).forEach((x) => x.classList.toggle("active", x === b)); });
@@ -459,7 +459,7 @@ Object.assign(SECTIONS, {
       const r = await sounds.unlock();
       if (r === "playing") { sounds.powerOn(); setTimeout(() => sounds.activate(), 1500); toast("Playing the startup sound."); } else toast(r === "off" ? "Volume is at 0%." : `Sound couldn't play here (${r}).`);
     };
-    $("#stWin", el)?.addEventListener("change", (e) => ctx.desktop.setSettings({ autoStart: e.target.checked }).then(() => toast(e.target.checked ? "SABLE will start with Windows." : "SABLE won't start with Windows.")));
+    $("#stWin", el)?.addEventListener("change", (e) => ctx.desktop.setSettings({ autoStart: e.target.checked }).then(() => toast(e.target.checked ? "SABEL will start with Windows." : "SABEL won't start with Windows.")));
     $("#stReplay", el).onclick = () => { try { sessionStorage.removeItem("jarvis.booted"); } catch {} location.reload(); };
     const last = window.__jarvisBoot;
     if (last?.summary) $("#stLast", el).textContent = `Last startup: ${last.summary.toLowerCase()} in ${(last.durationMs / 1000).toFixed(1)} s · sound ${last.sound}`;
@@ -487,7 +487,7 @@ Object.assign(SECTIONS, {
   },
 });
 
-// ---------------------------------------------------------------- Global Operations data sources (SABLE 6.5)
+// ---------------------------------------------------------------- Global Operations data sources (SABEL 6.5)
 TABS.splice(TABS.findIndex((t) => t[0] === "integrations") + 1, 0, ["globalops", "Global Operations"]);
 const GOC_KEYS = [
   { k: "adsbKey", name: "ADSB.lol API key", what: "Flight positions for zoomed-in views. Without a key: 500 requests a day from your connection. A free key (request form, no payment) raises it to 1,000.", url: "https://www.adsb.lol/mmb", secret: true },
@@ -495,8 +495,8 @@ const GOC_KEYS = [
   { k: "openskyClientSecret", name: "OpenSky client secret", what: "Goes with the client ID above.", url: null, secret: true },
   { k: "reliefwebAppname", name: "ReliefWeb appname", what: "UN OCHA disasters and humanitarian situations. ReliefWeb only answers requests carrying an appname they've approved; request one with their short form (free, reply by email).", url: "https://apidoc.reliefweb.int/parameters#appname", secret: false },
   { k: "windyKey", name: "Windy Webcams API key", what: "Sentinel: public webcams near any map area. Free tier: embeddable timelapse player and preview images (links valid 15 minutes) — not live video. Free account, no payment.", url: "https://api.windy.com/webcams", secret: true },
-  { k: "youtubeKey", name: "YouTube Data API key", what: "Sentinel: confirms which operator-published webcam streams are live and embeddable before SABLE shows them. Free Google Cloud key (daily quota; SABLE checks each camera at most every 6 hours).", url: "https://developers.google.com/youtube/v3/getting-started", secret: true },
-  { k: "nasaKey", name: "NASA API key", what: "Orbit: NASA DONKI space-weather notifications. Without it SABLE uses NASA's shared DEMO_KEY (a few requests an hour). Free, by email.", url: "https://api.nasa.gov/", secret: true },
+  { k: "youtubeKey", name: "YouTube Data API key", what: "Sentinel: confirms which operator-published webcam streams are live and embeddable before SABEL shows them. Free Google Cloud key (daily quota; SABEL checks each camera at most every 6 hours).", url: "https://developers.google.com/youtube/v3/getting-started", secret: true },
+  { k: "nasaKey", name: "NASA API key", what: "Orbit: NASA DONKI space-weather notifications. Without it SABEL uses NASA's shared DEMO_KEY (a few requests an hour). Free, by email.", url: "https://api.nasa.gov/", secret: true },
   { k: "ucdpToken", name: "UCDP access token", what: "Researcher-coded conflict events from Uppsala University. Free; request a token by email (reply in 3–5 working days). Data is published with a delay of weeks.", url: "https://ucdp.uu.se/apidocs/", secret: true },
 ];
 Object.assign(SECTIONS, {
@@ -504,7 +504,7 @@ Object.assign(SECTIONS, {
     const st = await api("/api/globalops/status");
     const prov = (name, p) => `<tr><td>${esc(name)}</td><td>${esc(String(p.state).replace(/_/g, " "))}</td><td class="faint">${p.lastOkAt ? esc(ago(p.lastOkAt)) : "—"}</td><td class="faint">${esc(p.lastError || (p.remaining != null ? `${p.remaining} of ${p.limit} left today` : ""))}</td></tr>`;
     el.innerHTML = `<article class="panel" style="max-width:860px"><div class="panel-head"><span class="label">Global Operations data sources</span></div>
-      <p class="muted" style="margin-top:0;font-size:13.5px">Mission Control's flight tracking, Global Events and maps use only free public sources. None of these keys is required: without them SABLE uses each provider's anonymous allowance or leaves that source off, and says so. Keys are stored encrypted on this computer and never shown again.</p>
+      <p class="muted" style="margin-top:0;font-size:13.5px">Mission Control's flight tracking, Global Events and maps use only free public sources. None of these keys is required: without them SABEL uses each provider's anonymous allowance or leaves that source off, and says so. Keys are stored encrypted on this computer and never shown again.</p>
       ${GOC_KEYS.map((x) => row(`${esc(x.name)} ${st.keys[x.k] ? '<span class="pill ok">set</span>' : '<span class="pill">not set</span>'}`, `${esc(x.what)}${x.url ? ` <a href="${esc(x.url)}" target="_blank" rel="noopener">How to get one ↗</a>` : ""}`,
         `<div class="row"><input class="input" data-gk="${x.k}" type="${x.secret ? "password" : "text"}" autocomplete="off" placeholder="${st.keys[x.k] ? "saved" : "paste here"}" aria-label="${esc(x.name)}" style="width:220px"><button class="btn tiny" data-gsave="${x.k}">Save</button>${st.keys[x.k] ? `<button class="btn tiny ghost" data-gclear="${x.k}">Clear</button>` : ""}</div>`)).join("")}
       <div class="label" style="margin-top:16px">Status now</div>
@@ -535,7 +535,7 @@ Object.assign(SECTIONS, {
       ${row("Transition sounds", "Original sounds made on this device — no files, no downloads", toggle("ifSound", it.sound, "Transition sounds"))}
       ${row("Transition sound volume", "", `<div class="row" style="gap:8px"><input type="range" id="ifVol" min="0" max="1" step="0.05" value="${it.soundVolume}" aria-label="Transition sound volume"><b id="ifVolV" style="min-width:42px">${Math.round(it.soundVolume * 100)}%</b><button class="btn small ghost" id="ifTestIn">Test enter</button><button class="btn small ghost" id="ifTestOut">Test exit</button></div>`)}
       ${row("Reduced sound effects", "Just the main tone, no beeps or sweeps", toggle("ifRedSnd", it.reducedSound, "Reduced sound effects"))}
-      ${row("Silent mode", "No interface sounds at all (alarms and SABLE's voice are unaffected)", toggle("ifSilent", it.silent, "Silent mode"))}
+      ${row("Silent mode", "No interface sounds at all (alarms and SABEL's voice are unaffected)", toggle("ifSilent", it.silent, "Silent mode"))}
       ${row("Reduced motion", "Instant changes instead of movement (your Windows setting is also respected)", toggle("ifRedMo", !!ap.reduceMotion, "Reduced motion"))}
       ${row("Reduced visual effects", "No energy pulse, a gentler core brightening", toggle("ifRedFx", it.reducedEffects, "Reduced visual effects"))}
       ${row("Automatic map resize", "The map refits itself whenever its panel changes size", toggle("ifMapRs", it.mapAutoResize, "Automatic map resize"))}
@@ -566,7 +566,7 @@ Object.assign(SECTIONS, {
 TABS.splice(TABS.findIndex((t) => t[0] === "integrations"), 0, ["business", "Business & limits"]);
 SECTIONS.business = async (el, ctx) => {
   const s = ctx.settings.sable || {}, b = s.seller || {}, F = [["name", "Business or trading name"], ["address", "Address", 1], ["email", "Email"], ["companyNumber", "Company number"], ["taxNumber", "VAT or tax number"], ["paymentDetails", "How to pay you", 1]];
-  el.innerHTML = `<div class="grid cols-2"><form class="panel stack" id="sel"><h3 class="h3" style="margin:0">On your invoices</h3><p class="note">SABLE prints only what you enter. Anything left empty is marked as missing on a draft, never made up.</p>${F.map(([k, l, big]) => `<label class="field"><span>${l}</span>${big ? `<textarea name="${k}" maxlength="500">${esc(b[k] || "")}</textarea>` : `<input name="${k}" maxlength="200" value="${esc(b[k] || "")}">`}</label>`).join("")}<label class="row"><input type="checkbox" name="vat" ${s.vatRegistered ? "checked" : ""}> I'm registered to charge VAT</label><div><button class="btn primary">Save details</button></div></form>
+  el.innerHTML = `<div class="grid cols-2"><form class="panel stack" id="sel"><h3 class="h3" style="margin:0">On your invoices</h3><p class="note">SABEL prints only what you enter. Anything left empty is marked as missing on a draft, never made up.</p>${F.map(([k, l, big]) => `<label class="field"><span>${l}</span>${big ? `<textarea name="${k}" maxlength="500">${esc(b[k] || "")}</textarea>` : `<input name="${k}" maxlength="200" value="${esc(b[k] || "")}">`}</label>`).join("")}<label class="row"><input type="checkbox" name="vat" ${s.vatRegistered ? "checked" : ""}> I'm registered to charge VAT</label><div><button class="btn primary">Save details</button></div></form>
     <form class="panel stack" id="lims" style="align-self:start"><h3 class="h3" style="margin:0">Agents</h3><p class="note">Spending limits are under <button type="button" class="link" id="toU">Usage & costs</button>.</p><label class="field"><span>Tasks working at the same time</span><input name="concurrency" type="number" min="1" max="4" value="${s.concurrency ?? 2}"><span class="hint">More finish sooner and spend faster.</span></label><label class="field"><span>Hours an approval stays open</span><input name="approvalHours" type="number" min="1" max="168" value="${s.approvalHours ?? 24}"><span class="hint">After that the action is not carried out and the agent finishes without it.</span></label><div><button class="btn primary">Save</button></div></form></div>`;
   const save = async (body) => { try { await api("/api/sable/settings", { method: "PATCH", body }); toast("Saved."); } catch (e) { toast(e.message, 6000); } };
   $("#sel").onsubmit = (e) => { e.preventDefault(); const f = new FormData(e.target); save({ seller: Object.fromEntries(F.map(([k]) => [k, f.get(k)])), vatRegistered: f.get("vat") === "on" }); };

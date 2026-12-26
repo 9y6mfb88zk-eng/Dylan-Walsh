@@ -47,7 +47,7 @@ function validatePassword(pw) {
 }
 
 export function createOwner({ username = "owner", password, code, deviceName, ua = "", ip }) {
-  if (isSetupComplete()) throw Object.assign(new Error("SABLE is already set up. Sign in instead."), { status: 409 });
+  if (isSetupComplete()) throw Object.assign(new Error("SABEL is already set up. Sign in instead."), { status: 409 });
   if (!code || !safeEqual(String(code).trim().toUpperCase(), setupCode().toUpperCase())) {
     audit("setup.failed", { ip });
     throw Object.assign(new Error("That setup code is not right. Find it in the server log or your JARVIS_SETUP_TOKEN setting."), { status: 403 });
@@ -271,7 +271,7 @@ export function recover({ code, password, deviceName, ua = "", ip }) {
   });
 }
 
-/** Delete the account and everything in it. SABLE returns to first-time setup. Backups are removed too. */
+/** Delete the account and everything in it. SABEL returns to first-time setup. Backups are removed too. */
 export function deleteAccount(userId, password) {
   const user = db.prepare("SELECT * FROM users WHERE id = ?").get(userId);
   if (!verifyPassword(password || "", user.password_hash)) throw Object.assign(new Error("That password is incorrect."), { status: 401 });

@@ -8,7 +8,7 @@ let tab = "tasks", cat = "", showDone = false, CTX = null;
 
 export async function render(root, ctx, params = {}) {
   CTX = ctx;
-  if (params.tab) tab = params.tab;
+  tab = params.view === "reminders" || params.tab === "reminders" ? "reminders" : "tasks"; cat = CATS.includes(params.cat) ? params.cat : "";
   root.innerHTML = `<div class="page-head"><div><h2 class="title">Tasks & Reminders</h2><p>Reminders arrive on every device, even when the apps are closed.</p></div>
     <div class="row wrap"><div class="seg">${[["tasks", "Tasks"], ["reminders", "Reminders"]].map(([k, l]) => `<button data-t="${k}">${l}</button>`).join("")}</div><button class="btn small primary" id="add">${icon("plus")}<span id="addL">Task</span></button></div></div>
     <div id="body"></div>`;

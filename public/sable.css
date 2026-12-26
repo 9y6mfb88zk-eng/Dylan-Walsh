@@ -1,4 +1,4 @@
-/* SABLE — visual system. Graphite surfaces, one electric blue for action and light, a quiet cyan as its companion.
+/* SABEL — visual system. Graphite surfaces, one electric blue for action and light, a quiet cyan as its companion.
    Amber always means "waiting for you" or a warning; muted red means failed or stopped. Loaded last, over the base sheet. */
 :root {
   --black: #04060a; --bg-0: #07090d; --bg-1: #090c12; --bg-2: #0e131b; --navy: #101a2b;
@@ -86,7 +86,7 @@ html:not(.mc-mode) .panel::before, html:not(.mc-mode) .panel::after { display: n
 .core-state.approval { color: #f0c67c; } .core-state.completed { color: #8fdcb8; } .core-state.error { color: #eda39c; text-shadow: none; }
 .hud-text b { font: 600 12.5px var(--body); letter-spacing: 0; text-transform: none; }
 
-/* ---------------------------------------------------------------- SABLE workspace pieces */
+/* ---------------------------------------------------------------- SABEL workspace pieces */
 .split { display: grid; grid-template-columns: minmax(280px, 370px) minmax(0, 1fr); gap: 14px; align-items: start; }
 .split.wide-left { grid-template-columns: minmax(0, 1fr) minmax(280px, 350px); }
 .stick { position: sticky; top: calc(var(--sysbar) + 14px); max-height: calc(100vh - var(--sysbar) - 28px); overflow-y: auto; }

@@ -206,7 +206,7 @@ export const alarms = {
       if (!due) continue;
       const late = now - new Date(due);
       if (late > LATE_LIMIT_MS) {
-        db.prepare("INSERT INTO alarm_events (alarm_id, label, scheduled_for, event, device_id, detail) VALUES (?, ?, ?, 'missed', 'server', ?)").run(a.id, a.label, due, `${Math.round(late / 60000)} minutes late (SABLE was not running)`);
+        db.prepare("INSERT INTO alarm_events (alarm_id, label, scheduled_for, event, device_id, detail) VALUES (?, ?, ?, 'missed', 'server', ?)").run(a.id, a.label, due, `${Math.round(late / 60000)} minutes late (SABEL was not running)`);
         advance(a, now);
         await notify({ kind: "alarm", title: `Missed alarm: ${a.label}`, body: `It was set for ${describeLocal(due)}.`, url: "/?tab=alarms" });
         changed("alarms");

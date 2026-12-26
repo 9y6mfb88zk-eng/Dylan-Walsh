@@ -1,4 +1,4 @@
-// iPhone access through Tailscale (free private network): `tailscale serve` publishes the local SABLE server
+// iPhone access through Tailscale (free private network): `tailscale serve` publishes the local SABEL server
 // over HTTPS to your own devices only. Nothing is opened to the public internet.
 import { execFile } from "node:child_process";
 import fs from "node:fs";

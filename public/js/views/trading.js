@@ -1,20 +1,23 @@
 // Trading Lab: test ideas on past prices and practise with pretend money. There is no way to place a real trade here.
 import { api } from "../api.js";
 import { $, $$, esc, icon, toast, formDialog, confirmDialog, fmtWhen, debounce } from "../util.js";
+import * as pages from "./tradingviews.js";
 import { fig, pct, blank, act, lineChart, plural, words } from "../sable-ui.js";
-let META = null, tab = "test", open = null, chart = null, last = null;
-const TABS = { test: "Backtest", data: "Price data", paper: "Paper trading", journal: "Journal" };
+let META = null, tab = "overview", open = null, chart = null, last = null;
+const TABS = { overview: "Overview", watch: "Watchlist", ideas: "Ideas", test: "Backtest", paper: "Paper trading", journal: "Journal", data: "Price data" };
 const num = (v, d = 2) => (v == null ? "—" : v.toLocaleString("en-GB", { minimumFractionDigits: d, maximumFractionDigits: d }));
 const price = (v) => num(v, Math.abs(v) >= 1000 ? 0 : Math.abs(v) >= 10 ? 2 : 4), day = (d) => new Date(`${d}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 const SYNTH = '<p class="note amber" style="margin-top:8px">This is synthetic data, generated at random for testing. It says nothing about a real market.</p>';
-export async function render(root) {
+export async function render(root, _ctx, params = {}) {
+  tab = TABS[params.view] ? params.view : "overview";
   META = await api("/api/trading/meta");
-  root.innerHTML = `<div class="page-head"><div><h2 class="title">Trading Lab</h2><p>Test rules on past prices and practise with pretend money. SABLE can't place real trades. Past results don't predict future ones, and most short-term traders lose money.</p></div></div><div class="tabs">${Object.entries(TABS).map(([k, l]) => `<button data-t="${k}">${l}</button>`).join("")}</div><div id="tz"></div>`;
+  root.innerHTML = `<div class="page-head"><div><h2 class="title">Trading Lab</h2><p>Test rules on past prices and practise with pretend money. SABEL can't place real trades. Past results don't predict future ones, and most short-term traders lose money.</p></div></div><div class="tabs">${Object.entries(TABS).map(([k, l]) => `<button data-t="${k}">${l}</button>`).join("")}</div><div id="tz"></div>`;
   $$("[data-t]", root).forEach((b) => b.onclick = () => { tab = b.dataset.t; load(); }); await load();
 }
 const soon = debounce(() => { if (!$("#tz")?.contains(document.activeElement) || !document.activeElement.matches("input,select,textarea")) load(); }, 300);
 export function refresh(e) { if (e.includes("*") || e.includes("trading")) soon(); }
-async function load() { const Z = $("#tz"); if (!Z) return; $$("[data-t]").forEach((b) => b.classList.toggle("active", b.dataset.t === tab)); await ({ test, data, paper, journal })[tab](Z); }
+async function load() { const Z = $("#tz"); if (!Z) return; $$("[data-t]").forEach((b) => b.classList.toggle("active", b.dataset.t === tab)); await ({ overview: (z) => pages.overview(z, tools()), watch: (z) => pages.watchlist(z, tools()), ideas: (z) => pages.ideas(z, tools()), test, data, paper, journal })[tab](Z); }
+const tools = () => ({ meta: META, synth: SYNTH, go: (t) => { tab = t; return load(); }, chartOf: (id) => { chart = id; tab = "data"; load(); }, use: (r) => { last = { ...(last || {}), seriesId: last?.seriesId, kind: r.kind, params: r.params, costs: last?.costs || {} }; tab = "test"; load(); } });
 const noData = (Z) => { Z.innerHTML = `<article class="panel">${blank("Load some prices first: a crypto or currency pair, your own CSV file, or synthetic test data.", '<button class="btn primary" id="toD">Go to price data</button>')}</article>`; $("#toD", Z).onclick = () => { tab = "data"; load(); }; };
 
 async function test(Z) {
@@ -63,7 +66,7 @@ async function paper(Z) {
 }
 async function journal(Z) {
   const J = await api("/api/trading/journal"); if (!Z.isConnected) return;
-  Z.innerHTML = `<div class="split wide-left"><div class="stack">${J.map((j) => `<article class="panel"><div class="spread"><b style="font-weight:600">${esc(j.title)}</b><button class="x" data-dj="${j.id}" aria-label="Delete entry">×</button></div><p style="white-space:pre-wrap;margin:6px 0">${esc(j.body || "")}</p><span class="faint" style="font-size:12px">${esc(fmtWhen(`${String(j.created_at).replace(" ", "T")}Z`))}${j.mood ? `, felt ${esc(j.mood)}` : ""}${j.author === "user" ? "" : ", by an agent"}</span></article>`).join("") || `<article class="panel">${blank("Write down what you expected, what happened and what you'd change. It's the most useful habit in trading.")}</article>`}</div><form class="panel stack" id="jn"><h3 class="h3" style="margin:0">New entry</h3><label class="field"><span>Title</span><input name="title" required maxlength="200"></label><label class="field"><span>What happened, and what did you learn?</span><textarea name="body" required maxlength="10000" style="min-height:140px"></textarea></label><label class="field"><span>How did you feel? (optional)</span><input name="mood" maxlength="40" placeholder="calm, rushed"></label><button class="btn primary">Save entry</button></form></div>`;
+  Z.innerHTML = `<div class="split wide-left"><div class="stack">${J.map((j) => `<article class="panel"><div class="spread"><b style="font-weight:600">${esc(j.title)}</b><button class="x" data-dj="${j.id}" aria-label="Delete entry">×</button></div><p style="white-space:pre-wrap;margin:6px 0">${esc(j.body || "")}</p><span class="faint" style="font-size:12px">${esc(fmtWhen(j.at))}${j.mood ? `, felt ${esc(j.mood)}` : ""}${j.author === "user" ? "" : ", by an agent"}</span></article>`).join("") || `<article class="panel">${blank("Write down what you expected, what happened and what you'd change. It's the most useful habit in trading.")}</article>`}</div><form class="panel stack" id="jn"><h3 class="h3" style="margin:0">New entry</h3><label class="field"><span>Title</span><input name="title" required maxlength="200"></label><label class="field"><span>What happened, and what did you learn?</span><textarea name="body" required maxlength="10000" style="min-height:140px"></textarea></label><label class="field"><span>How did you feel? (optional)</span><input name="mood" maxlength="40" placeholder="calm, rushed"></label><button class="btn primary">Save entry</button></form></div>`;
   $("#jn", Z).onsubmit = (e) => { e.preventDefault(); act(e.submitter, async () => { await api("/api/trading/journal", { method: "POST", body: Object.fromEntries(new FormData(e.target)) }); document.activeElement?.blur(); load(); }, toast); };
   $$("[data-dj]", Z).forEach((b) => b.onclick = async () => { if (await confirmDialog("Delete this entry?", "", { ok: "Delete", danger: true })) act(b, async () => { await api(`/api/trading/journal/${b.dataset.dj}`, { method: "DELETE" }); load(); }, toast); });
 }

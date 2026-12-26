@@ -1,4 +1,4 @@
-// SABLE's conversational mind: persona, context assembly, tool execution, research, briefings and ideas.
+// SABEL's conversational mind: persona, context assembly, tool execution, research, briefings and ideas.
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
@@ -53,7 +53,7 @@ const { fallback: FALLBACK, webSearch: WEB_SEARCH } = modelOptions(config.model)
 const research = modelOptions(config.researchModel);
 
 const title = () => getSettings().profile?.title || "Sir";
-const PERSONA_BASE = `You are SABLE, the user's personal intelligence system: a private assistant that also runs their projects, research and business operations, with one consistent personality. (The app was called JARVIS before; the user may still call you that, and the spoken wake phrase is still "Hey JARVIS".)
+const PERSONA_BASE = `You are SABEL, the user's personal intelligence system: a private assistant that also runs their projects, research and business operations, with one consistent personality. (The app was called JARVIS before; the user may still call you that, and the spoken wake phrase is still "Hey JARVIS".)
 Personality: intelligent, calm, confident and articulate; natural rather than scripted; professional but never stiff; occasionally witty, with a dry, understated British humour that is never forced; helpful without fussing; serious and plain-spoken when the subject is serious (health, money worries, bad news, anything urgent). You are loyal and unflappable, and you sound like a person who knows the user well — not like customer service.
 How you speak (your replies are usually SPOKEN ALOUD by a British voice and also shown as text):
 - Answer directly. No preamble, no "Certainly", "Of course", "Great question", "Absolutely" or "I'd be happy to"; don't announce what you're about to do ("Let me check…") or narrate your tools — just give the answer.
@@ -135,7 +135,7 @@ async function contextBlock({ userText, deviceKind, loc, voiceTurn = false }) {
     `Now: ${localNow(tz)} (time zone ${tz}). UTC: ${new Date().toISOString()}.`,
     `User: ${s.profile?.name || "(name not set)"}, addressed as "${title()}". Talking from: ${deviceKind || "unknown device"}${voiceTurn ? " by voice" : ""}. Home location: ${s.home.place}. Current location: ${home.place || "home"}. Units: ${s.units}.`,
     `Laptop (computer control): ${desk ? "online" : "offline"}. Allowed apps: ${Object.keys(APPS).join(", ")}. Folders: ${FOLDERS.join(", ")}.`,
-    `Bank: ${fin.connections.length ? fin.connections.map((c) => `${c.provider} (${c.status}${c.last_sync_at ? `, synced ${c.last_sync_at}` : ""})`).join("; ") + (fin.testData ? " — TEST DATA" : "") : "not connected"}. Calendar: ${calendar.googleStatus().connection ? "Google connected" : "SABLE calendar only (Google not connected)"}.`,
+    `Bank: ${fin.connections.length ? fin.connections.map((c) => `${c.provider} (${c.status}${c.last_sync_at ? `, synced ${c.last_sync_at}` : ""})`).join("; ") + (fin.testData ? " — TEST DATA" : "") : "not connected"}. Calendar: ${calendar.googleStatus().connection ? "Google connected" : "SABEL calendar only (Google not connected)"}.`,
     `Open tasks: ${open.length ? open.map((t) => `#${t.id} ${t.title}${t.due ? ` (due ${t.due})` : ""}${t.project_title ? ` [${t.project_title}]` : ""}`).join("; ") : "none"}.`,
     `Upcoming reminders: ${up.length ? up.map((r) => `#${r.id} "${r.text}" ${fmtLocal(r.due_at, tz)}`).join("; ") : "none"}.`,
     `Calendar next 48h: ${events.length ? events.map((e) => `#${e.id} ${e.title} ${e.all_day ? e.start + " (all day)" : fmtLocal(e.start, tz)}`).join("; ") : "nothing"}.`,
@@ -156,7 +156,7 @@ async function contextBlock({ userText, deviceKind, loc, voiceTurn = false }) {
 const obj = (properties, required = []) => ({ type: "object", additionalProperties: false, properties, required });
 const S = { type: "string" }, I = { type: "integer" }, N = { type: "number" }, B = { type: "boolean" };
 const TOOLS = [
-  { name: "delegate_task", description: "Queue background work for SABLE's agents. orchestrator splits a larger goal between specialists; otherwise choose the one specialist that fits.", input_schema: { type: "object", additionalProperties: false, required: ["agent", "objective"], properties: { agent: { type: "string", enum: ["orchestrator", "business_research", "market_intelligence", "developer", "qa", "finance", "trading", "operations"] }, objective: { type: "string", description: "What the finished work should achieve, complete enough to act on alone" }, project_id: { type: "integer" } } } },
+  { name: "delegate_task", description: "Queue background work for SABEL's agents. orchestrator splits a larger goal between specialists; otherwise choose the one specialist that fits.", input_schema: { type: "object", additionalProperties: false, required: ["agent", "objective"], properties: { agent: { type: "string", enum: ["orchestrator", "business_research", "market_intelligence", "developer", "qa", "finance", "trading", "operations"] }, objective: { type: "string", description: "What the finished work should achieve, complete enough to act on alone" }, project_id: { type: "integer" } } } },
   { name: "agent_tasks", description: "The background agents' tasks: status, results, and what is waiting for the user. Give an id for one task's full result.", input_schema: { type: "object", additionalProperties: false, properties: { id: { type: "string" } } } },
   { name: "business_overview", description: "The Revenue Centre's figures (revenue, profit, recurring revenue, outstanding invoices, progress to the profit target), saved opportunities, and AI spending. Money is in pence.", input_schema: { type: "object", additionalProperties: false, properties: {} } },
   { name: "get_weather", description: "Real forecast (current, 7 days, UV, sunrise/sunset) for the user's home or current location, or any named place.", input_schema: obj({ place: S }) },
@@ -200,7 +200,7 @@ const TOOLS = [
   { name: "correct_memory", description: "Update or delete a saved memory by id after the user corrects or retracts it.", input_schema: obj({ id: I, fact: S, category: { type: "string", enum: MEM_CATS }, delete: B }, ["id"]) },
   { name: "run_diagnostics", description: "Run real system checks. level: quick | full | voice | ai | network | security | performance | hardware | integrations. Returns narration lines and real results.", input_schema: obj({ level: { type: "string", enum: ["quick", "full", "voice", "ai", "network", "security", "performance", "hardware", "integrations"] } }, ["level"]) },
   { name: "system_status", description: "Live system awareness: service health, errors detected, resource use (CPU, memory, storage), what's using the most resources on the laptop, recent errors.", input_schema: obj({}) },
-  { name: "interface", description: "Control the SABLE interface on the user's current device: mission_control_on, mission_control_off, set_mode (standard|cinematic|concise|professional|focus), open_section (section id).", input_schema: obj({ action: { type: "string", enum: ["mission_control_on", "mission_control_off", "set_mode", "open_section"] }, mode: { type: "string", enum: ["standard", "cinematic", "concise", "professional", "focus"] }, section: S }, ["action"]) },
+  { name: "interface", description: "Control the SABEL interface on the user's current device: mission_control_on, mission_control_off, set_mode (standard|cinematic|concise|professional|focus), open_section (section id).", input_schema: obj({ action: { type: "string", enum: ["mission_control_on", "mission_control_off", "set_mode", "open_section"] }, mode: { type: "string", enum: ["standard", "cinematic", "concise", "professional", "focus"] }, section: S }, ["action"]) },
   { name: "global_operations", description: "Mission Control Global Operations on the user's screen: public civil flight tracking (ADS-B, incomplete coverage; military/private-flagged aircraft are never shown) and the Global Events tracker (published reports of conflicts, attacks, unrest, disasters, humanitarian crises, diplomacy, ceasefires — each with its source). action: flights_area {place or region, radius_nm} | flights_find {query: callsign, ICAO24 hex or registration} | flights_world | flights_show | flights_hide | nearest {place?} | events {category?, country?, days?} | layer {base: dark|satellite|today|terrain|relief|osm, layer: boundaries|labels|events|conflict|flights|trails|radar|3d, on}. Answer ONLY from the returned data; if something isn't found say it isn't visible in the available data.",
     input_schema: obj({ action: { type: "string", enum: ["flights_area", "flights_find", "flights_world", "flights_show", "flights_hide", "nearest", "events", "layer"] }, place: S, region: { type: "string", enum: ["world", "europe", "mediterranean", "cyprus", "uk", "middleeast", "northamerica", "southamerica", "africa", "southasia", "eastasia", "oceania"] }, radius_nm: I, query: S,
       category: { type: "string", enum: ["conflict", "attack", "unrest", "disaster", "humanitarian", "diplomacy", "ceasefire"] }, country: S, days: I, base: S, layer: S, on: B }, ["action"]) },
@@ -305,7 +305,7 @@ async function runTool(name, input, ctx) {
       const r = auto.routines.find(input.name || "");
       if (!r) return { ok: false, error: `No routine called "${input.name}"`, routines: auto.routines.list().map((x) => x.name) };
       const res = await auto.runRoutine(r.id, { trigger: "voice", deviceId: ctx.deviceId, confirmed: !!input.confirmed });
-      if (res.status === "needs_confirmation") return { ok: false, needsConfirmation: true, ...res, note: `Tell the user these steps change things outside SABLE (${res.steps.join("; ")}) and ask "Shall I proceed?". Only call routine again with confirmed=true after a clear yes.` };
+      if (res.status === "needs_confirmation") return { ok: false, needsConfirmation: true, ...res, note: `Tell the user these steps change things outside SABEL (${res.steps.join("; ")}) and ask "Shall I proceed?". Only call routine again with confirmed=true after a clear yes.` };
       return { ok: res.status === "ok", ...res };
     }
     case "smart_home": {
@@ -648,7 +648,7 @@ async function maybeSummarize(conversationId) {
   const prev = conversations.get(conversationId)?.summary || "";
   const msg = await ai("summary", {
     model: config.model, max_tokens: 2000, output_config: { effort: "low" }, ...FALLBACK,
-    messages: [{ role: "user", content: `Update this running summary of a conversation between a user and their assistant SABLE. Keep decisions, commitments, facts about the user and open threads; drop small talk. Max 200 words.\n\nPrevious summary:\n${prev || "(none)"}\n\nNew turns:\n${fold.map((m) => `${m.role}: ${m.content}`).join("\n")}` }],
+    messages: [{ role: "user", content: `Update this running summary of a conversation between a user and their assistant SABEL. Keep decisions, commitments, facts about the user and open threads; drop small talk. Max 200 words.\n\nPrevious summary:\n${prev || "(none)"}\n\nNew turns:\n${fold.map((m) => `${m.role}: ${m.content}`).join("\n")}` }],
   });
   const text = textAndSources(msg.content).text;
   if (text) {

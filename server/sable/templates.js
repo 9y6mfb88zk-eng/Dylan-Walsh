@@ -42,7 +42,7 @@ ${body}
 </body>
 </html>
 `;
-const readme = (title, goal, how) => `# ${title}\n\n${goal || "Describe what this is for and who it helps."}\n\n## How it works\n\n${how}\n\n## Tests\n\nFiles ending in \`.test.mjs\` run in SABLE's sandbox when you press Run checks. They can read this project's files and nothing else, and have no network access.\n`;
+const readme = (title, goal, how) => `# ${title}\n\n${goal || "Describe what this is for and who it helps."}\n\n## How it works\n\n${how}\n\n## Tests\n\nFiles ending in \`.test.mjs\` run in SABEL's sandbox when you press Run checks. They can read this project's files and nothing else, and have no network access.\n`;
 
 export function starter(type, { title, goal }) {
   if (type === "digital_product") return {
@@ -50,7 +50,7 @@ export function starter(type, { title, goal }) {
     "product.md": `# ${title}\n\n${goal || "One sentence on the result the buyer gets."}\n\n## Who it's for\n\n## What they'll be able to do\n\n## Contents\n\n1. \n2. \n3. \n`,
   };
   if (type === "roblox") return {
-    "README.md": readme(title, goal, "Luau scripts for Roblox Studio. `src/server` goes in ServerScriptService, `src/shared` in ReplicatedStorage and `src/client` in StarterPlayerScripts. SABLE can't run Luau, so test it in Roblox Studio with Play."),
+    "README.md": readme(title, goal, "Luau scripts for Roblox Studio. `src/server` goes in ServerScriptService, `src/shared` in ReplicatedStorage and `src/client` in StarterPlayerScripts. SABEL can't run Luau, so test it in Roblox Studio with Play."),
     "src/shared/Config.luau": "--!strict\n-- Settings used by both the server and the players' devices.\nreturn {\n\tRoundSeconds = 120,\n\tIntermissionSeconds = 15,\n\tCoinsPerPickup = 5,\n}\n",
     "src/server/Leaderstats.server.luau": "--!strict\n-- Gives every player a Coins total. Only the server changes it, so players can't edit their own score.\nlocal Players = game:GetService(\"Players\")\n\nlocal function onJoin(player: Player)\n\tlocal stats = Instance.new(\"Folder\")\n\tstats.Name = \"leaderstats\"\n\tlocal coins = Instance.new(\"IntValue\")\n\tcoins.Name = \"Coins\"\n\tcoins.Parent = stats\n\tstats.Parent = player\nend\n\nPlayers.PlayerAdded:Connect(onJoin)\nfor _, player in Players:GetPlayers() do\n\tonJoin(player)\nend\n",
     "src/client/Hud.client.luau": "--!strict\n-- Shows the player's Coins and keeps the number up to date.\nlocal Players = game:GetService(\"Players\")\nlocal player = Players.LocalPlayer\nlocal coins = player:WaitForChild(\"leaderstats\"):WaitForChild(\"Coins\") :: IntValue\n\nlocal gui = Instance.new(\"ScreenGui\")\ngui.ResetOnSpawn = false\nlocal label = Instance.new(\"TextLabel\")\nlabel.Size = UDim2.fromOffset(180, 40)\nlabel.Position = UDim2.fromOffset(16, 16)\nlabel.Parent = gui\ngui.Parent = player:WaitForChild(\"PlayerGui\")\n\nlocal function update()\n\tlabel.Text = `Coins: {coins.Value}`\nend\ncoins.Changed:Connect(update)\nupdate()\n",

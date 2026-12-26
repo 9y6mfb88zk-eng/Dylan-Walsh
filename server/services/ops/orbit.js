@@ -12,7 +12,7 @@ import * as satellite from "satellite.js";
 import { config } from "../../config.js";
 import { getKey } from "../globalops-keys.js";
 
-const UA = "SABLE-personal-assistant/6.6 (non-commercial; single user)";
+const UA = "SABEL-personal-assistant/6.6 (non-commercial; single user)";
 const URL_ = {
   celestrak: () => process.env.CELESTRAK_URL || "https://celestrak.org/NORAD/elements/gp.php",
   swpc: () => (process.env.SWPC_URL || "https://services.swpc.noaa.gov").replace(/\/$/, ""),
@@ -143,9 +143,9 @@ export async function launches(limit = 10) {
 }
 
 export const SOURCE = {
-  celestrak: { name: "CelesTrak", url: "https://celestrak.org/", terms: "Free; data updates every 2 hours — SABLE caches each query for at least 2 hours" },
+  celestrak: { name: "CelesTrak", url: "https://celestrak.org/", terms: "Free; data updates every 2 hours — SABEL caches each query for at least 2 hours" },
   swpc: { name: "NOAA Space Weather Prediction Center", url: "https://www.swpc.noaa.gov/", terms: "US government, public domain" },
   donki: { name: "NASA DONKI (CCMC)", url: "https://ccmc.gsfc.nasa.gov/tools/DONKI/", terms: "NASA open data via api.nasa.gov" },
-  ll2: { name: "Launch Library 2 (The Space Devs)", url: "https://thespacedevs.com/llapi", terms: "Free for 15 requests/hour; SABLE caches 30 minutes" },
+  ll2: { name: "Launch Library 2 (The Space Devs)", url: "https://thespacedevs.com/llapi", terms: "Free for 15 requests/hour; SABEL caches 30 minutes" },
 };
 export function orbitStatus() { return { ...status, key: getKey("nasaKey") ? "NASA key set" : "DEMO_KEY" }; }

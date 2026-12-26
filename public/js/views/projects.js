@@ -2,16 +2,17 @@
 import { api } from "../api.js";
 import { $, $$, esc, icon, toast, formDialog, confirmDialog, fmtDay } from "../util.js";
 
-const KINDS = [["personal", "Personal"], ["business", "Business"], ["client", "Client"], ["idea", "Idea"], ["goal", "Goal"], ["plan", "Plan"], ["learning", "Learning"]];
+const KINDS = [["personal", "Personal"], ["business", "Business"], ["client", "Client"], ["creative", "Creative"], ["idea", "Idea"], ["goal", "Goal"], ["plan", "Plan"], ["learning", "Learning"]];
 let sel = null, kind = "";
 
 export async function render(root, ctx, params = {}) {
   if (params.focus) sel = Number(params.focus);
-  root.innerHTML = `<div class="page-head"><div><h2 class="title">Projects</h2><p>Say “I want to start…” and SABLE plans milestones and first tasks for you.</p></div><button class="btn small primary" id="add">${icon("plus")}Project</button></div>
+  const want = KINDS.some(([k]) => k === params.kind) ? params.kind : ""; if (want !== kind) { kind = want; if (!params.focus) sel = null; }
+  root.innerHTML = `<div class="page-head"><div><h2 class="title">${kind === "business" ? "Business Projects" : kind === "creative" ? "Creative Ideas" : "Projects"}</h2><p>Say “I want to start…” and SABEL plans milestones and first tasks for you.</p></div><button class="btn small primary" id="add">${icon("plus")}Project</button></div>
     <div class="seg" id="kinds" style="margin-bottom:14px"><button data-k="">All</button>${KINDS.map(([k, l]) => `<button data-k="${k}">${l}</button>`).join("")}</div>
     <div class="grid" style="grid-template-columns:minmax(260px,340px) minmax(0,1fr)" id="wrap"><article class="panel"><ul class="list" id="plist"></ul></article><div id="detail"></div></div>`;
   if (ctx.isPhone()) $("#wrap", root).style.gridTemplateColumns = "minmax(0,1fr)";
-  $$("[data-k]", root).forEach((b) => b.onclick = () => { kind = b.dataset.k; load(); });
+  $$("[data-k]", root).forEach((b) => b.onclick = () => { kind = b.dataset.k; sel = null; load(); });
   $("#add", root).onclick = () => edit();
   await load();
 }

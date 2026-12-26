@@ -1,4 +1,4 @@
-// Documents: upload PDFs and text files, analyse them with SABLE (only when you ask), ask questions about them.
+// Documents: upload PDFs and text files, analyse them with SABEL (only when you ask), ask questions about them.
 import { api } from "../api.js";
 import { $, $$, esc, icon, toast, confirmDialog, fmtWhen } from "../util.js";
 

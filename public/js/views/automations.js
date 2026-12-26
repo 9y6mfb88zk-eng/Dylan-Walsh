@@ -75,7 +75,7 @@ async function edit(r = null) {
     if (t === "focus") return { type: t, minutes: Number(arg) || 25 };
     if (t === "diagnostics") return { type: t, level: arg || "quick" };
     if (t === "ui") { const [action, x] = arg.split(/\s+/); return { type: t, action, ...(action === "set_mode" ? { mode: x } : action === "open_section" ? { section: x } : {}) }; }
-    // Laptop / smart-home steps keep their saved details (they're created by SABLE or the API, not typed here).
+    // Laptop / smart-home steps keep their saved details (they're created by SABEL or the API, not typed here).
     const orig = (r?.actions || []).find((a) => a.type === t && (a.action || a.service || "") === (arg.split(" ")[0] || a.action || a.service || ""));
     return orig || { type: t };
   });

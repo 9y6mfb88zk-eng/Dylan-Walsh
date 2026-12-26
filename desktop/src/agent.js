@@ -1,5 +1,5 @@
-// The SABLE background agent (runs in the Electron main process, no window needed).
-// - Keeps its own live connection to the SABLE server using this laptop's signed-in session.
+// The SABEL background agent (runs in the Electron main process, no window needed).
+// - Keeps its own live connection to the SABEL server using this laptop's signed-in session.
 // - Runs allowlisted computer actions the server asks for (the renderer no longer has to be open).
 // - Rings alarms locally from a cached schedule: works with the window closed, rings on wake/startup if an alarm
 //   came due in the last 15 minutes, and asks Windows Task Scheduler to wake the laptop for the next alarm.
@@ -155,7 +155,7 @@ export function createAgent({ getBase, getCookie, userAgent, runAction, onRing, 
   function taskXml(when) {
     return `<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
-  <RegistrationInfo><Description>Wakes the laptop and starts SABLE for your next alarm.</Description></RegistrationInfo>
+  <RegistrationInfo><Description>Wakes the laptop and starts SABEL for your next alarm.</Description></RegistrationInfo>
   <Triggers><TimeTrigger><StartBoundary>${localIso(when)}</StartBoundary><Enabled>true</Enabled></TimeTrigger></Triggers>
   <Principals><Principal id="Author"><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>
   <Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
@@ -175,7 +175,7 @@ export function createAgent({ getBase, getCookie, userAgent, runAction, onRing, 
       if (lastWakePlanned !== "none") { await schtasks(["/Delete", "/TN", TASK_NAME, "/F"]); lastWakePlanned = "none"; }
       return status({ wakeTask: enabled ? "none" : "off", wakeAt: null, wakeError: null });
     }
-    const when = new Date(next - 90_000);              // start a minute and a half early so SABLE is up in time
+    const when = new Date(next - 90_000);              // start a minute and a half early so SABEL is up in time
     if (lastWakePlanned === when.toISOString()) return;
     const file = path.join(os.tmpdir(), `jarvis-wake-${process.pid}.xml`);
     // schtasks expects UTF-16 for an XML that declares it

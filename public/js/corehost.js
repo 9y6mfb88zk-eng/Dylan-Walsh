@@ -1,4 +1,4 @@
-// The one SABLE core for the whole app.
+// The one SABEL core for the whole app.
 //
 // Previously the Command Centre created a core every time it was shown and destroyed it when it left, and Mission
 // Control borrowed it. Leaving Mission Control by some routes therefore showed an empty centre while a new WebGL core
@@ -18,7 +18,7 @@ function hold() {
 }
 function create(o) {
   canvas = Object.assign(document.createElement("canvas"), { id: "core", tabIndex: 0 });
-  canvas.setAttribute("role", "button"); canvas.setAttribute("aria-label", "Talk to SABLE");
+  canvas.setAttribute("role", "button"); canvas.setAttribute("aria-label", "Talk to SABEL");
   hold().append(canvas);
   opts = o;
   ready = mountBestCore(canvas, o).then((c) => { ctl = c; canvas.dataset.core = c.kind; canvas.dataset.tier = c.tier || ""; return c; });

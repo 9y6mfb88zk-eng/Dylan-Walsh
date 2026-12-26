@@ -29,7 +29,7 @@ callback.get("/oauth/google/callback", wrap(async (req, res) => {
   if (req.query.error) return inApp ? res.redirect(`/?tab=calendar&error=${encodeURIComponent(String(req.query.error))}`) : oauthResultPage(res, { ok: false, title: "Google Calendar wasn't connected", lines: [String(req.query.error)] });
   try {
     await calendar.finishGoogle({ state: req.query.state, code: req.query.code, redirectUri: redirectUri(req) });
-    notify({ kind: "system", title: "Google Calendar connected", body: "Your events are syncing to SABLE.", url: "/?tab=calendar" }).catch(() => {});
-    inApp ? res.redirect("/?tab=calendar&connected=google") : oauthResultPage(res, { ok: true, title: "Google Calendar is connected", lines: ["Your events are syncing to SABLE. SABLE asks before changing or deleting anything in your Google Calendar."] });
+    notify({ kind: "system", title: "Google Calendar connected", body: "Your events are syncing to SABEL.", url: "/?tab=calendar" }).catch(() => {});
+    inApp ? res.redirect("/?tab=calendar&connected=google") : oauthResultPage(res, { ok: true, title: "Google Calendar is connected", lines: ["Your events are syncing to SABEL. SABEL asks before changing or deleting anything in your Google Calendar."] });
   } catch (e) { inApp ? res.redirect(`/?tab=calendar&error=${encodeURIComponent(e.message)}`) : oauthResultPage(res, { ok: false, title: "Google Calendar wasn't connected", lines: [e.message] }); }
 }));

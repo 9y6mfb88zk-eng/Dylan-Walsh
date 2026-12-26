@@ -1,4 +1,4 @@
-// Mission Control panels. Each one draws only real SABLE data (diagnostics, tasks, research, notifications, devices…)
+// Mission Control panels. Each one draws only real SABEL data (diagnostics, tasks, research, notifications, devices…)
 // and says plainly when something is unavailable. No invented threat levels, incidents, locations or activity.
 import { api } from "./api.js";
 import { voice } from "./voice.js";
@@ -83,7 +83,7 @@ export const RENDER = {
       { id: "windows", label: "Windows app", x: 320, y: 46, ...pick(g("desktop")) },
       { id: "mic", label: "Mic & wake word", x: 530, y: 46, ...pick(g("mic")), to: "windows" },
       { id: "ai", label: "AI core", x: 100, y: 172, ...pick(g("ai")) },
-      { id: "server", label: "SABLE server", x: 320, y: 172, status: "ok", detail: `online · ${d.checks.length} components reporting · checked ${fmtTime(d.at)}`, hub: true },
+      { id: "server", label: "SABEL server", x: 320, y: 172, status: "ok", detail: `online · ${d.checks.length} components reporting · checked ${fmtTime(d.at)}`, hub: true },
       { id: "db", label: "Database", x: 540, y: 140, ...pick(g("database")) },
       { id: "backup", label: "Backups", x: 540, y: 228, ...pick(g("backup")), to: "db" },
       { id: "memory", label: "Memory", x: 100, y: 272, ...pick(g("memory")) },
@@ -97,7 +97,7 @@ export const RENDER = {
     const edges = N.filter((n) => !n.hub).map((n) => { const a = n, b = byId[n.to || "server"]; return `<line class="mc-edge ${cls(n.status)}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`; }).join("");
     const nodes = N.map((n) => `<g class="mc-node ${cls(n.status)}${n.hub ? " hub" : ""}" data-node="${n.id}" tabindex="0" role="button" aria-label="${esc(n.label)}: ${esc(n.status)}"><title>${esc(n.detail)}</title><circle r="${n.hub ? 20 : 11}" cx="${n.x}" cy="${n.y}" class="halo"/><circle r="${n.hub ? 9 : 5.5}" cx="${n.x}" cy="${n.y}" class="pip"/><text x="${n.x}" y="${n.y + (n.hub ? 36 : 25)}" text-anchor="middle">${esc(n.label)}</text></g>`).join("");
     const counts = N.reduce((a, n) => ((a[cls(n.status)] = (a[cls(n.status)] || 0) + 1), a), {});
-    el.innerHTML = `<svg class="mc-arch" viewBox="0 0 640 345" preserveAspectRatio="xMidYMid meet" role="img" aria-label="SABLE system architecture with live status">${edges}${nodes}</svg>
+    el.innerHTML = `<svg class="mc-arch" viewBox="0 0 640 345" preserveAspectRatio="xMidYMid meet" role="img" aria-label="SABEL system architecture with live status">${edges}${nodes}</svg>
       <div class="mc-arch-legend faint"><span>${dot("ok")} ${counts.ok || 0} online</span><span>${dot("warn")} ${counts.warn || 0} attention</span><span>${dot("bad")} ${counts.bad || 0} fault</span><span>${dot("off")} ${(counts.off || 0) + (counts.unknown || 0)} not set up / not verified</span></div>
       <div class="mc-arch-detail" id="mcArchDetail">Select a component to see its live status.</div>
       ${o.expanded ? `<table class="tbl mc-tbl"><thead><tr><th>Component</th><th>Status</th><th>Live detail</th><th></th></tr></thead><tbody>${d.checks.filter((c) => !c.name.startsWith("svc:")).map((c) => `<tr><td>${dot(c.status)} ${esc(c.label)}</td><td>${esc(c.status)}</td><td class="faint">${esc(c.detail)}</td><td>${TESTABLE.includes(c.name) ? `<button class="btn tiny ghost" data-test="${c.name}">Test</button>` : ""}</td></tr>`).join("")}</tbody></table>` : ""}`;
@@ -160,7 +160,7 @@ export const RENDER = {
       ${tile("cpu", "Processor", p.cpuPct, "%", 100)}${tile("ram", "Memory", p.ramPct, "%", 100)}
       ${p.ai?.medianMs != null ? tile("ai", "AI latency", p.ai.medianMs, " ms") : `<div class="mc-tile"><div class="spread"><span class="label">AI latency</span><b>—</b></div><div class="faint mc-note">No AI calls in the last 24 h</div></div>`}
       ${tile("lag", "Server response", p.lagMs + p.dbMs, " ms")}</div>
-      <div class="faint mc-note">SABLE server ${esc(p.rssMb)} MB · ${p.cores} cores · core ${c.alive ? `${c.fps} fps${c.idle ? " (idle mode)" : ""}` : "not drawn"} · measured ${esc(fmtTime(p.at, { second: "2-digit" }))}</div>`;
+      <div class="faint mc-note">SABEL server ${esc(p.rssMb)} MB · ${p.cores} cores · core ${c.alive ? `${c.fps} fps${c.idle ? " (idle mode)" : ""}` : "not drawn"} · measured ${esc(fmtTime(p.at, { second: "2-digit" }))}</div>`;
   },
 
   intel(el, D, o) {
@@ -183,7 +183,7 @@ export const RENDER = {
     el.innerHTML = `<div class="mc-sub">${icon("computer")} ${dv ? `${live.length} device${live.length === 1 ? "" : "s"} connected live${live.length ? `: ${live.map((d) => esc(d.name)).join(", ")}` : ""}` : "devices unavailable"}</div>
       <ul class="mc-list">${(n?.items || []).slice(0, o.expanded ? 12 : 5).map((x) => `<li class="${x.read_at ? "" : "unread"}">${icon("notifications")}<div><b>${esc(x.title)}</b><div class="faint">${esc(x.kind)} · ${esc(fmtWhen(x.created_at))}</div></div></li>`).join("") || "<li class=\"faint\">No notifications. All quiet.</li>"}</ul>
       ${o.expanded ? `<div class="label" style="margin:12px 0 6px">Devices</div><ul class="mc-list">${(dv || []).filter((d) => !d.revoked_at).map((d) => `<li>${icon(/phone|ios|iphone/i.test(d.kind + d.name) ? "mic" : "computer")}<div><b>${esc(d.name)}${d.current ? " (this device)" : ""}</b><div class="faint">${d.online ? "connected now" : `last seen ${esc(ago(d.last_seen))}`}</div></div><span class="mc-state-dot ${d.online ? "ok" : "off"}"></span></li>`).join("")}</ul>
-        <div class="label" style="margin:12px 0 6px">Latest conversation</div><ul class="mc-list">${(D.conv || []).slice(-6).map((m) => `<li>${icon(m.role === "user" ? "mic" : "talk")}<div><b>${m.role === "user" ? "You" : "SABLE"}</b><div class="faint">${esc(String(m.content).slice(0, 180))}</div></div></li>`).join("") || '<li class="faint">No messages yet.</li>'}</ul>
+        <div class="label" style="margin:12px 0 6px">Latest conversation</div><ul class="mc-list">${(D.conv || []).slice(-6).map((m) => `<li>${icon(m.role === "user" ? "mic" : "talk")}<div><b>${m.role === "user" ? "You" : "SABEL"}</b><div class="faint">${esc(String(m.content).slice(0, 180))}</div></div></li>`).join("") || '<li class="faint">No messages yet.</li>'}</ul>
         <div class="row" style="margin-top:10px"><button class="btn small ghost" data-exit="talk">${icon("talk")}Open conversation</button><button class="btn small ghost" data-exit="notifications">${icon("notifications")}Notification history</button></div>` : ""}`;
     $$("[data-exit]", el).forEach((x) => x.onclick = () => o.exitTo(x.dataset.exit));
   },
@@ -204,7 +204,7 @@ export const RENDER = {
         : D.awarenessErr ? unavailable("Process list", D.awarenessErr)
         : list ? `<table class="tbl mc-tbl"><thead><tr><th>Program</th><th class="amt">Memory</th><th class="amt">CPU time</th></tr></thead><tbody>${list.map((p) => `<tr><td>${esc(p.name)}</td><td class="amt">${esc(p.memMb)} MB</td><td class="amt">${p.cpuSec != null ? `${esc(p.cpuSec)} s` : "—"}</td></tr>`).join("")}</tbody></table><div class="faint mc-note">Laptop CPU ${lap.cpuPct != null ? `${lap.cpuPct}%` : "—"} · memory ${lap.memory?.usedPct ?? "—"}% · CPU time is total since each program started.</div>`
         : empty(typeof lap === "string" ? lap : "Collecting the process list…")}</div>
-      <div><div class="label" style="margin-bottom:6px">SABLE background services</div>${svc.length ? `<ul class="mc-checks">${svc.map((c) => `<li>${dot(c.status)}<div><b>${esc(c.label)}</b><div class="faint">${esc(c.detail)}</div></div></li>`).join("")}</ul>` : empty("No background services reported.")}</div></div>
+      <div><div class="label" style="margin-bottom:6px">SABEL background services</div>${svc.length ? `<ul class="mc-checks">${svc.map((c) => `<li>${dot(c.status)}<div><b>${esc(c.label)}</b><div class="faint">${esc(c.detail)}</div></div></li>`).join("")}</ul>` : empty("No background services reported.")}</div></div>
       <div class="label" style="margin:12px 0 6px">Operations in progress</div><div class="mc-ops-slot"></div>`;
     RENDER.ops($(".mc-ops-slot", el), D, o);
   },

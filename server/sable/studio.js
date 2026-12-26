@@ -1,6 +1,6 @@
 // Creation Studio: isolated workspaces with version history, checks, sandboxed tests, preview and publishing.
 // Files live in <data>/studio/<id>/ and every save is a commit in the database (content-addressed, like git), so any
-// version can be compared or restored. Generated code never runs with SABLE's own permissions.
+// version can be compared or restored. Generated code never runs with SABEL's own permissions.
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
@@ -120,7 +120,7 @@ export function create({ title, type = "website", goal = "", projectId = null, b
   const p = projectId ? projects.get(Number(projectId)) : projects.create({ title, goal, kind: TYPES[type].kind, milestones: TYPES[type].milestones.map((t) => ({ title: t })) });
   if (!p) throw bad("No such project.", 404);
   const id = Number(db.prepare("INSERT INTO studio_projects (project_id, type, preview_token, budget, design) VALUES (?,?,?,?,?)").run(p.id, type, randomToken(18), Math.max(0, Math.round(Number(budget) || 0)), JSON.stringify(design)).lastInsertRowid);
-  commit(id, starter(type, { title: p.title, goal: p.goal || goal }), { message: "Starter files", author: "SABLE" });
+  commit(id, starter(type, { title: p.title, goal: p.goal || goal }), { message: "Starter files", author: "SABEL" });
   logActivity("project", `Studio project created: ${p.title}`, { id });
   return get(id);
 }

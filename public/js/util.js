@@ -6,7 +6,7 @@ export const gbp = (p, { sign = false } = {}) => {
   const neg = p < 0, v = Math.abs(Math.round(p));
   return `${neg ? "−" : sign && p > 0 ? "+" : ""}£${Math.floor(v / 100).toLocaleString("en-GB")}.${String(v % 100).padStart(2, "0")}`;
 };
-// Times are shown in the time zone set in SABLE (Settings), not whatever the browser's clock happens to use.
+// Times are shown in the time zone set in SABEL (Settings), not whatever the browser's clock happens to use.
 let TZ;
 export function setDisplayTz(tz) { try { new Intl.DateTimeFormat("en-GB", { timeZone: tz || undefined }); TZ = tz || undefined; } catch { TZ = undefined; } }
 export const fmtTime = (iso, opts = {}) => new Date(iso).toLocaleString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", ...opts });
@@ -72,7 +72,7 @@ export function barChart(data, { height = 140, fmt = (v) => v } = {}) {
   const w = 100 / data.length;
   return `<svg class="chart" viewBox="0 0 100 ${height / 3}" preserveAspectRatio="none" style="height:${height}px" role="img" aria-label="Chart">
     ${data.map((d, i) => { const bh = (d.value / max) * (height / 3 - 6); return `<rect x="${i * w + w * 0.18}" y="${height / 3 - bh}" width="${w * 0.64}" height="${bh}" rx="0.8" fill="url(#gv)"><title>${esc(d.label)}: ${esc(fmt(d.value))}</title></rect>`; }).join("")}
-    <defs><linearGradient id="gv" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#67e8f9"/><stop offset="1" stop-color="#2f7fe0" stop-opacity=".45"/></linearGradient></defs></svg>
+    <defs><linearGradient id="gv" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--bar-hi, #67e8f9)"/><stop offset="1" style="stop-color:var(--bar-lo, rgba(47, 127, 224, .45))"/></linearGradient></defs></svg>
     <div class="row" style="justify-content:space-between;font-size:11px;color:var(--muted)">${data.map((d) => `<span>${esc(d.label)}</span>`).join("")}</div>`;
 }
 
@@ -88,9 +88,9 @@ export function fmtRel(iso) {
 export const localDateStr = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 export function debounce(fn, ms = 250) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
 /** Inline SVG sparkline for a series of numbers. */
-export function sparkline(values, { height = 36, stroke = "#22d3ee" } = {}) {
+export function sparkline(values, { height = 36, stroke = "#22d3ee", fit = false } = {}) {
   if (!values?.length) return "";
-  const max = Math.max(...values, 1), min = Math.min(...values, 0), n = values.length;
+  const max = fit ? Math.max(...values) : Math.max(...values, 1), min = fit ? Math.min(...values) : Math.min(...values, 0), n = values.length;
   const pts = values.map((v, i) => `${(i / Math.max(1, n - 1)) * 100},${height - 3 - ((v - min) / (max - min || 1)) * (height - 6)}`).join(" ");
   return `<svg class="spark" viewBox="0 0 100 ${height}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${stroke}" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
 }

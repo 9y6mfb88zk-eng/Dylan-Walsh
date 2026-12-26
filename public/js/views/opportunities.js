@@ -13,11 +13,11 @@ const conf = (o) => (o.overall == null ? "" : `${Math.round(o.evidenced * 100)}%
 
 export async function render(root, ctx, params = {}) {
   CTX = ctx; if (params.id) { sel = Number(params.id); show = null; } META = await api("/api/opportunities/meta");
-  root.innerHTML = `<div class="page-head"><div><h2 class="title">Opportunity Lab</h2><p>Business ideas scored the same way every time. 10 is always the good end, and each score says whether it rests on evidence or a guess.</p></div><div class="row wrap"><button class="btn" id="addO">${icon("plus")}Add your own</button><button class="btn primary" id="findO">${icon("intelligence")}Research an idea</button></div></div>
+  root.innerHTML = `<div class="page-head"><div><h2 class="title">${params.view === "ideas" ? "Business Ideas" : "Opportunity Lab"}</h2><p>Business ideas scored the same way every time. 10 is always the good end, and each score says whether it rests on evidence or a guess.</p></div><div class="row wrap"><button class="btn" id="addO">${icon("plus")}Add your own</button><button class="btn primary" id="findO">${icon("intelligence")}Research an idea</button></div></div>
     <div class="split"><div class="stack stick"><div class="spread"><div class="seg">${[["open", "Open"], ["converted", "Projects"], ["rejected", "Rejected"]].map(([k, l]) => `<button data-s="${k}">${l}</button>`).join("")}</div><button class="btn small ghost" id="cmp" hidden></button></div><div class="stack" style="gap:6px" id="oL"></div></div><div id="oD"></div></div>`;
   $("#addO", root).onclick = () => edit(); $("#findO", root).onclick = () => newRun({ agent: "business_research", objective: "" });
   $$("[data-s]", root).forEach((b) => b.onclick = () => { show = b.dataset.s; sel = null; load(); });
-  await load();
+  await load(); if (params.new) edit();
 }
 const soon = debounce(() => load(), 250);
 export function refresh(e) { if (e.includes("*") || e.includes("opportunities")) soon(); }

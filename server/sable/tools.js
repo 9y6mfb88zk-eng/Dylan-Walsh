@@ -50,7 +50,7 @@ export const TOOLS = {
 
   // ---------------------------------------------------------------- Research
   save_opportunity: {
-    level: 1, description: "Save a business opportunity with scores and evidence. SABLE calculates the overall score. Give an id to update one that exists.",
+    level: 1, description: "Save a business opportunity with scores and evidence. SABEL calculates the overall score. Give an id to update one that exists.",
     schema: z.strictObject({
       id: z.number().int().nullable(), title: S(200), summary: S(3000), target_customer: S(1000), problem: S(2000), revenue_model: S(1000),
       scores: z.strictObject(Object.fromEntries(Object.entries(opp.CRITERIA).map(([k, c]) => [k, z.strictObject({ score: z.number().min(0).max(10), why: S(600), basis: z.enum(["evidence", "estimate", "assumption"]), sources: z.array(S(600)).max(6) }).nullable().describe(`${c.label}. 10 = ${c.good}. null when you have no grounds`)]))),
@@ -129,8 +129,8 @@ export const TOOLS = {
     async run(_, ctx) { const c = await studio.runChecks(ws(ctx), { runId: ctx.run.id, signal: ctx.signal }); return { all_passed: c.ok, results: c.results, test_output: c.log.slice(0, 15_000) }; },
   },
   publish_site: {
-    level: 2, description: "Publish the current version at an address anyone who can reach this SABLE server can open without signing in.", schema: z.strictObject({ slug: S(50).describe("Last part of the address, such as my-site"), reason: S(500) }),
-    approval: (d, ctx) => { const p = studio.get(ws(ctx)); return { title: `Publish “${p.title}” at /site/${studio.slugOf(d.slug)}/`, payload: { workspace: p.id, version: p.head, slug: studio.slugOf(d.slug) }, consequences: "Anyone who can reach this SABLE server will be able to open the page without signing in. Only this version is published; later changes need a new approval.", costNote: "No charge", reversible: true }; },
+    level: 2, description: "Publish the current version at an address anyone who can reach this SABEL server can open without signing in.", schema: z.strictObject({ slug: S(50).describe("Last part of the address, such as my-site"), reason: S(500) }),
+    approval: (d, ctx) => { const p = studio.get(ws(ctx)); return { title: `Publish “${p.title}” at /site/${studio.slugOf(d.slug)}/`, payload: { workspace: p.id, version: p.head, slug: studio.slugOf(d.slug) }, consequences: "Anyone who can reach this SABEL server will be able to open the page without signing in. Only this version is published; later changes need a new approval.", costNote: "No charge", reversible: true }; },
     run: (_, ctx) => studio.publish(ctx.payload.workspace, { slug: ctx.payload.slug, commitId: ctx.payload.version }),
   },
 
@@ -162,7 +162,7 @@ export const TOOLS = {
   get_workload: { level: 1, readOnly: true, description: "Open tasks, projects, reminders and the next two weeks' calendar.", schema: z.strictObject({}), run: () => ({ timezone: getSettings().timezone, now: new Date().toISOString(), tasks: tasks.list().slice(0, 60).map((t) => ({ id: t.id, title: t.title, due: t.due, priority: t.priority, project_id: t.project_id })), projects: projects.list({ includeDone: false }).slice(0, 30).map((p) => ({ id: p.id, title: p.title, goal: p.goal, progress: p.progress })), reminders: reminders.upcoming().slice(0, 20).map((r) => ({ text: r.text, at: r.due_at })), events: calendar.list(new Date().toISOString(), new Date(Date.now() + 14 * 86400_000).toISOString()).slice(0, 60).map((e) => ({ title: e.title, start: e.start, end: e.end })) }) },
   create_reminder: { level: 1, description: "Set a reminder.", schema: z.strictObject({ text: S(300), at: S(40).describe("ISO 8601 with UTC offset") }), run: ({ text, at }) => { if (!(Date.parse(at) > Date.now())) throw new Error("The time must be in the future."); const r = reminders.add({ text, due_at: new Date(at).toISOString() }); return { created: true, id: r.id }; } },
   create_event: {
-    // With Google Calendar connected, an event leaves SABLE, so it needs approval.
+    // With Google Calendar connected, an event leaves SABEL, so it needs approval.
     level: () => (connections.get("google") ? 2 : 1), description: "Add an event to the calendar.", schema: z.strictObject({ title: S(200), start: S(40).describe("ISO 8601 with UTC offset"), end: S(40), location: S(200), notes: S(2000), reason: S(500) }),
     approval: (d) => ({ title: `Add “${d.title}” to your Google calendar`, payload: { title: d.title, start: d.start, end: d.end, location: d.location, notes: d.notes }, consequences: "The event is added to your connected Google calendar. Nobody is invited.", costNote: "No charge", reversible: true }),
     run: async (d, ctx) => { const { reason, ...ev } = ctx.payload || d; void reason; const e = await calendar.create(ev); return { created: true, id: e.id, start: e.start }; },
@@ -170,7 +170,7 @@ export const TOOLS = {
   draft_message: { level: 1, description: "Write an email or message for the user to send themselves. It is saved to notes, not sent.", schema: z.strictObject({ to: S(200), subject: S(200), body: S(10_000) }), run: ({ to, subject, body }) => { const n = notes.create({ title: `Draft: ${subject}`, body: `To: ${to}\nSubject: ${subject}\n\n${body}`, tags: "draft, agent" }); return { saved_as_draft: true, sent: false, id: n.id }; } },
   schedule_agent_task: {
     level: 2, description: "Make an agent task repeat. The user must approve, because it spends money each time.", schema: z.strictObject({ name: S(80), agent: z.enum(["business_research", "market_intelligence", "finance", "operations"]), objective: S(500), time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), days: z.array(z.number().int().min(0).max(6)).min(1).max(7).describe("0 is Sunday"), reason: S(500) }),
-    approval: (d) => { const cap = sableSettings().runCapPence, n = new Set(d.days).size; return { title: `Repeat “${d.name}” ${n === 7 ? "every day" : `${n} day${n === 1 ? "" : "s"} a week`} at ${d.time}`, payload: { name: d.name, agent: d.agent, objective: d.objective, time: d.time, days: [...new Set(d.days)].sort(), budgetPence: cap }, consequences: "SABLE will run this by itself until you switch it off in Automations.", costNote: `Up to ${gbp(cap)} each time, so at most ${gbp(Math.round(cap * n * 52 / 12))} a month`, reversible: true }; },
+    approval: (d) => { const cap = sableSettings().runCapPence, n = new Set(d.days).size; return { title: `Repeat “${d.name}” ${n === 7 ? "every day" : `${n} day${n === 1 ? "" : "s"} a week`} at ${d.time}`, payload: { name: d.name, agent: d.agent, objective: d.objective, time: d.time, days: [...new Set(d.days)].sort(), budgetPence: cap }, consequences: "SABEL will run this by itself until you switch it off in Automations.", costNote: `Up to ${gbp(cap)} each time, so at most ${gbp(Math.round(cap * n * 52 / 12))} a month`, reversible: true }; },
     async run(_, ctx) { const { routines } = await import("../services/automations.js"), p = ctx.payload; const r = routines.create({ name: p.name, description: "Repeating agent task, approved by you", schedule: { type: "custom", time: p.time, days: p.days }, actions: [{ type: "agent_task", agent: p.agent, objective: p.objective, budgetPence: p.budgetPence }] }); return { scheduled: true, id: r.id, next: r.next_local }; },
   },
 };
