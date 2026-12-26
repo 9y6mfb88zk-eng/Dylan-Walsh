@@ -5,7 +5,7 @@ SABLE is your personal assistant. It runs **on your own Windows laptop**, with n
 - **On the laptop** it listens for **"Hey SABLE"** or **"Hey JARVIS"**, keeps the conversation going without the wake word, rings alarms even with the window closed, and sits in the system tray.
 - **On your iPhone** you reach it privately through **Tailscale**. Phone and laptop share one account: conversations, alarms, tasks, money, projects and memory.
 
-This is a **release candidate**: ready to install and use, with the gaps named. What is finished and what isn't is in [`FEATURE_REGISTER.md`](FEATURE_REGISTER.md). No real local model and no real Claude account has been tried with it yet; both were tested with stand-ins.
+This is a **release candidate**: ready to install and use, with the gaps named. What is finished and what isn't is in [`FEATURE_REGISTER.md`](FEATURE_REGISTER.md). Real Claude has not been tried with it, because no key was available; it was tested with a stand-in. What was tested, and how, is in [`TEST_REPORT.md`](TEST_REPORT.md).
 
 ![Command Centre](docs/screenshots/laptop-home.png)
 

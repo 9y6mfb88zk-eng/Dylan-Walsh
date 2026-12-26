@@ -186,7 +186,7 @@ Version 7.3.0 Release Candidate 1, 26 December 2026. Every feature asked for in 
 | Two-factor sign-in | — | — | — | — | — | NOT STARTED | Plan: codes from an authenticator app |
 | How long data is kept, set by you | — | fixed clean-up of diagnostics (14 to 30 days) | — | — | — | NOT STARTED | Plan: a period per kind of data in Settings |
 | Signed installer | — | — | — | A code-signing certificate | — | BLOCKED | Costs money every year; until then Windows shows a warning |
-| Up-to-date Electron | — | desktop | — | — | D, E: `electron-security.js` | TESTING | Electron 45.8.2. All Linux app tests pass. Not yet run on Windows |
+| Up-to-date Electron | — | desktop | — | — | D, E: `electron-security.js`, W | VERIFIED | Electron 45.8.2. Not yet used on a real laptop |
 
 ## The installed Windows app
 
