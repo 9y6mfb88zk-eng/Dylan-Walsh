@@ -319,5 +319,14 @@ Every route the server answers, generated from the code on 26 December 2026. All
 | `/api/trading/accounts/:id` | DELETE |
 | `/api/trading/accounts/:id/trades` | POST |
 | `/api/trading/position-size` | POST |
+| `/api/trading/refresh` | POST |
+| `/api/trading/quote` | GET |
+| `/api/trading/analysis/:id` | GET |
+| `/api/trading/risk` | POST |
+| `/api/trading/briefing` | GET |
+| `/api/content` | CRUD |
+| `/api/content/meta` | GET |
+| `/api/content/:id/convert` | POST |
+| `/api/content/:id/export.md` | GET |
 
 Studio pages: `/preview/:token/…` (private link, not signed in) and `/site/:slug/…` (published). Both run in a sandboxed origin.
