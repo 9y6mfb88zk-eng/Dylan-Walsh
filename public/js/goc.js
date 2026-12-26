@@ -519,6 +519,7 @@ export async function mountGoc(el, ctx, { mode = "globalops" } = {}) {
   function renderFlightPanel() {
     const F = st.flights, list = filteredAircraft();
     const top = list.filter((a) => !a.ground).sort((a, b) => (a.posAge - b.posAge) || ((b.alt || 0) - (a.alt || 0))).slice(0, 60);
+    const old = $("#gocFQ", right), typed = old && { v: old.value, on: document.activeElement === old, a: old.selectionStart, b: old.selectionEnd };   // a live update must not wipe what you are typing
     right.innerHTML = `<section class="goc-box goc-feed">
       <h3>Flight tracking</h3>
       <form class="goc-search" id="gocFSearch"><input class="goc-in" id="gocFQ" placeholder="Callsign, ICAO24 or registration" aria-label="Find a flight" autocomplete="off"><button class="goc-btn">Find</button></form>
@@ -535,6 +536,7 @@ export async function mountGoc(el, ctx, { mode = "globalops" } = {}) {
     </section>`;
     $("#gocFSearch", right).onsubmit = async (ev) => { ev.preventDefault(); await findFlight($("#gocFQ", right).value); };
     $("#gocFType", right).oninput = (ev) => { st.filter.type = ev.target.value; clearTimeout(ev.target.__t); ev.target.__t = setTimeout(() => { draw(); renderBottom("flights"); }, 250); };
+    if (typed) { const q = $("#gocFQ", right); q.value = typed.v; if (typed.on) { q.focus({ preventScroll: true }); q.setSelectionRange(typed.a, typed.b); } }
     $("#gocFAlt", right).onchange = (ev) => { st.filter.alt = ev.target.value; draw(); renderFlightPanel(); };
     $("#gocFRegion", right).onchange = (ev) => ev.target.value && goRegion(ev.target.value);
     $("#gocFShow", right).onchange = (ev) => setOverlay("flights", ev.target.checked);
