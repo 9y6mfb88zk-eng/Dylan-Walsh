@@ -9,7 +9,7 @@ import { healthReport } from "../services/health.js";
 import { runComputerAction } from "../services/computer.js";
 import { getWeather, geocode } from "../integrations/weather.js";
 import { streamTTS, transcribe, transcribeDetailed, speechProvider, speechProviders } from "../voice.js";
-import { localTtsStatus } from "../local-tts.js";
+import { isLocalVoice, localTtsStatus } from "../local-tts.js";
 import { askFirst, needPermission } from "../ai/policy.js";
 import { chat, briefing, startResearch, friendlyAiError, RESEARCH_PENCE } from "../brain.js";
 import { notifyAll } from "../push.js";
@@ -144,7 +144,7 @@ router.patch("/api/settings", (req, res) => {
   if (patch.memory && "saveSummaries" in patch.memory) patch.memory.saveSummaries = patch.memory.saveSummaries === true;
   if (patch.voice) {
     const v = patch.voice;
-    if (v.provider != null && !["auto", "elevenlabs", "openai", "piper", "browser"].includes(v.provider)) return res.status(400).json({ error: "Unknown speech provider" });
+    if (v.provider != null && !["auto", "elevenlabs", "openai", "browser"].includes(v.provider) && !isLocalVoice(v.provider)) return res.status(400).json({ error: "Unknown speech provider" });
     if (v.speed != null) v.speed = clamp(v.speed, 0.7, 1.3, 1);
     if (v.volume != null) v.volume = clamp(v.volume, 0, 1, 1);
     if (v.pronunciations != null) {

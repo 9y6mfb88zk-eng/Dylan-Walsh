@@ -369,12 +369,12 @@ Object.assign(SECTIONS, {
     $("#vname").onchange = (e) => { voice.configure({ voiceName: e.target.value }); P({ voice: { voiceName: e.target.value } }); };
     // A natural voice may be standing aside because it was too slow here: say which voice is really heard.
     const showNatural = async () => {
-      const k = $("#vprov")?.value;
-      if (!k?.startsWith("kokoro-")) { if (k && k !== "auto") $("#vnow").textContent = `Speaking now: ${PROV[k]}`; return; }
+      const want = $("#vprov")?.value, k = want === "auto" ? ctx.session?.tts : want;
+      if (!k?.startsWith("kokoro-")) { if (k) $("#vnow").textContent = `Speaking now: ${PROV[k]}`; return; }
       const n = (await api("/api/health").catch(() => null))?.integrations?.voice?.ttsLocal?.natural, box = $("#vnow");
       if (n && box) box.textContent = n.state === "slow" ? "This voice was too slow on this computer, so the local voice is speaking" : n.state === "error" ? "This voice couldn't start, so the local voice is speaking" : `Speaking now: ${PROV[k]}`;
     };
-    if ((v.provider || "auto").startsWith("kokoro-")) showNatural();
+    if (ctx.session?.tts?.startsWith("kokoro-")) showNatural();
     $("#vprov").onchange = async (e) => { await P({ voice: { provider: e.target.value } }); showNatural(); };
     $("#vspeed").oninput = (e) => { $("#vspeedV").textContent = `${Number(e.target.value).toFixed(2)}×`; };
     $("#vspeed").onchange = (e) => { voice.configure({ speed: Number(e.target.value) }); P({ voice: { speed: Number(e.target.value) } }); };

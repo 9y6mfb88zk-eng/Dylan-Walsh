@@ -29,7 +29,7 @@ import { installedEngine, startEngine } from "./ai/hardware.js";
 import { warm } from "./ai/assistant.js";
 import { preloadLocalAsr, localAsrAvailable } from "./local-asr.js";
 import { speechProvider } from "./voice.js";
-import { warmLocalTts } from "./local-tts.js";
+import { isLocalVoice, warmLocalTts } from "./local-tts.js";
 import { demoAllowed } from "./finance/service.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -120,7 +120,7 @@ function startWork() {
   setInterval(() => ollama.refresh(), 60_000).unref();
   preloadLocalAsr();
   // The local voice loads in the background when it is the voice in use, so the first reply isn't delayed.
-  if (speechProvider() === "piper") warmLocalTts();
+  if (isLocalVoice(speechProvider())) warmLocalTts(speechProvider());
 }
 server.on("error", (e) => {
   const why = e.code === "EADDRINUSE" ? `Another program is already using port ${config.port}. SABLE may be open already. If it isn't, restart the computer, or choose another port with PORT.` : e.code === "EACCES" ? `This computer doesn't allow SABLE to use port ${config.port}. Choose another port with PORT.` : e.message;

@@ -174,11 +174,11 @@ test("the session reports which voices can actually be used", async () => {
 test("local voice (Piper): synthesises speakable WAV, honours speed, and is preferred when no premium key is set", { skip: !TTS_DIR || !fs.existsSync(TTS_DIR) ? "set JARVIS_TEST_TTS_DIR to the Piper model folder" : false }, async () => {
   const s = (await laptop.call("/api/session")).data;
   assert.ok(s.ttsProviders.includes("piper"));
-  assert.equal(s.tts, "piper", "automatic choice without premium keys");
+  assert.ok(["piper", "kokoro-george"].includes(s.tts), "automatic choice without premium keys");
   const say = async (body) => { const r = await fetch(srv.base + "/api/tts", { method: "POST", headers: { "content-type": "application/json", cookie: laptop.cookie, "x-jarvis": "1" }, body: JSON.stringify(body) }); return { ok: r.ok, type: r.headers.get("content-type"), buf: Buffer.from(await r.arrayBuffer()) }; };
   const a = await say({ text: "Always good to hear." });
   assert.ok(a.ok); assert.equal(a.type, "audio/wav"); assert.equal(a.buf.toString("ascii", 0, 4), "RIFF");
-  const slow = await say({ text: "Quite a bit, actually. A few developments are worth a look.", speed: 0.8 });
-  const normal = await say({ text: "Quite a bit, actually. A few developments are worth a look.", speed: 1 });
+  const slow = await say({ text: "Quite a bit, actually. A few developments are worth a look.", preview: "piper", speed: 0.8 });
+  const normal = await say({ text: "Quite a bit, actually. A few developments are worth a look.", preview: "piper", speed: 1 });
   assert.ok(slow.buf.length > normal.buf.length * 1.05, `slower speech is longer (${slow.buf.length} vs ${normal.buf.length})`);
 });

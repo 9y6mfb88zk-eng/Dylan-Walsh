@@ -1,9 +1,9 @@
 // Free, private speech synthesis on this machine: two voice engines, both run by sherpa-onnx, which SABLE already uses
 // for speech recognition. No account and no per-use cost.
 //
-//  • Piper "northern_english_male" (medium): very fast, the usual voice. Dataset OpenSLR 83 (CC-BY-SA 4.0).
-//  • Kokoro 82M v0.19: four British speakers, more natural but far more work for the computer. Apache 2.0.
-//    While it is loading, or when it is measured to be too slow for conversation here, Piper speaks instead.
+//  • Kokoro 82M v0.19: four British speakers. The usual voice; far more work for the computer. Apache 2.0.
+//  • Piper "northern_english_male" (medium): very fast. Dataset OpenSLR 83 (CC-BY-SA 4.0). It speaks while Kokoro is
+//    loading, when Kokoro is measured to be too slow for conversation here, and on computers with little memory.
 //
 // Text is turned into phonemes by espeak-ng (the `phonemizer` package; sherpa-onnx 2.x no longer bundles a phonemiser)
 // clause by clause, keeping the punctuation so the voice pauses naturally at commas and full stops.
@@ -34,18 +34,23 @@ export const localTtsAvailable = () => installed("piper");
 export const kokoroAvailable = () => installed("kokoro");
 /** The free voices that can be used here, by the value stored in Settings. */
 export const localVoices = () => [...(localTtsAvailable() ? ["piper"] : []), ...(kokoroAvailable() ? Object.keys(KOKORO) : [])];
+/** The free voice for "Automatic". Kokoro needs up to 800 MB while in use, too much beside a local AI in 8 GB. */
+export const USUAL = "kokoro-george";
+export const roomForNatural = (memory = os.totalmem()) => memory >= 12e9;
+export const freeVoice = () => (kokoroAvailable() && (roomForNatural() || !localTtsAvailable()) ? USUAL : localTtsAvailable() ? "piper" : null);
 export function localTtsStatus() {
   return { available: localTtsAvailable(), voice: localTtsAvailable() ? VOICE.name : null, ready, error: errors.piper || null, natural: { available: kokoroAvailable(), error: errors.kokoro || null, ...natural.status() } };
 }
 
-const threads = () => Math.max(1, Math.min(2, os.cpus().length - 1));
+/** Piper needs little. Kokoro gets up to half the processor, so the rest of the computer (and the local AI) keeps moving. */
+const threads = (engine) => { const n = os.cpus().length; return engine === "piper" ? Math.max(1, Math.min(2, n - 1)) : Math.max(1, Math.min(4, Math.floor(n / 2))); };
 function load(engine) {
   loaded[engine] ||= (async () => {
     const sherpa = require("sherpa-onnx-node");
     const model = engine === "piper"
       ? { vits: { model: file(FILES.piper[0]), tokens: file(FILES.piper[1]) } }
       : { kokoro: { model: file(FILES.kokoro[0]), voices: file(FILES.kokoro[1]), tokens: file(FILES.kokoro[2]) } };
-    const tts = await sherpa.OfflineTts.createAsync({ model: { ...model, numThreads: threads(), provider: "cpu", debug: 0 }, maxNumSentences: 1 });
+    const tts = await sherpa.OfflineTts.createAsync({ model: { ...model, numThreads: threads(engine), provider: "cpu", debug: 0 }, maxNumSentences: 1 });
     await toPhonemes("Ready.");      // loads the phonemiser now, not on the first reply
     if (engine === "piper") ready = true;
     return { tts, sherpa };
@@ -122,19 +127,21 @@ export const TOO_SLOW = 0.8;
 /**
  * Decides, sentence by sentence, whether the natural voice speaks or the quick one. The quick voice speaks while the
  * natural one loads and is timed, when a sentence is overdue, and after a sentence was measured to be too slow; the
- * natural voice is then timed again in the background after a rest, in case the computer was only busy.
+ * natural voice is then timed again in the background after a rest, in case the computer was only busy. Each time it
+ * turns out too slow the rest is six times longer, so the voice doesn't keep changing.
  * @param {{ quick, natural: (text, opts) => Promise<{samples, sampleRate}>, release?: () => void, limit?, restMs?, patienceMs? }} o
  */
 export function naturalVoice({ quick, natural, release = () => {}, limit = TOO_SLOW, restMs = 10 * 60_000, patienceMs = 1000 }) {
-  let state = "idle", speed = null, since = 0;               // idle → checking → ready | slow | error
+  let state = "idle", speed = null, since = 0, strikes = 0;               // idle → checking → ready | slow | error
   const run = queue();
-  const judge = (ratio) => { speed = +ratio.toFixed(2); if (ratio > limit) { state = "slow"; since = Date.now(); release(); } else state = "ready"; };
+  const tooSlow = () => { state = "slow"; since = Date.now(); strikes++; };
+  const judge = (ratio) => { speed = +ratio.toFixed(2); if (ratio > limit) { tooSlow(); release(); } else state = "ready"; };
   const timed = async (text, opts) => { const t0 = performance.now(), a = await natural(text, opts); return { a, ratio: (performance.now() - t0) / 1000 / Math.max(0.1, seconds(a)) }; };
-  /** Load and time the voice on a fixed sentence. The first run is slower than the rest, so the second one counts. */
+  /** Load and time the voice on a fixed sentence: the better of two tries, after a first run that is always slower. */
   function check() {
-    if (state === "checking" || state === "ready" || state === "error" || (state === "slow" && Date.now() - since < restMs)) return null;
+    if (state === "checking" || state === "ready" || state === "error" || (state === "slow" && Date.now() - since < restMs * 6 ** (strikes - 1))) return null;
     state = "checking";
-    return run(async () => { await natural("Ready.", {}); judge((await timed("Good morning. Everything is running normally today.", {})).ratio); }).catch(() => { state = "error"; });
+    return run(async () => { await natural("Ready.", {}); const line = "Good morning. Everything is running normally today."; judge(Math.min((await timed(line, {})).ratio, (await timed(line, {})).ratio)); }).catch(() => { state = "error"; });
   }
   return {
     check,
@@ -155,7 +162,7 @@ export function naturalVoice({ quick, natural, release = () => {}, limit = TOO_S
         const late = new Promise((r) => { timer = setTimeout(r, patienceMs + limit * expected, null); });
         const got = await Promise.race([work, late]).catch((e) => { if (e.name === "AbortError") throw e; state = "error"; return null; }).finally(() => clearTimeout(timer));
         if (got) { if (seconds(got.a) >= 1.5) judge(got.ratio); return { audio: got.a, natural: true }; }   // very short clips say little about speed
-        if (state !== "error") { state = "slow"; since = Date.now(); work.then(({ ratio }) => { speed = +ratio.toFixed(2); }, () => {}).finally(release); }
+        if (state !== "error") { tooSlow(); work.then(({ ratio }) => { speed = +ratio.toFixed(2); }, () => {}).finally(release); }
         return { audio: await quick(text, opts), natural: false };
       });
     },

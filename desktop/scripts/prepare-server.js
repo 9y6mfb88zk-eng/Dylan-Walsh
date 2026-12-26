@@ -129,31 +129,37 @@ else {
   fs.rmSync(atmp, { recursive: true, force: true });
   console.log(`Speech model bundled from ${from}; all ${asrFiles.length} files match their fingerprints`);
 }
-// Local voice (6.8): Piper "northern_english_male" (medium) as converted by sherpa-onnx, checksum-pinned.
-// Dataset licence CC-BY-SA 4.0 (OpenSLR 83). Only the model and its token table are kept (the phonemiser is an npm package).
-const TTS = { file: "vits-piper-en_GB-northern_english_male-medium.tar.bz2", dir: "vits-piper-en_GB-northern_english_male-medium", sha256: "2bb2c1e709f58c11f17c693b3b38f500e110e7f54f2651774ec48b8d41f12c55", files: ["en_GB-northern_english_male-medium.onnx", "tokens.txt", "MODEL_CARD"] };
-const ttsDir = path.join(bundle, "tts");
-if (TTS.files.every((f) => fs.existsSync(path.join(ttsDir, f))) && fs.existsSync(path.join(ttsDir, ".source")) && fs.readFileSync(path.join(ttsDir, ".source"), "utf8").trim() === TTS.sha256) {
-  console.log("Local voice already bundled");
-} else {
-  const url = `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/${TTS.file}`;
+// Local voices, as converted by sherpa-onnx, checksum-pinned. Only the files the voices need are kept (the phonemiser is
+// an npm package).
+//  - Piper "northern_english_male" (medium): the quick voice. Dataset licence CC-BY-SA 4.0 (OpenSLR 83).
+//  - Kokoro 82M v0.19 (Apache 2.0): the natural voices, used first. The full-size model, not the int8 one: int8 is smaller but took
+//    about twice as long to speak (docs/voice.md), too slow for conversation. The v1.0 packages were re-uploaded on
+//    26 December 2026 and don't match their publisher's own checksum list, so they aren't used.
+const VOICES = [
+  { archive: "vits-piper-en_GB-northern_english_male-medium", to: "", sha256: "2bb2c1e709f58c11f17c693b3b38f500e110e7f54f2651774ec48b8d41f12c55", files: ["en_GB-northern_english_male-medium.onnx", "tokens.txt", "MODEL_CARD"] },
+  { archive: "kokoro-en-v0_19", to: "kokoro", sha256: "912804855a04745fa77a30be545b3f9a5d15c4d66db00b88cbcd4921df605ac7", files: ["model.onnx", "voices.bin", "tokens.txt", "LICENSE"] },
+];
+async function bundleVoice({ archive, to: folder, sha256, files }) {
+  const name = `${archive}.tar.bz2`, url = `https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/${name}`;
   console.log(`Downloading ${url}`);
   const ttmp = fs.mkdtempSync(path.join(os.tmpdir(), "jarvis-tts-"));
-  const archivePath = path.join(ttmp, TTS.file);
-  await downloadVerified(url, archivePath, TTS.sha256, TTS.file);
+  const archivePath = path.join(ttmp, name);
+  await downloadVerified(url, archivePath, sha256, name);
   const tars = process.platform === "win32" ? ["C:\\Program Files\\Git\\usr\\bin\\tar.exe", "tar"] : ["tar"];
   const gitPath = (p) => p.replace(/\\/g, "/").replace(/^([A-Za-z]):/, "/$1");
   let ok = false;
   for (const t of tars) {
     const git = process.platform === "win32" && t.includes("Git");
-    try { execFileSync(t, ["-xjf", git ? gitPath(archivePath) : archivePath, "-C", git ? gitPath(ttmp) : ttmp, ...TTS.files.map((f) => `${TTS.dir}/${f}`)], { stdio: "inherit" }); ok = true; break; }
+    try { execFileSync(t, ["-xjf", git ? gitPath(archivePath) : archivePath, "-C", git ? gitPath(ttmp) : ttmp, ...files.map((f) => `${archive}/${f}`)], { stdio: "inherit" }); ok = true; break; }
     catch (e) { console.warn(`${t} could not extract: ${e.message}`); }
   }
-  if (!ok) throw new Error("Could not extract the voice model archive");
-  fs.rmSync(ttsDir, { recursive: true, force: true });
-  fs.mkdirSync(ttsDir, { recursive: true });
-  for (const f of TTS.files) { const from = path.join(ttmp, TTS.dir, f), to = path.join(ttsDir, f); try { fs.renameSync(from, to); } catch (e) { if (e.code !== "EXDEV") throw e; fs.copyFileSync(from, to); fs.unlinkSync(from); } }
-  fs.writeFileSync(path.join(ttsDir, ".source"), TTS.sha256);
+  if (!ok) throw new Error(`Could not extract ${name}`);
+  const dir = path.join(bundle, "tts", folder);
+  fs.mkdirSync(dir, { recursive: true });
+  for (const f of files) { const from = path.join(ttmp, archive, f), to = path.join(dir, f); try { fs.renameSync(from, to); } catch (e) { if (e.code !== "EXDEV") throw e; fs.copyFileSync(from, to); fs.unlinkSync(from); } }
+  fs.writeFileSync(path.join(dir, ".source"), sha256);
   fs.rmSync(ttmp, { recursive: true, force: true });
+  console.log(`  verified and bundled ${archive}`);
 }
-console.log(`Bundled Node ${NODE_VERSION} (${target}), the SABLE server, the Parakeet speech model and the local voice into desktop/bundle/`);
+for (const v of VOICES) await bundleVoice(v);
+console.log(`Bundled Node ${NODE_VERSION} (${target}), the SABLE server, the Parakeet speech model and the local voices into desktop/bundle/`);

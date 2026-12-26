@@ -10,7 +10,7 @@
 |---|---|---|
 | Ollama and the model you pick | Everyday conversation, ideas, briefings, summaries, drafts, proposals, reading text documents | No account and no charge. A model is 1.4 to 9.3 GB to download. It uses your computer's memory and electricity |
 | Speech recognition (Parakeet) | Understanding you | Comes with the Windows app, runs on your computer |
-| SABLE's own voice (Piper) | Speaking | Comes with the Windows app, runs on your computer |
+| SABLE's own voice (Kokoro or Piper) | Speaking | Comes with the Windows app, runs on your computer |
 | Wake word | Hearing "Hey SABLE" or "Hey JARVIS" | Runs on your computer |
 | Tasks, reminders, alarms, notes, projects, invoices, trading practice | — | No AI and no outside service |
 | Coinbase, European Central Bank (through Frankfurter) | Bitcoin and currency prices | Public, no key |

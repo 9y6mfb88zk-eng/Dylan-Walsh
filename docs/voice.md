@@ -8,12 +8,15 @@ How SABLE listens, speaks and keeps a conversation going, which parts run on you
 
 | Voice | Where it runs | Cost | When it's used |
 |---|---|---|---|
-| ElevenLabs | ElevenLabs' servers | Billed by ElevenLabs to your key | Your key is set, **and** either paid voices are allowed in AI & costs with "Automatic", or you picked "ElevenLabs" |
-| OpenAI | OpenAI's servers | Billed by OpenAI to your key | Your key is set, **and** either paid voices are allowed with "Automatic" and there is no ElevenLabs key, or you picked "OpenAI" |
-| Local voice (Piper) | On your laptop | Free | "Automatic" (the usual choice), or chosen in Settings → Voice & conversation |
+| Natural voices: George, Lewis, Emma, Isabella (Kokoro) | On your laptop | Free | "Automatic" uses George, if the laptop has more than about 12 GB of memory. You can choose any of them |
+| Local voice (Piper) | On your laptop | Free | While a natural voice is loading, when it is too slow or can't start, on laptops with less memory, or when chosen |
 | Browser / Windows voice | Your device | Free | Nothing else is available, or chosen |
+| ElevenLabs | ElevenLabs' servers | Billed by ElevenLabs to your key | Your key is set, "Allow paid cloud voices" is on, **and** the voice is "Automatic" or "ElevenLabs" |
+| OpenAI | OpenAI's servers | Billed by OpenAI to your key | Your key is set, "Allow paid cloud voices" is on, **and** you picked "OpenAI", or "Automatic" with no ElevenLabs key |
 
-Settings only offers the voices that can actually be used. SABLE never switches to a paid voice on its own. Paid voices are allowed in AI & costs → Spending. Their cost isn't counted in SABLE's spending limits, so set a limit with the company too. On a server of your own, `TTS_PROVIDER` in its settings also counts as allowing that voice.
+Settings only offers the voices that can actually be used.
+
+**Paid voices need your permission, even if you chose one by name.** They speak only while "Allow paid cloud voices" is on in AI & costs. While it is off, the free voice speaks instead. Their cost isn't counted in SABLE's spending limits, so set a limit with the company too. On a server of your own, `TTS_PROVIDER` in its settings also counts as allowing that voice for "Automatic".
 
 ### What makes speech sound less like reading
 
@@ -23,30 +26,80 @@ Settings only offers the voices that can actually be used. SABLE never switches 
   - "£12.50" becomes "12 pounds 50", "21°C" becomes "21 degrees" and "40%" becomes "40 percent";
   - "e.g." becomes "for example";
   - dashes become a short pause, and line breaks become a sentence pause.
+- **Dates, times and numbers in the free voices:** "26/12/2026" is said as a date, "7:05" as "7 oh 5" and "9:00" as "9 o'clock". Numbers such as "1,250" and "3.5" are said whole. Before, the local voice stopped at the comma or point, so "1,250" could be heard as "1, 250".
 - **Pronunciations:** Settings → Voice & conversation → Pronunciations, one `word = how to say it` per line. They apply to every voice.
 - **Speed:** a setting (0.8–1.2×) for every voice, plus "speak more slowly" / "speak faster" / "normal speed" for the rest of a conversation.
   - ElevenLabs: its speed parameter.
   - OpenAI: delivery instructions for gpt-4o-mini-tts (the speed parameter for older models).
-  - Piper: its length scale.
+  - Natural voices and Piper: the length of each sound.
   - Browser voice: the utterance rate.
-  - The local voice changes speed less than the others: 0.8× makes a sentence about 11% longer, and 1.2× only slightly shorter, because Piper stretches the words but not the pauses.
+  - Piper changes speed less than the others: 0.8× makes a sentence about 11% longer, and 1.2× only slightly shorter, because Piper stretches the words but not the pauses.
 - **Volume:** a setting that applies immediately, even mid-sentence.
 
-### The local voice
+### The free voices
 
-- **Model:** Piper "northern_english_male" (medium quality), as converted by sherpa-onnx. It is run by sherpa-onnx, the engine SABLE already uses for speech recognition.
-- **Phonemes:** text is converted by espeak-ng through the `phonemizer` package, clause by clause, keeping punctuation so the voice pauses at commas and full stops.
-- **Measured on this test machine (4 CPU threads, 2 used):**
-  - 6.6 seconds of speech in 0.45 s;
-  - about 0.35 s per sentence once loaded;
-  - 1.5 s for the first sentence when cold, which is avoided by loading it at start-up when it's the voice in use;
-  - repeated short phrases come from a cache instantly.
-- **Size:** 63 MB, bundled in the Windows installer (downloaded and checksum-checked when the installer is built).
-- **Licences and attribution:**
-  - Voice dataset: OpenSLR 83 (Crowdsourced high-quality UK and Ireland English Dialect speech data set, Demirsahin et al., Google), **CC-BY-SA 4.0**.
-  - Piper voice model trained from it by the Piper project (rhasspy).
-  - sherpa-onnx: Apache-2.0.
-  - `phonemizer` (npm): Apache-2.0, bundling espeak-ng data (GPL-3.0).
+Both run on your laptop with sherpa-onnx, the engine SABLE already uses for speech recognition.
+
+- **Natural voices:** Kokoro 82M, version 0.19, full-size model. Four British speakers are offered.
+- **Local voice:** Piper "northern_english_male" (medium quality).
+- **Phonemes:** text is converted by espeak-ng through the `phonemizer` package, clause by clause, keeping punctuation so the voice pauses at commas and full stops. A few sounds are then rewritten for Kokoro.
+
+**How SABLE chooses between them.** A natural voice is much more work for the computer, so SABLE times it.
+
+- At start-up the local voice speaks until the natural voice has loaded and been timed.
+- If making speech takes more than 0.8 of the time it takes to say it, the local voice takes over.
+- If one sentence is overdue, the local voice says that sentence, so you aren't left in silence.
+- SABLE tries the natural voice again after 10 minutes. Each time it is too slow, the wait is six times longer.
+- If the natural voice's files are missing or damaged, the local voice speaks.
+- A preview in Settings always uses the voice you pressed, and says if it is too slow for conversation.
+
+**Speed.** Time to the first sound of a sentence, measured on the test machine (4 processor cores, 2 used for the voice). Each figure is the middle of five runs. In brackets: that time as a share of the sentence's length. Under 1 keeps up with speaking.
+
+| Voice | Short (1.3 s) | Medium (2.4 s) | Long (8 s) |
+|---|---|---|---|
+| Piper | 0.07 s (0.06) | 0.13 s (0.06) | 0.49 s (0.07) |
+| **Kokoro, full size (used)** | 0.66 s (0.51) | 1.11 s (0.46) | 3.33 s (0.42) |
+| Kokoro, int8 (not used) | 1.55 s (1.20) | 2.53 s (1.03) | 7.91 s (0.98) |
+
+- These were taken while other programs were using little of the processor. An earlier quiet run gave Kokoro 0.79, 0.47 and 0.47, and int8 1.49, 1.08 and 0.88.
+- **On a busy machine** (other programs using most of the processor), Kokoro took 0.60 to 1.90 and int8 1.03 to 1.96. The local voice then takes over.
+- **With 4 threads** on the quiet machine Kokoro took 0.26 to 0.31. SABLE gives it half the processor, up to 4 threads.
+- **Your laptop hasn't been measured.** A local AI writing its answer at the same time also slows the voice. That was not measured.
+- Speech is made a sentence at a time, so a long first sentence starts later.
+
+**Memory and size.**
+
+| Voice | Memory in use | Size on disk |
+|---|---|---|
+| Piper | about 160 to 330 MB | 63 MB |
+| Kokoro, full size | about 490 to 800 MB | 351 MB |
+| Kokoro, int8 (not used) | about 630 MB | 140 MB |
+
+The download for Kokoro is 320 MB, so expect the installer to grow by about that much. The finished installer hasn't been measured.
+
+**How clearly they speak.** 15 sentences with prices, dates, times and the name SABLE were spoken, then heard by SABLE's own recogniser (168 words, full-size Kokoro).
+
+| Voice | Words heard wrongly |
+|---|---|
+| Piper, before the number fix | 14 (8.3%) |
+| Piper, now | 5 (3.0%) |
+| Emma, Isabella, Lewis | 1 each (0.6%): "Larnaca" |
+| George | 0 |
+
+- One run of 15 sentences is a small test. Piper varies a little each time.
+- This shows that the words are clear. It doesn't show that a voice sounds natural: **no person has judged that yet.** Listen with the Preview buttons.
+
+**Where the files come from.** Both voices are downloaded from sherpa-onnx's releases when the installer is built, and the build stops if a fingerprint (SHA-256) doesn't match.
+
+- **Why not the int8 model:** it is smaller, but needed about twice as long, too slow for conversation.
+- **Why not Kokoro 1.0:** its packages were replaced on 26 December 2026 and don't match the publisher's own list of fingerprints. They weren't unpacked or tested.
+
+**Licences and attribution:**
+
+- Kokoro 82M by hexgrad: model and voices **Apache-2.0**. The licence is shipped beside the model.
+- Piper's voice dataset: OpenSLR 83 (Crowdsourced high-quality UK and Ireland English Dialect speech data set, Demirsahin et al., Google), **CC-BY-SA 4.0**. The voice model was trained from it by the Piper project (rhasspy).
+- sherpa-onnx: Apache-2.0.
+- `phonemizer` (npm): Apache-2.0, bundling espeak-ng data (GPL-3.0).
 - **Rejected voice:** the "alan" British voice is not used, because its source dataset is marked "All Rights Reserved".
 
 ## Listening

@@ -58,6 +58,7 @@ Version 7.3.0 Release Candidate 1, 26 December 2026. Every feature asked for in 
 | Hands work to specialist agents | `agents.js` | `sable/agents.js`, `worker.js` | agent_runs | Claude key | S, J, W | TESTING | — |
 | Analyse uploaded files | `documents.js` | `routes/upgrade.js` | documents | Local AI for text; Claude key for PDFs | S | TESTING | The local AI reads long documents in part, and says so |
 | Voice: speech recognition and speaking on the laptop | `talk.js` | `local-asr.js`, `local-tts.js` | — | — | S, D, U | VERIFIED | Tested with recorded speech, not a person in a room |
+| Natural free voices (Kokoro: George, Lewis, Emma, Isabella), with Piper stepping in | `settings.js` | `local-tts.js`, `voice.js` | settings | — | S: `rc-voice.test.js` | TESTING | Works and is understood by SABLE's own recogniser. No person has judged how natural it sounds |
 | Wake word "Hey JARVIS" | Windows app | desktop | — | — | D | VERIFIED | — |
 | Wake word "Hey SABLE" | Windows app; check under Settings → Wake word & laptop | desktop | — | — | `desktop/test/electron-hey-sable.js` (computer-made voices) | IMPLEMENTED | Measured with computer-made voices only, not yet with your voice. Figures: `docs/voice.md` |
 | ElevenLabs voice (paid) | `settings.js` | `voice.js` | — | ElevenLabs key | S (stand-in) | REQUIRES EXTERNAL CONNECTION | — |

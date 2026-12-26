@@ -2,7 +2,7 @@ import { Readable } from "node:stream";
 import { recordApiCall } from "./services/diagnostics.js";
 import { config, ttsProvider } from "./config.js";
 import { localAsrAvailable, transcribeLocal } from "./local-asr.js";
-import { isLocalVoice, localVoices, speakLocal } from "./local-tts.js";
+import { freeVoice, isLocalVoice, localVoices, speakLocal } from "./local-tts.js";
 import { getSettings } from "./db.js";
 import { speakable } from "../public/js/speech-text.js";   // shared with the browser voice
 
@@ -10,25 +10,25 @@ import { speakable } from "../public/js/speech-text.js";   // shared with the br
 const paidSpeech = () => !!config.openaiKey && getSettings().ai.paidVoice === true;
 
 /**
- * Which voice speaks (Settings → Voice): "auto" uses the free Piper voice on this computer (or, if you turned on paid
- * voice in AI & costs, a premium voice you've added a key for: ElevenLabs, then OpenAI), otherwise the browser's own
- * voice (null). "kokoro-…" is a more natural free voice on this computer; Piper speaks for it when it is too slow here
- * (local-tts.js). A provider is only ever used when it's actually available; nothing switches to a paid service on its own.
+ * Which voice speaks (Settings → Voice): "auto" uses the free voice on this computer (or, if you turned on paid voice in
+ * AI & costs, a premium voice you've added a key for: ElevenLabs, then OpenAI), otherwise the browser's own voice (null).
+ * The free voice is Kokoro ("kokoro-…"), with Piper speaking for it when it is too slow here (local-tts.js). A provider
+ * is only ever used when it's actually available; nothing switches to a paid service on its own.
  */
 export function speechProvider() {
   const want = getSettings().voice?.provider || "auto";
-  const here = localVoices(), piper = here.includes("piper");
+  const here = localVoices(), free = freeVoice();
   if (want === "browser") return null;
-  if (isLocalVoice(want)) return here.includes(want) ? want : piper ? "piper" : null;
+  if (isLocalVoice(want)) return here.includes(want) ? want : free;
   // Chosen by name or not, a voice that is charged for needs "Allow paid cloud voices"; without it the free voice speaks.
   const paid = getSettings().ai.paidVoice === true;
-  if (want === "elevenlabs") return paid && config.elevenKey ? "elevenlabs" : piper ? "piper" : null;
-  if (want === "openai") return paid && config.openaiKey ? "openai" : piper ? "piper" : null;
+  if (want === "elevenlabs") return paid && config.elevenKey ? "elevenlabs" : free;
+  if (want === "openai") return paid && config.openaiKey ? "openai" : free;
   if (config.ttsProvider === "browser") return null;          // TTS_PROVIDER=browser: the device's own voice
   // A cloud voice is charged by the character, so "auto" uses one only when the user allowed paid voice (or the server's
   // own configuration names it).
   const env = getSettings().ai.paidVoice || (config.ttsProvider && ttsProvider() === config.ttsProvider) ? ttsProvider() : null;
-  return env || (piper ? "piper" : null);
+  return env || free;
 }
 /** The speech providers that can actually be used here (for Settings: nothing is offered that wouldn't work). */
 export function speechProviders() {

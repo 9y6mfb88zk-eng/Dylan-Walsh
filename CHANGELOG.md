@@ -18,6 +18,7 @@ A release candidate is meant for real use and testing. What is finished and what
 - If you update: your data and keys are kept, and Local AI is selected. Until you choose a local model, SABLE offers Claude for each message if you have a key. If ElevenLabs was your "Automatic" voice, the free voice is used until you allow paid voices.
 - Database: one new migration, `014_paid_permission.sql`.
 - **Claude as the main assistant:** choose the Claude model for conversation and for bigger work in AI & costs. Set a daily amount and you can talk to Claude without being asked each time; research, agents and files still ask.
+- **A more natural free voice:** Kokoro, with four speakers. "George" is chosen by itself on a computer with 12 GB of memory or more. The earlier voice, Piper, steps in when it is loading, late or missing. Both run on your computer.
 - **Liquid Glass** for the top bar, the sidebar and the cards at the sides: the glass bends what is behind it at the edges and catches the light. The colours and the layout are the same.
 - "Remind me in 30 minutes to turn the oven off" and other plain requests need no AI at all. They work before any AI is set up.
 - If the Windows app stops unexpectedly, its server stops too.

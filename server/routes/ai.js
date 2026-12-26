@@ -7,7 +7,7 @@ import { rateLimit } from "../security/ratelimit.js";
 import { auditFromReq } from "../security/audit.js";
 import { changed } from "../realtime.js";
 import { localAsrAvailable } from "../local-asr.js";
-import { localTtsAvailable } from "../local-tts.js";
+import { isLocalVoice } from "../local-tts.js";
 import { speechProvider } from "../voice.js";
 import * as usage from "../sable/usage.js";
 import * as policy from "../ai/policy.js";
@@ -32,7 +32,7 @@ function places() {
   return [
     ...policy.FEATURES.map((f) => ({ label: f.label, note: f.local ? f.note || "" : f.why, where: f.local ? "This computer" : "Claude (cloud)", cost: f.local ? "Free" : "Paid, asks first", needs: f.local ? "The computer that runs the local AI must be on" : `${on}, and the internet` })),
     { label: "Listening: speech to text", note: "", where: localAsrAvailable() ? "This computer" : paidVoice && config.openaiKey ? "OpenAI (cloud)" : "Not available here", cost: localAsrAvailable() ? "Free" : paidVoice && config.openaiKey ? "Paid" : "", needs: on },
-    { label: "Speaking: SABLE's voice", note: "", where: ["elevenlabs", "openai"].includes(voice) ? `${voice === "openai" ? "OpenAI" : "ElevenLabs"} (cloud)` : localTtsAvailable() && voice === "piper" ? "This computer" : "The browser or Windows voice", cost: ["elevenlabs", "openai"].includes(voice) ? "Paid" : "Free", needs: on },
+    { label: "Speaking: SABLE's voice", note: "", where: ["elevenlabs", "openai"].includes(voice) ? `${voice === "openai" ? "OpenAI" : "ElevenLabs"} (cloud)` : isLocalVoice(voice) ? "This computer" : "The browser or Windows voice", cost: ["elevenlabs", "openai"].includes(voice) ? "Paid" : "Free", needs: on },
     { label: "Tasks, reminders, alarms, records and scheduled routines", note: "No AI is involved.", where: "SABLE's own database", cost: "Free", needs: on },
     { label: "Prices, weather, flights and maps", note: "", where: "Free public services", cost: "Free", needs: `${on}, and the internet` },
   ];
