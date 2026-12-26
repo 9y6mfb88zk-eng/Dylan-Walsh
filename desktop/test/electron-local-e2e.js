@@ -53,7 +53,7 @@ try {
   const owner = new Device(localUrl.replace("localhost", "127.0.0.1"));
   await owner.call("/api/login", { method: "POST", body: { password: "correct horse battery" } });
   // The everyday assistant is the free one: spoken question in, spoken answer out, nothing sent to Claude.
-  const set = await owner.call("/api/ai/settings", { method: "PATCH", body: { model: "qwen3:4b" } }); check("the free AI on this computer is the one in use", set.data.provider === "local" && (await owner.call("/api/ai")).data.active === "local", JSON.stringify(set.data));
+  const set = await owner.call("/api/ai/settings", { method: "PATCH", body: { model: "qwen3:4b-instruct" } }); check("the free AI on this computer is the one in use", set.data.provider === "local" && (await owner.call("/api/ai")).data.active === "local", JSON.stringify(set.data));
   await main.evaluate(() => { new MutationObserver(() => { if (document.documentElement.dataset.core === "speaking") window.__spoke = true; }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-core"] }); });
   const health = (await owner.call("/api/health")).data;
   check("AI configured from the app's key store", health.integrations.ai.configured);
@@ -99,7 +99,7 @@ try {
   try {
     const w = await until(async () => second.windows().find((x) => /^http:\/\/localhost:\d+/.test(x.url())), 40000); check("with no API key at all, SABLE opens without asking for one", !!w && !second.windows().some((x) => /keys\.html/.test(x.url())));
     await w.waitForSelector("#authPw"); const me = new Device(w.url().replace("localhost", "127.0.0.1").replace(/\/$/, "").split("?")[0].replace(/\/$/, "")); await w.fill("#authPw", "correct horse battery"); await w.fill("#authPw2", "correct horse battery"); await w.click("#authSubmit"); await w.waitForSelector("#core", { timeout: 20000 });
-    await me.call("/api/login", { method: "POST", body: { password: "correct horse battery" } }); await me.call("/api/ai/settings", { method: "PATCH", body: { model: "qwen3:4b" } });
+    await me.call("/api/login", { method: "POST", body: { password: "correct horse battery" } }); await me.call("/api/ai/settings", { method: "PATCH", body: { model: "qwen3:4b-instruct" } });
     const r = await me.call("/api/chat", { method: "POST", body: { text: "Good evening" } }); check("and the free assistant answers", r.status === 200 && r.data.engine === "local", JSON.stringify(r.data).slice(0, 160));
   } finally { await second.close().catch(() => {}); }
 } catch (e) {

@@ -127,11 +127,12 @@ async function pump() {
       if (capture) { captureChunk(pcm); continue; }   // recording a command: don't look for wake words
       if (!cfg?.detect) continue;            // in a conversation (and SABLE isn't talking): the mic is only kept warm
       bridge.pcm(pcm);                       // also feed the "JARVIS" keyword spotter (local, separate process)
+      if (cfg.model === false) continue;     // "Hey SABLE" only: this detector knows just "Hey JARVIS"
       const scores = await engine.push(pcm);
       for (const s of scores) {
         const now = Date.now();
         if (now - lastScoreSent > 100) { bridge.score(s); lastScoreSent = now; }
-        if (detector.update(s, now)) { startCapture({ id: "wake" }); bridge.wake(s); engine.reset(); await engine.prime(); break; }
+        if (detector.update(s, now)) { if (!cfg.check) startCapture({ id: "wake" }); bridge.wake(s); engine.reset(); await engine.prime(); break; }
       }
     }
   } catch (e) { report({ wakeWord: "error", error: `Wake-word engine: ${e.message}` }); }

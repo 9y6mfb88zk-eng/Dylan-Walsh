@@ -66,7 +66,7 @@ export const RENDER = {
     const soon = (D.reminders?.upcoming || []).filter((r) => Date.parse(r.due_at) - Date.now() < 2 * 3600_000).slice(0, 3);
     for (const r of soon) items.push(["timer", "Reminder due", `${r.text} · ${fmtTime(r.due_at)}`, "ok"]);
     const ag = o.ctx.agent;
-    if (o.ctx.desktop) items.push(["mic", "Wake word", ag ? (ag.muted ? "microphone muted" : ag.wakeWord === "listening" ? "listening for “Hey JARVIS” (on this laptop only)" : ag.wakeWord || "starting") : "not reporting", ag && !ag.muted && ag.wakeWord === "listening" ? "ok" : "warn"]);
+    if (o.ctx.desktop) items.push(["mic", "Wake word", ag ? (ag.muted ? "microphone muted" : ag.wakeWord === "listening" ? `listening for “${ag.wakeName || "Hey JARVIS"}” (on this laptop only)` : ag.wakeWord || "starting") : "not reporting", ag && !ag.muted && ag.wakeWord === "listening" ? "ok" : "warn"]);
     el.innerHTML = items.length ? `<ul class="mc-list">${items.map(([ic, t, d, s]) => `<li>${icon(ic)}<div><b>${esc(t)}</b><div class="faint">${esc(d)}</div></div><span class="mc-state-dot ${s}"></span></li>`).join("")}</ul>`
       : empty("No operations in progress. Standing by.");
   },
@@ -171,7 +171,7 @@ export const RENDER = {
       ...(b || []).map((x) => ({ at: utc(x.created_at || x.at), kind: "Briefing", title: `${x.kind || ""} briefing`.trim(), status: "done", body: x.text || x.body || "", n: 0 })),
     ].filter((x) => x.at).sort((a, z) => z.at.localeCompare(a.at)).slice(0, o.expanded ? 12 : 5);
     el.innerHTML = (items.length ? `<ul class="mc-list mc-feed">${items.map((x) => `<li>${icon(x.kind === "Research" ? "intel" : "briefing")}<div><b>${esc(x.title)}</b><div class="faint">${esc(x.kind)} · ${esc(fmtWhen(x.at))}${x.status !== "done" ? ` · ${esc(x.status)}` : ""}${x.n ? ` · ${x.n} source${x.n === 1 ? "" : "s"}` : ""}</div>${o.expanded && x.body ? `<p class="mc-snippet">${esc(String(x.body).replace(/[#*_>]/g, "").slice(0, 260))}…</p>` : ""}</div></li>`).join("")}</ul>`
-      : empty("No research or briefings yet. Ask “Hey JARVIS, research …” to start one."))
+      : empty("No research or briefings yet. Ask “Hey SABLE, research …” to start one."))
       + (o.expanded ? `<div class="row" style="margin-top:10px"><button class="btn small ghost" data-exit="intelligence">${icon("intel")}Open the Intelligence Centre</button><button class="btn small ghost" data-exit="briefings">${icon("briefing")}Briefings</button></div>` : "");
     $$("[data-exit]", el).forEach((x) => x.onclick = () => o.exitTo(x.dataset.exit));
   },

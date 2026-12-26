@@ -47,15 +47,16 @@ export class ServerManager {
       ...process.env, ...Object.fromEntries(Object.entries(env).filter(([, v]) => v !== undefined && v !== "")),
       PORT: String(this.port), HOST: "127.0.0.1", JARVIS_DATA_DIR: this.dataDir, JARVIS_HOSTING: "laptop",
       OAUTH_BASE_URL: `http://localhost:${this.port}`, NODE_ENV: process.env.JARVIS_NODE_ENV || "production",
-      ELECTRON_RUN_AS_NODE: undefined,
+      SABLE_APP_PIPE: "1", ELECTRON_RUN_AS_NODE: undefined,
     };
     delete childEnv.ELECTRON_RUN_AS_NODE;
     this.setState("starting");
     this.child = spawn(this.node, ["--disable-warning=ExperimentalWarning", path.join(this.dir, "server", "index.js")], {
-      cwd: this.dir, env: childEnv, stdio: ["ignore", "pipe", "pipe"], windowsHide: true,
+      cwd: this.dir, env: childEnv, stdio: ["pipe", "pipe", "pipe"], windowsHide: true,
     });
+    this.child.stdin.on("error", () => {});                 // held open while the app runs; closing it stops the server
     this.child.stdout.on("data", (d) => this.log(d));
-    this.child.stderr.on("data", (d) => this.log(d));
+    this.child.stderr.on("data", (d) => { this.log(d); this.why = /SABLE can't start: (.*)/.exec(d)?.[1] || this.why; });
     this.child.on("error", (e) => { this.log(`spawn error: ${e.message}\n`); this.setState("error", e.message); });
     this.child.on("exit", (code, sig) => {
       this.log(`server exited code=${code} signal=${sig}\n`);
@@ -64,7 +65,7 @@ export class ServerManager {
       // Crash recovery with a circuit breaker.
       const now = Date.now();
       this.crashes = this.crashes.filter((t) => now - t < 120_000).concat(now);
-      if (this.crashes.length > 5) return this.setState("error", "The SABLE server keeps stopping. See server.log in the SABLE data folder.");
+      if (this.crashes.length > 5) return this.setState("error", this.why || "The SABLE server keeps stopping. See server.log in the SABLE data folder.");
       this.setState("restarting");
       setTimeout(() => this.start(this.env, this.port).catch(() => {}), 1000 * this.crashes.length);
     });
@@ -93,9 +94,9 @@ export class ServerManager {
     const c = this.child;
     if (!c) return Promise.resolve();
     return new Promise((res) => {
-      const t = setTimeout(() => { try { if (process.platform === "win32") execFileSync("taskkill", ["/pid", String(c.pid), "/T", "/F"]); else c.kill("SIGKILL"); } catch {} res(); }, 4000);
+      const t = setTimeout(() => { try { if (process.platform === "win32") execFileSync("taskkill", ["/pid", String(c.pid), "/T", "/F"]); else c.kill("SIGKILL"); } catch {} res(); }, 5000);
       c.once("exit", () => { clearTimeout(t); res(); });
-      try { c.kill("SIGTERM"); } catch { res(); }
+      try { c.stdin.end(); } catch { res(); }              // a clean stop: Windows has no gentle signal, SIGTERM there ends it mid-write
     });
   }
 }

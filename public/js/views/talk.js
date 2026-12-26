@@ -43,7 +43,7 @@ export async function render(root, ctx) {
     ctx.converse(v);
   });
   $("#mic", root).addEventListener("click", () => ctx.listen());
-  $("#stop", root).addEventListener("click", () => ctx.conversation.interrupt());
+  $("#stop", root).addEventListener("click", () => { const c = ctx.conversation; if (!c.abort && !c.session && voice.state === "idle") toast("SABLE isn't speaking or answering."); else c.interrupt(); });
   $("#end", root).addEventListener("click", () => ctx.conversation.endSession());
   $("#repeat", root).addEventListener("click", async () => { const r = ctx.conversation.lastReply; if (!r) return toast("Nothing to repeat yet."); const sp = voice.createSpeaker(); sp.push(r); sp.finish(); });
   $("#newC", root).addEventListener("click", async () => { await api("/api/conversations", { method: "POST" }); await load(); });
@@ -81,7 +81,8 @@ async function load() {
   sel.innerHTML = list.map((c) => `<option value="${c.id}" data-t="${esc(c.title)}" ${c.id === current ? "selected" : ""}>${esc(c.title)} (${c.count})</option>`).join("");
   const msgs = await api(`/api/conversations/${current}/messages?limit=200`);
   const box = $("#msgs");
-  box.innerHTML = msgs.length ? msgs.map(msgHtml).join("") : `<p class="empty">Nothing yet. Say hello — this conversation follows you between your laptop and your phone.</p>`;
+  box.innerHTML = msgs.length ? msgs.map(msgHtml).join("") : CTX?.session && !CTX.session.brain ? `<div class="empty"><p>No AI is set up yet, so SABLE can't hold a conversation. Setting up the free one takes a few minutes.</p><button class="btn small primary" id="noAi">Open AI & costs</button></div>` : `<p class="empty">Nothing yet. Say hello — this conversation follows you between your laptop and your phone.</p>`;
+  $("#noAi", box)?.addEventListener("click", () => CTX.go("usage"));
   box.scrollTop = box.scrollHeight;
 }
 

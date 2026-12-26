@@ -7,11 +7,48 @@ const GROUPS = [["ai", "AI"], ["voice", "Voice"], ["data", "Data"], ["integratio
 const TESTABLE = ["ai", "weather", "monzo", "google", "smarthome", "tts", "stt", "database", "network", "push"];
 let logTab = "errors", CTX = null, meterStop = null;
 
+// What this version can and can't do, in plain words. Written by hand from FEATURE_REGISTER.md and KNOWN_LIMITATIONS.md:
+// change it when they change. [what, detail, page to open, its name]
+const WORKING = [
+  ["Tasks, reminders, alarms, calendar, notes, goals and projects", "No AI needed."],
+  ["Customers, invoices, income and spending records", "You enter the figures. This is not tax advice."],
+  ["Trading research", "Real past prices for Bitcoin and GBP/USD, strategy tests, and pretend trades only."],
+  ["Starting files for websites and simple browser games", "With versions, a preview and checks."],
+  ["Speaking and listening", "On the laptop. No account needed."],
+  ["Background work", "Carries on with the window closed, while the laptop is on."],
+  ["Approvals, spending limits, emergency stop and daily backups", "Always on."],
+];
+const NEEDS = [
+  ["Conversation, and quick business, game and video ideas", "Need a free AI on this computer: install Ollama, then choose a model. Tested with a stand-in, not yet with a real model.", "usage", "AI & costs"],
+  ["Web research, written market reports, full idea reports and code changes", "Need Claude: a key from Anthropic, and each use costs money. SABLE asks first. The real Claude has not been tested with this version.", "usage", "AI & costs"],
+  ["Your bank, read only", "Needs a Monzo connection.", "money", "Finance"],
+  ["Google Calendar", "Needs a Google connection. SABLE's own calendar works without it.", "calendar", "Calendar"],
+  ["Smart home", "Needs Home Assistant.", "smarthome", "Smart Home"],
+  ["SABLE on your phone", "Needs Tailscale, then pairing. Not yet tried on a real iPhone.", "settings", "Settings"],
+  ["Work while the laptop is off", "Needs a hosted server, about $7 a month. Until then, work waits and continues when the laptop is on."],
+  ["Roblox projects", "SABLE makes the files. You open them in Roblox Studio. They have never been run there."],
+];
+const NOT_YET = [
+  ["Trading with real money", "Left out on purpose."],
+  ["Live prices for currencies", "GBP/USD has one rate per working day."],
+  ["YouTube statistics for your channel", "There is no connection to your YouTube account."],
+  ["Taking card payments", "You mark invoices as paid yourself."],
+  ["Games packaged for Steam or the app stores", "Games run in a browser."],
+  ["“When this happens, do that” rules", "Repeating tasks work."],
+  ["A time limit per task, and working hours", "Tasks are limited by money and by number of steps."],
+  ["Two-factor sign-in", "SABLE is protected by your password."],
+  ["A signed installer", "Windows shows a warning before it installs SABLE."],
+];
+const versionList = (title, tone, rows) => `<div class="stack" style="gap:8px;align-content:start"><div class="row">${statusDot(tone)}<b>${title}</b></div><ul class="list">${rows.map(([what, detail, tab, name]) => `<li class="item"><div class="grow"><div>${esc(what)}</div><div class="faint" style="font-size:12.5px">${esc(detail)}</div>${tab ? `<button class="btn tiny ghost" data-page="${tab}" style="margin-top:6px">Open ${esc(name)}</button>` : ""}</div></li>`).join("")}</ul></div>`;
+const versionPanel = () => `<article class="panel" id="inThisVersion" style="margin-bottom:14px"><div class="panel-head"><span class="label">What's in this version</span><span class="faint" style="font-size:12px">A fixed list, not a live check</span></div>
+      <div class="grid cols-3">${versionList("Working", "ok", WORKING)}${versionList("Needs something from you", "warn", NEEDS)}${versionList("Not in this version yet", "off", NOT_YET)}</div></article>`;
+
 const LEVELS = [["quick", "Quick"], ["full", "Full system"], ["voice", "Voice"], ["ai", "AI"], ["network", "Network"], ["security", "Security"], ["performance", "Performance"], ["hardware", "Hardware"], ["integrations", "Integrations"]];
 export async function render(root, ctx, params = {}) {
   CTX = ctx;
   root.innerHTML = `<div class="page-head"><div><h2 class="title">Diagnostics</h2><p id="dsum">Running checks…</p></div><div class="row wrap"><button class="btn small primary" id="rerun">${icon("refresh")}Run again</button></div></div>
-    <article class="panel" style="margin-bottom:14px"><div class="panel-head"><span class="label">Spoken diagnostics</span><span class="faint" style="font-size:12px">Say “Hey JARVIS, run a full system diagnostic” — every line is a real check</span></div>
+    ${versionPanel()}
+    <article class="panel" style="margin-bottom:14px"><div class="panel-head"><span class="label">Spoken diagnostics</span><span class="faint" style="font-size:12px">Say “Hey SABLE, run a full system diagnostic” — every line is a real check</span></div>
       <div class="row wrap" id="levels">${LEVELS.map(([k, l]) => `<button class="btn small" data-level="${k}">${l}</button>`).join("")}</div>
       <div id="report" style="margin-top:12px"></div>
       <details style="margin-top:10px"><summary class="faint" style="cursor:pointer">Previous runs</summary><ul class="list" id="runs" style="margin-top:8px"></ul></details></article>
@@ -27,6 +64,7 @@ export async function render(root, ctx, params = {}) {
     <article class="panel" style="margin-top:14px"><div class="panel-head"><span class="label">History · last 24 h</span></div><div id="hist" class="stack" style="gap:6px"></div></article>
     <article class="panel" style="margin-top:14px"><div class="panel-head"><span class="label">Logs</span><div class="seg">${[["errors", "Errors"], ["api", "API calls"], ["audit", "Security audit"]].map(([k, l]) => `<button data-l="${k}">${l}</button>`).join("")}</div></div><div class="scroll-x"><table class="tbl" id="logs"></table></div></article>`;
   $("#rerun", root).onclick = load;
+  $$("[data-page]", root).forEach((b) => b.onclick = () => ctx.go(b.dataset.page));
   $$("[data-level]", root).forEach((b) => b.onclick = async () => {
     $$("[data-level]", root).forEach((x) => x.disabled = true);
     try { await ctx.handleUi({ kind: "diagnostics", level: b.dataset.level }, { speak: ctx.settings.voice?.speakReplies !== false && (!!ctx.desktop || !!voice.cfg.tts) }); }

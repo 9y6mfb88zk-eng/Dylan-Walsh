@@ -63,10 +63,12 @@ router.get("/api/sable/overview", (_req, res) => {
 });
 
 const MONEY = { monthlyCapPence: [0, 1_000_000], dailyCapPence: [0, 1_000_000], dailyBackgroundCapPence: [0, 100_000], runCapPence: [1, 20_000], targetProfitPence: [0, 100_000_000] };
+// An emptied box or a stray value is refused rather than read as £0 or 1p.
+const amount = (v) => (typeof v === "number" || (typeof v === "string" && v.trim()) ? Number(v) : NaN);
 router.patch("/api/sable/settings", (req, res) => {
   const b = req.body || {}, p = {};
-  for (const [k, [lo, hi]] of Object.entries(MONEY)) if (k in b) { const n = Math.round(Number(b[k])); if (!Number.isFinite(n) || n < lo || n > hi) return res.status(400).json({ error: `Enter an amount between £${(lo / 100).toFixed(2)} and £${(hi / 100).toLocaleString("en-GB")}.` }); p[k] = n; }
-  if ("usdToGbp" in b) { const n = Number(b.usdToGbp); if (!(n >= 0.3 && n <= 2)) return res.status(400).json({ error: "The exchange rate should be the number of pounds in one dollar, such as 0.79." }); p.usdToGbp = n; }
+  for (const [k, [lo, hi]] of Object.entries(MONEY)) if (k in b) { const n = Math.round(amount(b[k])); if (!Number.isFinite(n) || n < lo || n > hi) return res.status(400).json({ error: `Enter an amount between £${(lo / 100).toFixed(2)} and £${(hi / 100).toLocaleString("en-GB")}.` }); p[k] = n; }
+  if ("usdToGbp" in b) { const n = amount(b.usdToGbp); if (!(n >= 0.3 && n <= 2)) return res.status(400).json({ error: "The exchange rate should be the number of pounds in one dollar, such as 0.79." }); p.usdToGbp = n; }
   if ("concurrency" in b) p.concurrency = Math.max(1, Math.min(4, Math.round(Number(b.concurrency)) || 1));
   if ("approvalHours" in b) p.approvalHours = Math.max(1, Math.min(168, Math.round(Number(b.approvalHours)) || 24));
   if ("vatRegistered" in b) p.vatRegistered = b.vatRegistered === true;

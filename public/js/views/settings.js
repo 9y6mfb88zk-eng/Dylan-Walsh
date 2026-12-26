@@ -54,20 +54,22 @@ const SECTIONS = {
       el.innerHTML = `<article class="panel">${row("Voice output", ctx.session.tts ? `Neural British voice (${ctx.session.tts})` : "Browser voice — add ELEVENLABS_API_KEY or OPENAI_API_KEY on the server for the natural butler voice", '<button class="btn small" id="test">Test</button>')}
         ${row("Voice input on this device", voice.sttMode() === "server" ? (ctx.session.sttLocal ? "Whisper on your laptop (free, private)" : "OpenAI Whisper transcription") : voice.sttMode() === "webspeech" ? "Browser speech recognition" : "Unavailable — type instead", "")}
         ${row("Microphone", "Used only while you hold a conversation", `<select class="inp" id="mic" style="max-width:240px"><option value="">System default</option>${mics.map((m) => `<option value="${esc(m.deviceId)}" ${voice.micDeviceId === m.deviceId ? "selected" : ""}>${esc(m.label || "Microphone")}</option>`).join("")}</select>`)}
-        ${row("Wake word", "“Hey JARVIS” runs on your Windows laptop app. iPhone apps can't listen in the background, so on the phone tap the core or mic instead.", "")}</article>`;
+        ${row("Wake word", "“Hey SABLE” runs in the Windows app on your laptop. iPhone apps can't listen in the background, so on the phone tap the core or mic instead.", "")}</article>`;
       $("#test").onclick = () => { voice.ensureAudio(); voice.speak("Good evening, sir. All systems are operational."); };
       $("#mic").onchange = (e) => { voice.micDeviceId = e.target.value || null; try { localStorage.setItem("jarvis.mic", voice.micDeviceId || ""); } catch {} };
       return;
     }
     const s = await d.getSettings(), st = await d.getStatus();
     el.innerHTML = `<div class="grid cols-2">
-      <article class="panel"><div class="panel-head"><span class="label">Hey JARVIS (local wake word)</span><span class="pill ${st.wakeWord === "listening" ? "ok" : st.wakeWord === "error" ? "bad" : ""}">${esc(st.wakeWord)}</span></div>
-        <p class="muted" style="font-size:13px;margin-top:0">The wake word is still “JARVIS”: the detector on this laptop recognises that name reliably, and “SABLE” not yet. Detection runs entirely on this laptop. No audio leaves the computer until the phrase is heard; then only your command is sent for transcription.</p>
-        ${row("Listen for “Hey JARVIS”", "", sw("wake", s.wakeEnabled))}
-        ${row("Also wake on just “JARVIS”", st.kws === "ready" ? "Second on-device detector for the single word" : st.kws === "error" ? `Unavailable: ${esc(st.kwsError || "")}` : "Starting…", sw("wakeAlone", s.wakeJarvisAlone))}
+      <article class="panel"><div class="panel-head"><span class="label">Wake word</span><span class="pill ${st.wakeWord === "listening" ? "ok" : st.wakeWord === "error" ? "bad" : ""}">${esc(st.wakeWord)}</span></div>
+        <p class="muted" style="font-size:13px;margin-top:0">Detection runs entirely on this laptop. No audio leaves the computer until the phrase is heard; then only your command is handled. Without a wake word you can always press ${esc(s.pttShortcut).replace("CommandOrControl", "Ctrl")} or tap the core.</p>
+        ${row(`Listen for “${esc(st.wakeName || "Hey SABLE")}”`, "", sw("wake", s.wakeEnabled))}
+        ${row("Phrase", st.kws === "error" ? `“Hey SABLE” can't run (${esc(st.kwsError || "")}), so only “Hey JARVIS” works` : st.kws === "ready" ? "What wakes SABLE" : "Starting…", `<select class="inp" id="phrase" style="width:auto">${[["both", "Hey SABLE or Hey JARVIS"], ["sable", "Hey SABLE only"], ["jarvis", "Hey JARVIS only"]].map(([v, n]) => `<option value="${v}" ${v === (s.wakePhrase || "both") ? "selected" : ""}>${n}</option>`).join("")}</select>`)}
+        <div class="row" style="align-items:flex-start;gap:12px;margin:10px 0"><div class="grow"><div>Check it with your voice</div><div class="muted" style="font-size:13px" id="wcText">“Hey SABLE” was measured with computer-made voices, not yours. Say it ten times and see how many are heard.</div></div><button class="btn small" id="wc" ${s.wakeEnabled && !st.muted ? "" : "disabled"}>Start</button></div>
+        ${s.wakePhrase === "sable" ? "" : row("Also wake on just “JARVIS”", "Without the “hey”", sw("wakeAlone", s.wakeJarvisAlone))}
         ${row("Mute microphone", "Stops all listening immediately (also in the tray menu and Ctrl+Shift+M)", sw("mute", st.muted))}
         ${row("Microphone", st.micDevice ? esc(st.micDevice) : "", `<select class="inp" id="mic" style="max-width:220px"><option value="">System default</option>${mics.map((m) => `<option value="${esc(m.deviceId)}" ${s.micDeviceId === m.deviceId ? "selected" : ""}>${esc(m.label || "Microphone")}</option>`).join("")}</select>`)}
-        ${row("Detection threshold", "Higher = fewer false triggers, may need clearer speech", `<input type="range" id="thr" min="0.3" max="0.95" step="0.05" value="${s.threshold}"><span class="mono" id="thrV" style="width:36px">${s.threshold}</span>`)}
+        ${row("“Hey JARVIS” strictness", "Higher = fewer false triggers, may need clearer speech", `<input type="range" id="thr" min="0.3" max="0.95" step="0.05" value="${s.threshold}"><span class="mono" id="thrV" style="width:36px">${s.threshold}</span>`)}
         ${row("Consecutive frames required", "False-trigger protection (each frame is 80 ms)", `<select class="inp" id="frames" style="width:auto">${[1, 2, 3, 4].map((n) => `<option ${n === s.minFrames ? "selected" : ""}>${n}</option>`).join("")}</select>`)}
         ${row("Speech sensitivity", "How loud speech must be to count (after the wake word)", `<input type="range" id="vad" min="0.01" max="0.12" step="0.005" value="${s.vadThreshold}">`)}
         <div style="margin-top:10px"><div class="spread" style="font-size:13px"><span class="muted">Live wake-word score</span><span class="mono" id="score">0.00</span></div><div class="meter" style="margin-top:6px"><i id="meter" style="width:0"></i></div><p class="faint" style="font-size:12px">Say “Hey JARVIS” to see it peak. Last detection: <span id="lastWake">${st.lastWake ? fmtWhen(st.lastWake) : "none yet"}</span></p>
@@ -76,7 +78,7 @@ const SECTIONS = {
       <article class="panel"><div class="panel-head"><span class="label">Windows app</span><span class="faint" style="font-size:12px">v${esc(d.version)}</span></div>
         ${row("Start with Windows", "SABLE starts in the tray when you sign in", sw("autostart", s.autoStart))}
         ${row("Close to tray", "Closing the window keeps SABLE running. Use Exit SABLE in the tray to quit.", sw("tray", s.closeToTray))}
-        ${row("Push-to-talk shortcut", "Works from any app", `<span class="mono">${esc(s.pttShortcut)}</span>`)}
+        ${row("Push-to-talk shortcut", "Works from any app", `<span class="mono">${esc(s.pttShortcut).replace("CommandOrControl", "Ctrl")}</span>`)}
         ${row("Computer control", "Let SABLE open allowlisted apps, folders and documents", sw("computer", s.computerEnabled))}
         ${d.mode === "local" ? row("API keys & AI model", "SABLE runs on this laptop; keys are stored encrypted by Windows", '<button class="btn small" id="keys">Open</button>') : ""}
         ${row("Voice output", ctx.session.tts ? `Neural (${ctx.session.tts})` : "Windows voice (add a TTS key on the server for the butler voice)", '<button class="btn small" id="test">Test</button>')}
@@ -87,7 +89,18 @@ const SECTIONS = {
       </article></div>`;
     const set = (patch) => d.setSettings(patch);
     $("#wake").onchange = (e) => set({ wakeEnabled: e.target.checked });
-    $("#wakeAlone").onchange = (e) => set({ wakeJarvisAlone: e.target.checked });
+    $("#phrase").onchange = async (e) => { await set({ wakePhrase: e.target.value }); this.voice(el, ctx); };
+    let stopCheck = null;
+    const check = async () => {
+      if (stopCheck) return stopCheck();
+      const text = $("#wcText"), btn = $("#wc"); let heard = 0;
+      const off = d.onWakeCheck((r) => { heard = r.heard; if (text.isConnected) text.textContent = `Heard ${heard}. Say it ten times, a few seconds apart.`; });
+      await d.wakeCheck(true); btn.textContent = "Done"; text.textContent = "Listening. Say “Hey SABLE” ten times, a few seconds apart. SABLE won't answer while you're checking.";
+      const timer = setTimeout(() => stopCheck?.(), 90_000), gone = setInterval(() => { if (!btn.isConnected) stopCheck?.(); }, 1000);
+      stopCheck = async () => { stopCheck = null; clearTimeout(timer); clearInterval(gone); off(); await d.wakeCheck(false); if (!btn.isConnected) return; btn.textContent = "Start again"; text.textContent = `Heard ${heard} time${heard === 1 ? "" : "s"}. ${heard >= 9 ? "That's reliable." : heard >= 6 ? "Usable. Being nearer the microphone usually helps." : "Not reliable with this microphone and voice. Try “Hey JARVIS”, or press the shortcut."}`; };
+    };
+    $("#wc").onclick = check;
+    if ($("#wakeAlone")) $("#wakeAlone").onchange = (e) => set({ wakeJarvisAlone: e.target.checked });
     $("#mute").onchange = (e) => d.setMuted(e.target.checked);
     $("#mic").onchange = (e) => set({ micDeviceId: e.target.value || null });
     $("#thr").oninput = (e) => { $("#thrV").textContent = e.target.value; };
@@ -307,7 +320,7 @@ Object.assign(SECTIONS, {
       <article class="panel"><div class="panel-head"><span class="label">Personality</span></div>
         ${row("Reply length", "Spoken replies are kept short either way", `<select class="inp" id="verb" style="width:auto"><option value="brief" ${pe.verbosity !== "detailed" ? "selected" : ""}>Brief</option><option value="detailed" ${pe.verbosity === "detailed" ? "selected" : ""}>More detail</option></select>`)}
         ${row("Form of address", `How often SABLE calls you “${esc(pr.title || "Sir")}”`, `<select class="inp" id="pSir" style="width:auto">${[["never", "Never"], ["rarely", "Rarely"], ["occasionally", "Occasionally"], ["often", "Often"]].map(([k, l]) => `<option value="${k}" ${(pe.sir || "occasionally") === k ? "selected" : ""}>${l}</option>`).join("")}</select>`)}
-        ${row("Voice mode", "Or say “Hey JARVIS, switch to concise mode”", `<select class="inp" id="pMode" style="width:auto">${[["standard", "Standard"], ["cinematic", "Cinematic"], ["concise", "Concise"], ["professional", "Professional"], ["focus", "Focus (fewer interruptions)"]].map(([k, l]) => `<option value="${k}" ${(pe.mode || "standard") === k ? "selected" : ""}>${l}</option>`).join("")}</select>`)}
+        ${row("Voice mode", "Or say “Hey SABLE, switch to concise mode”", `<select class="inp" id="pMode" style="width:auto">${[["standard", "Standard"], ["cinematic", "Cinematic"], ["concise", "Concise"], ["professional", "Professional"], ["focus", "Focus (fewer interruptions)"]].map(([k, l]) => `<option value="${k}" ${(pe.mode || "standard") === k ? "selected" : ""}>${l}</option>`).join("")}</select>`)}
         ${[["formality", "Formality", "Relaxed → very formal", 2], ["humour", "Humour", "None → plenty of dry wit", 1], ["cinematic", "Cinematic language", "Plain → film-style system phrasing", 1]].map(([k, l, sub, d]) => row(l, sub, `<div class="row" style="gap:8px"><input type="range" min="0" max="3" step="1" id="pl-${k}" value="${lvlOf(pe[k], d)}" aria-label="${l}"><b id="plv-${k}" style="min-width:64px">${LVL[lvlOf(pe[k], d)]}</b></div>`)).join("")}
         <p class="faint" style="font-size:12.5px">Whatever the setting, SABLE only states facts from your data or cited sources, and only confirms an action once it has actually been done.</p></article></div>`;
     $("#pSave").onclick = () => P({ profile: { name: $("#pName").value, title: $("#pTitle").value, city: $("#pCity").value, country: $("#pCountry").value } });
@@ -328,7 +341,7 @@ Object.assign(SECTIONS, {
     const provs = ctx.session?.ttsProviders || ["auto", "browser"];
     const provLine = ctx.session?.tts ? `Speaking now: ${esc(PROV[ctx.session.tts] || ctx.session.tts)}` : "Speaking now: the browser / Windows voice";
     el.innerHTML = `<div class="grid cols-2"><article class="panel"><div class="panel-head"><span class="label">Continuous conversation</span></div>
-      ${row("Keep listening after each answer", "After “Hey JARVIS”, ask follow-ups without the wake word. Ends on silence, “End conversation” or “Stop listening”.", sw("cont", v.continuous !== false))}
+      ${row("Keep listening after each answer", "After “Hey SABLE”, ask follow-ups without the wake word. Ends on silence, “End conversation” or “Stop listening”.", sw("cont", v.continuous !== false))}
       ${row("Silence before standby", "How long SABLE waits for a follow-up", `<input class="inp" type="number" id="tout" min="3" max="60" value="${v.timeoutSec || 8}" style="width:80px"> s`)}
       ${row("“Stay with me” keeps listening for", "", `<input class="inp" type="number" id="stay" min="30" max="900" value="${v.stayWithMeSec || 120}" style="width:90px"> s`)}
       ${row("Interrupt by saying “SABLE”", "Stops SABLE mid-sentence (barge-in)", sw("barge", v.bargeIn !== false))}

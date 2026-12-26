@@ -116,7 +116,11 @@ async function uiSound(name) {
   sounds.configureUi({ enabled: true, volume: it.soundVolume ?? 0.5, reduced: !!it.reducedSound });
   if ((await sounds.unlockUi().catch(() => "blocked")) === "playing") sounds[name]?.();
 }
-conversation.onSessionEnd = () => { uiSound("standby"); renderMicChip(); };
+conversation.onSessionEnd = () => {
+  uiSound("standby"); renderMicChip();
+  // Silence ends a conversation: don't leave "Listening…" on screen once the microphone is off.
+  if ($("#caption")?.textContent === "Listening…") ctx.caption("I didn't hear anything. Press the microphone to try again, or type.");
+};
 conversation.onInterrupted = () => uiSound("interrupted");
 const shouldSpeakTyped = () => (ctx.settings.voice?.speakReplies ?? true) && (!!desktop || !!voice.cfg.tts);
 
@@ -144,9 +148,9 @@ function buildNav() {
   $("#collapse").innerHTML = icon("sidebar");
   $("#collapse").onclick = () => { peek(false); $("#app").classList.toggle("collapsed"); try { localStorage.setItem("jarvis.sidebar", $("#app").classList.contains("collapsed") ? "collapsed" : "expanded"); } catch {} };
   try { if (localStorage.getItem("jarvis.sidebar") === "collapsed") $("#app").classList.add("collapsed"); } catch {}
-  const ver = ctx.session?.version || desktop?.version || "";
-  if (ver) $("#sideUser small").textContent = `SABLE ${String(ver).replace(/^(\d+\.\d+)\.0$/, "$1")}`;
-  $("#version").textContent = ver ? `SABLE v${String(ver).replace(/^(\d+\.\d+)\.0$/, "$1")}` : "";
+  const ver = String(ctx.session?.version || desktop?.version || "").replace(/^(\d+\.\d+)\.0(?=$|-)/, "$1").replace(/-rc\.(\d+)$/, " RC$1");   // 7.3.0-rc.1 is too long for the sidebar: 7.3 RC1
+  if (ver) $("#sideUser small").textContent = `SABLE ${ver}`;
+  $("#version").textContent = ver ? `SABLE v${ver}` : "";
 }
 
 /** Unfold one sidebar section (and fold the others, so the sidebar stays short). */
@@ -716,7 +720,7 @@ function afterStartup(r) {
   // Slower services may still be connecting: say how it went once they have answered.
   r?.finished?.then((v) => {
     const t = ctx.settings.profile?.title || "Sir", n = v.problems.length;
-    ctx.caption(n ? `${v.summary}. ${n} item${n === 1 ? "" : "s"} listed in Diagnostics, ${t}.` : `All available systems are online, ${t}.`);
+    ctx.caption(!ctx.session?.brain ? `No AI is set up yet, ${t}. Open AI & costs for the free one.` : n ? `${v.summary}. ${n} item${n === 1 ? "" : "s"} listed in Diagnostics, ${t}.` : `All available systems are online, ${t}.`);
     loadDiag();
     if (!v.problems.some((p) => p.critical) && ctx.settings.startup?.screen !== "off" || !n) return;
     const b = $("#banner"); b.innerHTML = `${esc(v.summary)}: ${esc(v.problems.map((p) => p.label).join(", "))}. <button class="btn tiny" id="bannerDiag">Diagnostics</button> <button class="x" id="bannerX" aria-label="Dismiss">×</button>`; b.hidden = false;

@@ -9,7 +9,7 @@ function show(r, signal) {
   return new Promise((resolve) => {
     const d = document.createElement("dialog"); d.className = "modal paid"; d.setAttribute("aria-labelledby", "paidT");
     d.innerHTML = `<h3 id="paidT">Use Claude for this?</h3><p class="paid-what">${esc(r.what)}</p>${r.reason && r.reason !== r.what ? `<p class="muted">${esc(r.reason)}</p>` : ""}
-      <p class="paid-cost">${icon("money")}<span>${esc(r.text)}</span></p><p class="note">Nothing has been sent yet. This covers one request only${r.optional ? ". If you say no, SABLE carries on without Claude" : ""}.</p>
+      <p class="paid-cost">${icon("money")}<span>${esc(r.text)}</span></p><p class="note">Nothing has been sent yet. This covers ${/background task/i.test(r.what) ? "this task" : "one request"} only${r.optional ? ". If you say no, SABLE carries on without Claude" : ""}.</p>
       <div class="row wrap" style="justify-content:flex-end;margin-top:16px"><button class="btn ghost" data-no>No, don't spend</button><button class="btn primary" data-yes>Yes, use Claude</button></div>`;
     let done = false;
     const end = (v) => { if (done) return; done = true; signal?.removeEventListener("abort", no); d.close(); d.remove(); resolve(v); }, no = () => end(false);

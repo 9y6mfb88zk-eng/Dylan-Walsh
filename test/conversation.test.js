@@ -3,6 +3,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { DatabaseSync } from "node:sqlite";
 import { startMock } from "./mock-upstream.js";
 import { startServer, Device, sleep, waitFor } from "./helpers.js";
 import { titleHint, recentOpenings, summariseArgs, toolTrace } from "../server/services/dialogue.js";
@@ -127,6 +128,9 @@ test("interrupting a reply stops generation, keeps only what was produced, and t
   assert.ok(reply, "the partial reply was saved");
   assert.ok(reply.content.length < 300, "only the part produced before the interruption");
   assert.match(reply.meta, /"interrupted":true/);
+  // The spending record counts what was written before the stop, not the "1 token" Claude reports at the start.
+  const db = new DatabaseSync(`${srv.dataDir}/jarvis.db`, { readOnly: true }), row = db.prepare("SELECT output_tokens AS n, cost_micros AS c FROM ai_usage WHERE partial = 1 ORDER BY id DESC LIMIT 1").get(); db.close();
+  assert.ok(row.n >= reply.content.length / 4 && row.c > 0, `${row.n} tokens recorded for ${reply.content.length} characters`);
   await stream({ text: "Wait, explain that again", clientId: "c-int2" });
   assert.match(lastSystem(), /The user interrupted your last reply\. They heard only: \\"Once upon a time/);
   const hist = lastMessages();

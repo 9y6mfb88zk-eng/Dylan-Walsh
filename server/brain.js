@@ -26,6 +26,7 @@ import { metered, withUsageContext, requestContext, outOfCredit, costMicros, mic
 import { engineFor, askFirst, needPermission, setNoCredit, aiSettings } from "./ai/policy.js";
 import * as ollama from "./ai/ollama.js";
 import { localTurn, localText, localStructured, localSystem, tidy } from "./ai/assistant.js";
+import { plainRequest } from "./ai/plain.js";
 import { localDate, describeLocal } from "./services/time.js";
 import { CATEGORIES as FIN_CATS } from "./finance/categorize.js";
 import { TASK_CATEGORIES, REMINDER_REPEATS } from "./services/work.js";
@@ -48,7 +49,7 @@ export function friendlyAiError(e) {
     : e instanceof Anthropic.RateLimitError ? "Anthropic is rate-limiting requests right now. Try again in a moment."
     : e.status === 529 || e.status >= 500 ? "Anthropic's service is busy or having problems. Try again shortly."
     : e instanceof Anthropic.APIConnectionError ? "Couldn't reach Anthropic. Check the internet connection."
-    : `The AI request failed: ${m.slice(0, 200)}`;
+    : `Claude refused the request: ${String(e.error?.error?.message || m).slice(0, 200)}`;
   if (outOfCredit(e)) setNoCredit(true);
   return Object.assign(new Error(outOfCredit(e) ? "Your Anthropic account has no credit left, so Claude can't answer. SABLE never buys credit. The free AI on this computer isn't affected." : msg), { status: outOfCredit(e) ? 402 : 502, expose: true, code: outOfCredit(e) ? "no_credit" : "ai_error" });
 }
@@ -618,7 +619,8 @@ export async function chat({ text, conversationId, deviceId, deviceKind, clientI
   const byName = /^\s*(?:(?:hey|ok|okay)\s+)?(?:sable[,\s]+)?(?:please\s+)?(?:ask|use) claude\b/i.test(text), asked = wanted === "claude" || byName;
   const pick = asked ? { engine: client ? "claude" : null, reason: client ? "You asked for Claude." : "Claude isn't set up. You can add an Anthropic key in API keys if you want it." } : await engineFor("chat");
   const answerLocally = (note = null, stored = false) => localReply({ stored, text, conversationId, clientId, deviceId, ctx, turns, summary, cut, replies, session, voice, onEvent, signal, note });
-  if (pick.engine === "local") return answerLocally();
+  // "Remind me at 5 to…" needs no AI at all, so it works even before a model has been set up.
+  if (pick.engine === "local" || (!asked && aiSettings().provider !== "claude" && plainRequest(text))) return answerLocally();
   if (!pick.engine && !pick.canAsk) {
     const reply = asked ? pick.reason : `${pick.reason} ${ollama.last().running ? "Choose or download one in AI and costs." : "Set it up in AI and costs. It's free, and it takes a few minutes."} Your tasks, reminders, notes and everything else still work.`;
     conversations.add({ conversationId, role: "user", content: text, deviceId, clientId });
@@ -653,7 +655,11 @@ export async function chat({ text, conversationId, deviceId, deviceKind, clientI
         stream.on("text", (delta) => { partial += delta; if (sep && delta.trim()) { onEvent({ type: "delta", text: " " }); sep = false; } onEvent({ type: "delta", text: delta }); });
         stream.on("streamEvent", (ev) => { if (ev.type === "content_block_start" && ev.content_block?.type === "server_tool_use") onEvent({ type: "tool", name: ev.content_block.name, phase: "start" }); });
         return stream.finalMessage();
-      }, { onPartial: () => stream?.currentMessage?.usage }).catch((e) => { if (signal?.aborted) return null; throw e; });
+      }, { onPartial: () => {
+        // Stopped part way: what was read is known, what was written is only reported at the very end, so count it from the text.
+        const m = stream?.currentMessage; if (!m?.usage) return null;
+        return { ...m.usage, output_tokens: Math.max(m.usage.output_tokens || 0, Math.ceil(JSON.stringify(m.content || []).length / 3)) };
+      } }).catch((e) => { if (signal?.aborted) return null; throw e; });
       if (!msg) { aborted = true; if (partial.trim()) said.push(partial.trim()); break; }
     } else msg = await ai("chat", params);
     } catch (e) {

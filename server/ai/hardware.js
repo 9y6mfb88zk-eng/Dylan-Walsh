@@ -12,13 +12,13 @@ import { LOCAL_TOOLS, localSystem, tidy } from "./assistant.js";
 
 const GB = 1024 ** 3;
 /**
- * The models SABLE offers, smallest first. All are free to use, run entirely on this computer and can use SABLE's tools.
+ * The models SABLE offers, smallest first. Not plain "qwen3:4b": that one now writes its reasoning into every answer. All are free to use, run entirely on this computer and can use SABLE's tools.
  * sizeGb is the download; needsGb is the memory it takes while answering, with room for the conversation.
  */
 export const MODELS = [
   { name: "qwen3:1.7b", label: "Small", sizeGb: 1.4, needsGb: 2.4, licence: "Apache 2.0", about: "Quick on modest laptops. Fine for chat, reminders and simple ideas. Weakest on facts." },
   { name: "llama3.2:3b", label: "Small, chatty", sizeGb: 2.0, needsGb: 3.2, licence: "Llama 3.2 Community Licence", about: "Natural conversation. Less dependable with tasks and reminders." },
-  { name: "qwen3:4b", label: "Balanced", sizeGb: 2.5, needsGb: 4.0, licence: "Apache 2.0", about: "The usual choice for a laptop with 16 GB of memory: better ideas and more reliable with tasks." },
+  { name: "qwen3:4b-instruct", label: "Balanced", sizeGb: 2.5, needsGb: 4.0, licence: "Apache 2.0", about: "The usual choice for a laptop with 16 GB of memory: better ideas and more reliable with tasks." },
   { name: "qwen3:8b", label: "Larger", sizeGb: 5.2, needsGb: 7.2, licence: "Apache 2.0", about: "Noticeably better answers. Wants a graphics card with 8 GB, or a fast computer with 32 GB of memory." },
   { name: "qwen3:14b", label: "Largest offered", sizeGb: 9.3, needsGb: 12, licence: "Apache 2.0", about: "Only for a graphics card with 12 GB or more." },
 ];
@@ -80,6 +80,8 @@ export async function startEngine() {
 
 // ---------------------------------------------------------------- The speed test
 /** People listen to about 3 pieces of a word a second, so below that speech would stall. */
+/** Some models think aloud and can't be told not to. Useless for a spoken assistant, however quick. */
+const ALOUD = /^\s*(?:okay|ok|alright|hmm|let me|first)?[,.\s]*(?:the user|let me think|i need to (?:respond|answer|figure))/i;
 export const COMFORTABLE = { perSec: 7, firstWordMs: 6000 };
 const TRIALS = [
   { id: "chat", ask: "Good evening. What should I think about before a job interview?", good: (r) => r.text.length > 60 && !r.toolCalls.length },
@@ -103,13 +105,14 @@ export async function benchmark(model, { signal } = {}) {
     const cold = await ask("Hello", 5), rows = [];
     for (const t of TRIALS) { testing.step++; changed("ai"); const r = await ask(t.ask, 220); rows.push({ id: t.id, ok: t.good(r), ...r.stats, sample: tidy(r.text).slice(0, 400) || r.toolCalls.map((c) => `${c.name} ${JSON.stringify(c.input)}`).join("; ").slice(0, 400) }); }
     await ollama.refresh(); const l = ollama.last().loaded.find((x) => x.name === model), perSec = mid(rows.filter((r) => r.tokens > 15).map((r) => r.perSec)), firstWordMs = mid(rows.map((r) => r.firstWordMs));
-    const out = { model, at: new Date().toISOString(), startMs: cold.stats.totalMs, firstWordMs, perSec: perSec && +perSec.toFixed(1), readsPerSec: mid(rows.map((r) => r.promptPerSec)), memoryGb: l ? +(l.size / GB).toFixed(1) : null, onCard: l?.size ? Math.round((l.vram / l.size) * 100) : 0, freeBeforeGb: +(before / GB).toFixed(1), freeDuringGb: +(os.freemem() / GB).toFixed(1), passed: rows.filter((r) => r.ok).length, of: rows.length, rows };
+    const out = { model, at: new Date().toISOString(), startMs: cold.stats.totalMs, firstWordMs, perSec: perSec && +perSec.toFixed(1), readsPerSec: mid(rows.map((r) => r.promptPerSec)), memoryGb: l ? +(l.size / GB).toFixed(1) : null, onCard: l?.size && lastAssessment()?.gpu?.some((g) => g.kind !== "shared") ? Math.round((l.vram / l.size) * 100) : 0, freeBeforeGb: +(before / GB).toFixed(1), freeDuringGb: +(os.freemem() / GB).toFixed(1), passed: rows.filter((r) => r.ok).length, of: rows.length, rows };
     out.verdict = verdict(out);
     kvSet("ai.benchmarks", { ...benchmarks(), [model]: out });
     return out;
   } finally { testing = null; changed("ai"); }
 }
 function verdict(b) {
+  if (b.rows.filter((r) => ALOUD.test(r.sample)).length > 1) return { level: "bad", text: "It writes out its private reasoning instead of just answering. Choose another model." };
   if (b.freeDuringGb < 0.7) return { level: "bad", text: "It leaves too little free memory, so the whole computer would slow down. Choose a smaller model." };
   if (!b.perSec || b.perSec < 3.5) return { level: "bad", text: "Too slow on this computer to talk to. Choose a smaller model." };
   if (b.perSec < COMFORTABLE.perSec || (b.firstWordMs || 0) > COMFORTABLE.firstWordMs) return { level: "fair", text: "Usable, with a noticeable wait. A smaller model would feel quicker." };

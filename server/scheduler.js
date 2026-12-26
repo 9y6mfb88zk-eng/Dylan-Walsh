@@ -76,8 +76,8 @@ export async function backup() {
   const dir = path.join(config.dataDir, "backups");
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, `jarvis-${new Date().toISOString().slice(0, 10)}.db`);
-  if (fs.existsSync(file)) fs.rmSync(file);
-  db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`);
+  const part = `${file}.part`; fs.rmSync(part, { force: true });     // the old backup stays until the new one is whole
+  db.exec(`VACUUM INTO '${part.replace(/'/g, "''")}'`); fs.renameSync(part, file);
   try { fs.chmodSync(file, 0o600); } catch {}
   const old = fs.readdirSync(dir).filter((f) => /^jarvis-\d{4}-\d{2}-\d{2}\.db$/.test(f)).sort().slice(0, -7);
   for (const f of old) fs.rmSync(path.join(dir, f));

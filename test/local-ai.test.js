@@ -2,22 +2,26 @@
 // tests prove who is asked, what is sent and what is refused. Tests with a real local model are in test/local-model.js.
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { startMock } from "./mock-upstream.js";
 import { startOllama } from "./mock-ollama.js";
+import { startPrices } from "./price-stand-in.js";
 import { startServer, Device, waitFor, sleep } from "./helpers.js";
 
-let claude, local, srv, me;
-const PASSWORD = "correct horse battery", MODEL = "qwen3:4b";
+let claude, local, prices, srv, me;
+const PASSWORD = "correct horse battery", MODEL = "qwen3:4b-instruct";
 const claudeCalls = () => claude.log.anthropic.length;
 before(async () => {
   Device.paid = false;
-  claude = await startMock(); local = await startOllama();
-  srv = await startServer(claude, { ...local.env, JARVIS_MODEL: "claude-haiku-5-5" }); me = new Device(srv.base);
+  claude = await startMock(); local = await startOllama(); prices = await startPrices({ mode: "down" });
+  srv = await startServer(claude, { ...local.env, ...prices.env, JARVIS_MODEL: "claude-haiku-5-5" }); me = new Device(srv.base);
   assert.equal((await me.call("/api/setup", { method: "POST", body: { code: "SETUP-1234", password: PASSWORD } })).status, 201);
 });
-after(async () => { Device.paid = true; await srv?.stop(); await local?.close(); await claude?.server.close(); });
+after(async () => { Device.paid = true; await srv?.stop(); await local?.close(); prices?.close(); await claude?.server.close(); });
 /** Restart SABLE on the same data: settings must survive, and the per-minute request limits start afresh. */
-const restart = async () => { await srv.stop(); srv = await startServer(claude, { ...local.env, JARVIS_MODEL: "claude-haiku-5-5", JARVIS_DATA_DIR: srv.dataDir }); me.base = srv.base; await waitFor(async () => (await ai()).localReady, 5000); };
+const restart = async () => { await srv.stop(); srv = await startServer(claude, { ...local.env, ...prices.env, JARVIS_MODEL: "claude-haiku-5-5", JARVIS_DATA_DIR: srv.dataDir }); me.base = srv.base; await waitFor(async () => (await ai()).localReady, 5000); };
 const post = (p, body = {}, headers = {}, method = "POST") => me.call(p, { method, body, headers });
 const set = (b) => post("/api/ai/settings", b, {}, "PATCH");
 const say = (text, o = {}, headers) => post("/api/chat", { text, ...o }, headers);
@@ -49,12 +53,19 @@ test("everyday conversation, ideas and history run locally, and cost nothing", a
 });
 
 test("tasks, reminders and memory really happen, and their dates are worked out by SABLE", async () => {
-  const before = local.chats.length, r = await say("Remind me to call the garage at 09:15");
+  const before = local.chats.length, r = await say("I need a reminder to call the garage at 09:15");
   assert.match(r.data.reply, /^I'll remind you (today|tomorrow) at 09:15: call the garage/);
   assert.equal(local.chats.length, before + 1, "the confirmation comes from the result, without a second wait");
   assert.ok([(await me.call("/api/reminders")).data].flat().flatMap((x) => x.upcoming || x.list || x).some((x) => x.text === "call the garage" && Date.parse(x.due_at) > Date.now()));
-  assert.match((await say("Add buy printer paper to my to-do list")).data.reply, /Added to your list: buy printer paper/); assert.ok((await me.call("/api/tasks")).data.some((t) => t.title === "buy printer paper"));
+  assert.match((await say("I need buy printer paper on my to-do list")).data.reply, /Added to your list: buy printer paper/); assert.ok((await me.call("/api/tasks")).data.some((t) => t.title === "buy printer paper"));
   assert.match((await say("Remember that I prefer trains to planes")).data.reply, /I'll remember that/); assert.ok(JSON.stringify((await me.call("/api/memories")).data).includes("trains to planes"));
+});
+
+test("a plain request is done at once, without asking the model", async () => {
+  const before = local.chats.length, r = await say("Remind me to water the plants at 08:20"); assert.match(r.data.reply, /^I'll remind you (today|tomorrow) at 08:20: water the plants/); assert.equal(r.data.engine, "local");
+  assert.ok(JSON.stringify((await me.call("/api/reminders")).data).includes("water the plants"));
+  assert.match((await say("Add renew the van tax to my to-do list")).data.reply, /Added to your list: renew the van tax/); assert.match((await say("What's on my list?")).data.reply, /to do: .*renew the van tax/);
+  assert.equal(local.chats.length, before);
 });
 
 test("SABLE doesn't let the model claim something it didn't do", async () => {
@@ -187,6 +198,7 @@ test("running out of Claude credit: said plainly, answered locally, and never to
 test("cloud voices and paid memory search stay off until they are turned on", async () => {
   const s = (await me.call("/api/session")).data; assert.notEqual(s.tts, "elevenlabs"); assert.equal(claude.log.tts.length, 0);
   await set({ paidVoice: true }); assert.equal((await me.call("/api/session")).data.tts, "elevenlabs"); await set({ paidVoice: false });
+  await post("/api/settings", { voice: { provider: "elevenlabs" } }, {}, "PATCH"); assert.notEqual((await me.call("/api/session")).data.tts, "elevenlabs", "choosing it by name doesn't get round the switch"); await post("/api/settings", { voice: { provider: "auto" } }, {}, "PATCH");
 });
 
 test("the hardware check, download and speed test work and pick something sensible", async () => {
@@ -194,4 +206,114 @@ test("the hardware check, download and speed test work and pick something sensib
   const a = await ai(), small = a.models[0]; assert.equal(small.installed, false); const d = await post("/api/ai/models", { model: small.name }); assert.ok([202, 409].includes(d.status), JSON.stringify(d.data));
   if (d.status === 202) { const t = await waitFor(async () => { const x = (await ai()).models[0]; return x.test && x; }, 15_000); assert.ok(t); assert.equal(t.installed, true); assert.ok(t.test.perSec > 0); assert.equal((await ai()).model, MODEL, "a download never replaces the model in use"); }
   assert.equal((await post("/api/ai/test", { model: "nope" })).status, 404); assert.equal((await me.call(`/api/ai/models/${encodeURIComponent(small.name)}`, { method: "DELETE" })).status, d.status === 202 ? 200 : 404);
+});
+
+// ---------------------------------------------------------------- Figures come from SABLE's records, never from the model
+const day = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+const stream = async (body, headers = {}) => { const r = await fetch(`${srv.base}/api/chat/stream`, { method: "POST", headers: { "content-type": "application/json", cookie: me.cookie, "x-jarvis": "1", ...headers }, body: JSON.stringify(body) }); return (await r.text()).split("\n\n").filter((x) => x.startsWith("data: ")).map((x) => JSON.parse(x.slice(6))); };
+
+test("a Bitcoin price is answered on this computer from the stored figure, with its date", async () => {
+  await restart(); await set({ provider: "local" }); const n = claudeCalls();
+  let r = await say("What is the price of Bitcoin?"); assert.equal(r.status, 200); assert.equal(r.data.engine, "local");
+  assert.match(r.data.reply, /no stored prices for Bitcoin/); assert.doesNotMatch(r.data.reply, /\d/, "no figure when there is none");
+  prices.mode = "ok"; const got = await post("/api/trading/series/fetch", { symbol: "BTC-USD" }); assert.ok(got.status < 300, JSON.stringify(got.data));
+  const series = (await me.call("/api/trading/series")).data.find((x) => x.symbol === "BTC-USD"), asked = local.chats.length;
+  r = await say("What is the price of Bitcoin?");
+  assert.ok(r.data.reply.startsWith(`Bitcoin closed at 110 US dollars on ${day(series.to)} ${series.to.slice(0, 4)}.`), r.data.reply); assert.match(r.data.reply, /historical daily close \(Coinbase Exchange daily candles\), not a live price/);
+  assert.equal(local.chats.length, asked + 1, "the model isn't given the figure to reword"); assert.equal(r.data.pence, 0);
+  const ev = await stream({ text: "How much is bitcoin worth?", voice: true }); assert.equal(ev.filter((e) => e.type === "delta").map((e) => e.text).join("").trim(), ev.at(-1).reply); assert.match(ev.at(-1).reply, /110 US dollars/);
+  assert.match((await say("What is Bitcoin worth in pounds?")).data.reply, /^Bitcoin closed at 110 pounds on /);
+  local.handler = (b) => (b.messages.some((m) => m.role === "tool") ? null : { calls: [{ function: { name: "market_price", arguments: { symbol: "GBP/USD" } } }] });
+  assert.match((await say("What's the pound to dollar rate?")).data.reply, /^The pound closed at 1\.25 US dollars on .* not a live price/);
+  local.handler = () => ({ calls: [{ function: { name: "market_price", arguments: { symbol: "TSLA" } } }] }); assert.match((await say("What are Tesla shares at?")).data.reply, /only look up Bitcoin and the pound/);
+  local.handler = null; assert.equal(claudeCalls(), n);
+});
+
+test("a price or forecast the model makes up is not passed on", async () => {
+  let turns = 0; local.handler = () => (turns++ ? { calls: [{ function: { name: "market_price", arguments: { symbol: "BTC/USD" } } }] } : { text: "Bitcoin is at $67,123 right now." });
+  let r = await say("What is Bitcoin worth?"); assert.doesNotMatch(r.data.reply, /67,123/); assert.match(r.data.reply, /110 US dollars/);
+  local.handler = () => ({ text: "Bitcoin is at $67,123 right now." }); const ev = await stream({ text: "What is Bitcoin worth now?" });
+  assert.doesNotMatch(JSON.stringify(ev), /67,123/, "not even while streaming"); assert.match(ev.at(-1).reply, /won't guess at a figure/);
+  local.handler = () => ({ text: "It is 31 degrees and sunny." }); assert.match((await say("What's the weather like?")).data.reply, /won't guess at a figure/); local.handler = null;
+});
+
+test("the weather is SABLE's own forecast, for the place and day asked about", async () => {
+  const r = await say("What's the weather like?"), n = claudeCalls(); assert.equal(r.data.engine, "local");
+  assert.match(r.data.reply, /^In .+ it's 21°C now, mainly clear, and wind of 12 km\/h\. Today: mainly clear, 14 to 23°C, 5% chance of rain\. Tomorrow: clear skies, 15 to 24°C, 0% chance of rain\. That's Open-Meteo's forecast\.$/);
+  const later = new Date(Date.now() + 2 * 86400_000).toISOString().slice(0, 10); local.handler = () => ({ calls: [{ function: { name: "get_weather", arguments: { place: "Tokyo" } } }] });
+  const t = (await say(`Will it rain in Tokyo on ${day(later).split(" ")[0]}?`)).data.reply; assert.match(t, /^For Tokyo/); assert.ok(t.includes(`${day(later)}: light rain, 13 to 20°C, 70% chance of rain.`), t); assert.doesNotMatch(t, /Today/);
+  local.handler = () => ({ calls: [{ function: { name: "get_weather", arguments: { place: "home" } } }] }); assert.doesNotMatch((await say("What's the weather at home?")).data.reply, /Larnaca/, "home is not looked up as a town called Home");
+  // Having looked something up doesn't let the model claim it also changed something.
+  let step = 0; local.handler = () => (step++ ? { text: "I've added an umbrella to your list." } : { calls: [{ function: { name: "get_weather", arguments: {} } }, { function: { name: "find_notes", arguments: { query: "umbrella" } } }] });
+  const c = await say("Check the weather and add an umbrella to my list"); assert.match(c.data.reply, /nothing has been changed/); local.handler = null; assert.equal(claudeCalls(), n);
+});
+
+test("business, game and video ideas in plain conversation, typed or spoken, are local and free", async () => {
+  await restart(); const n = claudeCalls(), was = (await spent()).month.pence;
+  for (const text of ["Give me a business idea for someone with £200", "Give me an idea for a cosy puzzle game", "Give me an idea for a YouTube video about canals"]) {
+    const r = await say(text); assert.equal(r.status, 200); assert.equal(r.data.engine, "local"); assert.equal(r.data.pence, 0); assert.deepEqual(r.data.offers, []); assert.ok(r.data.reply.length > 10);
+    const v = (await stream({ text, voice: true })).at(-1); assert.equal(v.type, "done"); assert.equal(v.engine, "local"); assert.equal(v.pence, 0);
+  }
+  local.handler = (b) => (b.messages.at(-1).role === "tool" ? null : { calls: [{ function: { name: "save_idea", arguments: { kind: "content", title: "Canals at night", summary: "A quiet film about locks." } } }] });
+  assert.match((await say("Save that video idea")).data.reply, /^Saved in the .+: Canals at night\.$/); local.handler = null;
+  assert.equal(claudeCalls(), n); assert.equal((await spent()).month.pence, was);
+});
+
+// ---------------------------------------------------------------- Trying to get round the question
+test("one yes is one request: not two at once, not the other address, not spoken", async () => {
+  await restart(); const n = claudeCalls(), body = { text: "Ask Claude about otters" }, q = await say(body.text), id = q.data.request.id, h = { "x-sable-permit": id };
+  assert.equal((await post("/api/chat", body, h)).status, 402, "a question that wasn't answered isn't a yes");
+  await post(`/api/ai/permits/${id}`, { decision: "approve" });
+  assert.equal((await stream({ ...body, voice: true }, h)).at(-1).code, "paid_permission", "it belongs to the address it was given for");
+  const both = await Promise.all([post("/api/chat", body, h), post("/api/chat", body, h), post("/api/chat", body, h)]); assert.deepEqual(both.map((r) => r.status).sort(), [200, 402, 402]); assert.equal(claudeCalls(), n + 1);
+  const spoken = await stream({ text: "Ask Claude about stoats", voice: true }); assert.equal(spoken.at(-1).code, "paid_permission"); assert.ok(spoken.at(-1).request.maxPence > 0); assert.equal(claudeCalls(), n + 1); assert.equal(claude.log.tts.length, 0); assert.equal(claude.log.stt, 0);
+});
+
+test("reading a PDF asks for that PDF and that question only; a text document stays here", async () => {
+  const n = claudeCalls(), up = async (name, type, raw) => (await me.call(`/api/documents?name=${name}`, { method: "POST", raw, headers: { "content-type": type } })).data;
+  const pdf = (t) => Buffer.from(`%PDF-1.4\n1 0 obj<<>>endobj\n% ${t}\ntrailer<<>>\n%%EOF`), a = await up("a.pdf", "application/pdf", pdf("a")), b = await up("b.pdf", "application/pdf", pdf("b")), t = await up("t.txt", "text/plain", Buffer.from("The lease ends in May."));
+  assert.ok(a.id && b.id && t.id, JSON.stringify([a, b, t]));
+  const free = await post(`/api/documents/${t.id}/analyze`, {}); assert.equal(free.status, 200, JSON.stringify(free.data)); assert.equal(free.data.engine, "local");
+  const q = await post(`/api/documents/${a.id}/analyze`, { question: "What is it?" }); assert.equal(q.status, 402); await post(`/api/ai/permits/${q.data.request.id}`, { decision: "approve" }); const h = { "x-sable-permit": q.data.request.id };
+  assert.equal((await post(`/api/documents/${b.id}/analyze`, { question: "What is it?" }, h)).status, 402); assert.equal((await post(`/api/documents/${a.id}/analyze`, { question: "Translate all of it" }, h)).status, 402); assert.equal(claudeCalls(), n);
+  assert.equal((await post(`/api/documents/${a.id}/analyze`, { question: "What is it?" }, h)).status, 200); assert.equal(claudeCalls(), n + 1); assert.equal((await post(`/api/documents/${a.id}/analyze`, { question: "What is it?" }, h)).status, 402);
+});
+
+test("local AI stopping mid-reply never becomes a Claude request, whichever way of answering is chosen", async () => {
+  const n = claudeCalls();
+  for (const provider of ["local", "hybrid"]) {
+    await set({ provider }); local.breakAfter = 3; const ev = await stream({ text: "Tell me about the tides", voice: true }); local.breakAfter = 0;
+    assert.equal(ev.at(-1).type, "done"); assert.equal(ev.at(-1).engine, "none"); assert.match(ev.at(-1).reply, /stopped in the middle/); assert.equal(ev.at(-1).offers[0].kind, "claude"); await ai();
+  }
+  await set({ provider: "local" }); assert.equal(claudeCalls(), n);
+});
+
+// The gate itself, called directly with a pretend request in place of Claude: nothing here can reach the internet.
+test("the gate: nobody there, an old yes, a full budget and a task nobody agreed to are all refused before anything is sent", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sable-gate-")); Object.assign(process.env, { JARVIS_DATA_DIR: dir, ANTHROPIC_API_KEY: "test", IDEAS_ENABLED: "false", ANTHROPIC_BASE_URL: "http://127.0.0.1:9" });
+  const { db, migrate, updateSettings } = await import("../server/db.js"); migrate();
+  const { metered, withUsageContext, worstCase, spentByPermit } = await import("../server/sable/usage.js"), policy = await import("../server/ai/policy.js"), runs = await import("../server/sable/runs.js");
+  const params = { model: "claude-haiku-5-5", max_tokens: 4000, messages: [{ role: "user", content: "Hello" }] }; let sent = 0;
+  const reply = async (p) => { sent++; await sleep(30); return { model: p.model, usage: { input_tokens: 10, output_tokens: 4000 }, content: [] }; }, go = (purpose = "chat", p = params) => metered(purpose, p, reply), refused = (code) => (e) => { assert.equal(e.code, code, e.message); return true; };
+  const web = (fn, o = {}) => withUsageContext({ http: { fingerprint: "one", deviceId: null, permitId: null, permit: null, ...o } }, fn);
+  // Schedules: no web request, so nobody to ask.
+  for (const ai of [{ provider: "local" }, { provider: "local", scheduledWithoutAsking: true }, { provider: "claude", scheduledWithoutAsking: false }, { provider: "hybrid", scheduledWithoutAsking: false, askAbovePence: 500 }]) { updateSettings({ ai: { askAbovePence: 0, ...ai } }); for (const p of ["idea", "briefing:morning", "summary"]) await assert.rejects(go(p), refused("paid_permission"), JSON.stringify(ai)); }
+  updateSettings({ ai: { provider: "claude", scheduledWithoutAsking: true, askAbovePence: 0 }, sable: { dailyBackgroundCapPence: 0 } }); await assert.rejects(go("idea"), refused("spending_limit"), "allowed schedules still have their own daily limit"); assert.equal(sent, 0);
+  updateSettings({ ai: { scheduledWithoutAsking: false }, sable: { dailyBackgroundCapPence: 200 } });
+  // A yes given earlier: too old, for another request, or already used.
+  const ask = async (extra) => { let id; await assert.rejects(web(() => go("chat", { ...params, ...extra })), (e) => { id = e.request.id; return e.code === "paid_permission"; }); return id; };
+  const old = await ask(); policy.decide(old, "approve"); db.prepare("UPDATE ai_permits SET expires_at = ? WHERE id = ?").run(new Date(Date.now() - 1000).toISOString(), old);
+  await assert.rejects(web(() => go(), { permitId: old }), refused("paid_permission")); const late = await ask(); db.prepare("UPDATE ai_permits SET expires_at = ? WHERE id = ?").run(new Date(Date.now() - 1000).toISOString(), late); assert.throws(() => policy.decide(late, "approve"), /expired/);
+  const yes = await ask(); policy.decide(yes, "approve"); await assert.rejects(web(() => go(), { permitId: yes, fingerprint: "two" }), refused("paid_permission")); await assert.rejects(web(() => go(), { permitId: "none" }), refused("paid_declined")); assert.equal(sent, 0);
+  // One yes covers its amount and no more, even when two steps start at the same moment.
+  await web(async () => {
+    const r = await Promise.allSettled([go(), go()]); assert.deepEqual(r.map((x) => x.status).sort(), ["fulfilled", "rejected"]); assert.equal(r.find((x) => x.reason).reason.limit, "permit"); assert.equal(sent, 1);
+    await assert.rejects(go(), (e) => e.limit === "permit" && /most you agreed to/.test(e.message)); assert.equal(sent, 1);
+  }, { permitId: yes });
+  assert.ok(spentByPermit(yes) > 0 && spentByPermit(yes) <= worstCase(params) * 1.5); await assert.rejects(web(() => go(), { permitId: yes }), refused("paid_permission")); assert.equal(sent, 1);
+  // Tasks: a run nobody agreed to pay for, and one that reaches its own limit part way.
+  const run = (paidOk, budgetPence) => runs.enqueue({ agent: "operations", objective: "Plan a week", input: {}, permissionLevel: 1, budgetPence, origin: "assistant", paidOk }).id, inRun = (id, fn) => withUsageContext({ http: null, runId: id, rootId: id }, fn);
+  await assert.rejects(inRun(run(false, 50), () => go("agent:operations")), refused("paid_permission")); assert.equal(sent, 1);
+  const one = run(true, 5); let steps = 0; await assert.rejects(inRun(one, async () => { for (;;) { await go("agent:operations", { ...params, max_tokens: 60_000 }); steps++; } }), (e) => e.limit === "run"); assert.ok(steps > 0, "it began"); assert.equal(sent, 1 + steps, "the step over the limit was never sent");
+  fs.rmSync(dir, { recursive: true, force: true });
 });

@@ -9,6 +9,8 @@ export function hit(key, limit, windowMs) {
   return { ok: b.count <= limit, retryAfter: Math.ceil((b.start + windowMs - now) / 1000) };
 }
 
+export const forget = (key) => { buckets.delete(key); };
+
 export function rateLimit({ limit, windowMs, key = (req) => req.auth?.deviceId || req.ip, name = "api" }) {
   return (req, res, next) => {
     const r = hit(`${name}:${key(req)}`, limit, windowMs);

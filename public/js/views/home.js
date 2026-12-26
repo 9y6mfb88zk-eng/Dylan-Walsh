@@ -45,7 +45,7 @@ export async function render(root, ctx, params = {}) {
       <div class="greetline"><h1 class="greeting" id="greet">${esc(greet(ctx))}</h1> <p class="subline" id="subline">SABLE is online. Checking systems…</p></div>
       <p class="caption" id="caption" aria-live="polite"></p>
       <div class="composer">
-        <form class="pill-input" id="composer" autocomplete="off"><button type="button" class="mic" id="mic" aria-label="Speak to SABLE">${icon("mic")}</button><input id="say" placeholder="${d ? "Ask SABLE anything, or say “Hey JARVIS”" : "Ask SABLE anything…"}" enterkeyhint="send" aria-label="Message SABLE"><button class="send" aria-label="Send">${icon("send")}</button></form>
+        <form class="pill-input" id="composer" autocomplete="off"><button type="button" class="mic" id="mic" aria-label="Speak to SABLE">${icon("mic")}</button><input id="say" placeholder="${d ? "Ask SABLE anything, or say “Hey SABLE”" : "Ask SABLE anything…"}" enterkeyhint="send" aria-label="Message SABLE"><button class="send" aria-label="Send">${icon("send")}</button></form>
       </div>
       <div class="qa" id="qa" aria-label="Quick actions"></div>
       <div class="voice-ctl">

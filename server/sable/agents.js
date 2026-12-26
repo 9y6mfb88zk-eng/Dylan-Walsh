@@ -55,7 +55,7 @@ You may only write files under docs/. The software agent builds the game. Never 
     verify: (run) => (["save_game_concept", "update_game_design", "write_files"].some((t) => usedOk(run, t)) ? pass([ok("Saved to the Game Studio", true)]) : fail("Nothing was saved to the Game Studio")),
   },
   content: {
-    label: "Video and content", icon: "video", about: "Finds video and content ideas, and writes scripts, titles, thumbnails and production plans.", web: 6,
+    label: "Video and content", icon: "media", about: "Finds video and content ideas, and writes scripts, titles, thumbnails and production plans.", web: 6,
     tools: ["save_content", "list_content", "read_content", "create_tasks", "save_note"],
     prompt: `Your job: develop videos and other content one person could make well.
 Check list_content first so you don't repeat ideas. Save each idea with save_content: a premise specific enough to picture, who it's for, what makes it different from the closest existing videos (name them), how hard it is to make, and what it could lead to.
@@ -105,7 +105,7 @@ Check the workload before adding to it, and don't create tasks that already exis
   },
 };
 AGENTS.draft = {
-  label: "Drafting (free, on this computer)", icon: "note", engine: "local", tools: [],
+  label: "Drafting (free, on this computer)", icon: "edit", engine: "local", tools: [],
   about: "Writes first drafts with the free AI on this computer: ideas, plans, scripts, outlines and summaries. It can't search the web, and the computer has to be on.",
 };
 export const COMMON_TOOLS = ["ask_user", "submit_result"];

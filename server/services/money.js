@@ -6,6 +6,7 @@ import { randomId } from "../security/crypto.js";
 import { categorize, CATEGORIES } from "../finance/categorize.js";
 import * as engine from "../finance/engine.js";
 import { loadData } from "../finance/service.js";
+import { fromLocal, localDate } from "./time.js";
 import { savingsGoals, debts } from "./records.js";
 import { logActivity } from "./notify.js";
 
@@ -32,8 +33,12 @@ export function addManualTransaction({ amount, description = "", category, date,
   if (!Number.isFinite(pence) || pence <= 0) throw bad("The amount must be more than zero");
   if (pence > 10_000_000) throw bad("That amount looks too large to record by hand");
   if (category && !CATEGORIES.includes(category)) throw bad(`Category must be one of ${CATEGORIES.join(", ")}`);
-  const created = date ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(date) ? `${date}T12:00:00Z` : date) : new Date();
-  if (Number.isNaN(created.getTime())) throw bad("Invalid date");
+  const plain = /^\d{4}-\d{2}-\d{2}$/.test(date || "");
+  let created = date ? new Date(plain ? `${date}T12:00:00Z` : date) : new Date();
+  if (Number.isNaN(created.getTime()) || (plain && created.toISOString().slice(0, 10) !== date)) throw bad("Invalid date");
+  // A day without a time means the middle of that day where you are; for today it means now, or an entry made in the
+  // morning would lie in the future and be left out of this month's totals until noon.
+  if (plain) created = date === localDate() ? new Date() : fromLocal(date, "12:00");
   const account = manualAccount();
   const signed = income ? pence : -pence;
   const desc = String(description || (income ? "Income" : "Spending")).trim().slice(0, 200);
@@ -107,7 +112,7 @@ export function report({ months = 6 } = {}) {
   });
   const debtRows = debts.list().map((x) => ({ ...x, payoffMonths: payoffMonths(x.balance, x.apr, x.min_payment) }));
   const totalDebt = debtRows.reduce((a, x) => a + x.balance, 0);
-  const bank = d.accounts.filter((a) => a.type !== "manual");
+  const bank = d.accounts.filter((a) => a.type !== "manual" && a.shared);   // nothing shared: unknown, not £0.00
   return {
     asOf: now.toISOString(), bankConnected: bank.length > 0, testData: d.accounts.some((a) => a.provider === "demo"),
     history,

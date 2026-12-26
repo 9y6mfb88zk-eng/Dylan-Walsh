@@ -79,6 +79,7 @@ async function download(symbol, { days = 1000 } = {}) {
       const start = Math.max(Date.now() - days * 86400_000, end - 299 * 86400_000);
       const candles = await getJson(`${COINBASE}/products/${symbol}/candles?granularity=86400&start=${new Date(start).toISOString()}&end=${new Date(end).toISOString()}`);
       if (!Array.isArray(candles)) throw bad("The data provider sent something that isn't price data. Nothing was changed.", 502);
+      for (const k of candles) if (!Array.isArray(k) || !(k[0] > 0 && k[0] < 1e11)) throw bad("The data provider sent something that isn't price data. Nothing was changed.", 502);
       for (const [t, low, high, open, close, vol] of candles) seen.set(day(t * 1000), [day(t * 1000), open, high, low, close, vol]);
     }
     bars = [...seen.values()].filter((b) => b[0] < today); source = "coinbase"; currency = symbol.split("-")[1]; name = CRYPTO[symbol];
@@ -91,7 +92,9 @@ async function download(symbol, { days = 1000 } = {}) {
   // Add to what is stored: a short or partial answer never shortens the history.
   const old = db.prepare("SELECT bars FROM market_series WHERE symbol = ? AND source = ?").get(symbol, source);
   if (!bars.length) throw bad("The data provider had no prices for those days.", 502);
-  if (old) bars = [...new Map([...JSON.parse(old.bars), ...bars.filter(sane)].map((b) => [b[0], b])).values()];
+  bars = bars.filter((b) => sane(b) && b[0] <= today);
+  if (!bars.length) throw bad("The data provider sent something that isn't price data. Nothing was changed.", 502);
+  if (old) bars = [...new Map([...JSON.parse(old.bars), ...bars].map((b) => [b[0], b])).values()];
   return save({ symbol, name, source, currency, bars, days });
 }
 /**
@@ -136,7 +139,7 @@ export async function quote(symbol, { maxAgeMs = 10_000 } = {}) {
     return quoteView(symbol, db.prepare("SELECT * FROM market_quotes WHERE symbol = ?").get(symbol));
   } catch (e) { return quoteView(symbol, stored, e.expose ? e.message : "The latest price couldn't be read."); }
 }
-const sane = (b) => b.slice(1, 5).every((x) => Number.isFinite(x) && x > 0) && b[2] >= b[3];
+const sane = (b) => /^\d{4}-\d{2}-\d{2}$/.test(b[0]) && !Number.isNaN(Date.parse(b[0])) && b.slice(1, 5).every((x) => Number.isFinite(x) && x > 0) && b[2] >= b[3];
 function save({ symbol, name = "", source, currency = "USD", bars, days = 1000 }) {
   bars = bars.filter(sane).sort((a, b) => (a[0] < b[0] ? -1 : 1)).filter((b, i, l) => !i || b[0] !== l[i - 1][0]);
   if (bars.length < 60) throw bad(`Only ${bars.length} usable days of data were found; at least 60 are needed.`);

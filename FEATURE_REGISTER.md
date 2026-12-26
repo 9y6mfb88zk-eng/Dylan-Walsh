@@ -1,18 +1,19 @@
 # Feature register
 
-Version 7.2, 26 December 2026. Every feature asked for in the specification, the redesign and the additional directive.
+Version 7.3.0 Release Candidate 1, 26 December 2026. Every feature asked for in the specification, the redesign and the additional directive.
 
 | Status | Meaning here |
 |---|---|
 | VERIFIED | A test that exercises the feature itself has passed (not just that its page opens) |
-| TESTING | It works from start to finish with a stand-in for Claude. How good real Claude's answers are has not been measured |
+| TESTING | It works from start to finish with a stand-in for Claude or for the local AI. How good the real answers are has not been measured |
 | IMPLEMENTED | Built, but no test covers it fully |
 | IN DEVELOPMENT | Partly there; the gap is named |
 | REQUIRES EXTERNAL CONNECTION | Built, and needs an account, key or service of yours to be tried for real |
 | BLOCKED | Can't go on without a decision from you |
 | NOT STARTED | Doesn't exist |
 
-**Tests:** S = server tests (`npm test`), J = whole journey (`test/journey.js`), W = the same journey in the installed Windows app (`desktop/test/windows-installed-e2e.js`), U = interface checks (`test/ui-check.js`), D = desktop tests. Results are in [`TEST_REPORT.md`](TEST_REPORT.md).
+**Tests:** S = server tests (`npm test`), J = whole journey (`test/journey.js`), W = the same journey in the installed Windows app (`desktop/test/windows-installed-e2e.js`), U = interface checks (`test/ui-check.js`), D = desktop tests, E = the packaged app on a test computer (`desktop/test/electron-local-e2e.js`). Results are in [`TEST_REPORT.md`](TEST_REPORT.md).
+**"Claude key" under Needs** means a paid Claude request: SABLE asks first and shows the most it can cost. **"Local AI"** means the free AI on your own computer.
 **Where:** pages are in `public/js/views/`, server parts in `server/sable/` or `server/services/`, tables in `DATABASE_SCHEMA.md`.
 
 ## Start-up and interface
@@ -25,25 +26,45 @@ Version 7.2, 26 December 2026. Every feature asked for in the specification, the
 | Phone layout | all | — | — | — | U | VERIFIED | Emulated phone only; not a real iPhone |
 | Mission Control | `mission.js` | `services/ops` | op_records | public sources | S, U | VERIFIED | — |
 
+## AI and costs
+
+| Feature | Page | Server | Data | Needs | Tests | Status | Outstanding |
+|---|---|---|---|---|---|---|---|
+| Starts and works with no API key | `keys.html` (tray only) | `routes/auth.js`, desktop | — | — | E: "with no API key at all, SABLE opens without asking for one" | VERIFIED | — |
+| Local AI: conversation, ideas, tasks by asking, briefings, summaries, proposals, text documents | `talk.js`, `usage.js` | `ai/assistant.js`, `ai/ollama.js` | settings, conversations | Ollama and a downloaded model | S: `local-ai.test.js`, J, W, E | TESTING | **No real model has been run with SABLE yet.** The tests use a stand-in for Ollama. Quality and speed are not measured |
+| Weather and price figures come from SABLE's own data, never from the model | `talk.js` | `ai/assistant.js` | market_series | — | S: "a price or forecast the model makes up is not passed on"; "a Bitcoin price is answered on this computer from the stored figure, with its date" | VERIFIED | It covers weather, Bitcoin and pounds to dollars. The model can still be wrong about other facts |
+| Choosing who answers: Local AI, Automatic hybrid, Claude API | `usage.js` | `ai/policy.js` | settings | — | S: "hybrid answers locally, and offers Claude for harder questions without using it", J | VERIFIED | — |
+| Never switches to Claude by itself, also when the local AI stops | `talk.js` | `ai/policy.js` | — | — | S: "when the local AI stops, SABLE says so, offers Claude and waits" | VERIFIED | — |
+| Permission before every paid request, with the most it can cost | `paid.js` | `ai/policy.js`, `sable/usage.js` | ai_permits | — | S: "Claude is asked for by name, priced first, and only used after a yes"; "an approval can't be moved to another request, another device, or approved after a no"; J | VERIFIED | — |
+| Scheduled tasks and tasks started by the assistant wait for a yes | `approvals.js` | `sable/service.js`, `approvals.js` | agent_runs, approvals | — | S: "web research and agents ask first; the assistant and schedules can only leave them waiting" | VERIFIED | — |
+| Limits: £5 a day, £30 a month, £2 a task; your own amount for asking | `usage.js` | `sable/usage.js` | settings, ai_usage | — | S: "daily and monthly budgets stop Claude even after a yes; local AI carries on"; "choosing Claude still asks every time, unless the user sets an amount" | VERIFIED | Claude only. Cloud voices are billed separately and not counted |
+| Claude credit runs out: says so, answers locally, never buys more | `usage.js` | `brain.js` | kv | — | S: "running out of Claude credit: said plainly, answered locally, and never topped up" | VERIFIED | — |
+| Check of this computer, suggested model, download, speed test | `usage.js` | `ai/hardware.js` | kv | Ollama for the download and the speed test | S: "the hardware check, download and speed test work and pick something sensible", J, W | TESTING | The suggestion comes from memory, processor and graphics figures, not from tries on many computers. Reading a graphics card on Windows isn't tested |
+| Free background drafting | `agents.js` | `sable/worker.js` | agent_runs | Local AI | S: "free drafting works in the background, and waits by itself when the local AI is off" | TESTING | One pass, no web. Quality not measured |
+| Cloud voices and paid memory search off until allowed | `usage.js` | `voice.js`, `services/memory.js` | settings | — | S: "cloud voices and paid memory search stay off until they are turned on" | VERIFIED | Picking a cloud voice by name in Settings also counts as allowing it |
+| What runs where, and what must be switched on | `usage.js` | `routes/ai.js` | — | — | — | IMPLEMENTED | No test of the page's contents |
+
 ## Assistant
 
 | Feature | Page | Server | Data | Needs | Tests | Status | Outstanding |
 |---|---|---|---|---|---|---|---|
-| Conversation, kept, named, searched, continued | `talk.js` | `brain.js` | conversations, messages | Anthropic key | S, J, W, U | TESTING | Real answers not measured |
-| Uses tools: tasks, calendar, money, research, market analysis, saved ideas | `talk.js` | `brain.js` | as each module | Anthropic key | S | TESTING | As above |
+| Conversation, kept, named, searched, continued | `talk.js` | `brain.js`, `ai/assistant.js` | conversations, messages | Local AI, or Claude key | S, J, W, U | TESTING | Real answers not measured |
+| Uses tools: tasks, reminders, alarms, calendar, notes, weather, money, prices, saved ideas | `talk.js` | `ai/assistant.js`, `brain.js` | as each module | Local AI, or Claude key | S, J | TESTING | As above |
+| Research from conversation | `talk.js` | `brain.js` | research | Claude key | S | TESTING | As above |
 | Remembers only what was saved; asks first | `memory.js` | `services/memory.js` | memories | — | S | VERIFIED | — |
-| Project context and earlier work | `projects.js` | `brain.js` | projects | Anthropic key | S | TESTING | — |
-| Hands work to specialist agents | `agents.js` | `sable/agents.js`, `worker.js` | agent_runs | Anthropic key | S, J, W | TESTING | — |
-| Analyse uploaded files | `documents.js` | `brain.js` | documents | Anthropic key | S | TESTING | — |
+| Project context and earlier work | `projects.js` | `brain.js` | projects | Claude key | S | TESTING | — |
+| Hands work to specialist agents | `agents.js` | `sable/agents.js`, `worker.js` | agent_runs | Claude key | S, J, W | TESTING | — |
+| Analyse uploaded files | `documents.js` | `routes/upgrade.js` | documents | Local AI for text; Claude key for PDFs | S | TESTING | The local AI reads long documents in part, and says so |
 | Voice: speech recognition and speaking on the laptop | `talk.js` | `local-asr.js`, `local-tts.js` | — | — | S, D, U | VERIFIED | Tested with recorded speech, not a person in a room |
-| Wake word "Hey JARVIS" | Windows app | desktop | — | — | D | VERIFIED | "Hey SABLE" was heard 4 times out of 12 at best, so it isn't offered |
-| ElevenLabs voice | `settings.js` | `voice` | — | ElevenLabs key | S (stand-in) | REQUIRES EXTERNAL CONNECTION | — |
+| Wake word "Hey JARVIS" | Windows app | desktop | — | — | D | VERIFIED | — |
+| Wake word "Hey SABLE" | Windows app; check under Settings → Wake word & laptop | desktop | — | — | `desktop/test/electron-hey-sable.js` (computer-made voices) | IMPLEMENTED | Measured with computer-made voices only, not yet with your voice. Figures: `docs/voice.md` |
+| ElevenLabs voice (paid) | `settings.js` | `voice.js` | — | ElevenLabs key | S (stand-in) | REQUIRES EXTERNAL CONNECTION | — |
 
 ## Business ideas and opportunities
 
 | Feature | Page | Server | Data | Needs | Tests | Status | Outstanding |
 |---|---|---|---|---|---|---|---|
-| Ask for ideas; industry, competitors, problems, demand, pricing, start-up cost, revenue models, risks | `opportunities.js` | agent `business_research` | opportunities, run_sources | Anthropic key | S, J, W | TESTING | Quality of real research not measured |
+| Ask for ideas; industry, competitors, problems, demand, pricing, start-up cost, revenue models, risks | `opportunities.js` | agent `business_research` | opportunities, run_sources | Claude key | S, J, W | TESTING | Quality of real research not measured |
 | Claims need a source; one without is marked unverified | `opportunities.js` | `tools.js` | run_sources | — | S, J, W | VERIFIED | — |
 | Scoring with fixed weights | `opportunities.js` | `opportunities.js` | opportunities | — | S | VERIFIED | Scores are judgements, not predictions |
 | Save, compare side by side, record tests with customers | `opportunities.js` | `opportunities.js` | opportunity_validation | — | S, J, W | VERIFIED | — |
@@ -53,22 +74,22 @@ Version 7.2, 26 December 2026. Every feature asked for in the specification, the
 
 | Feature | Page | Server | Data | Needs | Tests | Status | Outstanding |
 |---|---|---|---|---|---|---|---|
-| Original ideas; genre, audience and competitor research | `studio.js` | agent `game_design` | studio_projects | Anthropic key | S, J, W | TESTING | — |
-| Design document: mechanics, loops, progression, story, characters, world, levels, monetisation | `studio.js` | `game_design`, `studio.js` | studio_projects | Anthropic key | S, J, W | TESTING | — |
+| Original ideas; genre, audience and competitor research (quick ideas are free in conversation) | `studio.js` | agent `game_design` | studio_projects | Claude key | S, J, W | TESTING | — |
+| Design document: mechanics, loops, progression, story, characters, world, levels, monetisation | `studio.js` | `game_design`, `studio.js` | studio_projects | Claude key | S, J, W | TESTING | — |
 | Browser game: playable from the first minute | `studio.js` | `templates.js`, `studio.js` | studio_commits | — | S, J, W | VERIFIED | The test plays it with the arrow keys to a score |
 | PC and mobile game | `studio.js` | `templates.js` | studio_commits | — | S | IN DEVELOPMENT | They run in a browser. Packaging for Steam or the app stores isn't built |
 | Roblox | `studio.js` | `templates.js` | studio_commits | Roblox Studio | S | REQUIRES EXTERNAL CONNECTION | Project files and scripts are produced; they have never been run in Roblox, so don't call them playable yet |
-| Code changes by the developer agent, with checks in a sandbox | `studio.js` | `developer`, `sandbox.js` | studio_checks | Anthropic key | S, J, W | TESTING | — |
+| Code changes by the developer agent, with checks in a sandbox | `studio.js` | `developer`, `sandbox.js` | studio_checks | Claude key | S, J, W | TESTING | — |
 | Publishing after your approval | `studio.js` | `approvals.js` | approvals | — | S, J, W | VERIFIED | Publishes on SABLE's own address, not a store |
 
 ## Video and Content Studio
 
 | Feature | Page | Server | Data | Needs | Tests | Status | Outstanding |
 |---|---|---|---|---|---|---|---|
-| Ideas with audience, originality, competition, difficulty, potential | `content.js` | agent `content` | content_items | Anthropic key | S, J, W | TESTING | No promise of views or income is made |
-| Titles, thumbnail idea, outline, script, storyboard, production plan, search text | `content.js` | `content.js` | content_items | Anthropic key | S, J, W | TESTING | Thumbnails are described, not drawn |
+| Ideas (quick ones are free in conversation) with audience, originality, competition, difficulty, potential | `content.js` | agent `content` | content_items | Claude key | S, J, W | TESTING | No promise of views or income is made |
+| Titles, thumbnail idea, outline, script, storyboard, production plan, search text | `content.js` | `content.js` | content_items | Claude key | S, J, W | TESTING | Thumbnails are described, not drawn |
 | Calendar, export, turn into a project | `content.js` | `content.js` | content_items | — | S, J, W | VERIFIED | — |
-| Trend and niche research | `content.js` | agent `content` | run_sources | Anthropic key | S | TESTING | — |
+| Trend and niche research | `content.js` | agent `content` | run_sources | Claude key | S | TESTING | — |
 | Performance of your channel | — | — | — | YouTube sign-in | — | NOT STARTED | Plan: read-only YouTube Analytics connection, then a results tab per video |
 
 ## Trading Lab (research and pretend money only)
@@ -83,7 +104,7 @@ Version 7.2, 26 December 2026. Every feature asked for in the specification, the
 | Risk of a pretend trade; position size | `marketview.js` | `analysis.js` | — | — | S, J, W | VERIFIED | — |
 | Backtests on unseen data, strategies compared | `tradingviews.js` | `trading.js` | backtests, strategies | — | S, J, W | VERIFIED | Daily prices only |
 | Paper trading and journal | `trading.js` | `trading.js` | paper_accounts, trading_journal | — | S, J, W | VERIFIED | — |
-| Daily market briefing, economic news, written analysis | `marketview.js` | agent `trading` | run_sources | Anthropic key | S, J, W | TESTING | — |
+| Daily market briefing, economic news, written analysis | `marketview.js` | agent `trading` | run_sources | Claude key | S, J, W | TESTING | — |
 | Real trades | — | — | — | — | S (no such tool exists) | NOT STARTED | On purpose. It would be a separate project with its own safeguards |
 
 ## Background work
@@ -132,7 +153,7 @@ Version 7.2, 26 December 2026. Every feature asked for in the specification, the
 |---|---|---|---|---|---|---|---|
 | Income, expenses, profit, recurring revenue, subscriptions | `revenue.js` | `revenue.js` | income, subscriptions… | — | S, J, W | VERIFIED | — |
 | Invoices and payment status | `business.js` | `revenue.js` | invoices | — | S, J, W | VERIFIED | You mark them paid. No card payments; not tax advice |
-| AI spending, with limits | `usage.js` | `usage.js` | ai_usage | — | S, J, W | VERIFIED | — |
+| AI spending, with limits | `usage.js` | `usage.js` | ai_usage | — | S, J, W | VERIFIED | See "AI and costs" above |
 | Bank balance and transactions, read only | `money.js` | `finance` | fin_* | Monzo sign-in | S (stand-in) | REQUIRES EXTERNAL CONNECTION | — |
 | Taking payments | — | — | — | Payment provider | — | BLOCKED | Needs your decision on a provider and its costs |
 
@@ -140,9 +161,9 @@ Version 7.2, 26 December 2026. Every feature asked for in the specification, the
 
 | Feature | Page | Server | Data | Needs | Tests | Status | Outstanding |
 |---|---|---|---|---|---|---|---|
-| Watch competitors and prices, with history of what changed | `market.js` | `market.js` | market_subjects, market_snapshots | Anthropic key | S | TESTING | — |
-| Industry and trend research | `market.js` | agent `market_intelligence` | run_sources | Anthropic key | S | TESTING | — |
-| Customer feedback analysis | `market.js` | agent `market_intelligence` | market_snapshots | Anthropic key | — | IMPLEMENTED | You can ask an agent; there's no import of reviews and no test of its own |
+| Watch competitors and prices, with history of what changed | `market.js` | `market.js` | market_subjects, market_snapshots | Claude key | S | TESTING | — |
+| Industry and trend research | `market.js` | agent `market_intelligence` | run_sources | Claude key | S | TESTING | — |
+| Customer feedback analysis | `market.js` | agent `market_intelligence` | market_snapshots | Claude key | — | IMPLEMENTED | You can ask an agent; there's no import of reviews and no test of its own |
 
 ## Security and data
 
@@ -154,6 +175,7 @@ Version 7.2, 26 December 2026. Every feature asked for in the specification, the
 | Hostile web pages can't give an agent tools or approvals | — | `tools.js` | — | — | S | VERIFIED | Tested with scripted attacks, not against real Claude |
 | Account recovery codes, account deletion, export | `settings.js` | `security/` | recovery_codes | — | S, J | VERIFIED | — |
 | Audit log | `diagnostics.js` | `security/` | audit_log | — | S | VERIFIED | — |
+| No paid request without permission | — | `ai/policy.js` | ai_permits | — | S: `local-ai.test.js` | VERIFIED | — |
 | Keys kept on the server, encrypted by Windows | keys window | desktop | — | — | D, W | VERIFIED | — |
 | Two-factor sign-in | — | — | — | — | — | NOT STARTED | Plan: codes from an authenticator app |
 | How long data is kept, set by you | — | fixed clean-up of diagnostics (14 to 30 days) | — | — | — | NOT STARTED | Plan: a period per kind of data in Settings |
@@ -166,5 +188,5 @@ Version 7.2, 26 December 2026. Every feature asked for in the specification, the
 |---|---|---|---|
 | Installs, opens, uses its own server and database | W | TESTING | — |
 | Updates version 6.9 and keeps the account and data | W | TESTING | — |
-| Called SABLE everywhere you see it | W, U | TESTING | Wake word, and names inside the program listed in `ARCHITECTURE.md` |
+| Called SABLE everywhere you see it | W, U | TESTING | Names inside the program listed in `ARCHITECTURE.md` |
 | Laptop actions: open programs, folders, screenshots | D | VERIFIED | — |

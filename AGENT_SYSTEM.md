@@ -6,6 +6,7 @@ Code: `server/sable/` — `runs.js` (queue), `worker.js` (loop), `tools.js` (too
 ## Life of a task
 
 1. You (or an automation you approved) create a run. It is stored in `agent_runs`, so nothing is lost if the browser closes.
+   - Every agent except Drafting uses Claude, so its cost is agreed first. If you start it on a page, you are asked there and then. If the assistant or a schedule starts it, it is saved and waits in Approvals.
 2. The worker claims it with a lease, asks Claude, checks and runs the requested tools, and saves a checkpoint after every step.
 3. If the server stops, the run continues from the checkpoint. A tool call that already finished is never repeated. After three interruptions the run is marked failed.
 4. The finished result is checked (for example: cited pages must be ones the agent really opened; code must pass its tests) and shown with its cost, sources and event log.
@@ -14,8 +15,11 @@ States: `queued → running → completed`, with `waiting_input`, `waiting_appro
 
 ## Agents
 
+All of these use Claude and ask before spending, except Drafting.
+
 | Agent | Does | Tools |
 |---|---|---|
+| Drafting | First drafts of ideas, plans, scripts and summaries. **Free: it uses the local AI on this computer.** It can't search the web, and its result says that nothing was looked up | none |
 | Coordinator | Splits a goal between the others and combines their results | none of its own |
 | Business research | Finds and scores opportunities, with evidence (web) | opportunities, tasks, notes |
 | Market intelligence | Competitors, prices, news, with dates and sources (web) | market subjects, tasks, notes |
@@ -39,7 +43,13 @@ An approval stores the exact action and a hash of it. It is checked again when i
 
 ## Limits
 
-Each run has a step limit and a budget (£2 unless changed). Requests reserve their worst-case cost first, so several at once can't slip past a limit. See `COSTS.md`.
+Each run has a step limit and a budget (£2 unless changed). A coordinated task and its steps share one budget. Requests reserve their worst-case cost first, so several at once can't slip past a limit. The daily (£5) and monthly (£30) limits apply on top. See `COSTS.md`.
+
+- **Agreeing to a cost** covers that one task, up to its budget (`agent_runs.paid_ok`). Raising the budget asks again.
+- **Scheduled tasks** ask every time, in Approvals. You can turn that off in AI & costs → Spending; it only works when "Claude API" or "Automatic hybrid" is chosen.
+- **No Claude credit left:** the task is paused, not lost. Resume it when you like.
+- **Local AI not running:** a Drafting task waits and starts by itself when the local AI is back.
+- **No Claude key:** the other agents say they aren't set up. Drafting still works.
 
 ## Adding a tool or agent
 

@@ -1,18 +1,54 @@
 # Testing
 
+Results for the current version are in [`TEST_REPORT.md`](TEST_REPORT.md).
+
+## Running the tests
+
+From the main folder, after `npm ci`:
+
 ```bash
-npm test                                   # server: about 170 tests
-node test/journey.js                       # one person's whole day, in a real browser
+npm test                                   # server: about 200 tests, one file after another
+node --disable-warning=ExperimentalWarning --test test/local-ai.test.js     # one file only
+node test/journey.js [folder]              # one person's whole day, in a real browser
+npm run test:ui                            # every interface check; writes pictures into docs/screenshots
 node test/ui-check.js <folder> app         # every section, cards, dock, alarms, phone pairing, offline
 node test/ui-check.js <folder> mission     # Mission Control
 node test/ui-check.js <folder> core        # the AI core's states and performance
 node test/ui-check.js <folder> voice       # conversation and speech
-cd desktop && npm ci && npm test           # wake word and laptop actions
 ```
 
-The four interface parts are independent, so run them at the same time. Tests start their own server with a temporary database and a stand-in for Claude, the bank and other services (`test/mock-upstream.js`). They never spend money or touch your data.
+The Windows app, from `desktop/` after `npm ci`:
 
-## Results, 26 December 2026
+```bash
+npm test                                   # wake word and laptop actions (same as npm run test:desktop in the main folder)
+xvfb-run -a node test/electron-e2e.js      # the app from source: voice, alarms, tray (npm run test:electron in the main folder)
+npm run dist:linux-dir                     # builds the packaged app the next three need
+xvfb-run -a node test/electron-local-e2e.js   # the packaged app with its own server, and with no keys at all
+xvfb-run -a node test/packaged-journey.js  # the whole journey inside the packaged app
+xvfb-run -a node test/electron-hey-sable.js   # "Hey SABLE" in the packaged app, said by ten computer-made voices
+node scripts/schtasks-smoke.js             # Windows only: Task Scheduler accepts the alarm task
+node test/windows-installed-e2e.js fresh   # Windows test machines only: installs the real installer and uses it
+node test/windows-installed-e2e.js upgrade # the same, over version 6.9 with data in it
+```
+
+`xvfb-run` is needed only on a Linux computer without a screen. The browser tests need Playwright. `windows-installed-e2e.js` changes the computer it runs on, so it runs only where `CI` or `SABLE_TEST_INSTALL` is set.
+
+The four interface parts are independent, so run them at the same time. Tests start their own server with a temporary database. They use stand-ins for Claude, the bank and other services (`test/mock-upstream.js`), and for the local AI (`test/mock-ollama.js`). They never spend money or touch your data.
+
+## What GitHub runs on every push
+
+1. **Linux:** server tests, then the wake word and laptop action tests.
+2. **Windows:** the same desktop tests, the alarm task, the installer build, and a check of what was built.
+3. **Windows, twice:** installs that installer on a clean computer, and over version 6.9, and uses SABLE from start to finish. Prices are real there; Claude and the local AI are stand-ins.
+4. **Publishing** happens only from the main branch, and only if all of that passed.
+
+## What covers the free AI and paid requests
+
+`test/local-ai.test.js`: who answers, asking before every paid request, approvals that can't be reused or moved, limits, running out of credit, the local AI stopping, the hardware check, the download and the speed test. The journey does the same by clicking.
+
+## Results for version 7.2, 26 December 2026
+
+These are kept for comparison. They are not the results for 7.3.0.
 
 | Suite | Result |
 |---|---|
@@ -30,6 +66,8 @@ The four interface parts are independent, so run them at the same time. Tests st
 ## Not tested
 
 - Real Claude answers (no key was available), so answer quality is unmeasured.
+- A real local model: no computer with Ollama has run this version yet. Answer quality and speed are unmeasured.
+- "Hey SABLE" with a real person's voice.
 - A real bank connection, real Google Calendar and ElevenLabs.
-- The redesigned interface inside the Windows app, and on a real iPhone.
+- The interface on a real iPhone.
 - Smoothness on a real graphics card; the test browser draws in software.

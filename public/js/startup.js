@@ -38,7 +38,7 @@ async function checkMicrophone(ctx) {
     const st = ctx.agent || (await timeout(ctx.desktop.getStatus(), 4000, "The Windows audio service").catch(() => null));
     if (!st) return { status: "degraded", detail: "the Windows audio service isn't reporting yet" };
     if (st.muted) return { status: "degraded", detail: "microphone available · muted by you" };
-    if (st.wakeWord === "listening") return { status: "operational", detail: `available · permission granted · listening for “Hey JARVIS”${st.mic ? ` · ${st.mic}` : ""}` };
+    if (st.wakeWord === "listening") return { status: "operational", detail: `available · permission granted · listening for “${st.wakeName || "Hey JARVIS"}”${st.mic ? ` · ${st.mic}` : ""}` };
     if (/denied|permission/i.test(st.wakeWord || "")) return { status: "permission_required", detail: "Windows is blocking microphone access — Settings → Privacy → Microphone" };
     return { status: "initialising", detail: `wake word ${st.wakeWord || "starting"}` };
   }
@@ -329,7 +329,7 @@ export async function runStartup(ctx, hooks) {
       await checked;
       const mic = lines.get("mic"), stt = serverResults.stt;
       if (stt && BAD.includes(stt.status)) return { status: "degraded", detail: `speech recognition unavailable (${stt.detail}) · typing works` };
-      if (ctx.desktop) return mic.status === "operational" ? { status: "operational", detail: "“Hey JARVIS”, push-to-talk (Ctrl+Shift+Space) and tap-to-talk ready" } : { status: mic.status === "initialising" ? "degraded" : mic.status, detail: mic.detail };
+      if (ctx.desktop) return mic.status === "operational" ? { status: "operational", detail: "Wake word, push-to-talk (Ctrl+Shift+Space) and tap-to-talk ready" } : { status: mic.status === "initialising" ? "degraded" : mic.status, detail: mic.detail };
       return { status: mic.status === "operational" || mic.status === "permission_required" ? "operational" : "degraded", detail: mic.status === "permission_required" ? "tap the core to talk · the browser will ask for the microphone" : mic.detail };
     }],
     ["neural", "Initialise neural energy core", async () => { await checked; const c = lines.get("core"); return { status: c.status, detail: c.detail }; }],

@@ -1,8 +1,8 @@
-// Background keyword spotter (Electron utility process): listens for "JARVIS" and "HEY JARVIS"
+// Background keyword spotter (Electron utility process): listens for "HEY SABLE", "HEY JARVIS" and "JARVIS"
 // in the 16 kHz audio stream from the wake-word window. Runs entirely on this laptop (sherpa-onnx, open-vocabulary KWS).
 const path = require("node:path");
 
-let sherpa, kws, stream, enabled = { jarvis: true }, frames = 0;
+let sherpa, kws, stream, enabled = { jarvis: true, phrase: "both" }, frames = 0;
 function post(m) { process.parentPort.postMessage(m); }
 
 try {
@@ -36,8 +36,11 @@ process.parentPort.on("message", (e) => {
     kws.decode(stream);
     const r = kws.getResult(stream);
     if (r.keyword) {
-      kws.reset(stream);
+      // A new stream, not kws.reset(): after a reset the next "Hey SABLE" was missed 4 times in 10, with a new one never.
+      stream = kws.createStream();
       if (r.keyword === "JARVIS" && !enabled.jarvis) continue;
+      if (/JARVIS/.test(r.keyword) && enabled.phrase === "sable") continue;
+      if (r.keyword === "HEY_SABLE" && enabled.phrase === "jarvis") continue;
       post({ type: "wake", keyword: r.keyword });
     }
   }

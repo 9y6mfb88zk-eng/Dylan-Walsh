@@ -3,7 +3,7 @@
 import http from "node:http";
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function startOllama({ port = 0, models = ["qwen3:4b"], delay = 0 } = {}) {
+export async function startOllama({ port = 0, models = ["qwen3:4b-instruct"], delay = 0 } = {}) {
   const M = { chats: [], requests: [], models: [...models], delay, breakAfter: 0, error: null, handler: null, loaded: null };
   const tags = () => M.models.map((n) => ({ name: n, model: n, size: 2.5e9, details: { family: "qwen3", parameter_size: "4.0B", quantization_level: "Q4_K_M" }, ...(n.includes("cloud") ? { remote_host: "https://ollama.com" } : {}) }));
   const answer = (b) => {
@@ -13,6 +13,8 @@ export async function startOllama({ port = 0, models = ["qwen3:4b"], delay = 0 }
     if (last.role === "tool") return { text: `Here is what I found: ${String(last.content).slice(0, 80)}` };
     let m;
     if ((m = said.match(/^remind me to (.+?) (tomorrow )?at (\S+?)\.?$/i))) return call("set_reminder", { text: m[1], time: m[3] });
+    if ((m = said.match(/^i need a reminder to (.+?) at (\S+?)\.?$/i))) return call("set_reminder", { text: m[1], time: m[2] });
+    if ((m = said.match(/^i need (.+) on my (?:to-do )?list/i))) return call("add_task", { title: m[1] });
     if ((m = said.match(/^add (.+) to my (?:to-do )?list/i))) return call("add_task", { title: m[1] });
     if ((m = said.match(/^remember (?:that )?(.+)/i))) return call("remember", { fact: m[1] });
     if (/weather/i.test(said)) return call("get_weather", {});

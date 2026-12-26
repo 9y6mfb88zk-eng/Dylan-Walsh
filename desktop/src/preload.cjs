@@ -35,6 +35,8 @@ if (origin && location.origin === origin) {
     getStatus: () => ipcRenderer.invoke("jarvis:getStatus"),
     getSettings: () => ipcRenderer.invoke("jarvis:getSettings"),
     setSettings: (patch) => ipcRenderer.invoke("jarvis:setSettings", patch),
+    wakeCheck: (on) => ipcRenderer.invoke("jarvis:wakeCheck", !!on),
+    onWakeCheck: on("jarvis:wakeCheck"),
     setMuted: (m) => ipcRenderer.invoke("jarvis:setMuted", !!m),
     setSessionActive: (a) => ipcRenderer.send("jarvis:sessionActive", !!a),
     voiceState: (s) => ipcRenderer.send("jarvis:voiceState", String(s)),

@@ -89,8 +89,8 @@ export function worstCase(params) {
   const chars = JSON.stringify([params.system || "", params.messages || [], (params.tools || []).map((t) => t.input_schema ? t : t.name)]).length;
   const searches = (params.tools || []).reduce((n, t) => n + (/^web_search/.test(t.type || "") ? t.max_uses || 5 : 0), 0);
   // PDFs arrive as base64 text many times larger than their token count; cap that part at a full context.
-  const input = Math.min(chars / 3, 300_000);
-  return Math.ceil(input * p.in + (params.max_tokens || 4096) * p.out + searches * SEARCH_MICROS);
+  const input = Math.min(chars / 3, 300_000), r = p.longAfter && input > p.longAfter ? p.long : p;   // dearer above a certain length
+  return Math.ceil(input * r.in + (params.max_tokens || 4096) * r.out + searches * SEARCH_MICROS);
 }
 
 /**
@@ -130,7 +130,7 @@ function warnIfNear() {
   const s = sableSettings(), cap = penceToMicros(s.monthlyCapPence), month = boundary("month").slice(0, 10);
   if (!cap || spentThisMonth() < cap * 0.8 || kvGet("sable.capWarned") === month) return;
   kvSet("sable.capWarned", month);
-  import("../services/notify.js").then(({ notify }) => notify({ kind: "system", title: "AI spending has passed 80% of this month's limit", body: "Open Usage & costs for the breakdown.", url: "/?tab=usage", tag: "ai-cap" })).catch(() => {});
+  import("../services/notify.js").then(({ notify }) => notify({ kind: "system", title: "AI spending has passed 80% of this month's limit", body: "Open AI & costs for the breakdown.", url: "/?tab=usage", tag: "ai-cap" })).catch(() => {});
 }
 
 function byTask(since) {

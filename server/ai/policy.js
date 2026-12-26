@@ -59,7 +59,8 @@ function typical(purpose, model) {
 function guess(params) {
   if (!params) return null;
   const p = priceOf(params.model), chars = JSON.stringify([params.system || "", params.messages || [], params.tools || []]).length;
-  return Math.ceil(Math.min(chars / 4, 300_000) * p.in + Math.min(500, params.max_tokens || 500) * p.out);
+  const input = Math.min(chars / 4, 300_000), r = p.longAfter && input > p.longAfter ? p.long : p;
+  return Math.ceil(input * r.in + Math.min(500, params.max_tokens || 500) * r.out);
 }
 const view = (r) => r && { id: r.id, purpose: r.purpose, what: r.what, reason: r.reason, model: r.model, estimatePence: r.estimate_micros == null ? null : +microsToPence(r.estimate_micros).toFixed(4), maxPence: +microsToPence(r.max_micros).toFixed(4), status: r.status, grantedBy: r.granted_by, createdAt: r.created_at, decidedAt: r.decided_at, expiresAt: r.expires_at,
   text: `${r.estimate_micros == null ? "" : `Usually ${microsToPence(r.estimate_micros) < 1 ? "" : "about "}${gbp(microsToPence(r.estimate_micros))}. `}It can't cost more than ${gbp(microsToPence(r.max_micros))}.` };

@@ -8,7 +8,7 @@ let sel = null, kind = "";
 export async function render(root, ctx, params = {}) {
   if (params.focus) sel = Number(params.focus);
   const want = KINDS.some(([k]) => k === params.kind) ? params.kind : ""; if (want !== kind) { kind = want; if (!params.focus) sel = null; }
-  root.innerHTML = `<div class="page-head"><div><h2 class="title">${kind === "business" ? "Business Projects" : kind === "creative" ? "Creative Ideas" : "Projects"}</h2><p>Say “I want to start…” and SABLE plans milestones and first tasks for you.</p></div><button class="btn small primary" id="add">${icon("plus")}Project</button></div>
+  root.innerHTML = `<div class="page-head"><div><h2 class="title">${kind === "business" ? "Business Projects" : kind === "creative" ? "Creative Ideas" : "Projects"}</h2><p>Milestones, tasks, a deadline and notes for each thing you're working on. If you use Claude, say “I want to start…” and SABLE plans the first steps for you.</p></div><button class="btn small primary" id="add">${icon("plus")}Project</button></div>
     <div class="seg" id="kinds" style="margin-bottom:14px"><button data-k="">All</button>${KINDS.map(([k, l]) => `<button data-k="${k}">${l}</button>`).join("")}</div>
     <div class="grid" style="grid-template-columns:minmax(260px,340px) minmax(0,1fr)" id="wrap"><article class="panel"><ul class="list" id="plist"></ul></article><div id="detail"></div></div>`;
   if (ctx.isPhone()) $("#wrap", root).style.gridTemplateColumns = "minmax(0,1fr)";
@@ -32,6 +32,8 @@ async function load() {
 
 function drawDetail(p) {
   const el = $("#detail"); if (!el) return;
+  // This redraws whenever tasks change, so notes you are still typing are carried over.
+  const was = $("#notes", el), typed = was && was.value !== was.defaultValue && was.dataset.p === String(p?.id) ? { v: was.value, at: document.activeElement === was ? was.selectionStart : null } : null;
   if (!p) { el.innerHTML = '<article class="panel"><p class="empty">Choose or create a project.</p></article>'; return; }
   el.innerHTML = `<article class="panel"><div class="spread wrap"><div><h3 style="font-size:24px">${esc(p.title)}</h3><p class="muted" style="margin:4px 0 0">${esc(p.goal || "No goal written yet.")}</p></div>
       <div class="row wrap"><span class="pill">${esc(KINDS.find((k) => k[0] === p.kind)?.[1] || p.kind)}</span><span class="pill ${p.status === "done" ? "ok" : p.status === "paused" ? "warn" : "info"}">${esc(p.status)}</span><button class="btn small ghost" id="editP">${icon("edit")}Edit</button></div></div>
@@ -41,12 +43,13 @@ function drawDetail(p) {
         <ul class="list" style="padding-left:30px">${m.tasks.map(taskRow).join("") || '<li class="faint" style="font-size:12.5px">No tasks.</li>'}</ul></div>`).join("")}
       ${p.tasks.filter((t) => !t.milestone_id).length ? `<div class="item" style="display:grid;gap:6px"><b>Other tasks</b><ul class="list">${p.tasks.filter((t) => !t.milestone_id).map(taskRow).join("")}</ul></div>` : ""}
       ${!p.milestones.length && !p.tasks.length ? '<p class="empty">Nothing planned yet.</p>' : ""}</div>
-    <div class="panel-head" style="margin-top:16px"><span class="label">Notes</span></div><textarea class="inp" id="notes" placeholder="Workspace notes…">${esc(p.notes || "")}</textarea><div class="row end" style="margin-top:8px"><button class="btn small" id="saveNotes">Save notes</button></div></article>`;
+    <div class="panel-head" style="margin-top:16px"><span class="label">Notes</span></div><textarea class="inp" id="notes" data-p="${p.id}" placeholder="Workspace notes…">${esc(p.notes || "")}</textarea><div class="row end" style="margin-top:8px"><button class="btn small" id="saveNotes">Save notes</button></div></article>`;
   $$("[data-ms]", el).forEach((b) => b.onclick = () => api(`/api/milestones/${b.dataset.ms}`, { method: "PATCH", body: { done: b.dataset.done !== "1" } }));
   $$("[data-tdone]", el).forEach((b) => b.onclick = () => api(`/api/tasks/${b.dataset.tdone}`, { method: "PATCH", body: { done: !b.classList.contains("on") } }));
   $("#addM", el).onclick = async () => { const v = await formDialog("Add milestone", [{ name: "title", label: "Milestone", required: true }, { name: "due", label: "Due", type: "date" }]); if (v) api(`/api/projects/${p.id}/milestones`, { method: "POST", body: { title: v.title, due: v.due || null } }); };
   $("#addT", el).onclick = async () => { const v = await formDialog("Add task", [{ name: "title", label: "Task", required: true }, { name: "due", label: "Due", type: "date" }, { name: "milestone", label: "Milestone", type: "select", value: "", options: [["", "None"], ...p.milestones.map((m) => [String(m.id), m.title])] }]); if (v) api("/api/tasks", { method: "POST", body: { title: v.title, due: v.due || null, projectId: p.id, milestoneId: v.milestone ? Number(v.milestone) : null } }); };
-  $("#saveNotes", el).onclick = () => api(`/api/projects/${p.id}`, { method: "PATCH", body: { notes: $("#notes", el).value } }).then(() => toast("Notes saved."));
+  const N = $("#notes", el); if (typed) { N.value = typed.v; if (typed.at != null) { N.focus(); N.setSelectionRange(typed.at, typed.at); } }
+  $("#saveNotes", el).onclick = () => { const v = N.value; api(`/api/projects/${p.id}`, { method: "PATCH", body: { notes: v } }).then(() => { const now = $("#notes"); if (now?.dataset.p === String(p.id)) now.defaultValue = v; toast("Notes saved."); }).catch((e) => toast(e.message, 7000)); };
   $("#editP", el).onclick = () => edit(p);
 }
 const taskRow = (t) => `<li class="item ${t.done ? "done" : ""}" style="padding:6px 8px"><button class="check ${t.done ? "on" : ""}" data-tdone="${t.id}" aria-label="Task done"></button><div class="grow"><span class="t">${esc(t.title)}</span>${t.due ? ` <span class="faint" style="font-size:12px">· ${esc(t.due)}</span>` : ""}</div>${t.priority === 1 ? '<span class="pill p1">high</span>' : ""}</li>`;

@@ -1,6 +1,6 @@
 import express from "express";
 import { config } from "../config.js";
-import { db, kvGet, getSettings, updateSettings, pushSubs } from "../db.js";
+import { db, kvGet, getSettings, updateSettings, pushSubs, DEFAULT_SETTINGS, isGroup } from "../db.js";
 import { tasks, reminders, projects } from "../services/work.js";
 import { conversations } from "../services/conversations.js";
 import { memory } from "../services/memory.js";
@@ -22,6 +22,7 @@ import { connections } from "../services/oauth.js";
 import { ACTIONS, APPS, FOLDERS } from "../shared/computer-actions.js";
 import { localAsrStatus } from "../local-asr.js";
 import { onSettingsChanged } from "./upgrade.js";
+import { appVersion } from "../services/boot.js";
 
 export const router = express.Router();
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -71,12 +72,31 @@ router.get("/api/weather", wrap(async (req, res) => {
 router.get("/api/geocode", wrap(async (req, res) => res.json(await geocode(req.query.q || ""))));
 router.get("/api/settings", (req, res) => res.json(getSettings()));
 const clamp = (v, lo, hi, d) => (Number.isFinite(Number(v)) ? Math.max(lo, Math.min(hi, Number(v))) : d);
+const refuse = (m) => Object.assign(new Error(m), { status: 400, expose: true });
+/** Settings that have no default of their own. */
+const MORE = { personality: { mode: "", formality: 0, cinematic: 0 }, appearance: { startup: "" } };
+/** Keep only settings that exist, each with the kind of value it is meant to hold: one bad value can stop whole pages. */
+function tidy(value, shape, name) {
+  if (isGroup(shape)) {
+    if (!isGroup(value)) throw refuse(`${name} isn't a valid group of settings`);
+    return Object.fromEntries(Object.entries(value).filter(([k]) => Object.hasOwn(shape, k)).map(([k, v]) => [k, tidy(v, shape[k], `${name}.${k}`)]));
+  }
+  if (Array.isArray(shape)) { if (!Array.isArray(value)) throw refuse(`${name} must be a list`); return value; }
+  if (typeof shape === "boolean") return value === true || value === "true" || value === 1;
+  if (name === "personality.humour" && typeof value === "number") return value;                // a level from 0 to 3, or one of the older words
+  if (typeof shape === "number") { const n = typeof value === "number" || (typeof value === "string" && value.trim()) ? Number(value) : NaN; if (!Number.isFinite(n)) throw refuse(`${name} must be a number`); return n; }
+  if (typeof value !== "string") throw refuse(`${name} must be text`);
+  return value.slice(0, 200);
+}
 router.patch("/api/settings", (req, res) => {
   const allowed = ["home", "units", "briefing", "ideas", "finance", "memory", "computer", "timezone", "profile", "voice", "personality", "appearance", "alarms", "notifications", "focus", "awareness", "startup", "interface"];
-  const patch = Object.fromEntries(Object.entries(req.body || {}).filter(([k]) => allowed.includes(k)));
-  if (patch.timezone) { try { new Intl.DateTimeFormat("en", { timeZone: patch.timezone }); } catch { return res.status(400).json({ error: "Unknown time zone" }); } }
-  if (patch.home && !(Number.isFinite(+patch.home.lat) && Number.isFinite(+patch.home.lon))) return res.status(400).json({ error: "Home needs lat and lon" });
-  if (patch.briefing?.time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(patch.briefing.time)) return res.status(400).json({ error: "Briefing time must be HH:MM" });
+  const patch = Object.fromEntries(Object.entries(req.body || {}).filter(([k]) => allowed.includes(k)).map(([k, v]) => [k, tidy(v, MORE[k] ? { ...DEFAULT_SETTINGS[k], ...MORE[k] } : DEFAULT_SETTINGS[k], k)]));
+  if (patch.units !== undefined && !["metric", "imperial"].includes(patch.units)) return res.status(400).json({ error: "Units must be metric or imperial" });
+  if (patch.ideas?.everyMinutes !== undefined) patch.ideas.everyMinutes = clamp(Math.round(patch.ideas.everyMinutes), 30, 10080, 1440);
+  if (patch.finance?.buffer !== undefined && !(patch.finance.buffer >= 0 && patch.finance.buffer <= 1e9)) return res.status(400).json({ error: "The safety buffer can't be negative" });
+  if (patch.timezone !== undefined) { try { new Intl.DateTimeFormat("en", { timeZone: patch.timezone }); } catch { return res.status(400).json({ error: "Unknown time zone" }); } }
+  if (patch.home && !(Math.abs(patch.home.lat) <= 90 && Math.abs(patch.home.lon) <= 180)) return res.status(400).json({ error: "Home needs lat and lon" });
+  if (patch.briefing?.time !== undefined && !/^([01]\d|2[0-3]):[0-5]\d$/.test(patch.briefing.time)) return res.status(400).json({ error: "Briefing time must be HH:MM" });
   if (patch.profile) patch.profile = Object.fromEntries(Object.entries(patch.profile).filter(([k]) => ["name", "title", "city", "country"].includes(k)).map(([k, v]) => [k, String(v ?? "").trim().slice(0, 60)]));
   if (patch.profile?.title === "") patch.profile.title = "Sir";
   if (patch.voice) {
@@ -221,7 +241,7 @@ router.post("/api/push/test", wrap(async (req, res) => res.json({ sent: await no
 router.get("/api/health", (req, res) => {
   const conns = connections.all().map(connections.view);
   res.json({
-    server: { ok: true, uptime: Math.round(process.uptime()), version: process.env.JARVIS_VERSION || process.env.npm_package_version || "6.9.0", env: config.env, node: process.version, hosting: config.hosting },
+    server: { ok: true, uptime: Math.round(process.uptime()), version: appVersion(), env: config.env, node: process.version, hosting: config.hosting },
     services: healthReport(),
     desktops: desktopAgents(),
     connectedDevices: connectedDevices().length,

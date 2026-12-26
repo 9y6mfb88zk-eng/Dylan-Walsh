@@ -37,7 +37,8 @@ const DEFAULTS = {
   mode: "local",                 // "local" = SABLE server runs on this laptop; "remote" = connect to a cloud server
   serverUrl: process.env.JARVIS_SERVER_URL || "",
   phoneAccess: false, phoneUrl: null,
-  wakeEnabled: true, wakeJarvisAlone: true, threshold: 0.5, minFrames: 2, vadThreshold: 0.03, micDeviceId: null,
+  wakeEnabled: true, wakePhrase: "both", wakeJarvisAlone: true,   // wakePhrase: "sable" | "jarvis" | "both"
+  threshold: 0.5, minFrames: 2, vadThreshold: 0.03, micDeviceId: null,
   endpointMs: 1200, noiseSuppression: true, echoCancellation: true, autoGainControl: true, calibratedAt: null,
   autoStart: true, closeToTray: true, computerEnabled: true, bookmarks: {},
   pttShortcut: "CommandOrControl+Shift+Space", muteShortcut: "CommandOrControl+Shift+M",
@@ -71,6 +72,16 @@ function sherpaPath() {
 
 // ---------------------------------------------------------------- "JARVIS" keyword spotter (utility process)
 let kws = null, kwsRestarts = 0;
+const sendKwsConfig = () => kws?.postMessage({ type: "config", jarvis: !!settings.wakeJarvisAlone, phrase: settings.wakePhrase });
+/** The phrase to show: what the detectors are really listening for. */
+const wakeName = () => settings.wakePhrase === "jarvis" || status.kws === "error" ? "Hey JARVIS" : "Hey SABLE";
+// "Check it with my voice" in Settings: detections are counted instead of starting a conversation.
+let wakeCheck = null, wakeCheckAt = 0;
+function countWake(source) {
+  if (Date.now() - wakeCheckAt < 1200) return;       // two detectors can hear one phrase
+  wakeCheckAt = Date.now(); wakeCheck.push({ source, at: new Date().toISOString() });
+  win?.webContents.send("jarvis:wakeCheck", { heard: wakeCheck.length, source });
+}
 const INTERRUPT_WORDS = new Set(["WAIT", "HOLD_ON"]);
 function startKws() {
   try {
@@ -80,9 +91,10 @@ function startKws() {
     });
   } catch (e) { status.kws = "error"; status.kwsError = e.message; return; }
   kws.on("message", (m) => {
-    if (m.type === "ready") { status.kws = "ready"; status.kwsError = null; kws.postMessage({ type: "config", jarvis: settings.wakeJarvisAlone }); pushStatus(); log("keyword spotter ready"); }
-    if (m.type === "error") { status.kws = "error"; status.kwsError = m.error; pushStatus(); log("keyword spotter error", m.error); }
+    if (m.type === "ready") { status.kws = "ready"; status.kwsError = null; sendKwsConfig(); pushStatus(); log("keyword spotter ready"); }
+    if (m.type === "error") { status.kws = "error"; status.kwsError = m.error; pushStatus(); sendAudioConfig(); log("keyword spotter error", m.error); }
     if (m.type === "wake") {
+      if (wakeCheck) { if (!INTERRUPT_WORDS.has(m.keyword)) countWake(m.keyword); return; }
       // "Wait" / "Hold on" only ever interrupt SABLE while it is speaking in a conversation; they never wake it.
       if (INTERRUPT_WORDS.has(m.keyword)) { if (voiceState === "speaking" && bargeInAllowed() && serverVoice.interruptWords !== false) onWake(`keyword:${m.keyword}`, 1, { interruptWord: m.keyword }); return; }
       onWake(`keyword:${m.keyword}`, 1);
@@ -141,7 +153,7 @@ function createMain() {
   win.webContents.setUserAgent(`${win.webContents.getUserAgent()} JARVIS-Desktop/${VERSION}`);
   win.loadURL(currentUrl);
   win.once("ready-to-show", () => { if (!startHidden) win.show(); });
-  win.on("close", (e) => { if (!quitting && settings.closeToTray) { e.preventDefault(); win.hide(); notifyOnce("SABLE is still running", "Find me in the system tray. Say “Hey JARVIS” any time."); } });
+  win.on("close", (e) => { if (!quitting && settings.closeToTray) { e.preventDefault(); win.hide(); notifyOnce("SABLE is still running", `Find me in the system tray. Say “${wakeName()}” any time.`); } });
   win.on("closed", () => { win = null; });
   // Navigation: only the SABLE server and the bank/calendar sign-in pages stay in the app.
   const guard = (e, url) => {
@@ -185,6 +197,8 @@ function audioConfig() {
   const micOn = !status.muted && !suspended && (settings.wakeEnabled || sessionActive || !!listenReq);
   return {
     enabled: micOn, paused: false, micOn, muted: status.muted, wakeEnabled: settings.wakeEnabled,
+    // The "Hey JARVIS"-only detector: off when "Hey SABLE" is the chosen phrase, unless the other detector has failed.
+    model: settings.wakePhrase !== "sable" || status.kws === "error", check: !!wakeCheck,
     detect: settings.wakeEnabled && !status.muted && (!sessionActive || bargeInAllowed()),
     threshold: settings.threshold, minFrames: settings.minFrames, micDeviceId: settings.micDeviceId, vadThreshold: settings.vadThreshold,
     endpointMs: settings.endpointMs, noiseSuppression: settings.noiseSuppression, echoCancellation: settings.echoCancellation, autoGainControl: settings.autoGainControl,
@@ -220,14 +234,14 @@ function showMain() {
 
 // ---------------------------------------------------------------- Status, tray, notifications
 function pushStatus() {
-  status.computer = settings.computerEnabled;
+  status.computer = settings.computerEnabled; status.wakeName = wakeName();
   win?.webContents.send("jarvis:status", status);
   updateTray();
 }
 function trayLabel() {
   if (status.muted) return "Microphone muted";
   if (!settings.wakeEnabled) return "Wake word off";
-  return { listening: "Listening for “Hey JARVIS”", starting: "Starting…", loading: "Loading wake-word model…", paused: "In conversation", conversation: "In conversation", asleep: "Paused (sleep)", error: `Problem: ${status.error || "microphone"}` }[status.wakeWord] || status.wakeWord;
+  return { listening: `Listening for “${wakeName()}”`, starting: "Starting…", loading: "Loading wake-word model…", paused: "In conversation", conversation: "In conversation", asleep: "Paused (sleep)", error: `Problem: ${status.error || "microphone"}` }[status.wakeWord] || status.wakeWord;
 }
 function updateTray() {
   if (!tray) return;
@@ -239,7 +253,7 @@ function updateTray() {
     { label: "Open SABLE", click: showMain },
     { label: "Talk now (push-to-talk)", accelerator: settings.pttShortcut, click: () => pushToTalk() },
     { label: status.muted ? "Unmute microphone" : "Mute microphone", accelerator: settings.muteShortcut, click: () => setMuted(!status.muted) },
-    { label: "Listen for “Hey JARVIS”", type: "checkbox", checked: settings.wakeEnabled, click: (m) => saveSettings({ wakeEnabled: m.checked }) },
+    { label: `Listen for “${wakeName()}”`, type: "checkbox", checked: settings.wakeEnabled, click: (m) => saveSettings({ wakeEnabled: m.checked }) },
     { label: "Start with Windows", type: "checkbox", checked: settings.autoStart, click: (m) => saveSettings({ autoStart: m.checked }) },
     { label: agent?.status?.ringing ? "Dismiss the alarm" : `Alarms: ${agent?.status?.scheduled ?? 0} scheduled`, enabled: !!agent?.status?.ringing, click: () => agent?.dismiss() },
     ...(isLocal() ? [{ label: "API keys & AI model…", click: () => createKeys() }] : [{ label: "Change server…", click: () => { win?.hide(); createSetup(); } }]),
@@ -272,7 +286,7 @@ function applySettings(patch) {
     sendAudioConfig();
   }
   if ("pttShortcut" in patch || "muteShortcut" in patch) registerShortcuts();
-  if ("wakeJarvisAlone" in patch) kws?.postMessage({ type: "config", jarvis: !!settings.wakeJarvisAlone });
+  if ("wakeJarvisAlone" in patch || "wakePhrase" in patch) { sendKwsConfig(); sendAudioConfig(); }
   pushStatus();
 }
 function registerShortcuts() {
@@ -333,8 +347,9 @@ const runAction = createActions({
 ipcMain.handle("jarvis:getStatus", () => status);
 ipcMain.handle("jarvis:getSettings", () => settings);
 ipcMain.handle("jarvis:setSettings", (_e, patch) => {
-  const allowed = ["wakeEnabled", "wakeJarvisAlone", "threshold", "minFrames", "vadThreshold", "micDeviceId", "autoStart", "closeToTray", "computerEnabled", "bookmarks", "endpointMs", "noiseSuppression", "echoCancellation", "autoGainControl", "calibratedAt"];
+  const allowed = ["wakeEnabled", "wakePhrase", "wakeJarvisAlone", "threshold", "minFrames", "vadThreshold", "micDeviceId", "autoStart", "closeToTray", "computerEnabled", "bookmarks", "endpointMs", "noiseSuppression", "echoCancellation", "autoGainControl", "calibratedAt"];
   const clean = Object.fromEntries(Object.entries(patch || {}).filter(([k]) => allowed.includes(k)));
+  if ("wakePhrase" in clean && !["sable", "jarvis", "both"].includes(clean.wakePhrase)) delete clean.wakePhrase;
   if (clean.threshold != null) clean.threshold = Math.min(0.99, Math.max(0.2, Number(clean.threshold)));
   if (clean.minFrames != null) clean.minFrames = Math.min(5, Math.max(1, Math.round(clean.minFrames)));
   if (clean.vadThreshold != null) clean.vadThreshold = Math.min(0.2, Math.max(0.004, Number(clean.vadThreshold) || 0.03));
@@ -343,6 +358,7 @@ ipcMain.handle("jarvis:setSettings", (_e, patch) => {
   if (clean.bookmarks) clean.bookmarks = Object.fromEntries(Object.entries(clean.bookmarks).slice(0, 50).map(([k, v]) => [String(k).slice(0, 60), String(v).slice(0, 500)]));
   return saveSettings(clean);
 });
+ipcMain.handle("jarvis:wakeCheck", (_e, on) => { const heard = wakeCheck || []; wakeCheck = on ? [] : null; sendAudioConfig(); kws?.postMessage({ type: "reset" }); return { heard: heard.length, sources: heard.map((h) => h.source) }; });
 ipcMain.handle("jarvis:setMuted", (_e, m) => { setMuted(m); return status; });
 ipcMain.handle("jarvis:runAction", (_e, action, args) => runAction(action, args));
 ipcMain.on("jarvis:sessionActive", (_e, active) => { sessionActive = !!active; sendAudioConfig(); pushStatus(); });
@@ -375,7 +391,7 @@ ipcMain.on("audio:status", (_e, s) => {
   pushStatus();
 });
 ipcMain.on("audio:score", (_e, score) => { status.lastScore = score; });
-ipcMain.on("audio:wake", (_e, score) => onWake("hey_jarvis_model", score));
+ipcMain.on("audio:wake", (_e, score) => (wakeCheck ? countWake("hey_jarvis_model") : onWake("hey_jarvis_model", score)));
 ipcMain.on("audio:pcm", (_e, pcm) => { if (kws && !capturing && !status.muted && settings.wakeEnabled && (!sessionActive || bargeInAllowed()) && !suspended) kws.postMessage({ type: "pcm", pcm }); });
 ipcMain.on("audio:progress", (_e, wav) => win?.webContents.send("jarvis:captureProgress", wav));
 ipcMain.on("audio:level", (_e, l) => win?.webContents.send("jarvis:level", Number(l) || 0));

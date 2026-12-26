@@ -1,5 +1,24 @@
 # Changelog
 
+## 7.3.0 Release Candidate 1 — 26 December 2026: free by default
+
+A release candidate is meant for real use and testing. What is finished and what isn't is in [`FEATURE_REGISTER.md`](FEATURE_REGISTER.md) and [`KNOWN_LIMITATIONS.md`](KNOWN_LIMITATIONS.md).
+
+- **No API key is needed.** SABLE starts straight away. The keys window no longer opens first; it is in the tray menu if you want it.
+- **Free AI on your own computer.** Everyday conversation, ideas, briefings, summaries, drafts, proposals and text documents run on a model on this computer, through a free program called Ollama. SABLE looks at your computer, suggests a model that suits it, downloads it when you ask, and measures how fast it really is.
+- **AI & costs** is a new page: who answers you, spending, and what runs where.
+- **You choose who answers:** Local AI (the default), Automatic hybrid, or Claude API. No choice lets SABLE switch to Claude by itself.
+- **Claude asks first.** Every paid request shows what it is for and the most it can cost, and waits. One yes covers one request. The server checks this, not only the page.
+- **Two new limits:** £5 a day for all Claude use, and your own amount below which SABLE needn't ask (£0 to start with). The £30 a month and £2 per task limits stay.
+- **Background tasks started by a schedule or by the assistant wait in Approvals** until you agree to their cost. A new Drafting agent works in the background for free.
+- **Cloud voices, paid transcription and paid memory search are off** until you allow them.
+- **"Hey SABLE" works as a wake word**, as well as "Hey JARVIS". Settings → Wake word & laptop lets you choose, and has a check to try it with your own voice.
+- Each reply says who wrote it and what it cost.
+- The free AI can't make up a weather or price figure: SABLE words those answers itself, from its own data, and says how old a price is.
+- If you update: your data and keys are kept, and Local AI is selected. Until you choose a local model, SABLE offers Claude for each message if you have a key. If ElevenLabs was your "Automatic" voice, the free voice is used until you allow paid voices.
+- Database: one new migration, `014_paid_permission.sql`.
+- **Not yet tried:** a real local model or real Claude. Both were tested with stand-ins.
+
 ## 7.2 — 26 December 2026: the directive
 
 - **Start-up:** dark, the core, light trails, the name, then five steps that report real checks. It opens by itself in about 2 seconds; optional services finish behind it. No percentages. Skip and reduced motion work.

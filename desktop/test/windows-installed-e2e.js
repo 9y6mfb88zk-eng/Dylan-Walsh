@@ -14,6 +14,7 @@ import { startMock } from "../../test/mock-upstream.js";
 import { startOllama } from "../../test/mock-ollama.js";
 import { Device, sleep } from "../../test/helpers.js";
 import { runJourney, PASSWORD } from "../../test/journey-steps.js";
+import { heySable } from "./hey-sable-steps.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url)), phase = process.argv[2] || "fresh", VERSION = JSON.parse(fs.readFileSync(path.join(here, "..", "package.json"), "utf8")).version;
 if (process.platform !== "win32" || !(process.env.CI || process.env.SABLE_TEST_INSTALL)) { console.error("Runs on Windows test machines only."); process.exit(2); }
@@ -39,8 +40,8 @@ const local = await startOllama({ models: [] }), mock = await startMock(), { NOD
 let app = null, exe = null, DIR = null;
 // Windows stops drawing a window that another one covers, and on a test machine the console may; the first argument keeps it drawn.
 /** Starts the installed program the way Windows would, and returns its window once SABLE's own server has opened in it. */
-async function launch(extra = {}) {
-  app = await pw._electron.launch({ executablePath: exe, args: ["--disable-features=CalculateNativeWinOcclusion", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"], timeout: 90_000, env: { ...process.env, ...upstreams, ...local.env, NODE_EXTRA_CA_CERTS, IDEAS_ENABLED: "false", REMINDER_POLL_SECONDS: "1", ...extra } });
+async function launch(extra = {}, more = []) {
+  app = await pw._electron.launch({ executablePath: exe, args: ["--disable-features=CalculateNativeWinOcclusion", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", ...more], timeout: 90_000, env: { ...process.env, ...upstreams, ...local.env, NODE_EXTRA_CA_CERTS, IDEAS_ENABLED: "false", REMINDER_POLL_SECONDS: "1", ...extra } });
   const page = await until(() => app.windows().find((w) => /^http:\/\/localhost:\d+/.test(w.url())), 90_000); if (!page) throw new Error(`No SABLE window. Windows: ${app.windows().map((w) => w.url()).join(", ")}`);
   page.on("pageerror", (e) => errors.push(e.message)); page.on("console", (m) => m.type() === "error" && !/Failed to load resource|WebGL|GPU|GL Driver|WebSocket/.test(m.text()) && errors.push(m.text())); page.setDefaultTimeout(20_000);
   return page;
@@ -83,7 +84,7 @@ async function fresh() {
   const J = await runJourney({ page: P, base, mock, local, check, out, onFail: explain, restart: async (_page, whileGone) => { const s = processes(DIR).find((p) => /server[\\/]index\.js/.test(p.CommandLine || "")); process.kill(s.ProcessId); await whileGone(); kill(); await until(() => processes(DIR).length === 0, 10_000); const n = await launch(); await enter(n); return n; } });
   P = J.page; const A = api(P);
   await until(() => P.evaluate(() => Object.keys(window.__jarvisBoot?.steps || {}).length === 5), 45_000);   // the last checks may end after SABLE has opened
-  const boot = await P.evaluate(() => ({ s: window.__jarvisBoot?.steps, sum: window.__jarvisBoot?.summary, p: window.__jarvisBoot?.problems, ent: window.__jarvisBoot?.enteredMs })); check("3 the start-up reports what it really found", boot.s?.ai === "Claude connected" && Object.keys(boot.s).length === 5, JSON.stringify(boot));
+  const boot = await P.evaluate(() => ({ s: window.__jarvisBoot?.steps, sum: window.__jarvisBoot?.summary, p: window.__jarvisBoot?.problems, ent: window.__jarvisBoot?.enteredMs })); check("3 the start-up reports what it really found", boot.s?.ai === "Claude ready" && Object.keys(boot.s).length === 5, JSON.stringify(boot));
 
   // The same prices, asked for separately from the exchange and the central bank, must be what the database holds.
   const rows = readDb(DB, (d) => ({ ok: d.prepare("PRAGMA integrity_check").get().integrity_check, s: d.prepare("SELECT symbol, source, bars, checked_at, error FROM market_series WHERE source IN ('coinbase','ecb')").all().map((r) => ({ ...r, bars: JSON.parse(r.bars) })) }));
@@ -122,8 +123,8 @@ async function fresh() {
   const wrong = []; for (let i = 0; i < 12; i++) wrong.push((await stranger.call("/api/login", { method: "POST", body: { password: `guess ${i}` } })).status); check("7 repeated wrong passwords are locked out", wrong[0] === 401 && wrong.includes(429), wrong.join(","));
   const cfg = fs.readFileSync(path.join(data, fs.readdirSync(data).find((f) => /secret/i.test(f)) || "secrets.json"), "utf8"); check("7 the keys file is encrypted by Windows", JSON.parse(cfg).encrypted === true);
   const log = [path.join(data, "server.log"), path.join(data, "jarvis.log"), path.join(data, "data", "server.log")].filter((f) => fs.existsSync(f)).map((f) => { fs.copyFileSync(f, path.join(out, path.basename(f))); return fs.readFileSync(f, "utf8"); }).join("\n"); check("7 no keys or passwords are written to the logs", log.length > 0 && !log.includes(upstreams.ANTHROPIC_API_KEY) && !log.includes(PASSWORD));
-  check("8 a setting chosen on the page is saved", (await B.get("/api/settings")).startup.screen === "minimal"); await quit(); await sleep(1500);
-  P = await launch(); const t0 = Date.now(); await enter(P); check("8 SABLE still opens, signed in, with the saved settings", (await api(P).get("/api/settings")).startup.screen === "minimal", `${Date.now() - t0} ms to the Command Centre`); await shot(P, "final"); await quit(); await until(() => processes(DIR).length === 0, 15_000);
+  check("8 a setting chosen on the page is saved", (await B.get("/api/settings")).startup.screen === "minimal"); await P.evaluate(() => jarvisDesktop.setSettings({ wakeEnabled: false })); await quit(); await sleep(1500);
+  P = await launch({}, [`--use-file-for-fake-audio-capture=${path.join(here, "fixtures", "mic-hey-sable-ten-voices.wav")}`]); const t0 = Date.now(); await enter(P); check("8 SABLE still opens, signed in, with the saved settings", (await api(P).get("/api/settings")).startup.screen === "minimal", `${Date.now() - t0} ms to the Command Centre`); await shot(P, "final"); await heySable(P, check, until); await quit(); await until(() => processes(DIR).length === 0, 15_000);
   const un = String(entries[0].QuietUninstallString || entries[0].UninstallString), m = un.match(/^"([^"]+)"\s*(.*)$/); execFileSync(m[1], [...new Set([...m[2].split(/\s+/).filter(Boolean), "/S"])], { timeout: 180_000 }); await until(() => !fs.existsSync(exe), 60_000);
   // The uninstaller hands over to a copy of itself and returns at once, so give each part time to go, and name any that doesn't.
   const left = () => [fs.existsSync(exe) && "the program", installed().length && "its entry in Windows' list of apps", shortcuts().length && `shortcuts: ${shortcuts().join(", ")}`].filter(Boolean); await until(() => !left().length, 60_000);

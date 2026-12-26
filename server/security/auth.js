@@ -7,7 +7,7 @@ import { db, kvGet, kvSet, tx } from "../db.js";
 import { config } from "../config.js";
 import { sha256, randomToken, randomId, hashPassword, verifyPassword, safeEqual } from "./crypto.js";
 import { audit } from "./audit.js";
-import { hit } from "./ratelimit.js";
+import { hit, forget } from "./ratelimit.js";
 
 export const COOKIE = "jarvis_session";
 const DAY = 86400_000;
@@ -77,9 +77,17 @@ export function login({ username, password, deviceName, ua = "", ip }) {
   return { token, device: dev };
 }
 
+/** Asking for the password again before something important. Wrong guesses are limited here too, not only at sign-in. */
+function confirmPassword(user, password, message) {
+  const key = `confirm:${user.id}`, lim = hit(key, 8, 15 * 60_000);
+  if (!lim.ok) throw Object.assign(new Error(`Too many attempts. Try again in ${Math.ceil(lim.retryAfter / 60)} minutes.`), { status: 429 });
+  if (!verifyPassword(password || "", user.password_hash)) throw Object.assign(new Error(message), { status: 401 });
+  forget(key);
+}
+
 export function changePassword(userId, current, next, keepDeviceId) {
   const user = db.prepare("SELECT * FROM users WHERE id = ?").get(userId);
-  if (!verifyPassword(current || "", user.password_hash)) throw Object.assign(new Error("Current password is incorrect."), { status: 401 });
+  confirmPassword(user, current, "Current password is incorrect.");
   validatePassword(next);
   tx(() => {
     db.prepare("UPDATE users SET password_hash = ?, password_changed_at = datetime('now') WHERE id = ?").run(hashPassword(next), userId);
@@ -196,7 +204,14 @@ export function readToken(req) {
   const h = req.headers.authorization || "";
   if (h.startsWith("Bearer ")) return { token: h.slice(7), via: "bearer" };
   const m = (req.headers.cookie || "").match(new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`));
-  return m ? { token: decodeURIComponent(m[1]), via: "cookie" } : { token: null, via: null };
+  try { if (m) return { token: decodeURIComponent(m[1]), via: "cookie" }; } catch {}      // not something SABLE wrote
+  return { token: null, via: null };
+}
+/** True when the request came from SABLE's own page, or doesn't say (then the other checks decide). */
+export function sameOrigin(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  try { return new URL(origin).host === req.headers.host; } catch { return false; }      // "null" comes from sandboxed pages
 }
 export function setSessionCookie(req, res, token) {
   // Secure when the request arrived over HTTPS (directly or via a proxy such as Tailscale Serve or Render).
@@ -234,8 +249,7 @@ export function requireAuth(req, res, next) {
 export function csrf(req, res, next) {
   if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
   if (req.auth?.via === "bearer") return next();
-  const origin = req.headers.origin;
-  if (origin && new URL(origin).host !== req.headers.host) return res.status(403).json({ error: "Cross-site request refused." });
+  if (!sameOrigin(req)) return res.status(403).json({ error: "Cross-site request refused." });
   if (req.headers["x-jarvis"] !== "1") return res.status(403).json({ error: "Missing request header." });
   next();
 }
@@ -244,7 +258,7 @@ export function csrf(req, res, next) {
 /** Replace all recovery codes. The codes are returned once and only their hashes are kept. */
 export function createRecoveryCodes(userId, password) {
   const user = db.prepare("SELECT * FROM users WHERE id = ?").get(userId);
-  if (!verifyPassword(password || "", user.password_hash)) throw Object.assign(new Error("That password is incorrect."), { status: 401 });
+  confirmPassword(user, password, "That password is incorrect.");
   const codes = Array.from({ length: 8 }, () => { const c = shortCode() + shortCode(); return c.match(/.{4}/g).join("-"); });
   tx(() => {
     db.prepare("DELETE FROM recovery_codes WHERE user_id = ?").run(userId);
@@ -274,9 +288,9 @@ export function recover({ code, password, deviceName, ua = "", ip }) {
 /** Delete the account and everything in it. SABLE returns to first-time setup. Backups are removed too. */
 export function deleteAccount(userId, password) {
   const user = db.prepare("SELECT * FROM users WHERE id = ?").get(userId);
-  if (!verifyPassword(password || "", user.password_hash)) throw Object.assign(new Error("That password is incorrect."), { status: 401 });
+  confirmPassword(user, password, "That password is incorrect.");
   const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name != 'schema_migrations'").all().map((t) => t.name).filter((n) => !/_(data|idx|content|docsize|config)$/.test(n));
   db.exec("PRAGMA foreign_keys = OFF; BEGIN");
-  try { for (const t of tables) db.exec(`DELETE FROM "${t}"`); db.exec("COMMIT"); } catch (e) { db.exec("ROLLBACK"); throw e; } finally { db.exec("PRAGMA foreign_keys = ON"); }
+  try { for (const t of tables) db.exec(`DELETE FROM "${t}"`); db.exec("COMMIT"); } catch (e) { try { db.exec("ROLLBACK"); } catch {} throw e; } finally { db.exec("PRAGMA foreign_keys = ON"); }
   db.exec("VACUUM");
 }

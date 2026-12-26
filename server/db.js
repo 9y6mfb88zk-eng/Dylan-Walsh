@@ -5,10 +5,52 @@ import { fileURLToPath } from "node:url";
 import { config } from "./config.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-fs.mkdirSync(config.dataDir, { recursive: true });
 export const dbPath = path.join(config.dataDir, "jarvis.db");
-export const db = new DatabaseSync(dbPath);
-db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;");
+const backupsDir = path.join(config.dataDir, "backups");
+
+/** What went wrong with the database or its folder, in plain words, or null if it is some other kind of error. */
+export function dbProblem(e, { starting = false } = {}) {
+  const sqlite = e?.code === "ERR_SQLITE_ERROR" ? e.errcode & 0xff : null, sys = sqlite == null ? e?.code : null;
+  if (sqlite === 13 || sys === "ENOSPC") return { status: 507, message: "The disk is full, so SABLE can't save anything. Free some space, then try again." };
+  if (sqlite === 5 || sqlite === 6) return { status: 503, message: "Another program is using SABLE's database, such as a backup tool or a second copy of SABLE. Try again in a moment." };
+  if (sqlite === 11 || sqlite === 26) return { status: 500, message: "SABLE's database file is damaged." };
+  if (sqlite === 8 || sqlite === 10 || sqlite === 14 || sqlite === 3 || (starting && ["EACCES", "EPERM", "EROFS", "ENOTDIR", "EEXIST", "EIO"].includes(sys))) return { status: 500, message: "SABLE can't read or write its data folder. Check that the folder exists, that you may change files in it, and that no security program is blocking it." };
+  return null;
+}
+/** Nothing works without the database: say why in one clear message and stop, leaving the data as it is. */
+function cannotStart(e) {
+  const p = dbProblem(e, { starting: true }), damaged = p?.message.includes("damaged");
+  let copy = null;
+  if (damaged) { try { copy = fs.readdirSync(backupsDir).filter((f) => f.endsWith(".db")).map((f) => [f, fs.statSync(path.join(backupsDir, f)).mtimeMs]).sort((a, b) => b[1] - a[1])[0]?.[0]; } catch {} }
+  fs.writeSync(2, `\nSABLE can't start: ${p?.message || e.message}\n  Data folder: ${path.resolve(config.dataDir)}\n${damaged ? `  ${copy ? `Newest backup: ${path.join("backups", copy)}. To go back to it, copy it over jarvis.db and start SABLE again.` : "There is no backup in this folder yet."}\n` : ""}  Nothing has been deleted. (${e.message})\n\n`);
+  process.exit(1);
+}
+
+/**
+ * Restoring is copying a backup over jarvis.db. Windows always stops SABLE abruptly, which leaves the old database's
+ * last changes beside it in jarvis.db-wal, and SQLite would write those into the restored copy and ruin it. Backups are
+ * never in WAL mode and the live database always is, so a "-wal" file next to one that isn't belongs to the old database.
+ */
+function setAsideOldChanges() {
+  const wal = `${dbPath}-wal`;
+  if (!fs.existsSync(dbPath) || !fs.existsSync(wal) || !fs.statSync(wal).size) return;
+  const head = Buffer.alloc(20), fd = fs.openSync(dbPath, "r");
+  try { if (fs.readSync(fd, head, 0, 20, 0) < 20) return; } finally { fs.closeSync(fd); }
+  if (head.toString("latin1", 0, 15) !== "SQLite format 3" || head[18] !== 1) return;
+  fs.renameSync(wal, `${dbPath}.before-restore-${Date.now()}`);
+  fs.rmSync(`${dbPath}-shm`, { force: true });
+  console.log("[db] a backup was put back; the unsaved changes of the database it replaced were set aside");
+}
+function open() {
+  fs.mkdirSync(config.dataDir, { recursive: true });
+  setAsideOldChanges();
+  const d = new DatabaseSync(dbPath);
+  d.exec("PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
+  return d;
+}
+export const db = (() => { try { return open(); } catch (e) { return cannotStart(e); } })();
+// When a disk fills up SQLite has already undone the transaction; a second ROLLBACK would hide the real reason.
+const rollback = () => { try { db.exec("ROLLBACK"); } catch {} };
 
 // ---------------- Migrations: numbered .sql files applied once, in order, each in a transaction.
 export function migrate() {
@@ -18,10 +60,13 @@ export function migrate() {
   const pending = files.filter((f) => !done.has(f.split("_")[0]));
   // Safety net: before changing an existing database, take a full copy of it.
   if (pending.length && done.size) {
-    const dir = path.join(config.dataDir, "backups");
-    fs.mkdirSync(dir, { recursive: true });
-    const file = path.join(dir, `pre-migration-${pending[0].split("_")[0]}-${new Date().toISOString().replace(/[:.]/g, "-")}.db`);
-    db.exec(`VACUUM INTO '${file.replace(/'/g, "''")}'`);
+    fs.mkdirSync(backupsDir, { recursive: true });
+    const prefix = `pre-migration-${pending[0].split("_")[0]}-`, file = path.join(backupsDir, `${prefix}${new Date().toISOString().replace(/[:.]/g, "-")}.db`), part = `${file}.part`;
+    // Copies left by earlier tries at this same upgrade are replaced, so repeated failures can't fill the disk.
+    const earlier = fs.readdirSync(backupsDir).filter((f) => f.startsWith(prefix));
+    for (const f of earlier.filter((f) => f.endsWith(".part"))) fs.rmSync(path.join(backupsDir, f), { force: true });
+    try { db.exec(`VACUUM INTO '${part.replace(/'/g, "''")}'`); fs.renameSync(part, file); } catch (e) { fs.rmSync(part, { force: true }); throw e; }
+    for (const f of earlier.filter((f) => f.endsWith(".db"))) fs.rmSync(path.join(backupsDir, f), { force: true });
     console.log(`[db] backed up database to ${file} before applying ${pending.length} migration(s)`);
   }
   const applied = [];
@@ -36,17 +81,18 @@ export function migrate() {
       db.exec("COMMIT");
       applied.push(f);
     } catch (e) {
-      db.exec("ROLLBACK");
-      throw new Error(`Migration ${f} failed: ${e.message}`);
+      rollback();
+      if (dbProblem(e)) throw e;
+      throw new Error(`The database upgrade ${f} failed and was undone: ${e.message}`);
     }
   }
   return applied;
 }
-migrate();
+try { migrate(); } catch (e) { cannotStart(e); }
 
 export function tx(fn) {
   db.exec("BEGIN");
-  try { const r = fn(); db.exec("COMMIT"); return r; } catch (e) { db.exec("ROLLBACK"); throw e; }
+  try { const r = fn(); db.exec("COMMIT"); return r; } catch (e) { rollback(); throw e; }
 }
 export const nowIso = () => new Date().toISOString();
 
@@ -89,12 +135,20 @@ export const DEFAULT_SETTINGS = {
     seller: { name: "", address: "", email: "", companyNumber: "", taxNumber: "", paymentDetails: "" },
   },
 };
+export const isGroup = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 function deepMerge(a, b) {
   const out = { ...a };
-  for (const [k, v] of Object.entries(b || {})) out[k] = v && typeof v === "object" && !Array.isArray(v) && a[k] && typeof a[k] === "object" ? deepMerge(a[k], v) : v;
+  for (const [k, v] of Object.entries(b || {})) {
+    if (!isGroup(a[k])) out[k] = v;
+    else if (isGroup(v)) out[k] = deepMerge(a[k], v);          // anything else in a group's place is damage, and is ignored
+  }
   return out;
 }
-export function getSettings() { return deepMerge(DEFAULT_SETTINGS, kvGet("settings", {})); }
+export function getSettings() {
+  const s = deepMerge(DEFAULT_SETTINGS, kvGet("settings", {}));
+  if (!s.timezone || typeof s.timezone !== "string") s.timezone = DEFAULT_SETTINGS.timezone;      // earlier versions saved an emptied box
+  return s;
+}
 export function updateSettings(patch) { const s = deepMerge(getSettings(), patch); kvSet("settings", s); return s; }
 
 // Compatibility with the prototype's push module

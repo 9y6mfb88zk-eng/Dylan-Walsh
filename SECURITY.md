@@ -10,6 +10,7 @@
 | Requests | Every route except sign-in, health and studio pages refuses anyone not signed in (a test reads every route from the code and checks it). Changes need a custom header and a matching origin; rate limits throughout |
 | Browser | Strict content security policy: scripts only from the app itself, no framing by other sites |
 | Bank and calendar | Tokens encrypted with AES-256-GCM and never sent to a device. Bank access is read-only; no payment code exists |
+| Paid requests | The server refuses every Claude request that has no permission. A permission belongs to one exact request from one device, works once, lasts 15 minutes and has a maximum cost. Only a signed-in person can give it. No agent or model has a tool that reaches it |
 | Keys | Server side only. On Windows they are encrypted with your Windows account. Diagnostics and export never include them |
 | Audit | Sign-ins, failures, device changes, approvals and deletions are recorded |
 
@@ -19,7 +20,17 @@
 - A tool not on an agent's list cannot be called. Inputs are checked against a strict schema.
 - Consequential actions need approval of the exact action, once (`AGENT_SYSTEM.md`).
 - There are no tools for payments, live trading, sending messages or shell access.
-- Spending limits apply to every AI request (`COSTS.md`).
+- Spending limits apply to every Claude request, even one you agreed to (`COSTS.md`).
+- A yes to one message is not a yes to larger work that comes out of it. Research or an agent asked for in conversation is offered as a button, with its own question.
+
+## The local AI
+
+- SABLE only talks to Ollama at an address on the same computer. Any other address is refused.
+- Models that Ollama would run on its own servers are refused, so "local" always means this computer.
+- Conversations with it don't leave the computer. Words sent to Claude leave only for requests you agreed to.
+- SABLE doesn't install Ollama or search your disk for it. It can start it from the place its own installer puts it.
+- It only downloads or removes the five models it lists.
+- Ollama is a separate program with its own updates. Any program on your computer can use it; it holds no SABLE data or keys.
 
 ## Generated code
 

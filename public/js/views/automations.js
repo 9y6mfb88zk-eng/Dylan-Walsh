@@ -11,7 +11,7 @@ const STEP_FIELDS = {
   agent_task: (s) => `${words(s.agent)} agent: ${s.objective} (up to ${gbp(s.budgetPence)} each time)`,
 };
 const stepLine = (a) => a.type === "agent_task" ? `agent_task: ${a.agent} | ${pounds(a.budgetPence)} | ${a.objective}` : a.type === "ui" ? `ui: ${a.action}${a.section ? ` ${a.section}` : ""}${a.mode ? ` ${a.mode}` : ""}` : a.type === "diagnostics" ? `diagnostics: ${a.level || "quick"}` : [a.type, a.kind || a.target || a.title || a.text || a.action || a.minutes || ""].join(": ");
-const schedText = (r) => r.schedule.type === "manual" ? (r.trigger_phrase ? `Say “Hey JARVIS, ${r.trigger_phrase}”` : "Run by hand or by voice") : `${SCHED[r.schedule.type] || r.schedule.type}${["weekly", "custom"].includes(r.schedule.type) ? ` (${r.schedule.days.map((d) => DAYS[d]).join(", ")})` : ""} at ${r.schedule.time}`;
+const schedText = (r) => r.schedule.type === "manual" ? (r.trigger_phrase ? `Say “Hey SABLE, ${r.trigger_phrase}”` : "Run by hand or by voice") : `${SCHED[r.schedule.type] || r.schedule.type}${["weekly", "custom"].includes(r.schedule.type) ? ` (${r.schedule.days.map((d) => DAYS[d]).join(", ")})` : ""} at ${r.schedule.time}`;
 
 export async function render(root) {
   root.innerHTML = `<div class="page-head"><div><h2 class="title">Automations</h2><p>Routines run on the server on schedule, even when no app is open. Missed by more than two hours (laptop off) → skipped and logged.</p></div><div class="row wrap"><button class="btn small" id="addA">${icon("agents")}Repeating agent task</button><button class="btn small primary" id="add">${icon("plus")}Routine</button></div></div>

@@ -523,7 +523,7 @@ function startChecks(ctx) {
       if (!stt || stt.status === "off" || stt.status === "error") return { state: stt?.status === "error" ? "bad" : "warn", detail: stt ? `speech recognition: ${stt.detail}` : "no speech recognition" };
       const ag = ctx.agent;
       if (ctx.desktop && ag?.muted) return { state: "warn", detail: "microphone muted" };
-      const wake = ctx.desktop ? (ag?.wakeWord === "listening" ? " · “Hey JARVIS” listening" : ` · wake word ${ag?.wakeWord || "not reporting"}`) : " · tap or type on this device";
+      const wake = ctx.desktop ? (ag?.wakeWord === "listening" ? ` · “${ag.wakeName || "Hey JARVIS"}” listening` : ` · wake word ${ag?.wakeWord || "not reporting"}`) : " · tap or type on this device";
       return { state: ctx.desktop && ag?.wakeWord !== "listening" ? "warn" : "ok", detail: `recognition ready${tts && tts.status !== "off" ? ", voice output ready" : ""}${wake}` };
     }),
     run("Establishing local system connections", async () => {

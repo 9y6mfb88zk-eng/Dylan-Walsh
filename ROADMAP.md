@@ -1,16 +1,24 @@
 # Roadmap
 
-## Next
+## Now: your first days with the release candidate
 
-1. Try SABLE with your real Anthropic key: one conversation, one opportunity search, one game idea, one script. Compare the cost shown with Anthropic's own figures.
-2. Merge this branch when you are happy; that publishes the installer.
-3. Upgrade Electron from 33 to 43 or later. The installed-app tests now make this safe to try.
-4. Decide on a hosted server, so work continues with the laptop off.
-5. Check the interface on a real iPhone, and a real sleeping laptop being woken by an alarm.
+1. Install it, set up the free AI, and have a real conversation. Look at the speed test in AI & costs.
+2. Say "Hey SABLE" ten times with the check in Settings → Wake word & laptop.
+3. Only if you want Claude: add a key and try one opportunity search, one game idea and one script. Compare the cost shown with Anthropic's own figures.
+4. Merge this branch when you are happy; that publishes the installer.
 
-## Later
+## After you've started using it
 
-- Wake word "Hey SABLE" (needs a newly trained model).
+First:
+
+- Upgrade Electron from 33 to 43 or later. The installed-app tests now make this safe to try.
+- Decide on a hosted server, so work continues with the laptop off (about $7 a month).
+- Check the interface on a real iPhone, and a real sleeping laptop being woken by an alarm.
+
+Postponed:
+
+- A specially trained "Hey SABLE" detector, if the present one doesn't hear you well enough.
+- Free PDF reading on this computer.
 - YouTube Analytics, read only.
 - "When this happens, do that" rules.
 - Working hours and a time limit for background work; how long data is kept.
@@ -18,7 +26,7 @@
 - Card arrangement shared between devices.
 - Two-factor sign-in.
 - Emailing invoices, with approval each time (needs an email service).
-- Always-on hosting, if you decide it is worth about $7 a month.
+- A signed installer, so Windows doesn't warn (costs money every year).
 
 ## Needs a decision from you first
 

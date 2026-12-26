@@ -4,7 +4,7 @@
 import express from "express";
 import fs from "node:fs";
 import path from "node:path";
-import { db, getSettings, kvGet } from "../db.js";
+import { db, getSettings, kvGet, dbProblem } from "../db.js";
 import { config } from "../config.js";
 import { mountCrud } from "../services/crud.js";
 import { alarms } from "../services/alarms.js";
@@ -63,7 +63,7 @@ router.post("/api/chat/stream", rateLimit({ name: "chat", limit: 30, windowMs: 6
     const out = await chat({ text, conversationId: body.conversationId, clientId: body.clientId || null, deviceId: req.auth.deviceId, deviceKind: req.auth.kind, loc: body.loc, voice: !!body.voice, screen: body.screen && typeof body.screen === "object" ? body.screen : null, onEvent: send, signal: ac.signal, session, interrupted, engine: body.engine === "claude" ? "claude" : null });
     send({ type: "done", ...out });
   } catch (e) {
-    const err = friendlyAiError(e);
+    const data = dbProblem(e), err = data ? Object.assign(new Error(data.message), { status: data.status, expose: true }) : friendlyAiError(e);
     if (!["paid_permission", "paid_declined", "spending_limit"].includes(err.code)) diagnostics.logError("chat", err.message);
     send({ type: "error", code: err.code, request: err.request, error: err.expose || err.status < 500 ? err.message : "Something unexpected went wrong in SABLE." });
   } finally { clearInterval(ping); res.end(); }
@@ -365,7 +365,7 @@ const EXPORT_TABLES = ["op_records", "tasks", "reminders", "projects", "mileston
   "savings_goals", "debts", "bills", "budgets", "businesses", "clients", "proposals", "invoices", "business_expenses", "interactions", "saved_locations", "routines", "routine_runs",
   "focus_sessions", "goals", "goal_milestones", "habits", "habit_checks", "briefings", "notifications", "activity", "conversations", "messages",
   "agent_runs", "run_events", "run_sources", "approvals", "ai_usage", "opportunities", "opportunity_validation", "products", "subscriptions", "income", "studio_projects", "studio_commits", "studio_checks",
-  "market_subjects", "market_snapshots", "market_series", "strategies", "backtests", "paper_accounts", "paper_trades", "trading_journal", "audit_log"];
+  "market_subjects", "market_snapshots", "market_series", "strategies", "backtests", "paper_accounts", "paper_trades", "trading_journal", "content_items", "alarm_sounds", "ai_permits", "audit_log"];
 router.get("/api/export", (req, res) => {
   const out = { exportedAt: new Date().toISOString(), app: "SABLE", settings: getSettings(), tables: {} };
   for (const t of EXPORT_TABLES) { try { out.tables[t] = db.prepare(`SELECT * FROM ${t}`).all(); } catch {} }
@@ -382,6 +382,8 @@ const WIPE = {
   studio: ["studio_checks", "studio_commits", "studio_projects", "studio_blobs"], trading: ["paper_trades", "paper_accounts", "backtests", "strategies", "trading_journal", "market_series"],
   productivity: ["habit_checks", "habits", "goal_milestones", "goals", "focus_sessions"], activity: ["notifications", "activity", "briefings"],
 };
+// Records with no button of their own, which "Delete everything" must still delete.
+const ALSO = ["content_items", "op_records", "milestones", "projects"];
 router.post("/api/data/wipe", (req, res) => {
   const scope = String(req.body?.scope || "");
   if (req.body?.confirm !== "DELETE") return res.status(400).json({ error: "Confirmation missing" });
@@ -396,10 +398,11 @@ router.post("/api/data/wipe", (req, res) => {
   db.exec("BEGIN");
   try {
     for (const s of scopes) for (const t of WIPE[s]) rows += db.prepare(`DELETE FROM ${t}`).run().changes;
+    if (scope === "everything") for (const t of ALSO) rows += db.prepare(`DELETE FROM ${t}`).run().changes;
     if (scopes.includes("money")) rows += db.prepare("DELETE FROM fin_transactions WHERE account_id = 'manual-entries'").run().changes;
     if (scopes.includes("conversations")) db.prepare("DELETE FROM kv WHERE k = 'currentConversation'").run();
     db.exec("COMMIT");
-  } catch (e) { db.exec("ROLLBACK"); throw e; }
+  } catch (e) { try { db.exec("ROLLBACK"); } catch {} throw e; }
   if (scopes.includes("documents")) { try { for (const f of fs.readdirSync(path.join(config.dataDir, "documents"))) fs.unlinkSync(path.join(config.dataDir, "documents", f)); } catch {} }
   if (scopes.includes("studio")) fs.rmSync(path.join(config.dataDir, "studio"), { recursive: true, force: true });
   if (scopes.includes("alarms")) { try { for (const f of fs.readdirSync(path.join(config.dataDir, "sounds"))) fs.unlinkSync(path.join(config.dataDir, "sounds", f)); } catch {} }

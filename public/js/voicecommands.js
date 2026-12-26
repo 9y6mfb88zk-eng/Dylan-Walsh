@@ -25,8 +25,8 @@ export const isHallucination = (t) => HALLUCINATION.test(String(t || ""));
 /** Remove the wake word (and fragments of it caught in the safety buffer) from the start of a command. */
 export function cleanCommand(text) {
   let t = String(text || "").trim();
-  t = t.replace(/^\W*(hey|hi|ok|okay)?\W*(jarvis|jervis|jarvi|sable|sabel)\b[\s,.!?:-]*/i, "");
-  t = t.replace(/^\W*(jar|jarv|arvis|vis|this|is|davis|travis|harvis|service)[.,!?]\s+(?=\S)/i, "");
+  t = t.replace(/^\W*(hey|hi|ok|okay)?\W*(jarvis|jervis|jarvi|sable|sabel|sabell|sabre)\b[\s,.!?:-]*/i, "");
+  t = t.replace(/^\W*(jar|jarv|arvis|vis|this|is|davis|travis|harvis|service|able|abel|habel|hable|table|cable|fable|a ball|a bull)[.,!?]\s+(?=\S)/i, "");
   return t.trim();
 }
 

@@ -9,6 +9,7 @@ import * as calendar from "../services/calendar.js";
 import * as pending from "../services/pending.js";
 import { localDate, localParts, zonedToUtc, addDays } from "../services/time.js";
 import * as ollama from "./ollama.js";
+import { plainRequest } from "./plain.js";
 
 const S = { type: "string" }, I = { type: "integer" };
 const tool = (name, description, properties = {}, required = []) => ({ type: "function", function: { name, description, parameters: { type: "object", properties, required } } });
@@ -27,7 +28,7 @@ export const LOCAL_TOOLS = [
   tool("save_idea", "Save an idea when the user asks to keep it.", { kind: { ...S, enum: ["game", "content", "business"] }, title: S, summary: S }, ["kind", "title", "summary"]),
   tool("saved_ideas", "List the ideas the user has saved.", { kind: { ...S, enum: ["game", "content", "business"] } }),
   tool("money_summary", "The user's own bank position from a connected bank."),
-  tool("market_price", "Stored daily prices and the latest price for Bitcoin or pounds to dollars.", { symbol: { ...S, enum: ["BTC/USD", "GBP/USD"] } }, ["symbol"]),
+  tool("market_price", "The last stored daily price of Bitcoin, or of the pound in dollars. Nothing else.", { symbol: { ...S, enum: ["BTC/USD", "GBP/USD"] } }, ["symbol"]),
 ];
 const NAMES = new Set(LOCAL_TOOLS.map((t) => t.function.name));
 /** Tools that change something. SABLE reports these itself, from what really happened. */
@@ -79,6 +80,29 @@ export function moment({ date, time, in_minutes: mins }, now = new Date()) {
 }
 const say = (d) => { const tz = getSettings().timezone, day = localDate(d), t = d.toLocaleTimeString("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit" }); return `${day === localDate() ? "today" : day === addDays(localDate(), 1) ? "tomorrow" : d.toLocaleDateString("en-GB", { timeZone: tz, weekday: "long", day: "numeric", month: "long" })} at ${t}`; };
 
+// ---------------------------------------------------------------- Weather and prices: worded here, so no figure passes through the model
+const spokenDay = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+const DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+/** The forecast SABLE's weather tool gives (one dense line) as sentences, for the days that were asked about. */
+export function weatherReply(forecast, asked = "") {
+  const m = String(forecast).match(/^(.*?) \(source ([^,]+), fetched [^)]*\): now (-?\d+)(°[CF]) \(feels (-?\d+)°[CF]\), (.+?), wind (\d+ \S+), humidity .*?%\. Today (.+?), (-?\d+)–(-?\d+)°[CF], rain chance (\d+|\?)%, UV \S+\. (?:Tomorrow (.+?), (-?\d+)–(-?\d+)°[CF], rain chance (\d+|\?)%, wind .*?\. )?Week: (.*)\.$/);
+  if (!m) return String(forecast);
+  const [, place, source, temp, unit, feels, now, wind, tNow, tLow, tHigh, tRain, mNow, mLow, mHigh, mRain, week] = m;
+  const later = [...week.matchAll(/(\d{4}-\d{2}-\d{2}) (.+?) (-?\d+)–(-?\d+)°[CF] rain (\d+|\?)%/g)].map(([, date, sky, low, high, rain]) => ({ date, sky, low, high, rain }));
+  const first = later[0] ? addDays(later[0].date, -2) : localDate();
+  const days = [{ date: first, name: "Today", sky: tNow, low: tLow, high: tHigh, rain: tRain }, ...(mNow ? [{ date: addDays(first, 1), name: "Tomorrow", sky: mNow, low: mLow, high: mHigh, rain: mRain }] : []), ...later].map((d) => ({ ...d, dow: DAYS[new Date(`${d.date}T12:00:00Z`).getUTCDay()] }));
+  const q = asked.toLowerCase(), named = days.filter((d) => q.includes(d.dow) || (/\bweekend\b/.test(q) && /^s/.test(d.dow)));
+  const pick = named.length ? named : /\bweek\b|\bnext (few|\w+) days\b/.test(q) ? days : /\btomorrow\b/.test(q) && !/\b(today|now|tonight)\b/.test(q) ? days.slice(1, 2) : days.slice(0, 2);
+  const line = (d) => `${d.name || spokenDay(d.date)}: ${d.sky}, ${d.low} to ${d.high}${unit}${d.rain === "?" ? "" : `, ${d.rain}% chance of rain`}.`;
+  return `${pick[0]?.name === "Today" ? `In ${place} it's ${temp}${unit} now, ${now}${feels === temp ? "" : `, feeling like ${feels}${unit}`}, and wind of ${wind}.` : `For ${place}.`} ${(pick.length ? pick : days.slice(0, 2)).map(line).join(" ")} That's ${source}'s forecast.`;
+}
+const CURRENCY = { USD: "US dollars", GBP: "pounds", EUR: "euros", JPY: "yen" };
+/** What a stored price is, how old it is, and that it isn't live. */
+export function priceReply(r) {
+  const fx = r.symbol.includes("/"), n = r.close.toLocaleString("en-GB", { maximumFractionDigits: fx ? 4 : r.close >= 1000 ? 0 : 2 }), f = r.data.freshness;
+  return `${fx ? "The pound" : (r.name || "Bitcoin").replace(/ in \w+$/, "")} closed at ${n} ${CURRENCY[r.currency] || r.currency} on ${spokenDay(r.closeDate)} ${r.closeDate.slice(0, 4)}. That's a historical daily close (${r.data.source}), not a live price.${f?.state === "outdated" ? ` The stored prices are ${f.daysBehind} day${f.daysBehind === 1 ? "" : "s"} behind.` : ""}`;
+}
+
 const YES = /^\s*(yes|yeah|yep|yup|sure|please do|please|ok(ay)?|go ahead|do it)\b/i, KEEP = /\b(remember|don'?t forget|keep in mind|make a note that|note that|for future)\b/i;
 /** Turn the small model's simple request into SABLE's real tool call. Returns { ok, ... } and, for actions, what to say. */
 async function act(name, input, ctx) {
@@ -107,18 +131,32 @@ async function act(name, input, ctx) {
       const r = await run("remember", { fact: str(input.fact, 500), category: "preference", user_confirmed: agreed });
       return r.pending ? { ...r, done: "That's sensitive, so I'll keep it only once you approve it on screen, under Memory and notes." } : r.ok ? { ...r, done: "I'll remember that." } : { ok: false, error: r.error, done: r.needsConfirmation ? `Would you like me to remember that for future conversations, ${getSettings().profile?.title || "Sir"}?` : undefined };
     }
-    case "get_weather": return run("get_weather", { place: str(input.place, 80) || undefined });
+    case "get_weather": {
+      const place = str(input.place, 80), r = await run("get_weather", { place: !place || /^(my )?(home|here|location|current location|local|near me|outside)$/i.test(place) ? undefined : place });
+      return { ...r, done: r.ok ? weatherReply(r.forecast, ctx.text) : /couldn't find a place/.test(r.error) ? r.error : "I couldn't get the forecast just now, and I won't guess at it. Try again in a minute." };
+    }
     case "save_idea": { const r = await run("save_idea", { kind: input.kind, title: str(input.title, 120), summary: str(input.summary, 1500) }); return r.ok ? { ...r, done: `Saved in the ${r.saved_in}: ${str(input.title, 120)}.` } : r; }
     case "saved_ideas": return run("saved_ideas", ["game", "content", "business"].includes(input.kind) ? { kind: input.kind } : {});
     case "money_summary": return run("finance", { question: "position" });
-    case "market_price": { const r = await run("market_analysis", { symbol: input.symbol === "GBP/USD" ? "GBP/USD" : "BTC/USD" }); return r.ok ? { ok: true, latest_price: r.latest_price, latest_daily: r.last ?? r.latest ?? undefined, series: r.series ? { to: r.series.to, count: r.series.count } : undefined, summary: r.summary, how_to_answer: "Say how old the price is. Don't predict." } : r; }
+    case "market_price": {
+      // The user's own words decide between Bitcoin in dollars, Bitcoin in pounds and the pound itself; small models mix them up.
+      const want = str(input.symbol, 20), coin = /\b(bitcoin|btc)\b/i.test(ctx.text), symbol = coin ? (/\b(pounds?|sterling|gbp)\b|£/i.test(ctx.text) ? "BTC-GBP" : "BTC-USD") : /gbp|pound/i.test(want) ? "GBP/USD" : !want || /btc|bitcoin/i.test(want) ? "BTC-USD" : null, name = symbol === "GBP/USD" ? "the pound in dollars" : "Bitcoin";
+      if (!symbol) return { ok: false, error: "Only Bitcoin and pounds to dollars.", done: "I can only look up Bitcoin and the pound against the dollar here. The other markets are on the Trading page." };
+      const r = await run("market_analysis", { symbol }).catch((e) => ({ ok: false, error: e.message }));
+      return r.ok && r.close > 0 && r.closeDate ? { ...r, done: priceReply(r) } : { ok: false, error: r.error, done: `I have no stored prices for ${name} and couldn't download any just now, so I can't give you a figure.` };
+    }
     default: return { ok: false, error: "There is no such tool." };
   }
 }
 
 // ---------------------------------------------------------------- One turn
 const WANTS = /\b(remind|reminder|alarm|wake me|to-?do|task|add|put|schedule|book|calendar|appointment|note|remember|save|keep|tick|mark|complete[d]?|finished|done with)\b/i;
-const CLAIMS = /\b(i(?:'ve| have| just|'ll| will)?\s+(?:now\s+|just\s+)?(?:added|set|saved|noted|created|scheduled|booked|marked|ticked|recorded|remembered|made a note|put (?:it|that|this))|(?:has|have) been (?:added|set|saved|scheduled|created|recorded)|(?:reminder|alarm|task|event|note) (?:is )?(?:set|added|saved|created)|your (?:reminder|alarm) is set)\b/i;
+const CLAIMS = /\b((?:i(?:'|’)?ll|i will|let me|i(?:'|’)?m going to)\s+(?:now\s+|just\s+|go ahead and\s+)?(?:add|set|save|note|create|schedule|book|mark|tick|put|remember|remind|record)|(?:the|right|correct) tool|i(?:'ve| have| just|'ll| will)?\s+(?:now\s+|just\s+)?(?:added|set|saved|noted|created|scheduled|booked|marked|ticked|recorded|remembered|made a note|put (?:it|that|this))|(?:has|have) been (?:added|set|saved|scheduled|created|recorded)|(?:reminder|alarm|task|event|note) (?:is )?(?:set|added|saved|created)|your (?:reminder|alarm) is set)\b/i;
+/** Questions whose figures must come from a tool. If the model answers one with a number of its own, that isn't passed on. */
+const LOOKUPS = [
+  { tool: "market_price", asks: (t) => /\b(bitcoin|btc|pounds? (?:to|in|into|against) (?:the )?(?:us )?dollars?|gbp|exchange rate)\b/i.test(t) && /\b(price|priced|worth|trading|how much|rate|value|doing|at|cost)\b/i.test(t) && !/\b(19|20)\d\d\b/.test(t), figure: /\d/ },
+  { tool: "get_weather", asks: (t) => /\b(what'?s|what is|how'?s|how is|will it|is it|tell me)\b.*\b(weather|forecast|rain|raining|snow|temperature)\b/i.test(t), figure: /\d\s*(°|degrees|%|per ?cent)/i },
+];
 export const tidy = (t) => t.replace(/```[a-z]*\n?/gi, "").replace(/[*#`_]{1,3}(?=\S)|(?<=\S)[*`_]{1,3}/g, "").replace(/^\s*[-•]\s+/gm, "").replace(/^\s{0,3}#+\s*/gm, "").replace(/\n{2,}/g, "\n").trim();
 
 /**
@@ -128,13 +166,20 @@ export const tidy = (t) => t.replace(/```[a-z]*\n?/gi, "").replace(/[*#`_]{1,3}(
  */
 export async function localTurn({ text, turns, summary, cut, lastReply, session, voice, emit, onTool, signal, runTool, ctx: base }) {
   const ctx = Object.assign(base, { text, lastReply, runTool }), size = ollama.contextSize();
+  // A plain request is done straight away, without the model.
+  const plain = plainRequest(text);
+  if (plain) {
+    if (plain.answer) { emit?.(plain.answer); return { reply: plain.answer, tools: [], stats: [] }; }
+    onTool?.(plain.name, "start"); let out; try { out = await act(plain.name, plain.input, ctx); } catch (e) { out = { ok: false, error: e.message }; } onTool?.(plain.name, "done", out.ok !== false);
+    if (out.done) { emit?.(out.done); return { reply: out.done, tools: [{ name: plain.name, args: JSON.stringify(plain.input).slice(0, 80) }], stats: [] }; }
+  }
   const system = localSystem() + (summary ? `\nEarlier in this conversation: ${summary.slice(0, 900)}` : "");
   // Recent turns, newest first, until about half the model's memory is used.
   const room = (size * 3.2) / 2 - system.length * 0.5; let used = 0; const history = [];
   for (const m of [...turns].reverse()) { const c = m.content.slice(0, 1500); if (used + c.length > room || history.length >= 14) break; history.unshift({ role: m.role, content: c }); used += c.length; }
   while (history.length && history[0].role !== "user") history.shift();
   const messages = [{ role: "system", content: system }, ...history, { role: "user", content: `[${await around({ text, voice, cut, brief: session?.brief })}]\n\n${text}` }];
-  const hold = WANTS.test(text), used_ = [], stats = [], done = [];
+  const look = LOOKUPS.find((l) => l.asks(text)), hold = !!look || WANTS.test(text), used_ = [], stats = [], done = [];
   let said = "", worked = false, nudged = false;
   const speak = (t) => { const x = said ? ` ${t}` : t; said += x; emit?.(x); };
   for (let step = 0; step < 4; step++) {
@@ -144,6 +189,10 @@ export async function localTurn({ text, turns, summary, cut, lastReply, session,
     stats.push(r.stats);
     if (!r.toolCalls.length) {
       const reply = tidy(r.text);
+      if (look && !used_.some((u) => u.name === look.tool) && look.figure.test(reply)) {
+        if (!nudged) { nudged = true; messages.push({ role: "assistant", content: reply }, { role: "user", content: `You didn't look that up. Call ${look.tool} now.` }); continue; }
+        speak("I couldn't look that up just now, and I won't guess at a figure."); break;
+      }
       if (hold && !worked && CLAIMS.test(reply)) {
         if (!nudged) { nudged = true; messages.push({ role: "assistant", content: reply }, { role: "user", content: "You haven't done that: no tool was used. Call the right tool now, or ask me for what's missing." }); continue; }
         speak("I haven't managed to do that, so nothing has been changed. Could you say it again with the details, or add it on its page?"); break;
@@ -159,10 +208,11 @@ export async function localTurn({ text, turns, summary, cut, lastReply, session,
       let out; try { out = await act(t.name, t.input || {}, ctx); } catch (e) { out = { ok: false, error: e.message }; }
       onTool?.(t.name, "done", out.ok !== false);
       used_.push({ name: t.name, args: JSON.stringify(t.input || {}).slice(0, 80) });
-      if (ACTIONS.has(t.name) && out.done) { worked ||= out.ok !== false; done.push(out.done); messages.push({ role: "tool", tool_name: t.name, content: out.done }); }
+      // Only a change counts as "worked": having looked at the weather is no proof that a task was added.
+      if (out.done) { worked ||= ACTIONS.has(t.name) && out.ok !== false; done.push(out.done); messages.push({ role: "tool", tool_name: t.name, content: out.done }); }
       else { finished = false; const { done: _d, ...rest } = out; void _d; messages.push({ role: "tool", tool_name: t.name, content: JSON.stringify(rest).slice(0, 5000) }); }
     }
-    // What was done is said by SABLE from the real result: it is exact, and it saves the wait for another reply.
+    // What was done or looked up is said by SABLE from the real result: it is exact, and it saves the wait for another reply.
     if (done.length) { speak(done.join(" ")); done.length = 0; }
     if (finished) break;
   }

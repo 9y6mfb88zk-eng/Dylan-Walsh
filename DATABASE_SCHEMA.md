@@ -5,13 +5,14 @@ SQLite, one file (`jarvis.db`). Changes are numbered files in `server/migrations
 - Money is integer pence. AI cost is integer millionths of a US dollar.
 - Dates are ISO text. Lists and structured values are JSON text.
 - Deleting a project, client or run removes what belongs only to it (`ON DELETE CASCADE`).
-- 82 tables. The interface redesign added none.
+- 84 tables, plus `schema_migrations`, which records the changes already made. The interface redesign added none. Version 7.3 added one (`ai_permits`).
 
 | Table | Since | Holds | Columns |
 |---|---|---|---|
 | `activity` | 007 |  | id, at, kind, summary, detail, device_id |
-| `agent_runs` | 011 | the agent queue and results | id, parent_id, step_key, depends_on, agent, objective, input, project_id, permission_level, priority, status, status_reason, phase, origin, idempotency_key, attempts, max_attempts, not_before, lease_owner, lease_until, steps, max_steps, budget_micros, system_prompt, model, checkpoint, container_id, plan, question, answer, output, verification, error, created_at, started_at, finished_at, updated_at |
-| `ai_usage` | 011 | one row per Claude request with real token counts | id, at, purpose, scope, model, run_id, project_id, input_tokens, cache_write_tokens, cache_read_tokens, output_tokens, web_searches, cost_micros, priced, partial |
+| `agent_runs` | 011 | the agent queue and results | id, parent_id, step_key, depends_on, agent, objective, input, project_id, permission_level, priority, status, status_reason, phase, origin, idempotency_key, attempts, max_attempts, not_before, lease_owner, lease_until, steps, max_steps, budget_micros, system_prompt, model, checkpoint, container_id, plan, question, answer, output, verification, error, created_at, started_at, finished_at, updated_at, paid_ok (014: a person agreed to its cost) |
+| `ai_permits` | 014 | each question asked before a paid request, the answer, and the most it may cost | id, created_at, purpose, what, reason, model, estimate_micros, max_micros, fingerprint, device_id, status, granted_by, decided_at, expires_at |
+| `ai_usage` | 011 | one row per Claude request with real token counts | id, at, purpose, scope, model, run_id, project_id, input_tokens, cache_write_tokens, cache_read_tokens, output_tokens, web_searches, cost_micros, priced, partial, permit_id (014) |
 | `alarm_events` | 007 |  | id, alarm_id, label, scheduled_for, event, device_id, detail, at |
 | `alarm_sounds` | 007 |  | id, name, file, mime, size, created_at |
 | `alarms` | 007 |  | id, label, time, repeat, days, date, enabled, sound, volume, gradual, snooze_minutes, message, next_at, snoozed_until, created_at, updated_at |
@@ -47,7 +48,7 @@ SQLite, one file (`jarvis.db`). Changes are numbered files in `server/migrations
 | `interactions` | 007 |  | id, client_id, kind, summary, at |
 | `invoices` | 007 |  | id, number, business_id, client_id, items, total, currency, status, issued, due, paid_at, notes, created_at, project_id, subtotal, tax_rate, tax_amount, seller |
 | `kv` | 001 | settings and small state | k, v |
-| `market_series` | 011 | saved price histories | id, symbol, name, source, interval, currency, bars, fetched_at |
+| `market_series` | 011 | saved price histories | id, symbol, name, source, interval, currency, bars, fetched_at, days, checked_at, error (012) |
 | `market_snapshots` | 011 |  | id, subject_id, run_id, findings, at |
 | `market_subjects` | 011 |  | id, kind, name, url, focus, profile, last_run_id, last_checked_at, created_at, updated_at |
 | `memories` | 001 |  | id, fact, created_at, category, sensitive, status, source, embedding, updated_at, pinned, topic |
@@ -88,7 +89,11 @@ SQLite, one file (`jarvis.db`). Changes are numbered files in `server/migrations
 | `studio_projects` | 011 | games, sites and apps (design holds genre and cover) | id, project_id, type, design, budget, preview_token, published_slug, published_commit, published_at, head, created_at, updated_at |
 | `subscriptions` | 011 |  | id, client_id, product_id, project_id, amount, interval, status, started, cancelled_on, notes, created_at |
 | `tasks` | 001 |  | id, title, notes, due, done, source, created_at, completed_at, client_id, project_id, milestone_id, priority, updated_at, category, progress |
-| `market_quotes` | 012 |  | symbol, price, at, source: the latest price, kept apart from history |
-| `content_items` | 012 |  | title, format, status, script and the other parts, evidence, publish_on, project_id |
+| `market_quotes` | 012 | the latest price, kept apart from history | symbol, price, currency, source, quoted_at, fetched_at |
+| `content_items` | 012 | video and content ideas, and everything prepared for them | id, title, format, status, channel, premise, audience, originality, competition, difficulty, potential, titles, thumbnail, outline, script, storyboard, production, description, tags, results, evidence, publish_on, project_id, run_id, origin, created_at, updated_at |
 | `trading_journal` | 011 |  | id, title, body, mood, backtest_id, trade_id, author, at |
 | `users` | 002 | the one owner account | id, username, password_hash, password_changed_at, created_at |
+
+## Small state in `kv`
+
+The AI settings (who answers, the model, when to ask) are part of `settings`. The last look at the computer is `ai.hardware`, speed tests are `ai.benchmarks`, the last measured speed is `ai.lastSpeed`, and `ai.noCredit` holds the time Claude's credit ran out. The models themselves are kept by Ollama, outside the database.

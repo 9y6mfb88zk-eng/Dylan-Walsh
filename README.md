@@ -1,36 +1,66 @@
-# SABLE OS 7.2
+# SABLE 7.3.0 — Release Candidate 1
 
-SABLE is your personal AI system. It runs **entirely on your Windows laptop**, with no cloud server and no hosting bill.
-- **On the laptop** it listens for **"Hey JARVIS"** (or just **"JARVIS"**), keeps the conversation going without the wake word, rings alarms even with the window closed, and sits in the system tray.
+SABLE is your personal assistant. It runs **on your own Windows laptop**, with no cloud server and no hosting bill.
+- **It is free to use.** Everyday conversation is answered by an AI on your own computer. Claude is optional, costs money, and is never used without your permission.
+- **On the laptop** it listens for **"Hey SABLE"** or **"Hey JARVIS"**, keeps the conversation going without the wake word, rings alarms even with the window closed, and sits in the system tray.
 - **On your iPhone** you reach it privately through **Tailscale**. Phone and laptop share one account: conversations, alarms, tasks, money, projects and memory.
 
+This is a **release candidate**: ready to install and use, with the gaps named. What is finished and what isn't is in [`FEATURE_REGISTER.md`](FEATURE_REGISTER.md). No real local model and no real Claude account has been tried with it yet; both were tested with stand-ins.
+
 ![Command Centre](docs/screenshots/laptop-home.png)
+
+## Your first day
+
+1. **Install it.** Run `SABLE-Setup-….exe`. Windows will warn you, because the installer isn't signed. Choose **More info → Run anyway**.
+2. **Make your account.** Choose a password of at least 10 characters. It is stored only on this laptop. No key and no email address is needed.
+3. **Look round.** Tasks, reminders, alarms, calendar, notes, projects, invoices and Bitcoin and currency prices work at once, without any AI.
+4. **Set up the free AI** (once; most of the time is waiting for a download):
+   1. Open **System → AI & costs**.
+   2. Press **Get Ollama**. Install it from its own website (ollama.com). It is free, with no account.
+   3. Back in SABLE, press **I've installed it**, then **Check this computer**. If SABLE says Ollama isn't running, press **Start it**. SABLE suggests a model that suits your laptop.
+   4. Press **Download** beside it. The files are 1.4 to 9.3 GB. SABLE then measures how fast it is on your laptop.
+   5. If it says the model is too slow, take the smaller one it offers.
+5. **Talk to it.** Any of these works:
+   - Type in the box under the core, or in **AI Core → Conversation**.
+   - Press **Ctrl+Shift+Space** and speak.
+   - Click the core and speak.
+   - Say **"Hey SABLE"** or **"Hey JARVIS"**, then your request.
+6. **Check the wake word with your voice:** Settings → **Wake word & laptop** → "Check it with your voice". "Hey SABLE" was measured with computer-made voices only, not yet with yours.
+7. **Try:** "Give me three business ideas I could start with £200." "Give me an idea for a horror game." "Remind me to call the garage tomorrow at nine." "Save that idea."
+
+**Claude is optional.** Add a key only if you want web research, the specialist agents, PDF reading or fuller answers. Right-click the tray icon → **API keys & AI model…**. SABLE still answers with the free AI, and asks before each paid request, with the most it can cost.
+
+If the free AI isn't set up, SABLE says so. With a Claude key it offers Claude for each message and waits for your answer.
 
 ```
                 Windows laptop (SABLE-Setup.exe)
  ┌───────────────────────────────────────────────────────────────────┐
  │ SABLE app (tray)                                                  │
- │  ├─ wake word + speech recognition (on the laptop)                 │
+ │  ├─ wake word + speech recognition + voice (on the laptop)         │
  │  ├─ background agent: alarms, laptop actions (works window-closed) │
  │  ├─ Windows Task Scheduler task: wakes the laptop for alarms       │
- │  └─ SABLE server (bundled, 127.0.0.1 only) ── SQLite + backups    │──► Claude, Open-Meteo, Monzo, Google,
- └───────────────┬───────────────────────────────────────────────────┘    ElevenLabs, Home Assistant (all optional
-                 │ Tailscale (free, private, HTTPS)                         except Claude)
+ │  └─ SABLE server (bundled, 127.0.0.1 only) ── SQLite + backups    │──► prices, weather, maps (free)
+ │       └─ Ollama: the free AI (you install it once)                 │──► Monzo, Google, Home Assistant (optional)
+ └───────────────┬───────────────────────────────────────────────────┘──► Claude, cloud voices (optional, paid)
+                 │ Tailscale (free, private, HTTPS)
              iPhone home-screen app
 ```
 
-**What it costs.** The software is free. You pay only for AI usage on your Anthropic account. With the default Claude Haiku 5.5, everyday use costs pennies a month.
-- **Speech recognition** is free and runs on the laptop (NVIDIA Parakeet: 2.6 % word errors vs 11.4 % for the previous model in our benchmark — `docs/performance.md`).
-- **ElevenLabs voice** is optional and has a free tier.
-- **Weather** is free (Open-Meteo).
+**What it costs.** Nothing, unless you choose otherwise.
+- **Free:** the program, the AI on your computer, speech recognition, SABLE's own voice, the wake word, weather, prices and maps.
+- **Claude:** charged by Anthropic for each request. SABLE asks first. Limits to start with: **£5 a day, £30 a month, £2 for one task**. You can change them.
+- **Cloud voices** (ElevenLabs, OpenAI): off until you allow them. They aren't counted in those limits.
+- Every cost is listed in [`COSTS.md`](COSTS.md).
 
-## What's new in 7.2
+**What has to be switched on.** Your laptop. If it is asleep or off, work stops, is kept, and carries on when it is back. AI & costs → **What runs where** shows this for every feature. To have schedules and Claude's background tasks run with the laptop off, SABLE would have to be on a hosted server (about $7 a month). The free AI always needs the computer it runs on.
 
-A new start-up, market analysis with honest labels, a Content Studio, and game design. Everything you had is still there. The full list is in [`CHANGELOG.md`](CHANGELOG.md).
+## What's new in 7.3.0
 
-**The published Windows download is still version 6.9** until this branch is merged; see [`DEPLOYMENT.md`](DEPLOYMENT.md).
+Free AI on your own computer, permission before anything is paid for, no key needed to start, and "Hey SABLE". The full list is in [`CHANGELOG.md`](CHANGELOG.md).
 
-SABLE used to be called JARVIS. The wake word is still "Hey JARVIS", and the `JARVIS_…` setting names are unchanged. If you update from a JARVIS version, your data stays in `%APPDATA%\JARVIS`; a new install uses `%APPDATA%\SABLE`.
+**The published Windows download is still version 6.9** until this branch is merged; see [`DEPLOYMENT.md`](DEPLOYMENT.md) for where the 7.3.0 installer is.
+
+SABLE used to be called JARVIS. The `JARVIS_…` setting names are unchanged. If you update from a JARVIS version, your data stays in `%APPDATA%\JARVIS`; a new install uses `%APPDATA%\SABLE`.
 
 ## Documents
 
@@ -48,14 +78,17 @@ SABLE used to be called JARVIS. The wake word is still "Hey JARVIS", and the `JA
 
 ### 1. Install or update
 Download **`SABLE-Setup-….exe`** from **[Releases → "SABLE for Windows (latest)"](https://github.com/9y6mfb88zk-eng/Dylan-Walsh/releases/tag/desktop-latest)** and run it.
-- **Updating from 3.x:** your data, keys and settings are kept.
-  - Before the database is upgraded, SABLE saves a full copy to `%APPDATA%\SABLE\data\backups\pre-migration-007-….db`.
+- **Where 7.3.0 is until then:** see [`DEPLOYMENT.md`](DEPLOYMENT.md). The Releases page still offers 6.9.
+- **Updating from an older version:** your data, keys and settings are kept.
+  - Before the database is upgraded, SABLE saves a full copy to the `data\backups` folder (`pre-migration-….db`).
+  - Local AI is selected after the update. Until you choose a model, SABLE asks before answering with Claude.
 - **SmartScreen or Smart App Control** may block the unsigned installer:
   - SmartScreen: choose **More info → Run anyway**.
   - Smart App Control: it has to be turned off in Windows Security → App & browser control.
 
 ### 2. Launch SABLE
-- **First run:** the **keys** window opens. Paste your **Anthropic API key** (console.anthropic.com → API Keys) and choose a password. No setup code is needed.
+- **First run:** choose a password and you are in. No key and no setup code is needed.
+- **Free AI:** set it up once in **System → AI & costs** ("Your first day" above).
 - **After that:** SABLE starts with Windows (in the tray), and the Command Centre opens when you click the tray icon.
 - **Microphone:** allow it when asked. If Windows blocks it, go to Settings → Privacy & security → Microphone → **Let desktop apps access your microphone**.
 
@@ -68,18 +101,19 @@ Download **`SABLE-Setup-….exe`** from **[Releases → "SABLE for Windows (late
 - **Tray → Exit SABLE** stops everything except the next-alarm wake-up task in Windows Task Scheduler (see §8).
 - **Start with Windows** is on by default (tray menu checkbox).
 
-### 4. "Hey JARVIS"
-- **Say it:** "Hey JARVIS" or just "JARVIS", then your request, in one breath. For example: "JARVIS, what's the weather tomorrow?"
+### 4. "Hey SABLE"
+- **Say it:** "Hey SABLE", "Hey JARVIS" or just "JARVIS", then your request, in one breath. For example: "Hey SABLE, what's the weather tomorrow?"
 - **Without your voice:** **Ctrl+Shift+Space** (push-to-talk), or click the core.
 - **Mute:** **Ctrl+Shift+M**, or the mic button in the top bar or the tray.
 - **Where it runs:** wake-word detection and speech recognition run on the laptop. Idle audio never leaves it.
-- **Tuning:** Settings → **Wake word & laptop** (threshold, microphone, live meter).
+- **Choosing and tuning:** Settings → **Wake word & laptop** (which phrase, a check with your own voice, strictness, microphone).
+- **Honest note:** "Hey SABLE" was measured with computer-made voices only. If it doesn't hear you well, use "Hey JARVIS" or the shortcut. Details: [`docs/voice.md`](docs/voice.md).
 
 ### 5. Continuous conversation
 After the first answer, SABLE keeps listening for a follow-up. No wake word is needed.
 - **It returns to standby** after the silence timeout (default 8 s, set in Settings → **Voice & conversation**), or when you say "End conversation", "Stop listening", "Go back to standby" or "That's all".
 - **"Stay with me"** keeps listening for 2 minutes. **"Listen again"** restarts listening.
-- **"Repeat that"** replays the last answer. **"Stop speaking"** (or saying "JARVIS" while it talks) interrupts.
+- **"Repeat that"** replays the last answer. **"Stop speaking"** (or saying "Hey SABLE" or "JARVIS" while it talks) interrupts.
 - **When the microphone is on:** only after a wake word, a key press or a tap. It is never recording while idle. Turn continuous mode off in Settings → Voice & conversation if you prefer single questions.
 
 ### 5a. What SABLE knows about you, voice commands and Mission Control
@@ -103,12 +137,12 @@ After the first answer, SABLE keeps listening for a follow-up. No wake word is n
 - **Session history:** **Memory & Notes → Session history** is one searchable timeline of conversations, commands, completed tasks, diagnostics, errors, automations and decisions.
 
 ### 5b. Mission Control
-Mission Control is a second operating mode of SABLE, not a separate app. Say **"JARVIS, activate Mission Control"** or press the **Mission Control** button in the top bar.
+Mission Control is a second operating mode of SABLE, not a separate app. Say **"Hey SABLE, activate Mission Control"** or press the **Mission Control** button in the top bar.
 
 **How it switches on:**
 1. **Activating:** the screen dims, the core brightens and turns violet, an energy pulse goes out, and the banner reads "ACTIVATING MISSION CONTROL".
 2. **Transformation:** the panels move away and the sidebar becomes Mission Control navigation. The same living core travels into the centre, the architecture diagram unfolds, diagnostics slide in and the map expands.
-3. **Initialisation:** real checks run and are shown as they finish: system architecture, AI core (a real test call), voice interface, local connections, **public flight data**, **global events** and operational overview. A line only turns green if that check actually passed.
+3. **Initialisation:** real checks run and are shown as they finish: system architecture, AI core, voice interface, local connections, **public flight data**, **global events** and operational overview. A line only turns green if that check actually passed.
 4. **Active:** SABLE says "Mission Control is online, Sir. Global operations interface ready." — or, if something didn't start, which services need attention.
 
 **Global Operations (6.5)** is the first screen: the living core on the left with live system readings, a world map in the centre (public civil flights, event markers, satellite/terrain/relief/radar layers, a 3D globe), the Global Events feed on the right, and six status panels below. Everything comes from free public sources — ADSB.lol, OpenSky, GDACS, USGS, GDELT, and ReliefWeb/UCDP once you add their free credentials in **Settings → Global Operations**. Full details, limits and licences: [`docs/global-operations.md`](docs/global-operations.md).
@@ -117,7 +151,7 @@ Mission Control is a second operating mode of SABLE, not a separate app. Say **"
 - **Voice:** "Show me aircraft around Cyprus", "Zoom out to the worldwide air traffic map", "Select the nearest visible aircraft", "Find flight BA123", "Hide flight tracking", "Show me conflicts".
 
 **Operations (6.6)** are modules inside Mission Control: they share the core, the map, the data and the voice. Full details: [`docs/operations.md`](docs/operations.md).
-- **Blackbox:** sourced research dossiers. Every finding cites its numbered source; AI interpretation is labelled; PDF export.
+- **Blackbox:** sourced research dossiers. The web research uses Claude and asks first; free reference sources work without it. Every finding cites its numbered source; AI interpretation is labelled; PDF export.
 - **Wayfinder:** trip and expedition planning with the real forecast, FCDO advice, airports, routes, a labelled AI-drafted itinerary, checklists and check-in reminders.
 - **Sentinel:** watchlists that alert on new matching reports, extra official sources (NASA EONET, FAA), and verified public webcams.
 - **Orbit:** satellites and the ISS (calculated positions, ground tracks, 3D orbits), space weather and launches.
@@ -141,35 +175,25 @@ You can say "show system architecture" (or any section name) while Mission Contr
 
 **What carries on as normal:** alarms ring over it, conversations carry on, and background services aren't touched.
 
-**Switching off:** say **"JARVIS, deactivate Mission Control"**, press the button or Esc, or use **Exit** in the sidebar. The transformation runs in reverse back to the Command Centre.
+**Switching off:** say **"Hey SABLE, deactivate Mission Control"**, press the button or Esc, or use **Exit** in the sidebar. The transformation runs in reverse back to the Command Centre.
 
 With "reduce motion" on (Windows setting or Settings → Appearance), the same stages and checks run without the movement.
 
-### 5c. Startup (initialisation screen)
-Every time you launch SABLE, it opens on a black initialisation screen that shows its real start-up:
+### 5c. Startup
+Every time you launch SABLE it opens on a dark start screen: the core forms, the name appears, and five lines show what is really happening. Each line stands for real checks:
 
-1. **Power on:** branding, a purple energy pulse and the start-up sound.
-2. **System check:** 16 checks, each shown with a status light as its result arrives:
-   - application runtime, operating system, hardware (CPU and memory), database, local storage
-   - AI provider (a real call to Anthropic), voice input, speech synthesis, microphone (device and permission shown separately)
-   - background scheduler, notifications, weather (a real request), calendar
-   - World Explorer, 3D rendering (your graphics card), neural core (ready only once it has drawn)
-3. **AI initialisation:** memory, preferences, tasks and reminders are restored, the voice interface and core start, and the Command Centre is prepared underneath.
-4. **System status:** one of four results, worked out from the actual checks:
-   - SYSTEM OPERATIONAL
-   - … LIMITED SERVICES
-   - … ATTENTION REQUIRED
-   - … INITIALISATION FAILED
+1. **Initialising intelligence:** the AI that will answer you, and your saved memories. It says "Local AI ready", "Claude ready" or "Not set up yet".
+2. **Connecting to services:** weather, calendar, notifications, speech recognition, voice and maps.
+3. **Restoring workspace:** the database, storage and your tasks.
+4. **Checking background agents.**
+5. **Loading personal environment:** settings, microphone and the core.
 
-   Any problem is listed in plain words, with an **Open diagnostics** button.
-5. **"Tap anywhere to wake SABLE"** fades straight into the Command Centre, with no reload.
-
-How long it takes depends only on the real work; nothing is padded. The sounds are generated on your laptop, with nothing downloaded or paid for. SABLE says "playing" only when it has measured real sound leaving it; if sound was blocked or silent, it says so.
+It opens by itself in about 2 seconds. Anything slower finishes behind it. Nothing is padded and no percentage is made up. Any problem is listed in plain words under **System → Diagnostics**. The sounds are generated on your laptop, with nothing downloaded or paid for.
 
 Change any of this in **Settings → Startup**:
 - Cinematic, Minimal or Off
 - Skip animation (the checks still run)
-- Show full diagnostics
+- Show every check
 - Open automatically
 - Startup sounds, silent startup, reduced audio and volume, with a Test sound button
 - Start with Windows
@@ -232,7 +256,7 @@ SABLE always asks before changing or deleting anything in Google Calendar.
    - **Confidentiality:** **Confidential**
 3. Click **Submit**. The client page shows the **Client ID** (starts with `oauth2client_`) and the **Client secret**.
 4. In SABLE, open tray → **API keys & AI model**, paste both into the Monzo fields and press **Save**.
-5. Go to **Money → Connect Monzo**.
+5. Go to **Finance → Connect Monzo**.
    1. Monzo's sign-in opens in your browser; enter your email and open the link Monzo sends.
    2. The browser shows "Nearly there". **Approve SABLE in the Monzo app.**
    3. Back in SABLE, press **Sync now**.
@@ -262,7 +286,8 @@ There's no App Store download. Apple only allows downloadable iPhone apps throug
 
 **On the iPhone:**
 - **What works:** everything except the wake word. That covers the Command Centre, Mission Control, voice (tap the core or the mic), alarms, reminders, money, projects, memory and every other section.
-- **"Hey JARVIS":** iPhones don't let any app listen in the background, so tap to talk instead.
+- **Wake word:** iPhones don't let any app listen in the background, so tap to talk instead.
+- **The free AI** answers there too. It runs on the laptop.
 - **Speech recognition** runs on your laptop, the same as at the desk.
 - **Speed:** the phone reaches SABLE only while the laptop is **on and awake**. If it isn't, the app opens offline, queues what you type, and sends it when the laptop is back.
 
@@ -282,19 +307,20 @@ There's no App Store download. Apple only allows downloadable iPhone apps throug
 
 ## Credentials
 
-All are entered in the app's keys window (tray → API keys & AI model). They're encrypted with your Windows account (DPAPI). The setup code and the bank/calendar token encryption key are generated automatically.
+All are entered in the app's keys window (tray → API keys & AI model). **Every one is optional.** They're encrypted with your Windows account (DPAPI). The setup code and the bank/calendar token encryption key are generated automatically.
 
 | Key | Needed for | Where |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | **Required.** Conversation, tools, research, briefings, documents | console.anthropic.com → API Keys |
-| `ELEVENLABS_API_KEY` | Optional British butler voice | elevenlabs.io → API keys |
-| `OPENAI_API_KEY` | Optional backup speech recognition / voice, semantic memory search | platform.openai.com |
+| `ANTHROPIC_API_KEY` | Claude, paid for each request, asks first: web research, specialist agents, PDFs, fuller answers | console.anthropic.com → API Keys |
+| `ELEVENLABS_API_KEY` | A paid cloud voice (British butler). Used only if you allow paid voices, or pick it by name | elevenlabs.io → API keys |
+| `OPENAI_API_KEY` | Paid backup speech recognition, voice and memory search. Used only if you allow paid voices, or pick its voice by name | platform.openai.com |
 | `MONZO_CLIENT_ID` / `MONZO_CLIENT_SECRET` | Monzo (read-only) | §11 |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google Calendar | §10 |
 | `HOME_ASSISTANT_URL` / `HOME_ASSISTANT_TOKEN` | Smart home | §12 |
 
 ## Security
 
+- **Your money.** Every paid request needs your permission, and the server checks it. Limits apply even after a yes.
 - **Your account and devices.**
   - One owner account (scrypt-hashed password); every device has its own revocable session.
   - Session tokens are stored only as hashes, rotated daily and expire after 30 idle days.
@@ -305,7 +331,9 @@ All are entered in the app's keys window (tray → API keys & AI model). They're
   - **No shell, no deleting files, no installing, no settings changes.** Closing a window asks first.
   - Window control uses fixed scripts; the window name is passed as data, never as code.
 - **What leaves the laptop.**
-  - Documents go to the AI only when you press Analyse or ask a question.
+  - The free AI sends nothing: your words and records stay on the laptop.
+  - Claude receives only the requests you agreed to, with the records needed to answer them.
+  - Documents are read only when you press Analyse or ask a question. Text documents are read by the free AI; a PDF goes to Claude, after you agree.
   - Screenshots stay on the laptop.
   - Idle microphone audio is never sent anywhere.
 - **Smart home:** devices are allowlisted, and security devices need a "yes" every time.
@@ -313,23 +341,21 @@ All are entered in the app's keys window (tray → API keys & AI model). They're
 ## Tests
 
 ```bash
-npm ci && npm test                  # backend end-to-end against stand-in services, finance, alarms, automations, diagnostics, voice commands
-cd desktop && npm ci && npm test    # wake-word accuracy and false triggers, laptop-action allowlist incl. new actions
-npm run test:ui                     # real UI in Chromium: Command Centre, 3D core, every section, alarms, palette, iPhone pairing, offline sync
-cd desktop && xvfb-run -a node test/electron-e2e.js        # the Windows app under Electron: wake word → conversation → follow-up without wake word, alarm window with verified audio, agent with window closed
-cd desktop && npm run dist:linux-dir && xvfb-run -a node test/electron-local-e2e.js   # the packaged app running its own server
-node desktop/scripts/schtasks-smoke.js   # Windows only (CI): Task Scheduler accepts the alarm wake task
+npm ci && npm test                  # the server, against stand-ins for every outside service
+cd desktop && npm ci && npm test    # wake word and laptop actions
 ```
 
-See `PROJECT_STATUS.md` for the latest results and what has and hasn't been verified on real hardware.
+How to run every other suite is in [`TESTING.md`](TESTING.md). The latest results are in [`TEST_REPORT.md`](TEST_REPORT.md).
 
 ## Limitations (honest list)
 
-- **Not yet run with your accounts, voice or microphone.** Every external service was exercised against faithful stand-ins.
+- **Not yet run with a real local model, or with your accounts, voice or microphone.** Every external service was exercised against stand-ins. How good and how quick the real AI is on your laptop is unknown until you try it.
+- **The free AI is a small model.** It has no web search, can be wrong about facts, and can't read PDFs or run the specialist agents.
+- **The installer isn't signed,** so Windows warns before it runs.
 - **Windows-specific behaviour is verified by CI, not on your laptop.** That covers: the installer build, the Task Scheduler wake task being accepted, always-on-top and window control. Real wake-from-sleep depends on your power settings, so **test it once (§8)**.
 - **No software alarm rings when the laptop is off, hibernating or flat.**
 - **The phone needs the laptop awake.** Alarm and reminder notifications reach the phone only while the laptop is online.
-- **Speech recognition:** live transcription uses the on-device model, so partial text appears in steps every 1.5 s rather than word by word. Barge-in uses the wake word ("JARVIS"), not any sound, so SABLE's own voice can't interrupt itself.
+- **Speech recognition:** live transcription uses the on-device model, so partial text appears in steps every 1.5 s rather than word by word. Barge-in uses the wake word, "Wait" or "Hold on", not any sound, so SABLE's own voice can't interrupt itself.
 - **Monzo's API** is personal-use and limited to 90 days of history after the first 5 minutes.
 - **Single-user design.** One owner, one SQLite database.
 
@@ -341,7 +367,9 @@ server/            Backend (Node 22, Express 5, SQLite via node:sqlite, WebSocke
   services/        alarms, notify (notification centre), automations, briefings, diagnostics, money, records
                    (notes, business, goals, habits, focus…), smarthome, calendar, work, memory, computer…
   routes/          core, auth, finance, calendar, upgrade (all new sections + /api/chat/stream SSE)
-  brain.js         Persona, tools, streaming replies, research, briefings (Claude)
+  ai/              Who answers, the local AI, the hardware check, permission to spend
+  sable/           Agents, approvals, spending limits, studios, revenue, trading lab
+  brain.js         Conversation, tools, streaming replies, research, briefings
 public/            Web app / iPhone PWA
   js/core3d.js     Three.js core (vendored in public/vendor/three) · js/core.js 2D fallback · js/corestate.js state machine
   js/conversation.js  Streaming + continuous conversation · js/views/  the sections

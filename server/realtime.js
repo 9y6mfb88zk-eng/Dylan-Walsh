@@ -1,7 +1,7 @@
 // Authenticated WebSocket hub: pushes changes to every signed-in device, carries
 // desktop-agent status and computer-action requests/results.
 import { WebSocketServer } from "ws";
-import { readToken, resolveSession } from "./security/auth.js";
+import { readToken, resolveSession, sameOrigin } from "./security/auth.js";
 
 const sockets = new Map();          // deviceId -> Set<ws>
 const agentStatus = new Map();      // deviceId -> { status, at, deviceName }
@@ -17,8 +17,7 @@ export function attachRealtime(server) {
     const proto = String(req.headers["sec-websocket-protocol"] || "").split(",").map((s) => s.trim()).find((p) => p.startsWith("bearer."));
     if (proto) { token = proto.slice(7); via = "bearer"; }
     if (via === "cookie") {
-      const origin = req.headers.origin;
-      if (origin && new URL(origin).host !== req.headers.host) { socket.write("HTTP/1.1 403 Forbidden\r\n\r\n"); return socket.destroy(); }
+      if (!sameOrigin(req)) { socket.write("HTTP/1.1 403 Forbidden\r\n\r\n"); return socket.destroy(); }
     }
     const auth = token ? resolveSession(token, { ip: req.socket.remoteAddress }) : null;
     if (!auth) { socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n"); return socket.destroy(); }
@@ -40,6 +39,7 @@ function onConnection(ws, auth, proto) {
   ws.auth = auth;
   if (!sockets.has(auth.deviceId)) sockets.set(auth.deviceId, new Set());
   sockets.get(auth.deviceId).add(ws);
+  ws.on("error", () => ws.terminate());                 // a broken or oversized message: drop that connection, not the server
   ws.on("pong", () => { ws.isAlive = true; });
   ws.on("message", (buf) => {
     let msg; try { msg = JSON.parse(buf); } catch { return; }
@@ -66,7 +66,7 @@ function onConnection(ws, auth, proto) {
 function sanitizeStatus(s = {}) {
   const pick = (v, n = 80) => (typeof v === "string" ? v.slice(0, n) : typeof v === "number" || typeof v === "boolean" ? v : undefined);
   const out = {};
-  for (const k of ["wakeWord", "mic", "micDevice", "muted", "listening", "threshold", "lastWake", "lastScore", "error", "version", "computer"]) {
+  for (const k of ["wakeWord", "wakeName", "mic", "micDevice", "muted", "listening", "threshold", "lastWake", "lastScore", "error", "version", "computer"]) {
     if (s[k] !== undefined) out[k] = pick(s[k], 200);
   }
   return out;

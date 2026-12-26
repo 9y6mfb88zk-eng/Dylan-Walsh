@@ -30,7 +30,7 @@ async function recordDialog() {
     { name: "income", label: "This is money I received", type: "checkbox", value: false },
   ], { ok: "Record" });
   if (!v) return;
-  try { await api("/api/finance/manual", { method: "POST", body: { ...v, amount: toPence(v.amount) } }); toast("Recorded. If your bank later shows the same payment, SABLE counts it once."); }
+  try { await api("/api/finance/manual", { method: "POST", body: { ...v, category: v.income && v.category === "food" ? "income" : v.category, amount: toPence(v.amount) } }); toast("Recorded. If your bank later shows the same payment, SABLE counts it once."); }
   catch (e) { toast(e.message); }
 }
 
@@ -46,10 +46,12 @@ async function load(root) {
   const connCard = `<article class="glass panel"><div class="panel-head"><span class="label">Bank connection</span>${f.testData ? '<span class="pill test">TEST DATA</span>' : ""}</div>${connectionBody(f, conn)}</article>`;
   loadExtra(root);
   if (view === "goals") { el.innerHTML = ""; return; }
-  if (!f.accounts.length) { el.innerHTML = `<div class="grid">${connCard}</div>`; wire(el, f); return; }
+  // Without a bank, what you recorded by hand still has its pages. Balances stay unknown, so those pages wait for a bank.
+  const byHand = !f.accounts.length, listed = ["transactions", "spending", "income"].includes(view);
+  if (byHand && !(listed && f.recent.length)) { el.innerHTML = `${view === "overview" ? "" : `<p class="note" style="margin:0 0 12px">${listed ? "Nothing recorded yet. Press Record spending to add an entry by hand, or connect your bank." : "Savings and net worth need a bank connection, because SABLE never guesses a balance. Goals and debts you enter yourself are under Goals & debts."}</p>`}<div class="grid">${connCard}</div>`; wire(el, f); return; }
 
   if (view !== "overview") {
-    const now = view; if (!$("#fpage", el) || $("#fpage", el).dataset.v !== now) el.innerHTML = `${f.testData ? '<div class="banner test">You are looking at clearly labelled TEST DATA from development mode. None of these figures are real.</div>' : ""}<div id="fpage" data-v="${now}"><p class="empty">Loading…</p></div>`;
+    const now = view; if (!$("#fpage", el) || $("#fpage", el).dataset.v !== now) el.innerHTML = `${f.testData ? '<div class="banner test">You are looking at clearly labelled TEST DATA from development mode. None of these figures are real.</div>' : ""}${byHand ? '<p class="note" style="margin:0 0 12px">These are only the entries you recorded by hand. No bank is connected.</p>' : ""}<div id="fpage" data-v="${now}"><p class="empty">Loading…</p></div>`;
     try { await pages[now]($("#fpage", el), f, { L: CAT_LABEL, wire, go: (v) => { view = v; load(root); } }); } catch (e) { toast(e.message, 6000); }
     return;
   }
@@ -59,14 +61,14 @@ async function load(root) {
   el.innerHTML = `
   ${f.testData ? '<div class="banner test">You are looking at clearly labelled TEST DATA from development mode. None of these figures are real.</div>' : ""}
   <div class="grid cols-4" style="margin-bottom:14px">
-    ${tile("Bank balance", gbp(b.currentTotal), LIVE, "Current accounts, excluding pots")}
-    ${tile("Available", gbp(b.available), LIVE, b.overdraftUsed ? `Overdrawn by ${gbp(b.overdraftUsed)}` : "Money you can spend now")}
+    ${tile("Bank balance", p.connected ? gbp(b.currentTotal) : "—", LIVE, "Current accounts, excluding pots")}
+    ${tile("Available", p.connected ? gbp(b.available) : "—", LIVE, !p.connected ? "No current account is shared" : b.overdraftUsed ? `Overdrawn by ${gbp(b.overdraftUsed)}` : "Money you can spend now")}
     ${tile("Budget remaining", Object.keys(f.budgets).length ? gbp(p.budgetRemaining) : "—", "calculated", Object.keys(f.budgets).length ? "Across your category budgets" : "Set budgets below")}
-    ${tile("Projected disposable", gbp(p.projectedDisposable), p.commitments.estimated ? "mixed" : "calculated", `≈ ${gbp(p.perDay)} a day for ${p.period.daysLeft} days`)}
+    ${tile("Projected disposable", p.connected ? gbp(p.projectedDisposable) : "—", p.commitments.estimated ? "mixed" : "calculated", !p.connected ? "Needs a current account" : `≈ ${gbp(p.perDay)} a day for ${p.period.daysLeft} days`)}
   </div>
   <div class="grid cols-2">
     <article class="glass panel"><div class="panel-head"><span class="label">How the figure is worked out</span></div>
-      <div class="calc">${p.lines.map((l) => `<div class="ln ${l.total ? "total" : ""}"><span>${esc(l.label)} ${l.total ? "" : srcPill(l.source)}</span><span class="num">${gbp(l.amount)}</span></div>`).join("")}</div>
+      <div class="calc">${p.lines.map((l) => `<div class="ln ${l.total ? "total" : ""}"><span>${esc(l.label)} ${l.total ? "" : srcPill(l.source)}</span><span class="num">${p.connected || (l.source !== "live" && l.source !== "test" && !l.total) ? gbp(l.amount) : "—"}</span></div>`).join("")}</div>
       ${p.notes.length ? `<ul style="margin:10px 0 0;padding-left:18px;font-size:13px" class="muted">${p.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
       ${b.savings.total || b.creditOwed ? `<div class="grid cols-2" style="margin-top:12px;font-size:13px"><div><span class="label">Savings & pots</span><div class="mid">${gbp(b.savings.total)}</div>${b.savings.pots.map((x) => `<div class="muted">${esc(x.name)} · ${gbp(x.balance)}</div>`).join("")}</div>${b.creditOwed ? `<div><span class="label">Owed on credit</span><div class="mid">${gbp(b.creditOwed)}</div><div class="muted">Not counted as money you have.</div></div>` : ""}</div>` : ""}
     </article>

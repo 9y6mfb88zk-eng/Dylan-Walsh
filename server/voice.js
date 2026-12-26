@@ -19,8 +19,10 @@ export function speechProvider() {
   const piper = localTtsAvailable();
   if (want === "browser") return null;
   if (want === "piper") return piper ? "piper" : null;
-  if (want === "elevenlabs") return config.elevenKey ? "elevenlabs" : null;
-  if (want === "openai") return config.openaiKey ? "openai" : null;
+  // Chosen by name or not, a voice that is charged for needs "Allow paid cloud voices"; without it the free voice speaks.
+  const paid = getSettings().ai.paidVoice === true;
+  if (want === "elevenlabs") return paid && config.elevenKey ? "elevenlabs" : piper ? "piper" : null;
+  if (want === "openai") return paid && config.openaiKey ? "openai" : piper ? "piper" : null;
   if (config.ttsProvider === "browser") return null;          // TTS_PROVIDER=browser: the device's own voice
   // A cloud voice is charged by the character, so "auto" uses one only when the user allowed paid voice (or the server's
   // own configuration names it).
@@ -29,7 +31,7 @@ export function speechProvider() {
 }
 /** The speech providers that can actually be used here (for Settings: nothing is offered that wouldn't work). */
 export function speechProviders() {
-  return [["auto", true], ["elevenlabs", !!config.elevenKey], ["openai", !!config.openaiKey], ["piper", localTtsAvailable()], ["browser", true]].filter(([, ok]) => ok).map(([k]) => k);
+  return [["auto", true], ["elevenlabs", !!config.elevenKey && getSettings().ai.paidVoice], ["openai", !!config.openaiKey && getSettings().ai.paidVoice], ["piper", localTtsAvailable()], ["browser", true]].filter(([, ok]) => ok).map(([k]) => k);
 }
 
 /**

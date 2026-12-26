@@ -1,5 +1,5 @@
 // Conversation engine: streamed replies spoken sentence by sentence, interruption (barge-in), and continuous
-// conversation — after one "Hey JARVIS", follow-ups need no wake word until you go quiet, say "End conversation",
+// conversation — after one "Hey SABLE", follow-ups need no wake word until you go quiet, say "End conversation",
 // or the timeout passes. Continuous mode only runs after you activated it, and the microphone is only open while
 // SABLE is actually waiting for you (never while idle, never sent anywhere until you speak).
 import { api, send, uid } from "./api.js";

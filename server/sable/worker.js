@@ -96,7 +96,7 @@ function settle(run, e) {
   if (e.code === "local_unavailable") {
     // Not a failure: it is free work that carries on when the AI on this computer is back.
     const cp = JSON.parse(runs.rawRun(run.id).checkpoint || "{}"), first = !cp.waiting;
-    if (runs.move(run.id, "queued", { from: "running", owner, reason: `${e.message} It will start by itself when that's fixed.`, set: { not_before: new Date(Date.now() + 60_000).toISOString(), checkpoint: JSON.stringify({ ...cp, waiting: true }) } }) && first) tell(run, "A task is waiting for the AI on this computer");
+    if (runs.move(run.id, "queued", { from: "running", owner, reason: `${e.message.replace(/[^.!?]$/, "$&.")} It will start by itself when that's fixed.`, set: { not_before: new Date(Date.now() + 60_000).toISOString(), checkpoint: JSON.stringify({ ...cp, waiting: true }) } }) && first) tell(run, "A task is waiting for the AI on this computer");
     return;
   }
   if (outOfCredit(e)) { runs.move(run.id, "paused", { from: "running", owner, reason: "Your Anthropic account has no credit left. Nothing is lost: add credit if you want to, then resume." }); if (run.parent_id) runs.pause(run.parent_id, { reason: "Your Anthropic account has no credit left" }); tell(run, "Task paused: no Claude credit left", true); return; }

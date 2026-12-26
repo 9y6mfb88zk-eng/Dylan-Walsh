@@ -1,12 +1,15 @@
 # SABLE — Project status
 
-_Last updated 26 December 2026, version 7.1. SABLE was called JARVIS up to 6.9; the history below keeps the old name._
+_Last updated 26 December 2026, version 7.3.0 Release Candidate 1. SABLE was called JARVIS up to 6.9; the history below keeps the old name._
 
 | Now | |
 |---|---|
-| Working and tested | Everything in `CHANGELOG.md` 7.0 and 7.1; results in `TESTING.md` |
-| Not working | Windows installer build (`KNOWN_LIMITATIONS.md`) |
-| Not tested | Real Claude, bank, calendar and voice accounts; Windows app and iPhone with the new interface |
+| What this version is | A release candidate: made to be installed and used, with the gaps named |
+| How it works now | Free AI on your own computer answers by default. Claude is optional and asks before every paid request |
+| Every feature and its state | `FEATURE_REGISTER.md` |
+| Test results | `TEST_REPORT.md` |
+| Not tested | A real local model; real Claude, bank, calendar and cloud voice accounts; "Hey SABLE" with your own voice; a real iPhone |
+| Known gaps | `KNOWN_LIMITATIONS.md` |
 | Next | `ROADMAP.md` |
 
 ---

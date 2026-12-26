@@ -1,9 +1,10 @@
 import express from "express";
+import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { config, isProd } from "./config.js";
-import { kvGet } from "./db.js";
+import { dbProblem } from "./db.js";
 import { authenticate, csrf, isSetupComplete, setupCode } from "./security/auth.js";
 import { rateLimit } from "./security/ratelimit.js";
 import { attachRealtime, closeRealtime } from "./realtime.js";
@@ -80,6 +81,8 @@ app.use(aiRoutes);
 app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
 
 app.use((err, req, res, _next) => {
+  const data = dbProblem(err);                          // a full disk or a locked database: say so, since the user can put it right
+  if (data) err = Object.assign(new Error(data.message, { cause: err }), { status: data.status, expose: true });
   const status = err.status && err.status >= 400 && err.status < 600 ? err.status : err.type === "entity.too.large" ? 413 : 500;
   if (status >= 500) { console.error("[error]", err); logError("http", err.message, { path: req.path, method: req.method, status }); }
   // Deliberate, user-facing errors (err.expose) always show their message; unexpected ones are hidden in production.
@@ -99,6 +102,29 @@ export const server = http.createServer(app);
 attachRealtime(server);
 
 if (isProd && demoAllowed()) console.warn("[config] Demo finance requested but refused in production.");
+let stop = () => {};
+/** Background work begins only once the port is ours, so a second copy of SABLE can't disturb the first one's tasks. */
+function startWork() {
+  stop = startScheduler();
+  closeLostWork();
+  startWorker();
+  startMarketRefresh();
+  // The free AI on this computer: find it, and have it ready before the first question. Looked at again every minute.
+  ollama.refresh().then(async (s) => {
+    // Installed, wanted, but not running: start it, so the assistant is there when SABLE is.
+    if (!s.running && !process.env.SABLE_LOCAL_AI_URL && ollama.chosen() && aiSettings().provider !== "claude" && installedEngine()) await startEngine().catch((e) => console.warn(`[local ai] ${e.message}`));
+    warm();
+  });
+  setInterval(() => ollama.refresh(), 60_000).unref();
+  preloadLocalAsr();
+  // The local voice loads in the background when it is the voice in use, so the first reply isn't delayed.
+  if (speechProvider() === "piper") warmLocalTts();
+}
+server.on("error", (e) => {
+  const why = e.code === "EADDRINUSE" ? `Another program is already using port ${config.port}. SABLE may be open already. If it isn't, restart the computer, or choose another port with PORT.` : e.code === "EACCES" ? `This computer doesn't allow SABLE to use port ${config.port}. Choose another port with PORT.` : e.message;
+  fs.writeSync(2, `\nSABLE can't start: ${why}\n  Nothing has been changed. (${e.message})\n\n`);
+  process.exit(1);
+});
 server.listen(config.port, config.host, () => {
   console.log(`SABLE backend listening on http://${config.host === "0.0.0.0" ? "localhost" : config.host}:${config.port} (${config.env}, ${config.hosting})`);
   console.log(`  AI: ${aiSettings().provider} (Claude ${claudeReady() ? `${config.model}, asks first` : "not set up"}) · voice: ${speechProvider() || "browser"} · speech: ${localAsrAvailable() ? "local Whisper" : config.openaiKey ? "OpenAI Whisper" : "off"} · Monzo: ${config.monzoClientId ? "configured" : "not configured"} · Google: ${config.googleClientId ? "configured" : "not configured"}`);
@@ -109,27 +135,17 @@ server.listen(config.port, config.host, () => {
     console.log("  └──────────────────────────────────────────────────────────┘\n");
   }
   if (!config.publicUrl && config.hosting !== "laptop") console.log("  PUBLIC_URL not set: OAuth redirects and pairing links will use the request's own address.");
+  startWork();
 });
 process.on("unhandledRejection", (e) => { console.error("[unhandledRejection]", e); logError("process", e?.message || String(e)); });
-const stop = startScheduler();
-closeLostWork();
-startWorker();
-startMarketRefresh();
-// The free AI on this computer: find it, and have it ready before the first question. Looked at again every minute.
-ollama.refresh().then(async (s) => {
-  // Installed, wanted, but not running: start it, so the assistant is there when SABLE is.
-  if (!s.running && !process.env.SABLE_LOCAL_AI_URL && ollama.chosen() && aiSettings().provider !== "claude" && installedEngine()) await startEngine().catch((e) => console.warn(`[local ai] ${e.message}`));
-  warm();
-});
-setInterval(() => ollama.refresh(), 60_000).unref();
-preloadLocalAsr();
-// The local voice loads in the background when it is the voice in use, so the first reply isn't delayed.
-if (speechProvider() === "piper") warmLocalTts();
 let closing = false;
-for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => {
+const shutDown = () => {
   if (closing) return; closing = true;
   stop(); stopWorker(); closeRealtime();
   server.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 3000).unref();
-});
-void kvGet;
+};
+for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, shutDown);
+// Started by the Windows app: its end of this pipe closes when it asks SABLE to stop, and also if it crashes, so a server is
+// never left running on its own with a second one opened beside it.
+if (process.env.SABLE_APP_PIPE === "1") process.stdin.on("end", shutDown).on("close", shutDown).on("error", shutDown).resume();

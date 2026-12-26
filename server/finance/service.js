@@ -213,6 +213,7 @@ export function setCategory(txId, category) {
 export function saveBill(b) {
   const amount = Math.round(Number(b.amount));
   if (!b.name || !Number.isFinite(amount) || amount <= 0) throw Object.assign(new Error("A bill needs a name and a positive amount in pence."), { status: 400 });
+  if (b.frequency === "once" && !/^\d{4}-\d{2}-\d{2}$/.test(b.date || "")) throw Object.assign(new Error("Give the date of a one-off payment. Without it, it can't be counted."), { status: 400, expose: true });
   const row = {
     name: String(b.name).slice(0, 80), amount, kind: ["bill", "saving", "debt"].includes(b.kind) ? b.kind : "bill",
     frequency: ["monthly", "weekly", "yearly", "once"].includes(b.frequency) ? b.frequency : "monthly",
@@ -230,6 +231,7 @@ export function saveBill(b) {
 export function removeBill(id) { const ok = db.prepare("DELETE FROM bills WHERE id = ?").run(id).changes > 0; changed("finance"); return ok; }
 export function setBudget(category, amount) {
   if (!CATEGORIES.includes(category)) throw Object.assign(new Error("Unknown category"), { status: 400 });
+  if (amount != null && amount !== "" && !(Number(amount) >= 0 && Number.isFinite(Number(amount)))) throw Object.assign(new Error("A budget must be an amount of zero or more."), { status: 400, expose: true });
   if (amount == null || amount === "") db.prepare("DELETE FROM budgets WHERE category = ?").run(category);
   else db.prepare("INSERT INTO budgets (category, amount) VALUES (?, ?) ON CONFLICT(category) DO UPDATE SET amount = excluded.amount").run(category, Math.round(Number(amount)));
   changed("finance");

@@ -30,7 +30,8 @@ Return to Global Operations at any time from the same navigation.
    - public ADS-B data for aircraft (with the same privacy rules as flight tracking);
    - OurAirports for airports.
 
-   It then runs a web search through JARVIS's AI. This uses your Anthropic account.
+   It then searches the web with Claude. That costs money, so SABLE asks first, and one dossier can't cost more than £1.50.
+   If you say no, or have no Claude key, the dossier is made from the free sources above, and says so.
 3. **Extraction and comparison.** The AI reads the sources, extracts facts and lists contradictions.
 4. **Citation check.** Every finding must cite numbered sources from the list. A citation number that isn't in the
    list is removed. A finding left without a valid source is labelled **AI interpretation**, with low confidence.
@@ -163,8 +164,8 @@ Compiled on demand from every operation:
 Every line carries a label: **Live**, **Reported**, **Forecast**, **Calculated**, **Scheduled**, **Saved research** or
 **Your plan**. It also shows its source, its time and, where it has one, a link.
 
-Sources that were unavailable are listed. The optional executive summary is written by the AI from the report's own
-lines and labelled as such. Reports are saved and can be exported to PDF.
+Sources that were unavailable are listed. The optional executive summary is written by the AI (free on this
+computer, unless you chose Claude) from the report's own lines and labelled as such. Reports are saved and can be exported to PDF.
 
 ## Voice
 

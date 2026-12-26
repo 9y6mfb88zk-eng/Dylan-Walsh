@@ -16,7 +16,7 @@ export const BASE = loopback(process.env.SABLE_LOCAL_AI_URL);
 export const localError = (message, extra = {}) => Object.assign(new Error(message), { status: 503, expose: true, code: "local_unavailable", ...extra });
 /** Ollama can also run models on its own servers. Those aren't local, so SABLE never uses them. */
 export const isCloudModel = (m) => /[:-]cloud$/i.test(m?.name || m?.model || String(m || "")) || !!m?.remote_host || !!m?.remote_model;
-/** "qwen3:4b" and "qwen3:4b-q4_K_M" are different; "llama3.2" means "llama3.2:latest". */
+/** "qwen3:4b-instruct" and "qwen3:4b-instruct-q4_K_M" are different; "llama3.2" means "llama3.2:latest". */
 const same = (a, b) => (a.includes(":") ? a : `${a}:latest`) === (b.includes(":") ? b : `${b}:latest`);
 
 /** A connection kept open from before can be dead (the engine restarted). That isn't "not running", so try once more. */

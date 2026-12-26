@@ -1,0 +1,202 @@
+{
+  "at": "2026-12-26T19:08:47.588Z",
+  "machine": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "threads": 4,
+    "memoryGb": 16
+  },
+  "models": {
+    "qwen3:1.7b": {
+      "checks": [
+        {
+          "name": "the model is found and chosen",
+          "ok": true,
+          "detail": "null"
+        },
+        {
+          "name": "SABLE's own speed test finishes",
+          "ok": false,
+          "detail": "null"
+        },
+        {
+          "name": "everyday conversation",
+          "ok": false,
+          "detail": "Too many requests. Please slow down."
+        },
+        {
+          "name": "an ordinary question",
+          "ok": false,
+          "detail": "Too many requests. Please slow down."
+        },
+        {
+          "name": "it follows the conversation",
+          "ok": false,
+          "detail": "Too many requests. Please slow down."
+        },
+        {
+          "name": "a business idea",
+          "ok": false,
+          "detail": "Too many requests. Please slow down."
+        },
+        {
+          "name": "a game idea",
+          "ok": false,
+          "detail": "Too many requests. Please slow down."
+        },
+        {
+          "name": "a video idea",
+          "ok": false,
+          "detail": "Too many requests. Please slow down."
+        },
+        {
+          "name": "the run finished",
+          "ok": false,
+          "detail": "TypeError: (intermediate value).data.some is not a function\n    at file:///home/user/Dylan-Walsh/test/local-model.js:32:122\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)"
+        }
+      ],
+      "answers": [
+        {
+          "asked": "Good evening. How are you today?",
+          "status": 429,
+          "seconds": 0,
+          "reply": "Too many requests. Please slow down."
+        },
+        {
+          "asked": "My sister is called Priya and she loves pottery. What could I get her for her birthday, for about twenty pounds?",
+          "status": 429,
+          "seconds": 0,
+          "reply": "Too many requests. Please slow down."
+        },
+        {
+          "asked": "What did I say my sister was called?",
+          "status": 429,
+          "seconds": 0,
+          "reply": "Too many requests. Please slow down."
+        },
+        {
+          "asked": "Give me one idea for a small online business I could start for under £200, and the first step.",
+          "status": 429,
+          "seconds": 0,
+          "reply": "Too many requests. Please slow down."
+        },
+        {
+          "asked": "Give me an idea for a Roblox game for two friends to play together.",
+          "status": 429,
+          "seconds": 0,
+          "reply": "Too many requests. Please slow down."
+        },
+        {
+          "asked": "Give me an idea for a short YouTube video about growing vegetables on a balcony.",
+          "status": 429,
+          "seconds": 0,
+          "reply": "Too many requests. Please slow down."
+        },
+        {
+          "asked": "Add a task to book the dentist.",
+          "status": 429,
+          "seconds": 0,
+          "reply": "Too many requests. Please slow down."
+        }
+      ],
+      "benchmark": null,
+      "memoryGb": 2.3,
+      "typicalSeconds": 0
+    },
+    "qwen3:4b": {
+      "checks": [
+        {
+          "name": "the model is found and chosen",
+          "ok": true,
+          "detail": "null"
+        },
+        {
+          "name": "SABLE's own speed test finishes",
+          "ok": false,
+          "detail": "null"
+        },
+        {
+          "name": "everyday conversation",
+          "ok": false,
+          "detail": "Too many requests. Please slow down."
+        },
+        {
+          "name": "an ordinary question",
+          "ok": false,
+          "detail": "Too many requests. Please slow down."
+        },
+        {
+          "name": "it follows the conversation",
+          "ok": false,
+          "detail": "Too many requests. Please slow down."
+        },
+        {
+          "name": "a business idea",
+          "ok": false,
+          "detail": "Too many requests. Please slow down."
+        },
+        {
+          "name": "a game idea",
+          "ok": false,
+          "detail": "Too many requests. Please slow down."
+        },
+        {
+          "name": "a video idea",
+          "ok": false,
+          "detail": "Too many requests. Please slow down."
+        },
+        {
+          "name": "the run finished",
+          "ok": false,
+          "detail": "TypeError: (intermediate value).data.some is not a function\n    at file:///home/user/Dylan-Walsh/test/local-model.js:32:122\n    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)"
+        }
+      ],
+      "answers": [
+        {
+          "asked": "Good evening. How are you today?",
+          "status": 429,
+          "seconds": 0,
+          "reply": "Too many requests. Please slow down."
+        },
+        {
+          "asked": "My sister is called Priya and she loves pottery. What could I get her for her birthday, for about twenty pounds?",
+          "status": 429,
+          "seconds": 0,
+          "reply": "Too many requests. Please slow down."
+        },
+        {
+          "asked": "What did I say my sister was called?",
+          "status": 429,
+          "seconds": 0,
+          "reply": "Too many requests. Please slow down."
+        },
+        {
+          "asked": "Give me one idea for a small online business I could start for under £200, and the first step.",
+          "status": 429,
+          "seconds": 0,
+          "reply": "Too many requests. Please slow down."
+        },
+        {
+          "asked": "Give me an idea for a Roblox game for two friends to play together.",
+          "status": 429,
+          "seconds": 0,
+          "reply": "Too many requests. Please slow down."
+        },
+        {
+          "asked": "Give me an idea for a short YouTube video about growing vegetables on a balcony.",
+          "status": 429,
+          "seconds": 0,
+          "reply": "Too many requests. Please slow down."
+        },
+        {
+          "asked": "Add a task to book the dentist.",
+          "status": 429,
+          "seconds": 0,
+          "reply": "Too many requests. Please slow down."
+        }
+      ],
+      "benchmark": null,
+      "memoryGb": 4,
+      "typicalSeconds": 0
+    }
+  }
+}

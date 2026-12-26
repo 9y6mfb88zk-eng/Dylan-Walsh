@@ -50,6 +50,7 @@ export async function income(el, f, { L, wire }) {
 export async function savings(el, f, { go }) {
   const r = await api("/api/finance/report?months=6"); if (!el.isConnected) return;
   const s = f.position.balances.savings, n = r.netWorth;
+  if (!n) { el.innerHTML = '<article class="panel"><p class="note">No bank account is shared with SABLE, so savings and net worth are unknown. Turn an account on under Overview.</p></article>'; return; }
   el.innerHTML = `<div class="figs">${fig(gbp(s.total), "Savings and pots", "", true)}${fig(gbp(f.position.month?.savedToPots ?? 0), "Moved to pots this month")}${fig(gbp(n.total), "Net worth", "Cash and savings, less credit and debts")}</div>
     <div class="split" style="margin-top:14px"><article class="panel"><h3 class="h3">Where it is</h3>${s.pots.length ? `<ul class="list">${s.pots.map((x) => `<li class="item"><div class="grow">${esc(x.name)}</div><b class="num">${gbp(x.balance)}</b></li>`).join("")}</ul>` : '<p class="note">No pots or savings accounts are shared with SABLE.</p>'}
         <dl class="kvs" style="margin-top:14px"><dt>Cash</dt><dd class="num">${gbp(n.cash)}</dd><dt>Savings</dt><dd class="num">${gbp(n.savings)}</dd><dt>Owed on credit</dt><dd class="num">${gbp(n.credit)}</dd><dt>Other debts</dt><dd class="num">${gbp(n.debts)}</dd></dl><p class="note">${esc(n.note)}</p></article>

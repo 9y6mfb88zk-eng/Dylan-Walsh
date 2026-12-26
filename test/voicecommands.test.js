@@ -22,6 +22,8 @@ test("Whisper's silence hallucinations are ignored, real speech is kept", () => 
 });
 test("wake word and its fragments are removed from the start of a command", () => {
   assert.equal(cleanCommand("Hey JARVIS, what's the weather tomorrow?"), "what's the weather tomorrow?");
+  for (const t of ["Hey Sable, what's the weather tomorrow?", "Hey, Sable! What's the weather tomorrow?", "Sable what's the weather tomorrow?", "Able, what's the weather tomorrow?"]) assert.match(cleanCommand(t), /^what's the weather tomorrow\?$/i);
+  assert.equal(cleanCommand("Table tennis is on when?"), "Table tennis is on when?");
   assert.equal(cleanCommand("Jarvis. Set an alarm"), "Set an alarm");
   assert.equal(cleanCommand("this. What time is it?"), "What time is it?");
   assert.equal(cleanCommand("What is the weather in Jarvis Bay"), "What is the weather in Jarvis Bay");
