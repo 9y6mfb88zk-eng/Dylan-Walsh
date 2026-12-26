@@ -20,7 +20,9 @@ import * as analysis from "../sable/analysis.js";
 import * as media from "../sable/content.js";
 import { capabilities } from "../sable/sandbox.js";
 import { TYPES } from "../sable/templates.js";
-import { describeAgents } from "../sable/agents.js";
+import { describeAgents, AGENTS } from "../sable/agents.js";
+import { needPermission, taskCovered } from "../ai/policy.js";
+import { aiBrief } from "./ai.js";
 import { TOOLS } from "../sable/tools.js";
 import { startRun } from "../sable/service.js";
 import { workerStatus } from "../sable/worker.js";
@@ -51,7 +53,7 @@ publicRouter.get("/site/:slug/{*path}", rateLimit({ name: "site", limit: 300, wi
 publicRouter.get("/preview/:token/{*path}", rateLimit({ name: "site", limit: 300, windowMs: 60_000 }), wrap((req, res) => serveSite(res, req, studio.previewFile(req.params.token, rest(req)), `/preview/${encodeURIComponent(req.params.token)}/`)));
 
 // ---------------------------------------------------------------- Overview and settings
-export const statusLine = () => ({ counts: runs.counts(), approvals: approvals.pendingCount(), halted: usage.isHalted(), phase: runs.currentPhase(), worker: workerStatus(), ai: brainReady() });
+export const statusLine = () => ({ counts: runs.counts(), approvals: approvals.pendingCount(), halted: usage.isHalted(), phase: runs.currentPhase(), worker: workerStatus(), ai: brainReady(), engine: aiBrief() });
 router.get("/api/sable/status", (_req, res) => res.json(statusLine()));
 /** What the Command Centre shows about agents and the business, in one request. */
 router.get("/api/sable/overview", (_req, res) => {
@@ -60,7 +62,7 @@ router.get("/api/sable/overview", (_req, res) => {
     revenue: { hasRecords: r.hasRecords, month: r.month, profit: r.current.profit, target: r.target.pence, fraction: r.target.fraction }, usage: { pence: u.month.pence, capPence: u.month.capPence }, best: best ? { id: best.id, title: best.title, overall: best.overall } : null });
 });
 
-const MONEY = { monthlyCapPence: [0, 1_000_000], dailyBackgroundCapPence: [0, 100_000], runCapPence: [1, 20_000], targetProfitPence: [0, 100_000_000] };
+const MONEY = { monthlyCapPence: [0, 1_000_000], dailyCapPence: [0, 1_000_000], dailyBackgroundCapPence: [0, 100_000], runCapPence: [1, 20_000], targetProfitPence: [0, 100_000_000] };
 router.patch("/api/sable/settings", (req, res) => {
   const b = req.body || {}, p = {};
   for (const [k, [lo, hi]] of Object.entries(MONEY)) if (k in b) { const n = Math.round(Number(b[k])); if (!Number.isFinite(n) || n < lo || n > hi) return res.status(400).json({ error: `Enter an amount between £${(lo / 100).toFixed(2)} and £${(hi / 100).toLocaleString("en-GB")}.` }); p[k] = n; }
@@ -93,7 +95,14 @@ router.post("/api/runs", rateLimit({ name: "runs", limit: 30, windowMs: 10 * 60_
 }));
 router.post("/api/runs/:id/pause", wrap((req, res) => res.json({ ok: runs.pause(req.params.id, { by: by(req) }) })));
 router.post("/api/runs/:id/cancel", wrap((req, res) => res.json({ ok: runs.cancel(req.params.id, { by: by(req) }) })));
-router.post("/api/runs/:id/resume", wrap((req, res) => res.json(runs.resume(req.params.id, { by: by(req), budgetPence: req.body?.budgetPence }))));
+router.post("/api/runs/:id/resume", wrap((req, res) => {
+  const r = runs.rawRun(req.params.id), root = r && runs.rawRun(r.parent_id || r.id), budget = req.body?.budgetPence ? runs.budgetOf(req.body.budgetPence) : root && Math.ceil(usage.microsToPence(root.budget_micros));
+  // A task nobody has agreed to pay for yet asks here. Raising a task's limit asks again, because that is new money.
+  if (r && ["paused", "failed"].includes(r.status) && AGENTS[r.agent]?.engine !== "local" && (!root.paid_ok || req.body?.budgetPence) && !taskCovered(budget)) needPermission({ purpose: `agent:${root.agent}`, what: `Continue a background task: ${AGENTS[root.agent]?.label || root.agent}`, reason: root.objective.slice(0, 200), maxPence: budget });
+  const out = runs.resume(req.params.id, { by: by(req), budgetPence: req.body?.budgetPence });
+  if (!root.paid_ok) runs.allowSpending(root.id);
+  res.json(out);
+}));
 router.post("/api/runs/:id/answer", wrap((req, res) => res.json(runs.answer(req.params.id, req.body?.text, { by: by(req) }))));
 router.delete("/api/runs/:id", wrap((req, res) => { runs.remove(req.params.id); auditFromReq(req, "agent.deleted", { run: req.params.id }); res.json({ ok: true }); }));
 router.post("/api/agents/stop", wrap((req, res) => res.json(runs.halt({ by: by(req), reason: req.body?.reason }))));

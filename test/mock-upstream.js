@@ -224,6 +224,7 @@ export function startMock() {
     if (p === "/anthropic-401/v1/messages") return json(401, { type: "error", error: { type: "authentication_error", message: "invalid x-api-key" } });
     if (p === "/v1/messages") {
       const body = JSON.parse(raw.toString()); log.anthropic.push(body);
+      if (state.anthropicError) return json(state.anthropicError.status, state.anthropicError.body);
       if (state.anthropicFail > 0) { state.anthropicFail--; return json(529, { type: "error", error: { type: "overloaded_error", message: "Overloaded" } }); }
       if (state.delayMs) await new Promise((r) => setTimeout(r, state.delayMs));
       const reply = anthropicReply(body);

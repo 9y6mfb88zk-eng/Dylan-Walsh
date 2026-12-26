@@ -80,9 +80,11 @@ export const DEFAULT_SETTINGS = {
   alarms: { defaultSound: "chime", defaultVolume: 80, gradual: true, snoozeMinutes: 10, speak: true, wakeComputer: true },
   notifications: { sentinel: true, alarm: true, reminder: true, event: true, task: true, automation: true, project: true, system: true, research: true, idea: true, focus: true, habit: true, briefing: true, finance: true, agent: true, approval: true },
   focus: { workMinutes: 25, breakMinutes: 5 },
+  // Which AI answers. Local AI on this computer is the default and is free; Claude is used only with permission.
+  ai: { provider: "local", model: null, contextTokens: 8192, keepReady: true, askAbovePence: 0, scheduledWithoutAsking: false, paidVoice: false, offers: true },
   // SABLE platform. Money in pence. usdToGbp converts Anthropic's dollar prices for display and limits: check it now and then.
   sable: {
-    usdToGbp: 0.8, monthlyCapPence: 3000, dailyBackgroundCapPence: 500, runCapPence: 200, concurrency: 2, approvalHours: 24,
+    usdToGbp: 0.8, monthlyCapPence: 3000, dailyCapPence: 500, dailyBackgroundCapPence: 500, runCapPence: 200, concurrency: 2, approvalHours: 24,
     targetProfitPence: 200000, cashPence: null, cashDate: null, vatRegistered: false,
     seller: { name: "", address: "", email: "", companyNumber: "", taxNumber: "", paymentDetails: "" },
   },

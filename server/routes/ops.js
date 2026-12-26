@@ -4,6 +4,8 @@ import { rateLimit } from "../security/ratelimit.js";
 import { auditFromReq } from "../security/audit.js";
 import { records, OPS } from "../services/ops/records.js";
 import * as blackbox from "../services/ops/blackbox.js";
+import { needPermission, claudeReady } from "../ai/policy.js";
+import { DOSSIER_PENCE } from "../brain.js";
 import * as wayfinder from "../services/ops/wayfinder.js";
 import * as sentinel from "../services/ops/sentinel.js";
 import * as orbit from "../services/ops/orbit.js";
@@ -33,14 +35,21 @@ router.delete("/api/ops/records/:id", (req, res) => { auditFromReq(req, "ops.del
 router.get("/api/ops/meta", (req, res) => res.json({ ops: OPS, blackboxCategories: blackbox.CATEGORIES, tripKinds: wayfinder.KINDS, checklists: wayfinder.CHECKLISTS, watchLevels: sentinel.MIN_LEVELS, satelliteGroups: orbit.GROUPS, orbit: orbit.orbitStatus() }));
 
 // ---------------------------------------------------------------- Blackbox
+/** Web research needs Claude. If the user says no, the dossier is still made from the free reference sources. */
+function askDossier(subject) {
+  if (!claudeReady()) return true;
+  try { needPermission({ purpose: "research", what: `Research dossier: ${String(subject || "").slice(0, 150)}`, maxPence: DOSSIER_PENCE, optional: true }); return false; }
+  catch (e) { if (e.code === "paid_declined") return true; throw e; }
+}
 router.post("/api/blackbox/dossiers", rateLimit({ name: "dossier", limit: 6, windowMs: 10 * 60_000 }), (req, res) => {
-  const b = req.body || {};
-  res.status(202).json(blackbox.createDossier({ subject: b.subject, question: b.question, category: b.category }, { notify }));
+  const b = req.body || {}, free = askDossier(b.subject);
+  res.status(202).json(blackbox.createDossier({ subject: b.subject, question: b.question, category: b.category, free }, { notify }));
 });
 router.post("/api/blackbox/dossiers/:id/rerun", rateLimit({ name: "dossier", limit: 6, windowMs: 10 * 60_000 }), (req, res) => {
   const r = records.get(req.params.id); if (!r || r.kind !== "dossier") return res.status(404).json({ error: "Not found" });
+  const free = askDossier(r.title);
   records.update(r.id, { status: "working", data: { steps: [{ step: "Research question defined (re-run)", at: new Date().toISOString() }], error: null } });
-  blackbox.research(r.id, { notify }).catch((e) => records.update(r.id, { status: "failed", data: { error: e.message } }));
+  blackbox.research(r.id, { notify, free }).catch((e) => records.update(r.id, { status: "failed", data: { error: e.message } }));
   res.status(202).json(records.get(r.id));
 });
 

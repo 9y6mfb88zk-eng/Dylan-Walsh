@@ -6,9 +6,12 @@ import { localTtsAvailable, synthesizeLocal } from "./local-tts.js";
 import { getSettings } from "./db.js";
 import { speakable } from "../public/js/speech-text.js";   // shared with the browser voice
 
+/** OpenAI charges for each minute it listens, so it is only used when the user has allowed paid voice. */
+const paidSpeech = () => !!config.openaiKey && getSettings().ai.paidVoice === true;
+
 /**
- * Which voice speaks (Settings → Voice): "auto" uses a premium voice you've added a key for (ElevenLabs, then OpenAI),
- * otherwise the free local Piper voice, otherwise the browser's own voice (null). A provider is only ever used when
+ * Which voice speaks (Settings → Voice): "auto" uses the free local Piper voice (or, if you turned on paid voice in
+ * AI & costs, a premium voice you've added a key for: ElevenLabs, then OpenAI), otherwise the browser's own voice (null). A provider is only ever used when
  * it's actually available; nothing switches to a paid service on its own.
  */
 export function speechProvider() {
@@ -18,8 +21,10 @@ export function speechProvider() {
   if (want === "piper") return piper ? "piper" : null;
   if (want === "elevenlabs") return config.elevenKey ? "elevenlabs" : null;
   if (want === "openai") return config.openaiKey ? "openai" : null;
-  const env = ttsProvider();          // TTS_PROVIDER / keys, as before
   if (config.ttsProvider === "browser") return null;          // TTS_PROVIDER=browser: the device's own voice
+  // A cloud voice is charged by the character, so "auto" uses one only when the user allowed paid voice (or the server's
+  // own configuration names it).
+  const env = getSettings().ai.paidVoice || (config.ttsProvider && ttsProvider() === config.ttsProvider) ? ttsProvider() : null;
   return env || (piper ? "piper" : null);
 }
 /** The speech providers that can actually be used here (for Settings: nothing is offered that wouldn't work). */
@@ -109,7 +114,7 @@ export async function transcribeDetailed(buffer, mimeType = "audio/webm", { loca
     } catch (e) {
       if (!localOnly) recordApiCall({ provider: "stt-local", purpose: "transcribe", latencyMs: performance.now() - t0, ok: false, error: e.message });
       if (localOnly) return { text: "" };
-      if (!config.openaiKey) throw Object.assign(new Error(`Local speech recognition failed: ${e.message}`), { status: 500, expose: true });
+      if (!paidSpeech()) throw Object.assign(new Error(`Local speech recognition failed: ${e.message}`), { status: 500, expose: true });
     }
   }
   if (localOnly) return { text: "" };
@@ -124,9 +129,9 @@ export async function transcribe(buffer, mimeType = "audio/webm", { localOnly = 
   if (localOnly) return isWav && localAsrAvailable() ? transcribeLocal(buffer).catch(() => "") : "";
   if (isWav && localAsrAvailable() && !skipLocal) {
     try { return await transcribeLocal(buffer); }
-    catch (e) { if (!config.openaiKey) throw Object.assign(new Error(`Local speech recognition failed: ${e.message}`), { status: 500, expose: true }); }
+    catch (e) { if (!paidSpeech()) throw Object.assign(new Error(`Local speech recognition failed: ${e.message}`), { status: 500, expose: true }); }
   }
-  if (!config.openaiKey) {
+  if (!paidSpeech()) {
     throw Object.assign(new Error(localAsrAvailable()
       ? "This device sent audio SABLE can't read locally. Update the app, or add an OpenAI key."
       : "Voice input needs either SABLE's built-in speech recognition (Windows app) or an OpenAI API key. Add one via the tray icon → API keys."), { status: 503, expose: true, code: "no_stt" });

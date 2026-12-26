@@ -33,7 +33,7 @@ export function view(r, { full = false } = {}) {
     id: r.id, parentId: r.parent_id, stepKey: r.step_key, dependsOn: parse(r.depends_on, []), agent: r.agent, objective: r.objective, input: parse(r.input, {}), projectId: r.project_id,
     permissionLevel: r.permission_level, status: r.status, statusReason: r.status_reason, phase: r.phase, origin: r.origin, attempts: r.attempts, maxAttempts: r.max_attempts, steps: r.steps, maxSteps: r.max_steps,
     budgetPence: microsToPence(r.budget_micros), costPence: microsToPence(full && !r.parent_id ? spentByFamily(r.id) : spentByRun(r.id)), question: r.question, error: r.error, verification: parse(r.verification, null), model: r.model,
-    createdAt: r.created_at, startedAt: r.started_at, finishedAt: r.finished_at, updatedAt: r.updated_at, notBefore: r.not_before,
+    paidOk: !!r.paid_ok, createdAt: r.created_at, startedAt: r.started_at, finishedAt: r.finished_at, updatedAt: r.updated_at, notBefore: r.not_before,
     summary: parse(r.output, null)?.summary || null,
   };
   if (full) {
@@ -57,22 +57,26 @@ function announce(r) {
   changed("runs");
 }
 
-/** Queue a run. The same idempotency key always returns the same run, so a double click or a retried request can't start two. */
-export function enqueue({ agent, objective, input = {}, projectId = null, parentId = null, stepKey = null, dependsOn = [], permissionLevel = 2, priority = 5, origin = "user", idempotencyKey = null, budgetPence, maxSteps = 24, id = randomId() }) {
+/** The limit a task really gets: what was asked for, or the usual one, and never more than the month's. */
+export function budgetOf(pence) { const s = sableSettings(); return Math.min(Math.max(1, Math.round(Number(pence ?? s.runCapPence)) || s.runCapPence), s.monthlyCapPence); }
+
+/** Queue a run. With hold it is saved but waits, for the reason given. paidOk records that a person agreed to its cost. The same idempotency key always returns the same run, so a double click or a retried request can't start two. */
+export function enqueue({ agent, objective, input = {}, projectId = null, parentId = null, stepKey = null, dependsOn = [], permissionLevel = 2, priority = 5, origin = "user", idempotencyKey = null, budgetPence, maxSteps = 24, paidOk = false, hold = null, id = randomId() }) {
   objective = String(objective || "").trim();
   if (objective.length < 3) throw bad("Say what the task should achieve.");
   if (![1, 2].includes(Number(permissionLevel))) throw bad("Permission level must be 1 or 2. Level 3 actions are switched off.");
   if (idempotencyKey) { const prior = db.prepare("SELECT * FROM agent_runs WHERE idempotency_key = ?").get(idempotencyKey); if (prior) return view(prior); }
-  const s = sableSettings();
-  const pence = Math.min(Math.max(1, Math.round(Number(budgetPence ?? s.runCapPence)) || s.runCapPence), s.monthlyCapPence);
-  db.prepare(`INSERT INTO agent_runs (id, parent_id, step_key, depends_on, agent, objective, input, project_id, permission_level, priority, origin, idempotency_key, budget_micros, max_steps) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
-    .run(id, parentId, stepKey, JSON.stringify(dependsOn), agent, objective.slice(0, 4000), JSON.stringify(input).slice(0, 60_000), projectId, Number(permissionLevel), priority, origin, idempotencyKey, penceToMicros(pence), maxSteps);
-  event(id, "status", "Queued");
+  const pence = budgetOf(budgetPence);
+  db.prepare(`INSERT INTO agent_runs (id, parent_id, step_key, depends_on, agent, objective, input, project_id, permission_level, priority, origin, idempotency_key, budget_micros, max_steps, paid_ok, status, status_reason) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+    .run(id, parentId, stepKey, JSON.stringify(dependsOn), agent, objective.slice(0, 4000), JSON.stringify(input).slice(0, 60_000), projectId, Number(permissionLevel), priority, origin, idempotencyKey, penceToMicros(pence), maxSteps, paidOk ? 1 : 0, hold ? "waiting_approval" : "queued", hold);
+  event(id, "status", hold || "Queued");
   const r = rawRun(id);
   announce(r);
-  poke();
+  if (!hold) poke();
   return view(r);
 }
+/** A person agreed that this task may spend up to its limit on Claude. */
+export const allowSpending = (id) => { db.prepare("UPDATE agent_runs SET paid_ok = 1 WHERE id = ?").run(id); event(id, "status", `You allowed it to spend up to £${(microsToPence(rawRun(id).budget_micros) / 100).toFixed(2)} on Claude`); };
 
 /** Change state, atomically and only along an allowed edge. Returns the new row, or null when the run had already moved on. */
 export function move(id, to, { from, reason = null, owner, set = {} } = {}) {

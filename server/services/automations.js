@@ -17,13 +17,13 @@ export const ACTION_TYPES = {
   smarthome: "Control an allowed smart-home device",
   ui: "Change SABLE on the device that ran it: open a section, Mission Control, or a voice mode",
   diagnostics: "Run a quick systems check and report the result",
-  agent_task: "Give a background agent a task (uses paid AI each time)",
+  agent_task: "Give a background agent a task (asks before spending, unless it is the free Drafting agent)",
 };
 // Steps that change something outside SABLE need a spoken "yes" when a macro is started by voice.
 const SAFE_COMPUTER = ["open_app", "open_url", "open_folder", "open_website"];
 export const isConsequential = (step) => step.type === "smarthome" || (step.type === "computer" && !SAFE_COMPUTER.includes(step.action));
 /** Agents that may repeat on their own. Software work and anything needing choices along the way is started by hand. */
-export const SCHEDULABLE = ["business_research", "market_intelligence", "finance", "operations"];
+export const SCHEDULABLE = ["draft", "business_research", "market_intelligence", "finance", "operations"];
 const SCHEDULES = ["daily", "weekdays", "weekends", "weekly", "custom", "manual"];
 const bad = (m) => Object.assign(new Error(m), { status: 400, expose: true });
 const CATCH_UP_MS = 2 * 3600_000;   // a routine missed by less than two hours (laptop asleep) still runs on wake
@@ -193,7 +193,7 @@ async function runStep(step, ctx) {
       const { startRun } = await import("../sable/service.js");
       // One run per routine per minute, however many times the schedule fires.
       const r = startRun({ agent: step.agent, objective: step.objective, budgetPence: step.budgetPence, permissionLevel: 1, origin: "schedule", idempotencyKey: `${ctx.routine.id}:${new Date().toISOString().slice(0, 16)}` });
-      return `Agent task queued (limit £${(r.budgetPence / 100).toFixed(2)})`;
+      return step.agent === "draft" ? "Drafting task queued (free, on this computer)" : r.status === "waiting_approval" ? `Agent task saved. It is waiting in Approvals for you to agree to its cost (at most £${(r.budgetPence / 100).toFixed(2)})` : `Agent task queued (limit £${(r.budgetPence / 100).toFixed(2)})`;
     }
     case "diagnostics": {
       const { runLevel } = await import("./narrator.js");

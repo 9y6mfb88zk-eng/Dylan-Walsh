@@ -104,9 +104,13 @@ Check the workload before adding to it, and don't create tasks that already exis
     verify: (run) => { const n = db.prepare("SELECT COUNT(*) AS n FROM run_tool_calls WHERE run_id = ? AND status = 'ok' AND tool NOT IN ('submit_result','ask_user')").get(run.id).n; return n ? pass([ok("Actions confirmed by SABLE", true, `${n} completed`)]) : { status: "none", checks: [] }; },
   },
 };
+AGENTS.draft = {
+  label: "Drafting (free, on this computer)", icon: "note", engine: "local", tools: [],
+  about: "Writes first drafts with the free AI on this computer: ideas, plans, scripts, outlines and summaries. It can't search the web, and the computer has to be on.",
+};
 export const COMMON_TOOLS = ["ask_user", "submit_result"];
 export const systemPrompt = (key) => `${RULES}\n\n# ${AGENTS[key].label}\n${AGENTS[key].prompt}`;
-export const describeAgents = () => Object.entries(AGENTS).map(([id, a]) => ({ id, label: a.label, icon: a.icon, about: a.about, web: !!a.web, tools: a.tools }));
+export const describeAgents = () => Object.entries(AGENTS).map(([id, a]) => ({ id, label: a.label, icon: a.icon, about: a.about, web: !!a.web, engine: a.engine || "claude", tools: a.tools }));
 
 // ---------------------------------------------------------------- Checking finished work (code, not opinion)
 const ok = (name, good, detail = "") => ({ name, ok: !!good, detail });

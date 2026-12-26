@@ -1,5 +1,5 @@
 // Structured long-term memory with search. Sensitive facts wait for explicit permission.
-import { db } from "../db.js";
+import { db, getSettings } from "../db.js";
 import { config } from "../config.js";
 import { changed } from "../realtime.js";
 
@@ -33,7 +33,7 @@ export function classify(fact) {
 }
 
 async function embed(text) {
-  if (!config.openaiKey) return null;
+  if (!config.openaiKey || !getSettings().ai.paidVoice) return null;          // charged per use, so only with "paid voice and memory search" on
   try {
     const r = await fetch(`${config.openaiBaseUrl}/v1/embeddings`, {
       method: "POST", headers: { authorization: `Bearer ${config.openaiKey}`, "content-type": "application/json" },

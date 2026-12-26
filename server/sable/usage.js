@@ -1,11 +1,12 @@
-// Metered AI spending. Every Claude request in SABLE goes through metered(): it checks the spending limits before
-// the request, and records the tokens Anthropic reports after it. Nothing here is estimated except the conversion
+// Metered AI spending. Every Claude request in SABLE goes through metered(): it checks the spending limits and that a
+// person gave permission (server/ai/policy.js) before the request, and records the tokens Anthropic reports after it. Nothing here is estimated except the conversion
 // to pounds and the price list below, and both are labelled that way in the interface.
 import { AsyncLocalStorage } from "node:async_hooks";
 import { db, getSettings, kvGet, kvSet } from "../db.js";
 import { timed } from "../services/diagnostics.js";
 import { changed } from "../realtime.js";
 import { localParts, zonedToUtc } from "../services/time.js";
+import { authorise, permits, noCredit, setNoCredit } from "../ai/policy.js";
 
 /** US dollars per million tokens (= micro-dollars per token). Anthropic list prices, checked December 2026. */
 export const PRICES_CHECKED = "2026-12";
@@ -49,6 +50,7 @@ const spent = (where, ...a) => db.prepare(`SELECT COALESCE(SUM(cost_micros),0) A
 export const spentThisMonth = () => spent("at >= ?", boundary("month"));
 export const spentToday = (scope) => (scope ? spent("at >= ? AND scope = ?", boundary("day"), scope) : spent("at >= ?", boundary("day")));
 export const spentByRun = (runId) => spent("run_id = ?", runId);
+export const spentByPermit = (id) => spent("permit_id = ?", id);
 /** A coordinated task and its steps share one limit, so splitting work up can never multiply what it may spend. */
 export const spentByFamily = (rootId) => spent("run_id IN (SELECT id FROM agent_runs WHERE id = ? OR parent_id = ?)", rootId, rootId);
 
@@ -63,15 +65,19 @@ const context = new AsyncLocalStorage();
 /** Attribute every AI call made inside fn to a run / project. */
 export const withUsageContext = (ctx, fn) => context.run({ ...context.getStore(), ...ctx }, fn);
 
+export const requestContext = () => context.getStore();
+
 export const isHalted = () => kvGet("sable.halt", null);
 
 function check({ scope, rootId, worst }) {
   const s = sableSettings();
   if (scope === "background" && isHalted()) throw Object.assign(new Error("The emergency stop is on, so background AI work is paused. Turn it off in Agents to continue."), { status: 423, expose: true, code: "halted" });
   if (spentThisMonth() + reservedFor(() => true) + worst > penceToMicros(s.monthlyCapPence))
-    throw limitError(`This month's AI spending limit (${gbp(s.monthlyCapPence)}) would be exceeded, so nothing was sent. You can raise it in Usage & costs.`, "month");
+    throw limitError(`This month's AI spending limit (${gbp(s.monthlyCapPence)}) would be exceeded, so nothing was sent. You can raise it in AI & costs.`, "month");
+  if (spentToday() + reservedFor(() => true) + worst > penceToMicros(s.dailyCapPence))
+    throw limitError(`Today's AI spending limit (${gbp(s.dailyCapPence)}) would be exceeded, so nothing was sent. It resets at midnight, or you can raise it in AI & costs.`, "today");
   if (scope === "background" && spentToday("background") + reservedFor((r) => r.scope === "background") + worst > penceToMicros(s.dailyBackgroundCapPence))
-    throw limitError(`Today's limit for background AI work (${gbp(s.dailyBackgroundCapPence)}) would be exceeded. It resets at midnight, or you can raise it in Usage & costs.`, "day");
+    throw limitError(`Today's limit for background AI work (${gbp(s.dailyBackgroundCapPence)}) would be exceeded. It resets at midnight, or you can raise it in AI & costs.`, "day");
   const budget = rootId && db.prepare("SELECT budget_micros AS b FROM agent_runs WHERE id = ?").get(rootId)?.b;
   if (budget != null && rootId && spentByFamily(rootId) + reservedFor((r) => r.rootId === rootId) + worst > budget)
     throw limitError(`This task's own spending limit (${gbp(microsToPence(budget))}) might be exceeded by its next step. You can raise the limit and resume.`, "run");
@@ -95,23 +101,28 @@ export async function metered(purpose, params, call, { onPartial } = {}) {
   const ctx = context.getStore() || {};
   const scope = scopeOf(purpose), worst = worstCase(params), key = Symbol(purpose);
   check({ scope, rootId: ctx.rootId, worst });
-  reserved.set(key, { micros: worst, scope, rootId: ctx.rootId });
+  const permit = authorise({ purpose, params, worst, ctx, reservedForPermit: (id) => reservedFor((r) => r.permit === id) });
+  reserved.set(key, { micros: worst, scope, rootId: ctx.rootId, permit });
   try {
     const msg = await timed("anthropic", { model: params.model, purpose }, () => call(params));
-    if (msg?.usage) record({ purpose, scope, model: msg.model || params.model, usage: msg.usage, ctx });
+    if (msg?.usage) record({ purpose, scope, model: msg.model || params.model, usage: msg.usage, ctx, permit });
+    setNoCredit(false);
     return msg;
   } catch (e) {
     const u = onPartial?.();
-    if (u) record({ purpose, scope, model: params.model, usage: u, ctx, partial: true });
+    if (u) record({ purpose, scope, model: params.model, usage: u, ctx, permit, partial: true });
+    if (outOfCredit(e)) setNoCredit(true);
     throw e;
   } finally { reserved.delete(key); warnIfNear(); }
 }
 
-function record({ purpose, scope, model, usage: u, ctx, partial = false }) {
+export const outOfCredit = (e) => /credit balance|purchase credits|insufficient credit/i.test(String(e?.message || ""));
+
+function record({ purpose, scope, model, usage: u, ctx, permit = null, partial = false }) {
   const cost = costMicros(model, u);
-  db.prepare(`INSERT INTO ai_usage (purpose, scope, model, run_id, project_id, input_tokens, cache_write_tokens, cache_read_tokens, output_tokens, web_searches, cost_micros, priced, partial)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(purpose, scope, model, ctx.runId || null, ctx.projectId || null, u.input_tokens || 0, u.cache_creation_input_tokens || 0, u.cache_read_input_tokens || 0,
-    u.output_tokens || 0, u.server_tool_use?.web_search_requests || 0, cost, priceOf(model).known ? 1 : 0, partial ? 1 : 0);
+  db.prepare(`INSERT INTO ai_usage (purpose, scope, model, run_id, project_id, input_tokens, cache_write_tokens, cache_read_tokens, output_tokens, web_searches, cost_micros, priced, partial, permit_id)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(purpose, scope, model, ctx.runId || null, ctx.projectId || null, u.input_tokens || 0, u.cache_creation_input_tokens || 0, u.cache_read_input_tokens || 0,
+    u.output_tokens || 0, u.server_tool_use?.web_search_requests || 0, cost, priceOf(model).known ? 1 : 0, partial ? 1 : 0, permit || null);
   changed("usage");
 }
 
@@ -120,6 +131,14 @@ function warnIfNear() {
   if (!cap || spentThisMonth() < cap * 0.8 || kvGet("sable.capWarned") === month) return;
   kvSet("sable.capWarned", month);
   import("../services/notify.js").then(({ notify }) => notify({ kind: "system", title: "AI spending has passed 80% of this month's limit", body: "Open Usage & costs for the breakdown.", url: "/?tab=usage", tag: "ai-cap" })).catch(() => {});
+}
+
+function byTask(since) {
+  const runs = db.prepare(`SELECT COALESCE(r.parent_id, r.id) AS id, SUM(u.cost_micros) AS micros, COUNT(*) AS calls, MAX(u.at) AS at FROM ai_usage u JOIN agent_runs r ON r.id = u.run_id WHERE u.at >= ? GROUP BY COALESCE(r.parent_id, r.id)`).all(since)
+    .map((r) => { const t = db.prepare("SELECT agent, objective, budget_micros AS b, status FROM agent_runs WHERE id = ?").get(r.id); return { kind: "task", id: r.id, name: t?.objective.slice(0, 120) || "A deleted task", agent: t?.agent, status: t?.status, allowedPence: t ? microsToPence(t.b) : null, pence: microsToPence(r.micros), calls: r.calls, at: r.at }; });
+  const asks = db.prepare(`SELECT p.id, p.what, p.max_micros AS b, SUM(u.cost_micros) AS micros, COUNT(*) AS calls, MAX(u.at) AS at FROM ai_usage u JOIN ai_permits p ON p.id = u.permit_id WHERE u.at >= ? GROUP BY p.id`).all(since)
+    .map((r) => ({ kind: "request", id: r.id, name: r.what, allowedPence: microsToPence(r.b), pence: microsToPence(r.micros), calls: r.calls, at: r.at }));
+  return [...runs, ...asks].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 60);
 }
 
 export function usageSummary() {
@@ -131,7 +150,10 @@ export function usageSummary() {
   const cache = db.prepare("SELECT COALESCE(SUM(cache_read_tokens),0) AS r, COALESCE(SUM(input_tokens + cache_write_tokens + cache_read_tokens),0) AS t FROM ai_usage WHERE at >= ?").get(month);
   return {
     month: { pence: microsToPence(m), usd: m / 1e6, capPence: s.monthlyCapPence, projectedPence: microsToPence((m / dayNo) * days) },
-    today: { pence: microsToPence(spentToday()), backgroundPence: microsToPence(spentToday("background")), backgroundCapPence: s.dailyBackgroundCapPence, since: day },
+    today: { pence: microsToPence(spentToday()), capPence: s.dailyCapPence, backgroundPence: microsToPence(spentToday("background")), backgroundCapPence: s.dailyBackgroundCapPence, since: day },
+    // Each task or question that spent something: what it was, what it was allowed, and what it really cost.
+    byTask: byTask(month), permits: permits(30), noCreditSince: noCredit(),
+    localAnswers: db.prepare("SELECT COUNT(*) AS n FROM api_calls WHERE provider = 'local' AND ok = 1 AND at >= ?").get(month).n,
     runCapPence: s.runCapPence, usdToGbp: s.usdToGbp, pricesChecked: PRICES_CHECKED,
     cacheHitRate: cache.t ? cache.r / cache.t : null,
     byPurpose: group("purpose"), byModel: group("model"), daily,

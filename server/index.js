@@ -20,7 +20,11 @@ import { startMarketRefresh } from "./sable/trading.js";
 import { closeLostWork } from "./sable/service.js";
 import { logError } from "./services/diagnostics.js";
 import { startScheduler } from "./scheduler.js";
-import { brainReady } from "./brain.js";
+import { withUsageContext } from "./sable/usage.js";
+import { permitContext, claudeReady, aiSettings } from "./ai/policy.js";
+import { router as aiRoutes } from "./routes/ai.js";
+import * as ollama from "./ai/ollama.js";
+import { warm } from "./ai/assistant.js";
 import { preloadLocalAsr, localAsrAvailable } from "./local-asr.js";
 import { speechProvider } from "./voice.js";
 import { warmLocalTts } from "./local-tts.js";
@@ -59,6 +63,8 @@ app.use(authenticate);
 app.use("/api", csrf);
 app.use("/api", rateLimit({ name: "api", limit: 600, windowMs: 60_000 }));
 
+app.use(permitContext(withUsageContext));             // which request this is, and any permission to spend that came with it
+
 app.use(monzoCallback);
 app.use(googleCallback);
 app.use(authRoutes);
@@ -69,13 +75,14 @@ app.use(upgradeRoutes);
 app.use(globalopsRoutes);
 app.use(opsRoutes);
 app.use(sableRoutes);
+app.use(aiRoutes);
 app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
 
 app.use((err, req, res, _next) => {
   const status = err.status && err.status >= 400 && err.status < 600 ? err.status : err.type === "entity.too.large" ? 413 : 500;
   if (status >= 500) { console.error("[error]", err); logError("http", err.message, { path: req.path, method: req.method, status }); }
   // Deliberate, user-facing errors (err.expose) always show their message; unexpected ones are hidden in production.
-  res.status(status).json({ error: status >= 500 && isProd && !err.expose ? "Something unexpected went wrong in SABLE. Details are in the server log." : err.message || "Internal error", code: err.code });
+  res.status(status).json({ ...(err.request ? { request: err.request } : {}), error: status >= 500 && isProd && !err.expose ? "Something unexpected went wrong in SABLE. Details are in the server log." : err.message || "Internal error", code: err.code });
 });
 
 // ---------------- Static PWA
@@ -93,7 +100,7 @@ attachRealtime(server);
 if (isProd && demoAllowed()) console.warn("[config] Demo finance requested but refused in production.");
 server.listen(config.port, config.host, () => {
   console.log(`SABLE backend listening on http://${config.host === "0.0.0.0" ? "localhost" : config.host}:${config.port} (${config.env}, ${config.hosting})`);
-  console.log(`  AI: ${brainReady() ? config.model : "OFF — set ANTHROPIC_API_KEY"} · voice: ${speechProvider() || "browser"} · speech: ${localAsrAvailable() ? "local Whisper" : config.openaiKey ? "OpenAI Whisper" : "off"} · Monzo: ${config.monzoClientId ? "configured" : "not configured"} · Google: ${config.googleClientId ? "configured" : "not configured"}`);
+  console.log(`  AI: ${aiSettings().provider} (Claude ${claudeReady() ? `${config.model}, asks first` : "not set up"}) · voice: ${speechProvider() || "browser"} · speech: ${localAsrAvailable() ? "local Whisper" : config.openaiKey ? "OpenAI Whisper" : "off"} · Monzo: ${config.monzoClientId ? "configured" : "not configured"} · Google: ${config.googleClientId ? "configured" : "not configured"}`);
   if (!isSetupComplete()) {
     console.log("\n  ┌──────────────────────────────────────────────────────────┐");
     console.log(`  │  FIRST-RUN SETUP CODE: ${setupCode().padEnd(34)}│`);
@@ -107,6 +114,9 @@ const stop = startScheduler();
 closeLostWork();
 startWorker();
 startMarketRefresh();
+// The free AI on this computer: find it, and have it ready before the first question. Looked at again every minute.
+ollama.refresh().then(() => warm());
+setInterval(() => ollama.refresh(), 60_000).unref();
 preloadLocalAsr();
 // The local voice loads in the background when it is the voice in use, so the first reply isn't delayed.
 if (speechProvider() === "piper") warmLocalTts();

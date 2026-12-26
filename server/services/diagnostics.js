@@ -1,10 +1,11 @@
 // Live diagnostics. Every status comes from a real check made just now (or a recorded real event such as the
 // last AI call); anything that has never been checked shows as "unknown", never as healthy.
+import * as ollama from "../ai/ollama.js";
 import os from "node:os";
 import fs from "node:fs";
 import path from "node:path";
 import dns from "node:dns/promises";
-import { db, dbPath, kvGet } from "../db.js";
+import { db, dbPath, kvGet, getSettings } from "../db.js";
 import { config, ttsProvider } from "../config.js";
 import { healthReport } from "./health.js";
 import { connections } from "./oauth.js";
@@ -120,14 +121,17 @@ function database() {
 function ai() {
   const m = aiMetrics();
   const lastTest = kvGet("diag.aiTest");
-  if (!config.anthropicKey) return [check("ai", "AI (Anthropic)", "ai", "off", "No Anthropic API key — add one in the tray menu → API keys & AI model.")];
+  const s = getSettings().ai, L = ollama.last(), calls = db.prepare("SELECT * FROM api_calls WHERE provider = 'local' AND purpose != 'warm-up' ORDER BY id DESC LIMIT 1").get(), sp = ollama.lastSpeed();
+  const local = check("localai", "Local AI (free, on this computer)", "ai", ollama.ready() ? (calls && !calls.ok ? "warn" : "ok") : s.provider === "claude" ? "off" : "warn",
+    ollama.ready() ? `${ollama.chosen()}${sp ? ` · about ${Math.round(sp.perSec)} word pieces a second` : ""}${calls && !calls.ok ? ` · last request failed: ${calls.error}` : ""}` : `${ollama.why()} Set it up in AI & costs.`, { version: L.version });
+  if (!config.anthropicKey) return [local, check("ai", "Claude API (optional, paid)", "ai", "off", "Not set up. SABLE works without it. Add a key in the tray menu → API keys if you want advanced tasks.")];
   let status = "unknown", detail;
   const lastOkAt = m.last?.ok ? m.last.at : lastTest?.ok ? lastTest.at : null;
   if (m.last && !m.last.ok && (!lastTest || lastTest.at < m.last.at)) { status = "error"; detail = `Last request failed ${fmtAgo(ago(m.last.at))}: ${m.last.error}`; }
   else if (lastTest && !lastTest.ok && (!m.last || lastTest.at > m.last.at)) { status = "error"; detail = `Connection test failed ${fmtAgo(ago(lastTest.at))}: ${lastTest.error}`; }
   else if (lastOkAt) { status = m.errorRate > 20 ? "warn" : "ok"; detail = `${config.model} · last success ${fmtAgo(ago(lastOkAt))}`; }
   else detail = `${config.model} · not used yet — press Test to check the connection`;
-  return [check("ai", "AI (Anthropic)", "ai", status, detail, { metrics: m, model: config.model, lastTest })];
+  return [local, check("ai", "Claude API (optional, paid)", "ai", status, detail, { metrics: m, model: config.model, lastTest })];
 }
 
 function voice() {

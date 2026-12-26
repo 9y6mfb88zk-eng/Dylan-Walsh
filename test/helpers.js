@@ -37,6 +37,7 @@ export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** A simple cookie-keeping API client, like one device. */
 export class Device {
+  static paid = true;
   constructor(base, ua = "Mozilla/5.0 (Windows NT 10.0) Chrome/130") { this.base = base; this.ua = ua; this.cookie = ""; }
   async call(p, { method = "GET", body, raw, headers = {}, csrf = true } = {}) {
     const res = await fetch(this.base + p, {
@@ -47,6 +48,9 @@ export class Device {
     const sc = res.headers.getSetCookie?.() || [];
     for (const c of sc) { const v = c.split(";")[0]; if (v.startsWith("jarvis_session=")) this.cookie = v.endsWith("=") ? "" : v; }
     const ct = res.headers.get("content-type") || "";
+    // Most of these tests are about what Claude is asked to do, so their owner chooses Claude and sets the amounts below
+    // which SABLE needn't ask, through the same settings a person would use. Tests of asking set Device.paid = false.
+    if (p === "/api/setup" && res.status === 201 && Device.paid) await this.call("/api/ai/settings", { method: "PATCH", body: { provider: "claude", askAbovePence: 500, scheduledWithoutAsking: true, paidVoice: true } });
     return { status: res.status, headers: res.headers, data: ct.includes("json") ? await res.json() : Buffer.from(await res.arrayBuffer()) };
   }
   ws() {

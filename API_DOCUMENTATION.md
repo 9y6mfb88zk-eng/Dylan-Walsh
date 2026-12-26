@@ -255,6 +255,26 @@ Every route the server answers, generated from the code on 26 December 2026. All
 | `/api/orbit/launches` | GET |
 | `/api/report/situation` | POST |
 
+## Local AI, provider choice and permission to spend
+
+`server/routes/ai.js`
+
+| Route | Methods | Notes |
+|---|---|---|
+| `/api/ai` | GET | Provider, local model, hardware check, speed tests, where each feature runs |
+| `/api/ai/settings` | PATCH | Provider (`local`, `claude`, `hybrid`), model, amount below which SABLE needn't ask, paid voice |
+| `/api/ai/hardware` | POST | Looks at this computer and recommends a model |
+| `/api/ai/models` | POST | Downloads one of the listed models |
+| `/api/ai/models/stop` | POST | Stops the download |
+| `/api/ai/models/:name` | DELETE | Removes a listed model |
+| `/api/ai/test` | POST | Runs the speed test |
+| `/api/ai/permits/:id` | POST | `{decision: "approve" or "decline"}` for one paid request |
+
+A request that would cost money answers `402` with `code: "paid_permission"` and `request: {id, what, reason, estimatePence, maxPence, text}`.
+Nothing has been sent at that point. Approve it at `/api/ai/permits/:id`, then send the same request again with the header
+`x-sable-permit: <id>`. An approval covers that one request from that one device, for 15 minutes, up to the stated amount.
+Requests over a budget answer `402` with `code: "spending_limit"`, whether or not they were approved.
+
 ## Agents, approvals, opportunities, revenue, studio, market, trading lab
 
 `server/routes/sable.js`

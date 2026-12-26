@@ -7,6 +7,7 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { config, modelOptions } from "../config.js";
 import { db, getSettings } from "../db.js";
 import { client, friendlyAiError } from "../brain.js";
+import * as ollama from "../ai/ollama.js";
 import { audit } from "../security/audit.js";
 import { notify, logActivity } from "../services/notify.js";
 import { logError } from "../services/diagnostics.js";
@@ -14,7 +15,7 @@ import * as runs from "./runs.js";
 import * as approvals from "./approvals.js";
 import { AGENTS, COMMON_TOOLS, systemPrompt } from "./agents.js";
 import { TOOLS, definitions, levelOf, knownSources, norm } from "./tools.js";
-import { metered, withUsageContext, isHalted, sableSettings, microsToPence } from "./usage.js";
+import { metered, outOfCredit, withUsageContext, isHalted, sableSettings, microsToPence } from "./usage.js";
 
 const owner = runs.WORKER_ID;
 const active = new Set();
@@ -60,8 +61,11 @@ async function start(run) {
   const beat = setInterval(() => { if (!runs.renew(run.id, owner)) ac.abort("lost"); }, 15_000);
   beat.unref?.();
   try {
-    if (!client) throw new Permanent("SABLE needs an Anthropic API key before agents can work. Add it, then use Retry.");
-    await withUsageContext({ runId: run.id, rootId: run.parent_id || run.id, projectId: run.project_id }, () => (AGENTS[run.agent]?.coordinator ? coordinate(run, ac.signal) : work(run, ac.signal)));
+    const local = AGENTS[run.agent]?.engine === "local";
+    if (!client && !local) throw new Permanent("This agent uses the Claude API, which isn't set up. Add an Anthropic key, then use Retry.");
+    // http: null, so a task can never spend a permission that was given to the web request that happened to wake it.
+    if (local) await workLocally(run, ac.signal);
+    else await withUsageContext({ http: null, runId: run.id, rootId: run.parent_id || run.id, projectId: run.project_id }, () => (AGENTS[run.agent]?.coordinator ? coordinate(run, ac.signal) : work(run, ac.signal)));
   } catch (e) {
     if (!ac.signal.aborted) settle(run, e);             // aborted: whoever stopped it has already set the new state
   } finally { clearInterval(beat); off(); active.delete(run.id); aborters.delete(run.id); setImmediate(tick); }
@@ -84,6 +88,18 @@ function settle(run, e) {
     if (root !== run.id) runs.pause(root, { reason: e.message });
     return;
   }
+  if (e.code === "paid_permission") {
+    const root = runs.rawRun(run.parent_id || run.id);
+    if (runs.move(run.id, "waiting_approval", { from: "running", owner, reason: "Waiting for you to agree to its cost" })) approvals.requestCost(root);
+    return;
+  }
+  if (e.code === "local_unavailable") {
+    // Not a failure: it is free work that carries on when the AI on this computer is back.
+    const cp = JSON.parse(runs.rawRun(run.id).checkpoint || "{}"), first = !cp.waiting;
+    if (runs.move(run.id, "queued", { from: "running", owner, reason: `${e.message} It will start by itself when that's fixed.`, set: { not_before: new Date(Date.now() + 60_000).toISOString(), checkpoint: JSON.stringify({ ...cp, waiting: true }) } }) && first) tell(run, "A task is waiting for the AI on this computer");
+    return;
+  }
+  if (outOfCredit(e)) { runs.move(run.id, "paused", { from: "running", owner, reason: "Your Anthropic account has no credit left. Nothing is lost: add credit if you want to, then resume." }); if (run.parent_id) runs.pause(run.parent_id, { reason: "Your Anthropic account has no credit left" }); tell(run, "Task paused: no Claude credit left", true); return; }
   const api = e instanceof Anthropic.APIError, transient = e instanceof Anthropic.APIConnectionError || (api && (e.status === 429 || e.status === 408 || e.status === 409 || e.status >= 500)) || e.code === "retry";
   const attempts = runs.rawRun(run.id).attempts + 1, msg = (api ? friendlyAiError(e) : e).message;
   if (transient && attempts < run.max_attempts) {
@@ -99,6 +115,24 @@ function tell(run, title, evenIfStep = false) {
   if (run.parent_id && !evenIfStep) return;
   const root = run.parent_id || run.id;
   notify({ kind: "agent", title, body: (runs.rawRun(root)?.objective || run.objective).slice(0, 120), url: `/?tab=agents&id=${root}`, tag: `run-${root}` }).catch(() => {});
+}
+
+// ---------------------------------------------------------------- Free work on this computer
+/** A first draft from the local model: one pass, no tools, no web, no cost. What it can't vouch for is said in the result. */
+async function workLocally(run, signal) {
+  await ollama.current(); const why = ollama.why(); if (why) throw ollama.localError(why);
+  const model = ollama.chosen(), s = getSettings(), input = JSON.parse(run.input);
+  runs.patch(run.id, owner, { model: `local: ${model}` }); runs.setPhase(run.id, owner, "executing");
+  const r = await ollama.ask({ purpose: "draft", signal, maxTokens: 1800, temperature: 0.7, messages: [
+    { role: "system", content: `You write first drafts for one person in ${s.home.place}, who thinks in pounds. Write in plain British English. Start with one sentence that gives the main point, then the draft itself, with short headings where they help. You can't search the web, so don't give statistics, prices, quotes or sources as facts: where one is needed, write what should be looked up. Don't claim anything has been done, sent or tested.` },
+    { role: "user", content: `${run.objective}${input.context ? `\n\nBackground:\n${String(input.context).slice(0, 6000)}` : ""}` } ] });
+  if (signal.aborted) return;
+  if (r.text.length < 40) throw new Permanent("The local AI didn't produce a usable draft. Try saying more about what you want.");
+  ollama.noteSpeed(model, r.stats);
+  runs.patch(run.id, owner, { steps: 1 });
+  const first = r.text.replace(/^[#*\s]+/, "").split(/(?<=[.!?])\s|\n/)[0].replace(/[*#]/g, "").slice(0, 400);
+  complete(run, { output: { summary: first, report: r.text, statements: [], confidence: "low", next_steps: r.stats.stop === "length" ? ["The draft reached its length limit, so it may end early. Ask for the rest as another task."] : [] },
+    verification: { status: "none", checks: [{ name: "Written on this computer for free, from general knowledge. Nothing in it was looked up or checked", ok: true, detail: model }] } });
 }
 
 // ---------------------------------------------------------------- Calling Claude
@@ -287,7 +321,7 @@ function complete(run, { output, verification }) {
 }
 
 // ---------------------------------------------------------------- Coordinator
-const SPECIALISTS = Object.keys(AGENTS).filter((a) => a !== "orchestrator");
+const SPECIALISTS = Object.keys(AGENTS).filter((a) => a !== "orchestrator" && AGENTS[a].engine !== "local");
 const PlanSchema = z.object({ approach: z.string(), steps: z.array(z.object({ key: z.string(), agent: z.enum(SPECIALISTS), objective: z.string(), depends_on: z.array(z.string()) })) });
 const FinalSchema = z.object({ summary: z.string(), report: z.string(), next_steps: z.array(z.string()) });
 

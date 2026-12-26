@@ -10,7 +10,8 @@ import { runComputerAction } from "../services/computer.js";
 import { getWeather, geocode } from "../integrations/weather.js";
 import { streamTTS, transcribe, transcribeDetailed, speechProvider, speechProviders } from "../voice.js";
 import { localTtsStatus } from "../local-tts.js";
-import { chat, briefing, startResearch, friendlyAiError } from "../brain.js";
+import { askFirst, needPermission } from "../ai/policy.js";
+import { chat, briefing, startResearch, friendlyAiError, RESEARCH_PENCE } from "../brain.js";
 import { notifyAll } from "../push.js";
 import { runIdeaJob, runBriefingJob, fireDueReminders, backup } from "../scheduler.js";
 import { tracked } from "../services/health.js";
@@ -30,7 +31,7 @@ const id = (req) => Number(req.params.id);
 router.post("/api/chat", rateLimit({ name: "chat", limit: 30, windowMs: 60_000 }), wrap(async (req, res) => {
   const text = String(req.body?.text || "").trim().slice(0, 4000);
   if (!text) return res.status(400).json({ error: "Say something, sir." });
-  try { res.json(await chat({ text, conversationId: req.body?.conversationId, clientId: req.body?.clientId || null, deviceId: req.auth.deviceId, deviceKind: req.auth.kind, loc: req.body?.loc })); }
+  try { res.json(await chat({ text, conversationId: req.body?.conversationId, clientId: req.body?.clientId || null, deviceId: req.auth.deviceId, deviceKind: req.auth.kind, loc: req.body?.loc, engine: req.body?.engine === "claude" ? "claude" : null })); }
   catch (e) { throw friendlyAiError(e); }
 }));
 router.get("/api/conversations", (req, res) => res.json({ current: conversations.currentId(), list: conversations.list(60, req.query.q) }));
@@ -41,7 +42,7 @@ router.patch("/api/conversations/:cid", (req, res) => { const c = conversations.
 router.delete("/api/conversations/:cid", (req, res) => { conversations.remove(req.params.cid); auditFromReq(req, "conversation.deleted"); res.json({ ok: true }); });
 
 router.get("/api/briefing", wrap(async (req, res) => {
-  try { res.json(await briefing({ loc: req.query.lat ? { lat: +req.query.lat, lon: +req.query.lon, place: req.query.place } : null })); } catch (e) { throw friendlyAiError(e); }
+  try { res.json(await briefing({ ask: true, loc: req.query.lat ? { lat: +req.query.lat, lon: +req.query.lon, place: req.query.place } : null })); } catch (e) { throw friendlyAiError(e); }
 }));
 router.get("/api/briefing/latest", (req, res) => res.json(kvGet("briefing.latest") || null));
 
@@ -176,8 +177,9 @@ router.get("/api/memories/export", (req, res) => {
 // ---------------- Ideas & research
 router.get("/api/ideas", (req, res) => res.json({ ideas: db.prepare("SELECT * FROM ideas ORDER BY id DESC LIMIT 60").all().map((i) => ({ ...i, mvp: JSON.parse(i.mvp), added_to_tasks: !!i.added_to_tasks })), lastRun: kvGet("ideas.lastRun", 0), settings: getSettings().ideas }));
 router.post("/api/ideas/generate", wrap(async (req, res) => {
-  const idea = await runIdeaJob({ force: true });
-  idea ? res.status(201).json(idea) : res.status(409).json({ error: "No new idea right now (busy, too similar, or no AI key)." });
+  await askFirst("idea", "Write one new business idea", { maxPence: null, params: { model: config.model, max_tokens: 6000, messages: [] } });
+  let idea; try { idea = await runIdeaJob({ force: true }); } catch (e) { throw friendlyAiError(e); }
+  idea ? res.status(201).json(idea) : res.status(409).json({ error: "No new idea right now (busy, or too similar to one you have)." });
 }));
 router.post("/api/ideas/:id/task", (req, res) => {
   const i = db.prepare("SELECT * FROM ideas WHERE id = ?").get(id(req));
@@ -192,6 +194,7 @@ router.get("/api/research", (req, res) => res.json(db.prepare("SELECT * FROM res
 router.post("/api/research", rateLimit({ name: "research", limit: 5, windowMs: 10 * 60_000 }), (req, res) => {
   const q = String(req.body?.query || "").trim();
   if (!q) return res.status(400).json({ error: "What should I research?" });
+  needPermission({ purpose: "research", what: `Research: ${q.slice(0, 150)}`, maxPence: RESEARCH_PENCE });
   res.status(202).json(startResearch(q));
 });
 router.delete("/api/research/:id", (req, res) => { db.prepare("DELETE FROM research WHERE id = ?").run(id(req)); changed("research"); res.json({ ok: true }); });

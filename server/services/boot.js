@@ -59,8 +59,12 @@ export const BOOT_CHECKS = {
     const backup = kvGet("backup.last", null);
     return { status: free != null && free < 2e9 ? "degraded" : "operational", detail: `data folder writable${free != null ? ` · ${mb(free)} free` : ""}${backup?.at ? ` · last backup ${new Date(backup.at).toLocaleDateString("en-GB")}` : ""}${free != null && free < 2e9 ? " — disk nearly full" : ""}` };
   } },
-  ai: { label: "AI provider", async run({ client }) {
-    if (!config.anthropicKey || !client) return { status: "not_configured", detail: "no Anthropic key — add one in the tray menu → API keys & AI model" };
+  ai: { label: "Assistant AI", async run({ client }) {
+    const ollama = await import("../ai/ollama.js"), { aiSettings } = await import("../ai/policy.js"); await ollama.current(0);
+    if (aiSettings().provider !== "claude" || !client) {
+      if (ollama.ready()) return { status: "operational", detail: `free local AI · ${ollama.chosen()}${client ? " · Claude asks first" : ""}` };
+      return { status: "not_configured", detail: `${ollama.why().replace(/\.$/, "").toLowerCase()}. Set it up in AI & costs${client ? "; Claude can answer if you agree each time" : ""}` };
+    }
     const r = await testCheck("ai", { client });
     if (r.ok) return { status: "connected", detail: `Anthropic responded in ${r.latencyMs} ms · ${config.model}` };
     return { status: netDown(r.detail) ? "offline" : "failed", detail: r.detail };

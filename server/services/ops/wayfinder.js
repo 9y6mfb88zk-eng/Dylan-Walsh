@@ -168,11 +168,10 @@ export async function planTrip({ destination: dest, days = 5, kind = "trip", sta
   let plan = null, aiError = null;
   try {
     const brain = await import("../../brain.js");
-    if (brain.client) plan = await brain.structured("wayfinder-plan", PlanSchema, `Draft a ${days}-day ${kind === "trip" ? "trip" : `${kind} expedition`} to ${d.place.name} for ${travellers.length || 1} traveller(s)${startDate ? ` starting ${startDate}` : ""}.
+    plan = await brain.structured("wayfinder-plan", PlanSchema, `Draft a ${days}-day ${kind === "trip" ? "trip" : `${kind} expedition`} to ${d.place.name} for ${travellers.length || 1} traveller(s)${startDate ? ` starting ${startDate}` : ""}.
 Real data you may use (don't contradict it): weather ${d.weather?.daily ? d.weather.daily.map((x) => `${x.date} ${x.summary} ${x.low}–${x.high}${d.weather.unit}`).join("; ") : "unavailable"}; FCDO advice summary: ${d.advice?.summary || "unavailable"}; nearest airports: ${d.airports.map((a) => `${a.name} (${a.iata || a.icao}) ${a.km} km`).join(", ")}.
-Be practical; don't invent opening hours, prices of specific bookings or availability. Costs are rough estimates in the local currency or GBP. Places must be real and look-up-able.`, { effort: "low", maxTokens: 6000 });
-    else aiError = "AI offline (no Anthropic key) — fill in the itinerary yourself.";
-  } catch (e) { aiError = e.message; }
+Be practical; don't invent opening hours, prices of specific bookings or availability. Costs are rough estimates in the local currency or GBP. Places must be real and look-up-able.`, { effort: "low", maxTokens: 6000, what: `Draft an itinerary for ${d.place.name}`, optional: true });
+  } catch (e) { if (e.code === "paid_permission") throw e; aiError = e.message; }
   const places = [];
   for (const p of (plan?.places || []).slice(0, 10)) {
     try { const g = (await geocode(p.name))[0]; if (g) places.push({ name: g.name, why: p.why, lat: g.lat, lon: g.lon, geocoder: "Open-Meteo" }); } catch {}

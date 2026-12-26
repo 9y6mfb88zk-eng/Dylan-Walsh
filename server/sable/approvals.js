@@ -7,7 +7,7 @@ import { audit } from "../security/audit.js";
 import { changed, broadcast } from "../realtime.js";
 import { notify } from "../services/notify.js";
 import * as runs from "./runs.js";
-import { sableSettings, isHalted } from "./usage.js";
+import { sableSettings, isHalted, microsToPence } from "./usage.js";
 
 const now = () => new Date().toISOString();
 const bad = (m, status) => Object.assign(new Error(m), { status, expose: true });
@@ -22,15 +22,24 @@ const view = (a) => a && ({
 });
 
 export function expireOld() {
-  const due = db.prepare("SELECT id, run_id FROM approvals WHERE status IN ('pending','approved') AND expires_at < ?").all(now());
+  const due = db.prepare("SELECT id, run_id, action FROM approvals WHERE status IN ('pending','approved') AND expires_at < ?").all(now());
   for (const a of due) {
     db.prepare("UPDATE approvals SET status = 'expired' WHERE id = ? AND status IN ('pending','approved')").run(a.id);
-    if (a.run_id) runs.wake(a.run_id, "The approval request expired");
+    if (a.action === COST) { if (a.run_id && runs.rawRun(a.run_id)?.status === "waiting_approval") runs.pause(a.run_id, { reason: "Nobody answered the question about its cost" }); }
+    else if (a.run_id) runs.wake(a.run_id, "The approval request expired");
   }
   if (due.length) changed("approvals");
   return due.length;
 }
 
+/** Ask before a background task spends anything on Claude. Approving covers this task's own limit and nothing else. */
+export const COST = "spend_on_claude";
+export function requestCost(run, reason) {
+  if (db.prepare("SELECT 1 FROM approvals WHERE run_id = ? AND action = ? AND status = 'pending'").get(run.id, COST)) return;
+  const max = `£${(microsToPence(run.budget_micros) / 100).toFixed(2)}`;
+  return request({ run, toolUseId: `cost:${run.id}:${randomId()}`, action: COST, payload: { limitPence: Math.round(microsToPence(run.budget_micros)) }, title: `Spend up to ${max} on Claude for a background task`, reason: reason || run.objective,
+    consequences: `The task starts and can use the Claude API until it finishes or reaches ${max}. It can't go over that, and your daily and monthly limits still apply.`, costNote: `At most ${max}`, reversible: false });
+}
 export function request({ run, toolUseId, action, payload, title, reason, consequences, costNote = null, reversible = false }) {
   const prior = db.prepare("SELECT * FROM approvals WHERE tool_use_id = ?").get(toolUseId);
   if (prior) return view(prior);
@@ -61,7 +70,10 @@ export function decide(id, decision, { deviceId, note = "" } = {}) {
   audit(`approval.${to}`, { deviceId, approval: a.id, action: a.action, hash: a.payload_hash });
   changed("approvals");
   broadcast({ type: "approval", id: a.id, status: to });
-  if (a.run_id) runs.wake(a.run_id, to === "approved" ? "You approved the action" : "You rejected the action");
+  if (a.action === COST) {
+    if (to === "approved") { runs.allowSpending(a.run_id); finish(a.id, { ok: true, result: { allowed: true } }); runs.wake(a.run_id, "You agreed to its cost"); }
+    else if (["waiting_approval", "paused"].includes(runs.rawRun(a.run_id)?.status)) runs.cancel(a.run_id, { reason: "You said no to its cost", by: deviceId });
+  } else if (a.run_id) runs.wake(a.run_id, to === "approved" ? "You approved the action" : "You rejected the action");
   return view(db.prepare("SELECT * FROM approvals WHERE id = ?").get(a.id));
 }
 

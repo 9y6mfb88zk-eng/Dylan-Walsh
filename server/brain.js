@@ -22,7 +22,10 @@ import { notes, clients, invoices, expenses, interactions, businessSummary, goal
 import { addManualTransaction, report as financeReport, contributeToGoal } from "./services/money.js";
 import { gatherFacts } from "./services/briefing-facts.js";
 import { geocode } from "./integrations/weather.js";
-import { metered } from "./sable/usage.js";
+import { metered, withUsageContext, requestContext, outOfCredit, costMicros, microsToPence } from "./sable/usage.js";
+import { engineFor, askFirst, needPermission, setNoCredit, aiSettings } from "./ai/policy.js";
+import * as ollama from "./ai/ollama.js";
+import { localTurn, localText, localStructured, localSystem, tidy } from "./ai/assistant.js";
 import { localDate, describeLocal } from "./services/time.js";
 import { CATEGORIES as FIN_CATS } from "./finance/categorize.js";
 import { TASK_CATEGORIES, REMINDER_REPEATS } from "./services/work.js";
@@ -31,7 +34,8 @@ import * as flights from "./services/flights.js";
 import * as gevents from "./services/events.js";
 
 export const client = config.anthropicKey ? new Anthropic({ apiKey: config.anthropicKey }) : null;
-export const brainReady = () => !!client;
+/** Can SABLE hold a conversation at all, with either engine? */
+export const brainReady = () => ollama.ready() || !!client;
 
 /** Turn Anthropic API errors into messages a person can act on. */
 export function friendlyAiError(e) {
@@ -45,7 +49,8 @@ export function friendlyAiError(e) {
     : e.status === 529 || e.status >= 500 ? "Anthropic's service is busy or having problems. Try again shortly."
     : e instanceof Anthropic.APIConnectionError ? "Couldn't reach Anthropic. Check the internet connection."
     : `The AI request failed: ${m.slice(0, 200)}`;
-  return Object.assign(new Error(msg), { status: 502, expose: true, code: "ai_error" });
+  if (outOfCredit(e)) setNoCredit(true);
+  return Object.assign(new Error(outOfCredit(e) ? "Your Anthropic account has no credit left, so Claude can't answer. SABLE never buys credit. The free AI on this computer isn't affected." : msg), { status: outOfCredit(e) ? 402 : 502, expose: true, code: outOfCredit(e) ? "no_credit" : "ai_error" });
 }
 /** Every Anthropic call is metered: checked against the spending limits first, and its real token use recorded after. */
 const ai = (purpose, params, how = "create") => metered(purpose, params, (p) => client.beta.messages[how](p));
@@ -220,7 +225,7 @@ const TOOLS = [
   { name: "new_conversation", description: "Start a fresh conversation thread when the user asks to change subject completely.", input_schema: obj({}) },
 ];
 
-async function runTool(name, input, ctx) {
+export async function runTool(name, input, ctx) {
   const s = getSettings();
   switch (name) {
     case "get_weather": {
@@ -446,6 +451,7 @@ async function runTool(name, input, ctx) {
       if (a === "blackbox_research") {
         const bb = await import("./services/ops/blackbox.js");
         const { notify: n } = await import("./services/notify.js");
+        if (!(await mayStart(ctx, { purpose: "research", maxPence: DOSSIER_PENCE, label: `Research ${input.subject}`, path: "/api/blackbox/dossiers", body: { subject: input.subject, question: input.question, category: input.category } }))) return ASKED;
         const r = bb.createDossier({ subject: input.subject, question: input.question, category: input.category }, { notify: n });
         show({ op: "blackbox", action: "open", id: r.id });
         return { ok: true, id: r.id, status: "researching", note: "The dossier is being researched in the background and opens on screen; it is not finished yet, so don't state findings." };
@@ -486,7 +492,7 @@ async function runTool(name, input, ctx) {
     case "delegate_task": {
       const s = await import("./sable/service.js");
       const r = s.startRun({ agent: input.agent, objective: input.objective, projectId: input.project_id, origin: "chat" });
-      return { ok: true, id: r.id, status: "queued", spending_limit: `£${(r.budgetPence / 100).toFixed(2)}`, note: "Working in the background. The user is notified when it finishes or needs them." };
+      return { ok: true, id: r.id, status: r.status, spending_limit: `£${(r.budgetPence / 100).toFixed(2)}`, note: r.status === "waiting_approval" ? "Saved, not started: it costs money, so the user has to agree in Approvals first. Tell them that." : "Working in the background. The user is notified when it finishes or needs them." };
     }
     case "agent_tasks": {
       const runs = await import("./sable/runs.js"), approvals = await import("./sable/approvals.js");
@@ -532,11 +538,23 @@ async function runTool(name, input, ctx) {
       }
       try { return { ok: true, ...(await pending.decide(input.id, input.decision, { deviceId: ctx.deviceId })) }; } catch (e) { return { ok: false, error: e.message }; }
     }
-    case "start_research": { const r = startResearch(input.query); return { ok: true, researchId: r.id, note: "Running in the background; the user will be notified." }; }
+    case "start_research": {
+      if (!(await mayStart(ctx, { purpose: "research", maxPence: RESEARCH_PENCE, label: `Research: ${input.query}`, path: "/api/research", body: { query: input.query } }))) return ASKED;
+      const r = startResearch(input.query); return { ok: true, researchId: r.id, note: "Running in the background; the user will be notified." }; }
     case "latest_ideas": return { ok: true, ideas: db.prepare("SELECT id, title, pitch, first_move FROM ideas ORDER BY id DESC LIMIT ?").all(Math.min(Math.max(input.count || 3, 1), 10)) };
     case "new_conversation": { const c = conversations.create(); ctx.newConversationId = c.id; return { ok: true }; }
     default: return { ok: false, error: `Unknown tool ${name}` };
   }
+}
+
+/** The most one research report or one dossier may cost. */
+export const RESEARCH_PENCE = 100, DOSSIER_PENCE = 150;
+const ASKED = { ok: false, needs_permission: true, error: "This uses paid web research, so the user is being asked on screen whether to go ahead. Nothing has started. Tell them that briefly." };
+/** Larger paid work asked for in conversation. A yes to one message is not a yes to this, so it is offered as a button. */
+async function mayStart(ctx, { purpose, maxPence, label, path, body }) {
+  if (!client) return false;
+  try { withUsageContext({ http: { fingerprint: "", deviceId: ctx.deviceId || null, permitId: null, permit: null } }, () => needPermission({ purpose, what: label, maxPence })); return true; }
+  catch (e) { if (e.code !== "paid_permission") throw e; (ctx.offers ||= []).push({ label: `${label.slice(0, 80)}`, note: "Uses Claude. SABLE shows the most it can cost before anything is sent.", path, body }); return false; }
 }
 
 // Confirmation handlers
@@ -584,7 +602,7 @@ function textAndSources(content) {
  * Idempotent per clientId: a retried message returns the original reply.
  * With onEvent the reply is streamed: {type:"delta", text} as words arrive, {type:"tool", name, phase} around tool use.
  */
-export async function chat({ text, conversationId, deviceId, deviceKind, clientId, loc, voice = false, screen = null, onEvent, signal = null, session = null, interrupted = null } = {}) {
+export async function chat({ text, conversationId, deviceId, deviceKind, clientId, loc, voice = false, screen = null, onEvent, signal = null, session = null, interrupted = null, engine: wanted = null } = {}) {
   conversationId ||= conversations.currentId();
   // The user cut the previous reply short: record what they actually heard before building the context.
   if (interrupted?.clientId) await conversations.markInterrupted(String(interrupted.clientId), interrupted.heard).catch(() => false);
@@ -594,14 +612,20 @@ export async function chat({ text, conversationId, deviceId, deviceKind, clientI
     if (reply) { onEvent?.({ type: "delta", text: reply.content }); return { reply: reply.content, sources: reply.sources ? JSON.parse(reply.sources) : [], conversationId: prior.conversation_id, duplicate: true, changed: [] }; }
   }
   const { summary, turns, replies, metas, interrupted: cut } = conversations.context(conversationId, 20);
-  conversations.add({ conversationId, role: "user", content: text, deviceId, clientId });
-  if (!client) {
-    const reply = `My apologies, ${title()} — my reasoning systems are offline. An Anthropic API key needs to be added (tray icon → API keys & AI model).`;
-    conversations.add({ conversationId, role: "assistant", content: reply });
+  const ctx = { loc, deviceId, changed: new Set(), offers: [] };
+  // Who answers. Local AI unless the user chose Claude, or asked for Claude in this message. If local AI isn't running,
+  // SABLE says so and offers Claude; it never switches by itself.
+  const byName = /^\s*(?:(?:hey|ok|okay)\s+)?(?:sable[,\s]+)?(?:please\s+)?(?:ask|use) claude\b/i.test(text), asked = wanted === "claude" || byName;
+  const pick = asked ? { engine: client ? "claude" : null, reason: client ? "You asked for Claude." : "Claude isn't set up. You can add an Anthropic key in API keys if you want it." } : await engineFor("chat");
+  const answerLocally = (note = null, stored = false) => localReply({ stored, text, conversationId, clientId, deviceId, ctx, turns, summary, cut, replies, session, voice, onEvent, signal, note });
+  if (pick.engine === "local") return answerLocally();
+  if (!pick.engine && !pick.canAsk) {
+    const reply = asked ? pick.reason : `${pick.reason} ${ollama.last().running ? "Choose or download one in AI and costs." : "Set it up in AI and costs. It's free, and it takes a few minutes."} Your tasks, reminders, notes and everything else still work.`;
+    conversations.add({ conversationId, role: "user", content: text, deviceId, clientId });
+    conversations.add({ conversationId, role: "assistant", content: reply, meta: { engine: "none" } });
     onEvent?.({ type: "delta", text: reply });
-    return { reply, sources: [], conversationId, changed: [] };
+    return { reply, sources: [], conversationId, changed: [], engine: "none" };
   }
-  const ctx = { loc, deviceId, changed: new Set() };
   const system = [
     { type: "text", text: persona(), cache_control: { type: "ephemeral" } },
     ...((getSettings().memory?.mode || "ask") !== "off" ? [{ type: "text", text: `Personal profile (from saved memory; ids for corrections):\n${memory.profileBlock() || "Nothing saved yet."}`, cache_control: { type: "ephemeral" } }] : []),
@@ -609,12 +633,17 @@ export async function chat({ text, conversationId, deviceId, deviceKind, clientI
   ];
   const messages = [...turns, { role: "user", content: text }];
   const tools = [...TOOLS, ...(config.webSearch ? [WEB_SEARCH(5)] : [])];
+  // Permission before anything is saved or sent. Without it this throws, and the page asks.
+  needPermission({ purpose: "chat", what: `Ask Claude: “${text.slice(0, 120)}”`, reason: pick.engine ? null : pick.reason, params: { model: config.model, max_tokens: 6000, system, tools, messages } });
+  conversations.add({ conversationId, role: "user", content: text, deviceId, clientId });
   const said = [], sources = [], toolsUsed = [];
+  let micros = 0;
   let finished = false, partial = "", aborted = false;
   for (let step = 0; step < 8; step++) {
     if (signal?.aborted) { aborted = true; break; }
     const params = { model: config.model, max_tokens: 6000, system, tools, messages, output_config: { effort: process.env.JARVIS_EFFORT || "low" }, ...FALLBACK };
     let msg;
+    try {
     if (onEvent) {
       let stream;
       msg = await metered("chat", params, async () => {
@@ -627,6 +656,17 @@ export async function chat({ text, conversationId, deviceId, deviceKind, clientI
       }, { onPartial: () => stream?.currentMessage?.usage }).catch((e) => { if (signal?.aborted) return null; throw e; });
       if (!msg) { aborted = true; if (partial.trim()) said.push(partial.trim()); break; }
     } else msg = await ai("chat", params);
+    } catch (e) {
+      // The amount agreed for this message is used up part way: keep what there is.
+      if (e.limit === "permit" && said.length) { said.push("I've stopped there, because that's the most you agreed to spend on this one."); onEvent?.({ type: "delta", text: ` ${said.at(-1)}` }); finished = true; break; }
+      // Out of credit: going from paid to free needs no permission.
+      if (outOfCredit(e) && !said.length) {
+        await ollama.current();
+        if (ollama.ready()) return answerLocally("Claude has no credit left, so this answer is from the free AI on this computer.", true);
+      }
+      throw e;
+    }
+    micros += costMicros(msg.model || config.model, msg.usage || {});
     if (msg.stop_reason === "refusal") { said.push(`I'm afraid that's one I must decline, ${title()}.`); onEvent?.({ type: "delta", text: said.at(-1) }); finished = true; break; }
     messages.push({ role: "assistant", content: msg.content });
     const part = textAndSources(msg.content);
@@ -654,26 +694,54 @@ export async function chat({ text, conversationId, deviceId, deviceKind, clientI
   const targetConv = ctx.newConversationId || conversationId;
   if (aborted) {
     // Interrupted: keep only what was actually produced (the client then records how much was heard).
-    conversations.add({ conversationId: targetConv, role: "assistant", content: reply || "…", sources, meta: { tools: toolsUsed, interrupted: true, heard: "" } });
+    conversations.add({ conversationId: targetConv, role: "assistant", content: reply || "…", sources, meta: { tools: toolsUsed, engine: "claude", model: config.model, interrupted: true, heard: "" } });
     return { reply, sources, conversationId: targetConv, interrupted: true };
   }
   if (!reply) { reply = finished ? "Done." : "I've done what I can on that."; onEvent?.({ type: "delta", text: reply }); }
-  conversations.add({ conversationId: targetConv, role: "assistant", content: reply, sources, meta: toolsUsed.length ? { tools: toolsUsed } : null });
+  conversations.add({ conversationId: targetConv, role: "assistant", content: reply, sources, meta: { ...(toolsUsed.length ? { tools: toolsUsed } : {}), engine: "claude", model: config.model, pence: +microsToPence(micros).toFixed(3) } });
   maybeSummarize(conversationId).catch(() => {});
-  return { reply, sources, conversationId: targetConv };
+  return { reply, sources, conversationId: targetConv, engine: "claude", model: config.model, pence: +microsToPence(micros).toFixed(3), offers: ctx.offers };
 }
+
+/** Questions a small local model handles poorly. Used only to offer Claude afterwards, never to switch to it. */
+const DEEP = /\b(analy[sz]e|compare|in depth|detailed|thorough|step by step|strategy|business plan|contract|legal|tax|regulation|debug|refactor|algorithm|source code|write (?:me )?(?:a |the )?(?:program|script in|function|app)|latest|current(?:ly)?|today'?s news|research|sources?|evidence)\b/i;
+async function localReply({ stored, text, conversationId, clientId, deviceId, ctx, turns, summary, cut, replies, session, voice, onEvent, signal, note }) {
+  if (!stored) conversations.add({ conversationId, role: "user", content: text, deviceId, clientId });
+  let heard = "";
+  const emit = (t) => { heard += t; onEvent?.({ type: "delta", text: t }); }, model = ollama.chosen();
+  onEvent?.({ type: "engine", engine: "local", model });
+  if (note) emit(`${note} `);
+  let r;
+  try { r = await localTurn({ text, turns, summary, cut, lastReply: replies.at(-1), session, voice, signal, runTool, ctx, emit: onEvent ? emit : (t) => { heard += t; }, onTool: (name, phase, ok) => onEvent?.({ type: "tool", name, phase, ok }) }); }
+  catch (e) {
+    if (signal?.aborted) { conversations.add({ conversationId, role: "assistant", content: heard.trim() || "…", meta: { engine: "local", model, interrupted: true, heard: "" } }); return { reply: heard.trim(), sources: [], conversationId, interrupted: true, engine: "local" }; }
+    // Say what happened in the conversation, so the question isn't lost. Claude is offered, not used.
+    const reply = `${heard.trim() ? `${heard.trim()} ` : ""}${e.expose ? e.message : "The AI on this computer had a problem."}`.trim();
+    if (!e.expose) throw e;
+    onEvent?.({ type: "delta", text: heard.trim() ? ` ${e.message}` : e.message });
+    conversations.add({ conversationId, role: "assistant", content: reply, meta: { engine: "none" } });
+    return { reply, sources: [], conversationId, engine: "none", offers: client ? [askClaude(text)] : [] };
+  }
+  const reply = (note ? `${note} ${r.reply}` : r.reply) || "Done.";
+  if (!r.reply) onEvent?.({ type: "delta", text: "Done." });
+  if (client && aiSettings().provider === "hybrid" && aiSettings().offers !== false && !r.tools.length && (DEEP.test(text) || text.length > 500)) ctx.offers.push(askClaude(text));
+  conversations.add({ conversationId, role: "assistant", content: reply, meta: { ...(r.tools.length ? { tools: r.tools } : {}), engine: "local", model } });
+  maybeSummarize(conversationId).catch(() => {});
+  return { reply, sources: [], conversationId, engine: "local", model, pence: 0, offers: ctx.offers, stats: r.stats.at(-1) };
+}
+const askClaude = (text) => ({ kind: "claude", label: "Ask Claude for a fuller answer", note: "Costs money. SABLE shows the price before anything is sent.", text });
 
 /** Keep long conversations manageable: fold older turns into a running summary, and keep notable ones as memory. */
 async function maybeSummarize(conversationId) {
   const rows = conversations.unsummarized(conversationId);
-  if (rows.length < 40 || !client) return;
+  if (rows.length < 40) return;
   const fold = rows.slice(0, rows.length - 12);
   const prev = conversations.get(conversationId)?.summary || "";
-  const msg = await ai("summary", {
-    model: config.model, max_tokens: 2000, output_config: { effort: "low" }, ...FALLBACK,
-    messages: [{ role: "user", content: `Update this running summary of a conversation between a user and their assistant SABLE. Keep decisions, commitments, facts about the user and open threads; drop small talk. Max 200 words.\n\nPrevious summary:\n${prev || "(none)"}\n\nNew turns:\n${fold.map((m) => `${m.role}: ${m.content}`).join("\n")}` }],
-  });
-  const text = textAndSources(msg.content).text;
+  // Free on this computer. With Claude it only happens inside the amount agreed for the message that led here.
+  const { engine } = await engineFor("summary");
+  if (engine !== "local" && !requestContext()?.http?.permit) return;
+  const prompt = `Update this running summary of a conversation between a user and their assistant SABLE. Keep decisions, commitments, facts about the user and open threads; drop small talk. Max 200 words.\n\nPrevious summary:\n${prev || "(none)"}\n\nNew turns:\n${fold.map((m) => `${m.role}: ${engine === "local" ? m.content.slice(0, 400) : m.content}`).join("\n").slice(engine === "local" ? -14_000 : 0)}`;
+  const text = engine === "local" ? await localText("summary", prompt, { maxTokens: 400 }) : textAndSources((await ai("summary", { model: config.model, max_tokens: 2000, output_config: { effort: "low" }, ...FALLBACK, messages: [{ role: "user", content: prompt }] })).content).text;
   if (text) {
     // The running summary stays with this conversation (active context). It is only copied into long-term memory
     // if the user turned that on (Settings → Memory); by default conversations are not saved as memories.
@@ -699,8 +767,9 @@ export async function webResearch(prompt, { maxUses = 8 } = {}) {
   return out;
 }
 /** Structured JSON from the AI (zod schema). Returns null on refusal. */
-export async function structured(purpose, schema, prompt, { effort = "medium", maxTokens = 12000 } = {}) {
-  if (!client) throw new Error("Anthropic API key missing");
+export async function structured(purpose, schema, prompt, { effort = "medium", maxTokens = 12000, what = "Write this", optional = false } = {}) {
+  const engine = await askFirst(purpose, what, { params: { model: config.model, max_tokens: maxTokens, messages: [{ role: "user", content: prompt }] }, optional });
+  if (engine === "local") return localStructured(purpose, schema, prompt);
   const msg = await ai(purpose, { model: config.model, max_tokens: maxTokens, output_config: { effort, format: betaZodOutputFormat(schema) }, ...FALLBACK, messages: [{ role: "user", content: prompt }] }, "parse");
   return msg.stop_reason === "refusal" ? null : msg.parsed_output;
 }
@@ -741,10 +810,19 @@ const BRIEF_STYLE = {
   evening: () => `Give the evening review: what got done today, what's left, tomorrow's schedule and weather, and the alarm for tomorrow — 4–6 spoken sentences, ending with a calm sign-off for the night.`,
   weekly: () => "Give the weekly review: the week's results (tasks, focus, habits, goals), money and business if present, and the week ahead — 6–9 spoken sentences.",
 };
-export async function briefing({ loc, kind = "morning" } = {}) {
+export async function briefing({ loc, kind = "morning", ask = false } = {}) {
   const s = getSettings();
   const { facts, weather } = await gatherFacts(kind, { loc });
-  if (!client) return { text: `Good ${partOfDay()}, ${title()}. ${facts.join(" ")}`, weather, facts };
+  const plain = { text: `Good ${partOfDay()}, ${title()}. ${facts.join(" ")}`, weather, facts, sources: [], kind };
+  const { engine } = await engineFor("briefing");
+  if (!engine) return plain;
+  if (engine === "local") {
+    const text = tidy(await localText("briefing", `Facts, and the only things you may mention:\n${facts.join("\n")}\n\nIt is ${localNow(s.timezone)}.\n${BRIEF_STYLE[kind](false)} Keep every number, time and name exactly as given. Don't add anything that isn't above. No lists or headings.`, { system: localSystem(), maxTokens: 450, temperature: 0.3 }).catch(() => ""));
+    // Read out the plain facts instead if the wording dropped out or contains a number the facts don't.
+    const known = `${facts.join(" ")} ${localNow(s.timezone)}`, sound = text.length > 40 && (text.match(/\d+(?:[.:]\d+)?/g) || []).every((n) => known.includes(n));
+    return sound ? { ...plain, text, engine } : plain;
+  }
+  if (ask) needPermission({ purpose: "briefing", what: "Write your briefing", params: { model: config.model, max_tokens: 4000, system: persona(), messages: [{ role: "user", content: facts.join("\n") }] } });
   const news = kind === "morning" && s.briefing.sections?.news && config.webSearch;
   const tools = news ? [WEB_SEARCH(2)] : [];
   const messages = [{ role: "user", content: `Facts for the briefing (use only these${news ? " plus news you find with web search, with sources" : ""}; if something is unavailable, say so briefly):\n${facts.join("\n")}\n\nNow: ${localNow(s.timezone)}.\n${BRIEF_STYLE[kind](news)} No lists or headings.` }];
@@ -754,8 +832,8 @@ export async function briefing({ loc, kind = "morning" } = {}) {
     try { msg = await ai(`briefing:${kind}`, { model: config.model, max_tokens: 4000, system: persona(), tools, messages, output_config: { effort: "low" }, ...FALLBACK }); }
     catch (e) {
       // At a spending limit (or during an emergency stop) the briefing is still delivered, from the plain facts.
-      if (!["spending_limit", "halted"].includes(e.code)) throw e;
-      return { text: `Good ${partOfDay()}, ${title()}. ${facts.join(" ")}`, weather, facts, sources: [], kind };
+      if (!["spending_limit", "halted", "paid_permission", "paid_declined"].includes(e.code) && !outOfCredit(e)) throw e;
+      return plain;
     }
     messages.push({ role: "assistant", content: msg.content });
     const p = textAndSources(msg.content); text += p.text; sources.push(...p.sources);
@@ -780,17 +858,19 @@ function tooSimilar(title, existing) {
   return existing.some((t) => { const b = words(t); const inter = [...a].filter((x) => b.has(x)).length; return t.toLowerCase() === title.toLowerCase() || (a.size && inter / Math.min(a.size, b.size || 1) >= 0.7); });
 }
 export async function generateIdea() {
-  if (!client) return null;
+  const engine = await askFirst("idea", "Write one new business idea", { params: { model: config.model, max_tokens: 6000, messages: [] } });
   const previous = db.prepare("SELECT title FROM ideas ORDER BY id DESC").all().map((r) => r.title);
   const place = getSettings().home.place;
   for (let attempt = 0; attempt < 3; attempt++) {
-    const msg = await ai("idea", {
-      model: config.model, max_tokens: 6000, output_config: { effort: "medium", format: betaZodOutputFormat(IdeaSchema) }, ...FALLBACK,
-      messages: [{ role: "user", content: `Give the single best NEW AI app or SaaS idea for a solo founder based in ${place} on a small budget (a few hundred pounds, no team). Favour real paying customers, a fast MVP with light code plus AI APIs, recurring revenue and low regulatory risk. Give: title, a two-sentence pitch, why now, rough budget, exactly three MVP steps, and one concrete first move for this week (under 20 words).
-It must differ from all of these (different customer AND problem):\n${previous.slice(0, 200).map((t) => `- ${t}`).join("\n") || "(none)"}` }],
-    }, "parse");
-    if (msg.stop_reason === "refusal") return null;
-    const idea = msg.parsed_output;
+    const prompt = `Give the single best NEW AI app or SaaS idea for a solo founder based in ${place} on a small budget (a few hundred pounds, no team). Favour real paying customers, a fast MVP with light code plus AI APIs, recurring revenue and low regulatory risk. Give: title, a two-sentence pitch, why now, rough budget, exactly three MVP steps, and one concrete first move for this week (under 20 words).
+It must differ from all of these (different customer AND problem):\n${previous.slice(0, engine === "local" ? 40 : 200).map((t) => `- ${t}`).join("\n") || "(none)"}`;
+    let idea;
+    if (engine === "local") idea = await localStructured("idea", IdeaSchema, prompt, { maxTokens: 900 });
+    else {
+      const msg = await ai("idea", { model: config.model, max_tokens: 6000, output_config: { effort: "medium", format: betaZodOutputFormat(IdeaSchema) }, ...FALLBACK, messages: [{ role: "user", content: prompt }] }, "parse");
+      if (msg.stop_reason === "refusal") return null;
+      idea = msg.parsed_output;
+    }
     if (!idea || tooSimilar(idea.title, previous)) { if (idea) previous.unshift(idea.title); continue; }
     const r = db.prepare("INSERT INTO ideas (title, pitch, why_now, mvp, first_move, budget) VALUES (?, ?, ?, ?, ?, ?)")
       .run(idea.title, idea.pitch, idea.why_now, JSON.stringify(idea.mvp.slice(0, 3)), idea.first_move, idea.budget);

@@ -12,6 +12,8 @@ const prices = await startPrices({ latestDay: () => trading.expectedDay("ecb") }
 Object.assign(process.env, prices.env);
 const { db, migrate, updateSettings, getSettings } = await import("../server/db.js");
 migrate();
+// These tests call the engines directly, with nobody at a page to ask, so the owner has allowed scheduled Claude work.
+updateSettings({ ai: { provider: "claude", scheduledWithoutAsking: true } });
 const { clients, invoices, expenses } = await import("../server/services/records.js");
 const usage = await import("../server/sable/usage.js");
 const runs = await import("../server/sable/runs.js");

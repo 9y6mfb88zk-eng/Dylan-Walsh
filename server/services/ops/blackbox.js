@@ -80,15 +80,15 @@ const DossierSchema = z.object({
 });
 
 /** Start a dossier: saves it immediately as "working" and researches in the background. */
-export function createDossier({ subject, question = "", category = "general" }, { notify } = {}) {
+export function createDossier({ subject, question = "", category = "general", free = false }, { notify } = {}) {
   subject = String(subject || "").trim().slice(0, 200);
   if (!subject) throw Object.assign(new Error("A dossier needs a subject"), { status: 400 });
   if (!CATEGORIES[category]) category = "general";
   const rec = records.create({ op: "blackbox", kind: "dossier", title: subject, status: "working", data: { subject, question: String(question || "").slice(0, 600), category, steps: [{ step: "Research question defined", at: new Date().toISOString() }] } });
-  research(rec.id, { notify }).catch((e) => records.update(rec.id, { status: "failed", data: { error: e.message } }));
+  research(rec.id, { notify, free }).catch((e) => records.update(rec.id, { status: "failed", data: { error: e.message } }));
   return rec;
 }
-export async function research(id, { notify } = {}) {
+export async function research(id, { notify, free = false } = {}) {
   const rec = records.get(id); if (!rec) return;
   const { subject, question, category } = rec.data;
   const steps = [...(rec.data.steps || [])];
@@ -118,8 +118,8 @@ export async function research(id, { notify } = {}) {
 
   // 3–6 · web research (Claude with web search), then structured synthesis
   const brain = await import("../../brain.js");
-  if (!brain.client) {
-    records.update(id, { status: wiki || aircraft || airport ? "ready" : "failed", data: { steps, sources, wiki, aircraft, airport, error: "The AI is offline (no Anthropic key), so only reference lookups were made.", referenceOnly: true } });
+  if (!brain.client || free) {
+    records.update(id, { status: wiki || aircraft || airport ? "ready" : "failed", data: { steps, sources, wiki, aircraft, airport, error: brain.client ? "Made from free reference sources only, because you chose not to use Claude. Run it again to add web research." : "Web research uses the Claude API, which isn't set up, so only free reference lookups were made.", referenceOnly: true } });
     return;
   }
   const guard = `Rules: public information only. If the subject is a person, cover only their public or professional role; never include home addresses, family members who are not public figures, health, personal whereabouts or contact details. If the subject is a private individual (not a public figure), say so and stop. For aircraft, only public civil aviation information; do not track or predict movements of military, government or private owners. Never invent sources; if something isn't in a source, say it's unknown.`;

@@ -11,6 +11,8 @@ import * as auth from "../security/auth.js";
 import { auditFromReq, recentAudit } from "../security/audit.js";
 import { vapidPublicKey } from "../push.js";
 import { brainReady } from "../brain.js";
+import { aiSettings } from "../ai/policy.js";
+import { aiBrief } from "./ai.js";
 import { localAsrAvailable } from "../local-asr.js";
 import { getSettings } from "../db.js";
 import { connectedDevices } from "../realtime.js";
@@ -25,7 +27,7 @@ router.get("/api/session", (req, res) => {
   res.json({
     ...base,
     device: { id: req.auth.deviceId, name: req.auth.deviceName, kind: req.auth.kind },
-    brain: brainReady(), model: config.model, tts: speechProvider(), ttsProviders: speechProviders(), stt: !!config.openaiKey || localAsrAvailable(), sttLocal: localAsrAvailable(), webSearch: config.webSearch,
+    brain: brainReady(), model: config.model, ai: aiBrief(), tts: speechProvider(), ttsProviders: speechProviders(), stt: (!!config.openaiKey && aiSettings().paidVoice) || localAsrAvailable(), sttLocal: localAsrAvailable(), webSearch: config.webSearch,
     vapidPublicKey, userName: config.userName, settings: getSettings(),
     publicUrl: publicBase(req), env: config.env, hosting: config.hosting,
     version: process.env.JARVIS_VERSION || process.env.npm_package_version || PKG_VERSION,

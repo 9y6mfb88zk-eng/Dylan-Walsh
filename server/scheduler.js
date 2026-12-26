@@ -5,6 +5,7 @@ import { config } from "./config.js";
 import { db, kvGet, kvSet, getSettings } from "./db.js";
 import { reminders } from "./services/work.js";
 import { generateIdea, brainReady } from "./brain.js";
+import { engineFor, unattendedAllowed } from "./ai/policy.js";
 import { notify, notifications } from "./services/notify.js";
 import { alarms, recomputeAll as recomputeAlarms } from "./services/alarms.js";
 import { tickRoutines, seedRoutines, recomputeRoutines } from "./services/automations.js";
@@ -50,7 +51,9 @@ export async function eventAlerts() {
 let ideaRunning = false;
 export async function runIdeaJob({ force = false } = {}) {
   const s = getSettings();
-  if (ideaRunning || !brainReady() || (!force && !s.ideas.enabled)) return null;
+  if (ideaRunning || (!force && !s.ideas.enabled)) return null;
+  // On a schedule the idea is written by the free local AI, or by Claude only if the user turned that on.
+  if (!force) { const { engine } = await engineFor("idea"); if (!engine || (engine === "claude" && !unattendedAllowed())) return null; }
   if (!force && Date.now() - kvGet("ideas.lastRun", 0) < s.ideas.everyMinutes * 60_000 - 5_000) return null;
   ideaRunning = true;
   kvSet("ideas.lastRun", Date.now());
@@ -114,7 +117,7 @@ export function startScheduler() {
   register("focus", { label: "Focus timer", everyMs: 15_000 });
   register("habits", { label: "Habit reminders", everyMs: 60_000 });
   register("notifications", { label: "Snoozed notifications", everyMs: 30_000 });
-  register("ideas", { label: "Idea engine", everyMs: 0, configured: brainReady, enabled: () => s().ideas.enabled });
+  register("ideas", { label: "Idea engine", everyMs: 0, configured: () => brainReady(), enabled: () => s().ideas.enabled });
   register("weather", { label: "Weather updates", everyMs: 15 * 60_000 });
   register("finance_sync", { label: "Bank sync", everyMs: config.financeSyncMinutes * 60_000, configured: hasBank, note: "Read-only." });
   register("calendar_sync", { label: "Google Calendar sync", everyMs: config.calendarSyncMinutes * 60_000, configured: () => !!connections.get("google") });

@@ -72,12 +72,12 @@ export async function compile({ withSummary = true } = {}) {
   if (withSummary) {
     try {
       const brain = await import("../../brain.js");
-      if (brain.client) {
+      {
         const { z } = await import("zod");
         const r = await brain.structured("situation-report", z.object({ summary: z.string() }), `Write a 4–6 sentence executive summary of this situation report for ${s.profile?.title || "Sir"}. Use only the items below; don't add facts; say "reported" for unverified items.\n\n${sections.map((x) => `${x.title}:\n${x.items.map((i) => `- ${i.text} [${i.nature}; ${i.source}${i.verification ? `; ${i.verification}` : ""}]`).join("\n")}`).join("\n\n")}`, { effort: "low", maxTokens: 1500 });
         summary = r?.summary || null;
       }
-    } catch (e) { problems.push(`Executive summary: ${e.message}`); }
+    } catch (e) { if (e.code === "paid_permission") throw e; if (!["no_ai", "paid_declined"].includes(e.code)) problems.push(`Executive summary: ${e.message}`); }
   }
   const data = { compiledAt: at, summary, summaryNote: summary ? "Written by the SABLE AI from the items in this report only." : null, sections: sections.filter((x) => x.items.length), problems };
   return records.create({ op: "report", kind: "situation_report", title: `Global Situation Report · ${new Date(at).toLocaleString("en-GB", { timeZone: s.timezone, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`, data });
