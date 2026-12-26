@@ -8,6 +8,8 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+// Windows' own tar opens zip files; the one Git Bash puts first does not.
+const TAR = process.platform === "win32" ? path.join(process.env.SystemRoot || "C:\\Windows", "System32", "tar.exe") : "tar";
 const NODE_VERSION = "22.24.0";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const desktop = path.join(here, "..");
@@ -38,7 +40,7 @@ const sums = await (await fetch(`https://nodejs.org/dist/v${NODE_VERSION}/SHASUM
 const expected = sums.split("\n").find((l) => l.endsWith(`  ${file}`))?.split(/\s+/)[0];
 const actual = (await import("node:crypto")).createHash("sha256").update(fs.readFileSync(archive)).digest("hex");
 if (!expected || expected !== actual) throw new Error(`Checksum mismatch for ${file}`);
-execFileSync("tar", ["-xf", archive, "-C", tmp], { stdio: "inherit" });
+execFileSync(TAR, ["-xf", archive, "-C", tmp], { stdio: "inherit" });
 const extracted = path.join(tmp, file.replace(/\.(zip|tar\.xz|tar\.gz)$/, ""));
 const nodeDir = path.join(bundle, "node");
 if (target === "win32") { fs.mkdirSync(nodeDir, { recursive: true }); fs.copyFileSync(path.join(extracted, "node.exe"), path.join(nodeDir, "node.exe")); }

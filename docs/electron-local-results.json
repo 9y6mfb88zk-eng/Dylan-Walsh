@@ -1,6 +1,6 @@
 [
   {
-    "name": "the app starts its own JARVIS server and opens it (no cloud)",
+    "name": "the app starts its own SABLE server and opens it (no cloud)",
     "ok": true,
     "detail": "http://localhost:47823/"
   },
@@ -67,10 +67,10 @@
   {
     "name": "pairing QR now points at the private Tailscale address",
     "ok": true,
-    "detail": "https://dylans-laptop.tail1234.ts.net/pair#6GGXM2gihQ3kFkl30p7lo_XLxedHqrON"
+    "detail": "https://dylans-laptop.tail1234.ts.net/pair#TA1JjSxO1cnqqXVhZu1_mMxeSUyzdFzx"
   },
   {
-    "name": "Exit JARVIS closes the app",
+    "name": "Exit SABLE closes the app",
     "ok": true,
     "detail": ""
   },

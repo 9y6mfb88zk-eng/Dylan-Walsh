@@ -43,8 +43,9 @@ jobs:
         working-directory: desktop
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
-        shell: bash
-        run: set -o pipefail; npm run dist 2>&1 | tee build.log
+        run: |
+          npm run dist 2>&1 | Tee-Object -FilePath build.log
+          exit $LASTEXITCODE
       - name: Smoke-test the bundle on Windows (local speech recognition, wake word, bundled server)
         working-directory: desktop
         run: bundle\node\node.exe scripts\bundle-smoke.js
