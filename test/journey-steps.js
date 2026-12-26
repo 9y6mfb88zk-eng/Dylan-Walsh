@@ -46,6 +46,9 @@ export async function runJourney({ page, base, mock, check, out = null, setupCod
   await step("3 opportunity", async () => {
     await go("opportunities"); check("3 the research appears as a scored opportunity", await see("Booking page for independent gyms"));
     await P.locator("[data-o]").first().click(); await P.click("#addV"); await dialog({ result: "Two of three owners would pay £15", signal: "positive" }); check("3 a test result is recorded", await see("Two of three owners would pay"));
+    await P.request.post(`${base}/api/opportunities`, { headers: { "x-jarvis": "1" }, data: { title: "Invoice chasing for plumbers", summary: "Reminds late payers" } }); await go("home"); await go("opportunities"); await see("Invoice chasing for plumbers");
+    for (const t of ["Booking page", "Invoice chasing"]) await P.locator("#oL .row, #view .row", { hasText: t }).locator("[data-c]").first().check(); await P.click("#cmp"); check("3 two ideas are compared side by side", await see("Side by side", "#oD") && await see("Invoice chasing for plumbers", "#oD") && await see("Booking page for independent gyms", "#oD"));
+    await P.locator("[data-o]", { hasText: "Booking page" }).first().click();
     await P.click("#conv"); await dialog({ type: "website" }); check("3 it becomes a project with a working site", await see("Checks", "#view")); await shot("studio-from-idea");
   });
   let studio;

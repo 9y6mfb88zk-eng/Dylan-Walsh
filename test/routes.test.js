@@ -55,3 +55,16 @@ test("markets: analysis, risk, quote and refresh say where prices come from and 
   const made = (await me.call("/api/trading/series/synthetic", { method: "POST", body: {} })).data; assert.equal((await me.call("/api/trading/refresh", { method: "POST", body: { id: made.id } })).status, 400, "made-up prices can't be refreshed");
   assert.equal((await me.call("/api/trading/refresh", { method: "POST", body: { id: s.id } })).data.freshness.state, "current");
 });
+test("every kind of project starts with files that pass their own checks", async () => {
+  const { types } = (await me.call("/api/studio/meta")).data; assert.ok(Object.keys(types).length >= 11, Object.keys(types).join());
+  for (const [type, t] of Object.entries(types)) {
+    const p = await me.call("/api/studio", { method: "POST", body: { title: `Try ${t.label}`, type, goal: "Something useful" } }); assert.equal(p.status, 201, `${type} ${JSON.stringify(p.data).slice(0, 200)}`);
+    const c = (await me.call(`/api/studio/${p.data.id}/checks`, { method: "POST" })).data; assert.ok(c.ok, `${type}: ${JSON.stringify(c).slice(0, 600)}`);
+  }
+  assert.equal((await me.call("/api/studio", { method: "POST", body: { title: "x", type: "spaceship" } })).status, 400);
+});
+test("proposals are written, valued and followed up, and never sent by SABLE", async () => {
+  const p = (await me.call("/api/proposals", { method: "POST", body: { title: "New website", amount: 120000 } })).data; assert.equal(p.status, "draft");
+  assert.equal((await me.call(`/api/proposals/${p.id}`, { method: "PATCH", body: { status: "accepted" } })).data.status, "accepted"); assert.equal((await me.call(`/api/proposals/${p.id}`, { method: "PATCH", body: { amount: -5 } })).status, 400);
+  assert.ok(!api.some(([, a]) => /send|email/i.test(a) && /proposal|invoice|client/.test(a)));
+});

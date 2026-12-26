@@ -1,0 +1,170 @@
+# Feature register
+
+Version 7.2, 26 December 2026. Every feature asked for in the specification, the redesign and the additional directive.
+
+| Status | Meaning here |
+|---|---|
+| VERIFIED | A test that exercises the feature itself has passed (not just that its page opens) |
+| TESTING | It works from start to finish with a stand-in for Claude. How good real Claude's answers are has not been measured |
+| IMPLEMENTED | Built, but no test covers it fully |
+| IN DEVELOPMENT | Partly there; the gap is named |
+| REQUIRES EXTERNAL CONNECTION | Built, and needs an account, key or service of yours to be tried for real |
+| BLOCKED | Can't go on without a decision from you |
+| NOT STARTED | Doesn't exist |
+
+**Tests:** S = server tests (`npm test`), J = whole journey (`test/journey.js`), W = the same journey in the installed Windows app (`desktop/test/windows-installed-e2e.js`), U = interface checks (`test/ui-check.js`), D = desktop tests. Results are in [`TEST_REPORT.md`](TEST_REPORT.md).
+**Where:** pages are in `public/js/views/`, server parts in `server/sable/` or `server/services/`, tables in `DATABASE_SCHEMA.md`.
+
+## Start-up and interface
+
+| Feature | Page | Server | Data | Needs | Tests | Status | Outstanding |
+|---|---|---|---|---|---|---|---|
+| Start-up sequence: dark, core, light trails, name, five steps, glass into the Command Centre | `startup.js` | `services/boot.js` | settings | — | S, U, W | VERIFIED | Smoothness on a real graphics card not measured |
+| Its five steps are real checks; no percentages; skip; reduced motion; a slow service never blocks it | `startup.js` | `services/boot.js` | — | — | S, U | VERIFIED | — |
+| Glass interface, sidebar, dock, movable Home cards | `app.js`, `home.js` | — | per device | — | U | VERIFIED | Card positions don't follow you to another device |
+| Phone layout | all | — | — | — | U | VERIFIED | Emulated phone only; not a real iPhone |
+| Mission Control | `mission.js` | `services/ops` | op_records | public sources | S, U | VERIFIED | — |
+
+## Assistant
+
+| Feature | Page | Server | Data | Needs | Tests | Status | Outstanding |
+|---|---|---|---|---|---|---|---|
+| Conversation, kept, named, searched, continued | `talk.js` | `brain.js` | conversations, messages | Anthropic key | S, J, W, U | TESTING | Real answers not measured |
+| Uses tools: tasks, calendar, money, research, market analysis, saved ideas | `talk.js` | `brain.js` | as each module | Anthropic key | S | TESTING | As above |
+| Remembers only what was saved; asks first | `memory.js` | `services/memory.js` | memories | — | S | VERIFIED | — |
+| Project context and earlier work | `projects.js` | `brain.js` | projects | Anthropic key | S | TESTING | — |
+| Hands work to specialist agents | `agents.js` | `sable/agents.js`, `worker.js` | agent_runs | Anthropic key | S, J, W | TESTING | — |
+| Analyse uploaded files | `documents.js` | `brain.js` | documents | Anthropic key | S | TESTING | — |
+| Voice: speech recognition and speaking on the laptop | `talk.js` | `local-asr.js`, `local-tts.js` | — | — | S, D, U | VERIFIED | Tested with recorded speech, not a person in a room |
+| Wake word "Hey JARVIS" | Windows app | desktop | — | — | D | VERIFIED | "Hey SABLE" was heard 4 times out of 12 at best, so it isn't offered |
+| ElevenLabs voice | `settings.js` | `voice` | — | ElevenLabs key | S (stand-in) | REQUIRES EXTERNAL CONNECTION | — |
+
+## Business ideas and opportunities
+
+| Feature | Page | Server | Data | Needs | Tests | Status | Outstanding |
+|---|---|---|---|---|---|---|---|
+| Ask for ideas; industry, competitors, problems, demand, pricing, start-up cost, revenue models, risks | `opportunities.js` | agent `business_research` | opportunities, run_sources | Anthropic key | S, J, W | TESTING | Quality of real research not measured |
+| Claims need a source; one without is marked unverified | `opportunities.js` | `tools.js` | run_sources | — | S, J, W | VERIFIED | — |
+| Scoring with fixed weights | `opportunities.js` | `opportunities.js` | opportunities | — | S | VERIFIED | Scores are judgements, not predictions |
+| Save, compare side by side, record tests with customers | `opportunities.js` | `opportunities.js` | opportunity_validation | — | S, J, W | VERIFIED | — |
+| Turn into a project with a working site | `opportunities.js` | `opportunities.js` | projects, studio_projects | — | S, J, W | VERIFIED | — |
+
+## Game Studio
+
+| Feature | Page | Server | Data | Needs | Tests | Status | Outstanding |
+|---|---|---|---|---|---|---|---|
+| Original ideas; genre, audience and competitor research | `studio.js` | agent `game_design` | studio_projects | Anthropic key | S, J, W | TESTING | — |
+| Design document: mechanics, loops, progression, story, characters, world, levels, monetisation | `studio.js` | `game_design`, `studio.js` | studio_projects | Anthropic key | S, J, W | TESTING | — |
+| Browser game: playable from the first minute | `studio.js` | `templates.js`, `studio.js` | studio_commits | — | S, J, W | VERIFIED | The test plays it with the arrow keys to a score |
+| PC and mobile game | `studio.js` | `templates.js` | studio_commits | — | S | IN DEVELOPMENT | They run in a browser. Packaging for Steam or the app stores isn't built |
+| Roblox | `studio.js` | `templates.js` | studio_commits | Roblox Studio | S | REQUIRES EXTERNAL CONNECTION | Project files and scripts are produced; they have never been run in Roblox, so don't call them playable yet |
+| Code changes by the developer agent, with checks in a sandbox | `studio.js` | `developer`, `sandbox.js` | studio_checks | Anthropic key | S, J, W | TESTING | — |
+| Publishing after your approval | `studio.js` | `approvals.js` | approvals | — | S, J, W | VERIFIED | Publishes on SABLE's own address, not a store |
+
+## Video and Content Studio
+
+| Feature | Page | Server | Data | Needs | Tests | Status | Outstanding |
+|---|---|---|---|---|---|---|---|
+| Ideas with audience, originality, competition, difficulty, potential | `content.js` | agent `content` | content_items | Anthropic key | S, J, W | TESTING | No promise of views or income is made |
+| Titles, thumbnail idea, outline, script, storyboard, production plan, search text | `content.js` | `content.js` | content_items | Anthropic key | S, J, W | TESTING | Thumbnails are described, not drawn |
+| Calendar, export, turn into a project | `content.js` | `content.js` | content_items | — | S, J, W | VERIFIED | — |
+| Trend and niche research | `content.js` | agent `content` | run_sources | Anthropic key | S | TESTING | — |
+| Performance of your channel | — | — | — | YouTube sign-in | — | NOT STARTED | Plan: read-only YouTube Analytics connection, then a results tab per video |
+
+## Trading Lab (research and pretend money only)
+
+| Feature | Page | Server | Data | Needs | Tests | Status | Outstanding |
+|---|---|---|---|---|---|---|---|
+| Bitcoin and other crypto, daily history | `trading.js` | `trading.js` | market_series | Coinbase, no key | S, J, W | VERIFIED | — |
+| GBP/USD and other currencies, daily history | `trading.js` | `trading.js` | market_series | European Central Bank, no key | S, J, W | VERIFIED | One rate per working day |
+| Refreshes itself; says up to date or outdated; keeps old prices if a source fails | `marketview.js` | `trading.js` | market_series | — | S, J, W | VERIFIED | — |
+| Latest price, marked live only when it is | `marketview.js` | `trading.js` | market_quotes | Coinbase | S, J, W | VERIFIED | Currencies have no live price, only the daily rate |
+| Analysis: trend, averages, RSI, volatility, levels, similar past periods, with source, time, assumptions and limits | `marketview.js` | `analysis.js` | — | — | S, J, W | VERIFIED | — |
+| Risk of a pretend trade; position size | `marketview.js` | `analysis.js` | — | — | S, J, W | VERIFIED | — |
+| Backtests on unseen data, strategies compared | `tradingviews.js` | `trading.js` | backtests, strategies | — | S, J, W | VERIFIED | Daily prices only |
+| Paper trading and journal | `trading.js` | `trading.js` | paper_accounts, trading_journal | — | S, J, W | VERIFIED | — |
+| Daily market briefing, economic news, written analysis | `marketview.js` | agent `trading` | run_sources | Anthropic key | S, J, W | TESTING | — |
+| Real trades | — | — | — | — | S (no such tool exists) | NOT STARTED | On purpose. It would be a separate project with its own safeguards |
+
+## Background work
+
+| Feature | Page | Server | Data | Needs | Tests | Status | Outstanding |
+|---|---|---|---|---|---|---|---|
+| Queue, progress, log, cancel, spending per task | `agents.js` | `runs.js`, `worker.js` | agent_runs, run_events | — | S, J, W | VERIFIED | — |
+| Goes on with the window closed | Windows app | bundled server | — | — | D | VERIFIED | — |
+| Survives a crash or restart without repeating work | `agents.js` | `worker.js` | agent_runs | — | S, J, W | VERIFIED | — |
+| Emergency stop | `agents.js` | `runs.js` | kv | — | S, J, W | VERIFIED | — |
+| Repeating tasks, with the most a month could cost shown first | `automations.js` | `automations.js` | routines | — | S, J, W | VERIFIED | — |
+| **Works while the laptop is off** | — | `render.yaml`, `Dockerfile` | — | A hosted server | — | REQUIRES EXTERNAL CONNECTION | The server is ready to be hosted (about $7 a month). Nothing is hosted. Until then work waits and continues when the laptop is on |
+| Longest time a task may run, set by you | — | — | — | — | — | NOT STARTED | Tasks are limited by money and by number of steps, not by time. Plan: a setting beside the spending limit |
+| Working hours for background work | — | — | — | — | — | NOT STARTED | Plan: two times in Settings that the queue respects |
+
+## Automation
+
+| Feature | Page | Server | Data | Needs | Tests | Status | Outstanding |
+|---|---|---|---|---|---|---|---|
+| Scheduled and spoken routines, background reports | `automations.js` | `automations.js` | routines, briefings | — | S | VERIFIED | — |
+| Conditional triggers ("when this happens, do that") | — | watchlists only | op_records | — | S (watchlists) | IN DEVELOPMENT | World-event watchlists and a warning at 80% of the month's AI limit exist. A general rule builder doesn't |
+| Smart home | `smarthome.js` | `smarthome.js` | smart_devices | Home Assistant | S (stand-in) | REQUIRES EXTERNAL CONNECTION | — |
+
+## Personal
+
+| Feature | Page | Server | Data | Needs | Tests | Status | Outstanding |
+|---|---|---|---|---|---|---|---|
+| Tasks, projects, goals, habits, notes, focus | several | `work.js`, `records.js` | tasks, projects… | — | S, U | VERIFIED | — |
+| Reminders and alarms; alarms wake the laptop | `alarms.js` | `alarms.js`, desktop | alarms | — | S, U, D | VERIFIED | Waking a real sleeping laptop not tested, only that Windows accepts the task |
+| Notifications, also to the phone | `notifications.js` | `notify.js` | notifications | — | S, U | VERIFIED | Real iPhone not tested |
+| Calendar | `calendar.js` | `calendar.js` | events | Google account | S (stand-in) | REQUIRES EXTERNAL CONNECTION | Local calendar works without it |
+| Preferences | `settings.js` | `db.js` | settings | — | S, W | VERIFIED | — |
+| Phone paired with the laptop | `settings.js` | `security/auth.js` | devices | Tailscale | S, U | VERIFIED | Through Tailscale on a real phone not tested |
+
+## Business creation and customers
+
+| Feature | Page | Server | Data | Needs | Tests | Status | Outstanding |
+|---|---|---|---|---|---|---|---|
+| Websites, web apps, digital products, automation tools: starting files, versions, preview, checks | `studio.js` | `studio.js`, `templates.js` | studio_* | — | S, J, W | VERIFIED | — |
+| SaaS and AI products | `studio.js` | `templates.js` | studio_* | — | S | IN DEVELOPMENT | Working prototypes in the browser. Customer accounts, payments and hosting for them aren't built |
+| Customers, pipeline, proposals | `business.js` | `records.js` | clients, proposals | — | S, J, W | VERIFIED | Nothing is ever sent to a customer for you |
+
+## Revenue Centre
+
+| Feature | Page | Server | Data | Needs | Tests | Status | Outstanding |
+|---|---|---|---|---|---|---|---|
+| Income, expenses, profit, recurring revenue, subscriptions | `revenue.js` | `revenue.js` | income, subscriptions… | — | S, J, W | VERIFIED | — |
+| Invoices and payment status | `business.js` | `revenue.js` | invoices | — | S, J, W | VERIFIED | You mark them paid. No card payments; not tax advice |
+| AI spending, with limits | `usage.js` | `usage.js` | ai_usage | — | S, J, W | VERIFIED | — |
+| Bank balance and transactions, read only | `money.js` | `finance` | fin_* | Monzo sign-in | S (stand-in) | REQUIRES EXTERNAL CONNECTION | — |
+| Taking payments | — | — | — | Payment provider | — | BLOCKED | Needs your decision on a provider and its costs |
+
+## Market intelligence
+
+| Feature | Page | Server | Data | Needs | Tests | Status | Outstanding |
+|---|---|---|---|---|---|---|---|
+| Watch competitors and prices, with history of what changed | `market.js` | `market.js` | market_subjects, market_snapshots | Anthropic key | S | TESTING | — |
+| Industry and trend research | `market.js` | agent `market_intelligence` | run_sources | Anthropic key | S | TESTING | — |
+| Customer feedback analysis | `market.js` | agent `market_intelligence` | market_snapshots | Anthropic key | — | IMPLEMENTED | You can ask an agent; there's no import of reviews and no test of its own |
+
+## Security and data
+
+| Feature | Page | Server | Data | Needs | Tests | Status | Outstanding |
+|---|---|---|---|---|---|---|---|
+| Sign-in, devices, lock-out after wrong passwords | `settings.js` | `security/auth.js` | users, sessions | — | S, W | VERIFIED | — |
+| Every address refuses strangers and other websites | — | `security/` | — | — | S, W | VERIFIED | — |
+| Permission levels; approval of one exact action, once | `approvals.js` | `approvals.js` | approvals | — | S, J, W | VERIFIED | — |
+| Hostile web pages can't give an agent tools or approvals | — | `tools.js` | — | — | S | VERIFIED | Tested with scripted attacks, not against real Claude |
+| Account recovery codes, account deletion, export | `settings.js` | `security/` | recovery_codes | — | S, J | VERIFIED | — |
+| Audit log | `diagnostics.js` | `security/` | audit_log | — | S | VERIFIED | — |
+| Keys kept on the server, encrypted by Windows | keys window | desktop | — | — | D, W | VERIFIED | — |
+| Two-factor sign-in | — | — | — | — | — | NOT STARTED | Plan: codes from an authenticator app |
+| How long data is kept, set by you | — | fixed clean-up of diagnostics (14 to 30 days) | — | — | — | NOT STARTED | Plan: a period per kind of data in Settings |
+| Signed installer | — | — | — | A code-signing certificate | — | BLOCKED | Costs money every year; until then Windows shows a warning |
+| Up-to-date Electron | — | — | — | — | — | NOT STARTED | Electron 33 no longer gets security fixes. Upgrade and retest on Windows |
+
+## The installed Windows app
+
+| Feature | Tests | Status | Outstanding |
+|---|---|---|---|
+| Installs, opens, uses its own server and database | W | TESTING | — |
+| Updates version 6.9 and keeps the account and data | W | TESTING | — |
+| Called SABLE everywhere you see it | W, U | TESTING | Wake word, and names inside the program listed in `ARCHITECTURE.md` |
+| Laptop actions: open programs, folders, screenshots | D | VERIFIED | — |
