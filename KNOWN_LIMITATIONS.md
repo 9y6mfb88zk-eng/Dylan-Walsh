@@ -38,5 +38,5 @@
 - "Hey SABLE" and "Hey JARVIS" both work on the laptop. "Hey SABLE" was measured with computer-made voices only, not yet with yours. Settings → Wake word & laptop has a check for that. If it doesn't hear you well, use "Hey JARVIS" or Ctrl+Shift+Space.
 - GBP/USD and other currencies have one rate per working day and no live price.
 - PC and mobile games run in a browser; they are not packaged for a store. Roblox projects have never been opened in Roblox Studio.
-- No YouTube statistics, no general "when this happens, do that" rules, no time limit per task, no working hours, no choice of how long data is kept.
+- No YouTube statistics, no general "when this happens, do that" rules, no choice of how long data is kept.
 - Monzo returns only the last 90 days once a connection is five minutes old.

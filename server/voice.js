@@ -2,7 +2,7 @@ import { Readable } from "node:stream";
 import { recordApiCall } from "./services/diagnostics.js";
 import { config, ttsProvider } from "./config.js";
 import { localAsrAvailable, transcribeLocal } from "./local-asr.js";
-import { localTtsAvailable, synthesizeLocal } from "./local-tts.js";
+import { isLocalVoice, localVoices, speakLocal } from "./local-tts.js";
 import { getSettings } from "./db.js";
 import { speakable } from "../public/js/speech-text.js";   // shared with the browser voice
 
@@ -10,15 +10,16 @@ import { speakable } from "../public/js/speech-text.js";   // shared with the br
 const paidSpeech = () => !!config.openaiKey && getSettings().ai.paidVoice === true;
 
 /**
- * Which voice speaks (Settings → Voice): "auto" uses the free local Piper voice (or, if you turned on paid voice in
- * AI & costs, a premium voice you've added a key for: ElevenLabs, then OpenAI), otherwise the browser's own voice (null). A provider is only ever used when
- * it's actually available; nothing switches to a paid service on its own.
+ * Which voice speaks (Settings → Voice): "auto" uses the free Piper voice on this computer (or, if you turned on paid
+ * voice in AI & costs, a premium voice you've added a key for: ElevenLabs, then OpenAI), otherwise the browser's own
+ * voice (null). "kokoro-…" is a more natural free voice on this computer; Piper speaks for it when it is too slow here
+ * (local-tts.js). A provider is only ever used when it's actually available; nothing switches to a paid service on its own.
  */
 export function speechProvider() {
   const want = getSettings().voice?.provider || "auto";
-  const piper = localTtsAvailable();
+  const here = localVoices(), piper = here.includes("piper");
   if (want === "browser") return null;
-  if (want === "piper") return piper ? "piper" : null;
+  if (isLocalVoice(want)) return here.includes(want) ? want : piper ? "piper" : null;
   // Chosen by name or not, a voice that is charged for needs "Allow paid cloud voices"; without it the free voice speaks.
   const paid = getSettings().ai.paidVoice === true;
   if (want === "elevenlabs") return paid && config.elevenKey ? "elevenlabs" : piper ? "piper" : null;
@@ -31,7 +32,7 @@ export function speechProvider() {
 }
 /** The speech providers that can actually be used here (for Settings: nothing is offered that wouldn't work). */
 export function speechProviders() {
-  return [["auto", true], ["elevenlabs", !!config.elevenKey && getSettings().ai.paidVoice], ["openai", !!config.openaiKey && getSettings().ai.paidVoice], ["piper", localTtsAvailable()], ["browser", true]].filter(([, ok]) => ok).map(([k]) => k);
+  return [["auto", true], ["elevenlabs", !!config.elevenKey && getSettings().ai.paidVoice], ["openai", !!config.openaiKey && getSettings().ai.paidVoice], ...localVoices().map((k) => [k, true]), ["browser", true]].filter(([, ok]) => ok).map(([k]) => k);
 }
 
 /**
@@ -47,16 +48,18 @@ export async function streamTTS(rawText, res, signal, { speedFactor = 1, provide
   if (!text) { res.status(204).end(); return; }
   // Speaking speed: the setting times any "speak more slowly" request in this conversation, kept within what voices allow.
   const speed = Math.max(0.7, Math.min(1.25, (Number(v.speed) || 1) * (Number(speedFactor) || 1)));
-  if (provider === "piper") {
+  if (isLocalVoice(provider)) {
     const t0 = performance.now();
     try {
-      const wav = await synthesizeLocal(text, { speed });
-      recordApiCall({ provider: "tts-local", model: "piper", purpose: "speak", latencyMs: performance.now() - t0, ok: true });
+      const said = await speakLocal(text, { voice: provider, speed, signal, preview: !!forced });
+      recordApiCall({ provider: "tts-local", model: said.voice, purpose: "speak", latencyMs: performance.now() - t0, ok: true });
       if (signal?.aborted) return;
-      res.setHeader("content-type", "audio/wav"); res.setHeader("cache-control", "no-store"); res.setHeader("x-tts-provider", "piper");
-      res.end(wav);
+      res.setHeader("content-type", "audio/wav"); res.setHeader("cache-control", "no-store"); res.setHeader("x-tts-provider", said.voice);
+      if (said.tooSlow) res.setHeader("x-tts-too-slow", "1");
+      res.end(said.wav);
     } catch (e) {
-      recordApiCall({ provider: "tts-local", model: "piper", purpose: "speak", latencyMs: performance.now() - t0, ok: false, error: e.message });
+      if (signal?.aborted || e.name === "AbortError") return void res.end();      // interrupted: nobody is listening any more
+      recordApiCall({ provider: "tts-local", model: provider, purpose: "speak", latencyMs: performance.now() - t0, ok: false, error: e.message });
       res.status(502).json({ error: `Local voice failed: ${e.message}` });
     }
     return;

@@ -42,7 +42,7 @@ Version 7.3.0 Release Candidate 1, 26 December 2026. Every feature asked for in 
 | Limits: £5 a day, £30 a month, £2 a task; your own amount for asking | `usage.js` | `sable/usage.js` | settings, ai_usage | — | S: "daily and monthly budgets stop Claude even after a yes; local AI carries on"; "choosing Claude still asks every time, unless the user sets an amount" | VERIFIED | Claude only. Cloud voices are billed separately and not counted |
 | Claude credit runs out: says so, answers locally, never buys more | `usage.js` | `brain.js` | kv | — | S: "running out of Claude credit: said plainly, answered locally, and never topped up" | VERIFIED | — |
 | Check of this computer, suggested model, download, speed test | `usage.js` | `ai/hardware.js` | kv | Ollama for the download and the speed test | S: "the hardware check, download and speed test work and pick something sensible", J, W | TESTING | The suggestion comes from memory, processor and graphics figures, not from tries on many computers. Reading a graphics card on Windows isn't tested |
-| Free background drafting | `agents.js` | `sable/worker.js` | agent_runs | Local AI | S: "free drafting works in the background, and waits by itself when the local AI is off" | TESTING | One pass, no web. Quality not measured |
+| Free background drafting | `agents.js` | `sable/worker.js` | agent_runs | Local AI | S: "free drafting works in the background, and waits by itself when the local AI is off", `final-work.test.js` | TESTING | Several steps, no web. Slow on a weak computer; quality only lightly tried with a real model |
 | Cloud voices and paid memory search off until allowed | `usage.js` | `voice.js`, `services/memory.js` | settings | — | S: "cloud voices and paid memory search stay off until they are turned on" | VERIFIED | Picking a cloud voice by name isn't enough |
 | What runs where, and what must be switched on | `usage.js` | `routes/ai.js` | — | — | — | IMPLEMENTED | No test of the page's contents |
 
@@ -119,8 +119,11 @@ Version 7.3.0 Release Candidate 1, 26 December 2026. Every feature asked for in 
 | Emergency stop | `agents.js` | `runs.js` | kv | — | S, J, W | VERIFIED | — |
 | Repeating tasks, with the most a month could cost shown first | `automations.js` | `automations.js` | routines | — | S, J, W | VERIFIED | — |
 | **Works while the laptop is off** | — | `render.yaml`, `Dockerfile` | — | A hosted server | — | REQUIRES EXTERNAL CONNECTION | The server is ready to be hosted (about $7 a month). Nothing is hosted. Until then work waits and continues when the laptop is on |
-| Longest time a task may run, set by you | — | — | — | — | — | NOT STARTED | Tasks are limited by money and by number of steps, not by time. Plan: a setting beside the spending limit |
-| Working hours for background work | — | — | — | — | — | NOT STARTED | Plan: two times in Settings that the queue respects |
+| Longest time a task may run, set by you | `agents.js` | `runs.js`, `worker.js` | agent_runs | — | S: `final-work.test.js` | VERIFIED | Time asleep is not counted |
+| Working hours for background work, and Run now | `agents.js` | `runs.js` | settings, agent_runs | — | S: `final-work.test.js` | VERIFIED | The computer has to be on |
+| While you were away: what finished, stopped or waits for you | `agents.js`, `home.js` | `runs.js` | agent_runs, kv | — | S: `final-work.test.js` | VERIFIED | — |
+| Where each task runs, whether it needs the internet, and what it costs | `agents.js` | `agents.js` | agent_runs | — | S: `final-work.test.js` | VERIFIED | — |
+| Prompt for Claude, written from a project | `studio.js` | `studio.js` | studio_projects | — | S: `final-work.test.js` | VERIFIED | You copy it; nothing is sent |
 
 ## Automation
 

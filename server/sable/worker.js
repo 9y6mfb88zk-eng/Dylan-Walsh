@@ -13,13 +13,15 @@ import { notify, logActivity } from "../services/notify.js";
 import { logError } from "../services/diagnostics.js";
 import * as runs from "./runs.js";
 import * as approvals from "./approvals.js";
-import { AGENTS, COMMON_TOOLS, systemPrompt } from "./agents.js";
+import * as draft from "./draft.js";
+import { AGENTS, COMMON_TOOLS, systemPrompt, workspaceOf, inheritWorkspace, setWorkspace } from "./agents.js";
 import { TOOLS, definitions, levelOf, knownSources, norm } from "./tools.js";
 import { metered, outOfCredit, withUsageContext, isHalted, sableSettings, microsToPence } from "./usage.js";
 
 const owner = runs.WORKER_ID;
 const active = new Set();
 const now = () => new Date().toISOString();
+const BEAT = Number(process.env.SABLE_BEAT_MS) || 5000, ASLEEP = BEAT * 12;   // a gap this long means the computer slept
 class Suspend extends Error { constructor(to, reason, set) { super(reason); this.to = to; this.reason = reason; this.set = set; } }
 class Permanent extends Error {}
 
@@ -27,7 +29,7 @@ class Permanent extends Error {}
 let timer = null, stopped = true;
 export function startWorker() {
   if (!stopped) return;
-  stopped = false;
+  stopped = false; runs.noteAwake({ starting: true });
   const n = runs.recover();
   if (n) console.log(`[agents] ${n} interrupted task${n === 1 ? "" : "s"} will continue`);
   timer = setInterval(tick, 1000); timer.unref?.();
@@ -40,10 +42,11 @@ export function stopWorker() {
   for (const id of active) { if (runs.move(id, "queued", { from: "running", owner, reason: "SABLE is restarting; this will continue" })) aborters.get(id)?.abort("shutdown"); }
 }
 const aborters = new Map();
-let lastSweep = 0;
+let lastSweep = 0, lastNote = 0;
 function tick() {
   if (stopped) return;
   try {
+    if (Date.now() - lastNote >= BEAT * 4) { lastNote = Date.now(); runs.noteAwake({ asleepMs: ASLEEP }); }
     if (Date.now() - lastSweep > 10_000) { lastSweep = Date.now(); runs.recover(); approvals.expireOld(); }
     coordinateFinished();
     if (isHalted()) return;
@@ -55,10 +58,23 @@ function tick() {
   } catch (e) { logError("agents", e.message); console.error("[agents]", e); }
 }
 
+// Time really worked, one clock for each task the owner started: steps running side by side count once. A gap means the
+// computer was asleep. That is written in the task's activity and never counted as work.
+const clocks = new Map();
+function clockOn(run) { const id = run.parent_id || run.id, c = clocks.get(id) || { n: 0, last: Date.now() }; c.n++; clocks.set(id, c); return id; }
+function count(id) {
+  const c = clocks.get(id), t = Date.now(), gap = t - c.last; c.last = t;
+  if (gap > ASLEEP) { const m = Math.round(gap / 60_000); runs.event(id, "note", `The computer was asleep, or SABLE was held up, for ${m < 1 ? "under a minute" : m < 90 ? `about ${m} minute${m === 1 ? "" : "s"}` : `about ${Math.round(m / 60)} hours`}. Nothing was done in that time and it isn't counted.`); return; }
+  const over = runs.addTime(id, gap); if (!over) return;
+  const reason = `Reached your time limit of ${over} minute${over === 1 ? "" : "s"} for one task. Its progress is saved: Resume gives it the same time again`;
+  if (runs.pause(id, { reason })) tell(runs.rawRun(id), "Task paused by your time limit");
+}
+function clockOff(id) { const c = clocks.get(id); if (!--c.n) clocks.delete(id); }
+
 async function start(run) {
   const ac = new AbortController(), off = runs.registerAborter(run.id, ac);
   active.add(run.id); aborters.set(run.id, ac);
-  const beat = setInterval(() => { if (!runs.renew(run.id, owner)) ac.abort("lost"); }, 15_000);
+  const clock = clockOn(run), beat = setInterval(() => { count(clock); if (!runs.renew(run.id, owner)) ac.abort("lost"); }, BEAT);
   beat.unref?.();
   try {
     const local = AGENTS[run.agent]?.engine === "local";
@@ -68,7 +84,7 @@ async function start(run) {
     else await withUsageContext({ http: null, runId: run.id, rootId: run.parent_id || run.id, projectId: run.project_id }, () => (AGENTS[run.agent]?.coordinator ? coordinate(run, ac.signal) : work(run, ac.signal)));
   } catch (e) {
     if (!ac.signal.aborted) settle(run, e);             // aborted: whoever stopped it has already set the new state
-  } finally { clearInterval(beat); off(); active.delete(run.id); aborters.delete(run.id); setImmediate(tick); }
+  } finally { clearInterval(beat); try { count(clock); } catch (e) { logError("agents", e.message); } clockOff(clock); off(); active.delete(run.id); aborters.delete(run.id); setImmediate(tick); }
 }
 
 /** Decide what an interruption means: wait, pause, try again later, or fail. */
@@ -118,21 +134,22 @@ function tell(run, title, evenIfStep = false) {
 }
 
 // ---------------------------------------------------------------- Free work on this computer
-/** A first draft from the local model: one pass, no tools, no web, no cost. What it can't vouch for is said in the result. */
+/** Plan, write, review and improve a draft with the local model: a few short requests, no tools, no web, no cost. Progress is saved after each. */
 async function workLocally(run, signal) {
   await ollama.current(); const why = ollama.why(); if (why) throw ollama.localError(why);
-  const model = ollama.chosen(), s = getSettings(), input = JSON.parse(run.input);
-  runs.patch(run.id, owner, { model: `local: ${model}` }); runs.setPhase(run.id, owner, "executing");
-  const r = await ollama.ask({ purpose: "draft", signal, maxTokens: 1800, temperature: 0.7, messages: [
-    { role: "system", content: `You write first drafts for one person in ${s.home.place}, who thinks in pounds. Write in plain British English. Start with one sentence that gives the main point, then the draft itself, with short headings where they help. You can't search the web, so don't give statistics, prices, quotes or sources as facts: where one is needed, write what should be looked up. Don't claim anything has been done, sent or tested.` },
-    { role: "user", content: `${run.objective}${input.context ? `\n\nBackground:\n${String(input.context).slice(0, 6000)}` : ""}` } ] });
-  if (signal.aborted) return;
-  if (r.text.length < 40) throw new Permanent("The local AI didn't produce a usable draft. Try saying more about what you want.");
-  ollama.noteSpeed(model, r.stats);
-  runs.patch(run.id, owner, { steps: 1 });
-  const first = r.text.replace(/^[#*\s]+/, "").split(/(?<=[.!?])\s|\n/)[0].replace(/[*#]/g, "").slice(0, 400);
-  complete(run, { output: { summary: first, report: r.text, statements: [], confidence: "low", next_steps: r.stats.stop === "length" ? ["The draft reached its length limit, so it may end early. Ask for the rest as another task."] : [] },
-    verification: { status: "none", checks: [{ name: "Written on this computer for free, from general knowledge. Nothing in it was looked up or checked", ok: true, detail: model }] } });
+  const model = ollama.chosen(), input = JSON.parse(run.input), cp = JSON.parse(run.checkpoint || "{}");
+  runs.patch(run.id, owner, { model: `local: ${model}` }); runs.setPhase(run.id, owner, "thinking");
+  let steps = run.steps;
+  const result = await draft.write({ objective: run.objective, module: input.module, context: input.context, state: cp.draft, signal,
+    ask: async (o) => { const r = await ollama.ask({ purpose: "draft", signal, ...o }); ollama.noteSpeed(model, r.stats); return r; },
+    save: (state, message) => {
+      // Finished steps clear the count of interruptions, so shutting the computer down now and then never uses up a long task's tries.
+      if (!runs.patch(run.id, owner, { checkpoint: JSON.stringify({ draft: state }), steps: ++steps, attempts: 0 })) throw Object.assign(new Error("Another worker took over"), { code: "lost" });
+      runs.event(run.id, "note", message);
+    } });
+  if (signal.aborted || !result) return;
+  if (!result.output.report) throw new Permanent("The local AI didn't produce a usable draft. Try saying more about what you want.");
+  complete(run, { output: result.output, verification: { status: "none", checks: [{ name: "Written on this computer for free, from general knowledge. Nothing in it was looked up on the web or checked", ok: true, detail: model }, ...result.notes.map((n) => ({ name: n, ok: true, detail: "" }))] } });
 }
 
 // ---------------------------------------------------------------- Calling Claude
@@ -160,6 +177,7 @@ function taskPrompt(run) {
 
 async function work(run, signal) {
   const def = AGENTS[run.agent];
+  if (def?.tools.includes("list_files") && !workspaceOf(run)) { const id = inheritWorkspace(run); if (id) setWorkspace(run, id); }
   if (!def) throw new Permanent(`There is no agent called ${run.agent}.`);
   const names = [...def.tools, ...COMMON_TOOLS], model = run.model || modelFor(run.agent), system = run.system_prompt || systemPrompt(run.agent), opts = modelOptions(model);
   const haiku = /haiku/.test(model), web = def.web && config.webSearch;
@@ -357,6 +375,8 @@ ${input.context ? `\nBackground from the user:\n${String(input.context).slice(0,
 Specialists:
 ${SPECIALISTS.map((a) => `- ${a}: ${AGENTS[a].about}`).join("\n")}
 
+Later steps carry on in the project an earlier step they depend on created. For a game from nothing: one game_design step saves the concept and writes the design document, then developer builds the first playable version and runs the checks. For a business: business_research finds, researches, saves and, if asked, starts the project. For a video: content does the idea, script and production plan on one item. Never plan a step that only announces that something is finished.
+
 Don't plan steps nobody can do: the specialists can't send messages, spend money, trade or use the user's accounts. Give each step a short key, and list the keys it depends on.`, signal, 8000));
     if (signal.aborted) return;
     if (!runs.patch(run.id, owner, { plan: JSON.stringify(plan), model: config.model, steps: run.steps + 1 })) return;
@@ -394,4 +414,4 @@ async function wrapUp(run, all, signal) {
   const checks = all.map((k) => { const v = JSON.parse(k.verification || "null"); return { name: `${k.step_key} (${AGENTS[k.agent].label.toLowerCase()})`, ok: k.status === "completed" && v?.status !== "failed", detail: k.status !== "completed" ? k.status : v?.status === "failed" ? "Finished, but its checks failed" : v?.status === "passed" ? "Checks passed" : "Finished; nothing to check automatically" }; });
   complete(run, { output: { ...final, statements: out.flatMap((o) => o.statements).slice(0, 40), confidence: checks.every((c) => c.ok) ? "medium" : "low" }, verification: { status: checks.every((c) => c.ok) ? "passed" : "failed", checks } });
 }
-export const workerStatus = () => ({ running: !stopped, active: active.size, id: owner });
+export const workerStatus = () => ({ running: !stopped, active: active.size, id: owner, limits: runs.limits(), opensAt: runs.opensAt() });

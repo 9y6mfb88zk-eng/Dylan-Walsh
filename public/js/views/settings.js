@@ -338,6 +338,7 @@ Object.assign(SECTIONS, {
     const voices = "speechSynthesis" in window ? speechSynthesis.getVoices().filter((x) => x.lang?.startsWith("en")) : [];
     // Only voices that can actually be used here are offered (a premium voice needs its key; the local one its model).
     const PROV = { auto: "Automatic", elevenlabs: "ElevenLabs (your key, billed by ElevenLabs)", openai: "OpenAI (your key, billed by OpenAI)", piper: "Local voice (free, on this laptop)", browser: "Browser / Windows voice (free)" };
+    for (const n of ["Emma", "Isabella", "George", "Lewis"]) PROV[`kokoro-${n.toLowerCase()}`] = `${n}, natural voice (free, on this laptop)`;
     const provs = ctx.session?.ttsProviders || ["auto", "browser"];
     const provLine = ctx.session?.tts ? `Speaking now: ${esc(PROV[ctx.session.tts] || ctx.session.tts)}` : "Speaking now: the browser / Windows voice";
     el.innerHTML = `<div class="grid cols-2"><article class="panel"><div class="panel-head"><span class="label">Continuous conversation</span></div>
@@ -349,7 +350,8 @@ Object.assign(SECTIONS, {
       ${row("Listening chime", "", sw("chime", v.chime !== false))}
       <p class="faint" style="font-size:12.5px">The microphone only records after the wake word, a key press or a tap — never while idle — and audio is only processed on this laptop unless you use a cloud speech service.</p></article>
       <article class="panel"><div class="panel-head"><span class="label">Speaking</span></div>
-      ${row("Voice", provLine, `<select class="inp" id="vprov" style="max-width:230px">${provs.map((k) => `<option value="${k}" ${(v.provider || "auto") === k ? "selected" : ""}>${esc(PROV[k])}</option>`).join("")}</select>`)}
+      ${row("Voice", `<span id="vnow">${provLine}</span>`, `<select class="inp" id="vprov" style="max-width:230px">${provs.map((k) => `<option value="${k}" ${(v.provider || "auto") === k ? "selected" : ""}>${esc(PROV[k])}</option>`).join("")}</select>`)}
+      ${provs.some((k) => k.startsWith("kokoro-")) ? '<p class="faint" style="font-size:12.5px">The natural voices are a lot more work for your computer. If one is too slow here, the local voice speaks instead.</p>' : ""}
       ${row("Preview", "Hear each available voice", `<div class="row" style="gap:6px;flex-wrap:wrap">${provs.filter((k) => k !== "auto").map((k) => `<button class="btn small ghost" data-prev="${k}">${esc(PROV[k].split(" (")[0])}</button>`).join("")}</div>`)}
       ${row("Speaking speed", "For every voice. Say “speak more slowly” to slow down for one conversation", `<input type="range" id="vspeed" min="0.8" max="1.2" step="0.05" value="${v.speed || 1}" style="width:140px"> <span id="vspeedV" class="mono">${(v.speed || 1).toFixed(2)}×</span>`)}
       ${row("Voice volume", "", `<input type="range" id="vvol" min="0" max="1" step="0.05" value="${v.volume ?? 1}" style="width:140px"> <span id="vvolV" class="mono">${Math.round((v.volume ?? 1) * 100)}%</span>`)}
@@ -365,7 +367,15 @@ Object.assign(SECTIONS, {
     $("#stay").onchange = (e) => P({ voice: { stayWithMeSec: Number(e.target.value) } });
     $("#iwords")?.addEventListener("change", (e) => P({ voice: { interruptWords: e.target.checked } }));
     $("#vname").onchange = (e) => { voice.configure({ voiceName: e.target.value }); P({ voice: { voiceName: e.target.value } }); };
-    $("#vprov").onchange = (e) => P({ voice: { provider: e.target.value } });
+    // A natural voice may be standing aside because it was too slow here: say which voice is really heard.
+    const showNatural = async () => {
+      const k = $("#vprov")?.value;
+      if (!k?.startsWith("kokoro-")) { if (k && k !== "auto") $("#vnow").textContent = `Speaking now: ${PROV[k]}`; return; }
+      const n = (await api("/api/health").catch(() => null))?.integrations?.voice?.ttsLocal?.natural, box = $("#vnow");
+      if (n && box) box.textContent = n.state === "slow" ? "This voice was too slow on this computer, so the local voice is speaking" : n.state === "error" ? "This voice couldn't start, so the local voice is speaking" : `Speaking now: ${PROV[k]}`;
+    };
+    if ((v.provider || "auto").startsWith("kokoro-")) showNatural();
+    $("#vprov").onchange = async (e) => { await P({ voice: { provider: e.target.value } }); showNatural(); };
     $("#vspeed").oninput = (e) => { $("#vspeedV").textContent = `${Number(e.target.value).toFixed(2)}×`; };
     $("#vspeed").onchange = (e) => { voice.configure({ speed: Number(e.target.value) }); P({ voice: { speed: Number(e.target.value) } }); };
     $("#vvol").oninput = (e) => { $("#vvolV").textContent = `${Math.round(e.target.value * 100)}%`; voice.configure({ volume: Number(e.target.value) }); };
@@ -386,6 +396,7 @@ Object.assign(SECTIONS, {
         if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || `HTTP ${r.status}`);
         const buf = await voice.ctx.decodeAudioData(await r.arrayBuffer());
         $("#vstate").textContent = `${PROV[k].split(" (")[0]} · ready in ${Math.round(performance.now() - t0)} ms`;
+        if (r.headers.get("x-tts-too-slow")) $("#vstate").textContent += ". Too slow for conversation at the moment: if you choose it, the local voice speaks until it is fast enough.";
         const src = voice.ctx.createBufferSource(); src.buffer = buf; src.connect(voice.out); src.start();
       } catch (err) { $("#vstate").textContent = `That voice couldn't play: ${err.message}`; }
     });

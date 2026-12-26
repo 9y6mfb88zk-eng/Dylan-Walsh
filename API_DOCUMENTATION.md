@@ -297,6 +297,9 @@ Requests over a budget answer `402` with `code: "spending_limit"`, whether or no
 | `/api/runs/:id/answer` | POST |
 | `/api/agents/stop` | POST |
 | `/api/agents/release` | POST |
+| `/api/agents/limits` | PATCH |
+| `/api/agents/away` | GET |
+| `/api/agents/away/seen` | POST |
 | `/api/approvals` | GET |
 | `/api/approvals/:id` | GET, POST |
 | `/api/opportunities/meta` | GET |
@@ -308,6 +311,7 @@ Requests over a budget answer `402` with `code: "spending_limit"`, whether or no
 | `/api/revenue` | GET |
 | `/api/revenue/audit` | GET |
 | `/api/revenue/cash` | POST |
+| `/api/revenue/project-budgets/:id` | PUT |
 | `/api/products` | CRUD |
 | `/api/subscriptions` | CRUD |
 | `/api/income` | CRUD |

@@ -123,10 +123,10 @@ const sub = (root, id, text) => { const s = $(`#${id} .w-head .sub`, root); if (
 /** Agents and business at a glance. Only recorded figures and real tasks. */
 async function drawWork(root) {
   let o; try { o = await api("/api/sable/overview"); } catch { return; }
-  const el = $("#pWork .body", root); if (!el) return;
+  const w = await api("/api/agents/away").catch(() => null), el = $("#pWork .body", root); if (!el) return;
   const c = o.counts, busy = (c.running || 0) + (c.queued || 0), r = o.revenue;
   sub(root, "pWork", busy ? `${busy} working` : "");
-  el.innerHTML = `${o.pending.map((a) => `<div class="spread" style="padding:10px 12px;margin-bottom:8px;border:1px solid rgba(201,138,28,.5);border-radius:12px;background:rgba(255,247,228,.75)"><span class="st wait">${icon("approvals")}</span><span class="grow">${esc(a.title)}</span><button class="btn small" data-appr="${esc(a.id)}">Review</button></div>`).join("")}
+  el.innerHTML = `${w?.total ? `<p class="note"><button class="link" data-to="agents">Since you last looked at Agents: ${w.finished.length} finished, ${w.stopped.length} stopped, ${w.waiting.length} waiting for you</button></p>` : ""}${o.pending.map((a) => `<div class="spread" style="padding:10px 12px;margin-bottom:8px;border:1px solid rgba(201,138,28,.5);border-radius:12px;background:rgba(255,247,228,.75)"><span class="st wait">${icon("approvals")}</span><span class="grow">${esc(a.title)}</span><button class="btn small" data-appr="${esc(a.id)}">Review</button></div>`).join("")}
     ${o.runs.length ? `<div class="stack" style="gap:6px">${o.runs.map((x) => runCard(x)).join("")}</div>` : '<p class="muted" style="margin:0 0 4px">No tasks yet. Give an agent something to research, plan or build.</p>'}
     <div class="figs" style="margin-top:12px"><button class="fig" data-to="revenue"><b>${r.hasRecords ? gbp(r.profit) : "—"}</b><span>${r.hasRecords ? `profit this month, target ${gbp(r.target)}` : `no income recorded, target ${gbp(r.target)}`}</span></button>${o.best ? `<button class="fig" data-to="opportunities" data-id="${o.best.id}"><b>${Math.round(o.best.overall)}<small style="display:inline"> / 100</small></b><span>${esc(o.best.title)}</span></button>` : `<button class="fig" data-to="agents"><b>${busy}</b><span>tasks working or queued</span></button>`}</div>`;
   $$("[data-run]", el).forEach((b) => b.onclick = () => CTX.go("agents", { id: b.dataset.run }));

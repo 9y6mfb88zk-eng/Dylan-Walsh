@@ -36,6 +36,13 @@ export function startRun({ agent, objective, context = "", module = null, projec
   return run;
 }
 
+/** The owner's limits for background work, and what happened while they were away. Added to the signed-in routes. */
+export function mountBackground(router) {
+  router.patch("/api/agents/limits", (req, res) => res.json(runs.saveLimits(req.body || {}, { by: req.auth.deviceId })));
+  router.get("/api/agents/away", (_req, res) => res.json(runs.away()));
+  router.post("/api/agents/away/seen", (req, res) => res.json(runs.awaySeen(req.body?.until)));
+}
+
 /** Work started before the job queue existed ran in memory only; say so instead of leaving it "running" for ever. */
 export function closeLostWork() {
   const why = "SABLE restarted while this was running. Ask for it again.";

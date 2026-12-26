@@ -8,7 +8,7 @@ const STEP_FIELDS = {
   briefing: (s) => `${s.kind || "morning"} briefing`, notify: (s) => `notify “${s.title || ""}”`, speak: (s) => `say “${s.text || ""}”`, sync: (s) => `sync ${s.target}`,
   backup: () => "back up the database", focus: (s) => `focus ${s.minutes || 25} min`, computer: (s) => `laptop: ${s.action}`, smarthome: (s) => `${s.service} ${s.entity_id}`,
   ui: (s) => (s.action === "set_mode" ? `${s.mode} mode` : s.action === "open_section" ? `open ${s.section}` : s.action.replace(/_/g, " ")), diagnostics: (s) => `${s.level || "quick"} systems check`,
-  agent_task: (s) => `${words(s.agent)} agent: ${s.objective} (up to ${gbp(s.budgetPence)} each time)`,
+  agent_task: (s) => (s.agent === "draft" ? `free draft: ${s.objective}` : `${words(s.agent)} agent: ${s.objective} (up to ${gbp(s.budgetPence)} each time)`),
 };
 const stepLine = (a) => a.type === "agent_task" ? `agent_task: ${a.agent} | ${pounds(a.budgetPence)} | ${a.objective}` : a.type === "ui" ? `ui: ${a.action}${a.section ? ` ${a.section}` : ""}${a.mode ? ` ${a.mode}` : ""}` : a.type === "diagnostics" ? `diagnostics: ${a.level || "quick"}` : [a.type, a.kind || a.target || a.title || a.text || a.action || a.minutes || ""].join(": ");
 const schedText = (r) => r.schedule.type === "manual" ? (r.trigger_phrase ? `Say “Hey SABLE, ${r.trigger_phrase}”` : "Run by hand or by voice") : `${SCHED[r.schedule.type] || r.schedule.type}${["weekly", "custom"].includes(r.schedule.type) ? ` (${r.schedule.days.map((d) => DAYS[d]).join(", ")})` : ""} at ${r.schedule.time}`;
@@ -24,7 +24,7 @@ export function refresh(e) { if (e.includes("*") || e.includes("routines")) load
 let D = null;
 async function load() {
   D = await api("/api/routines");
-  const L = $("#list"); if (!L) return;
+  const L = $("#list"); if (!L || !$("#runs")) return;
   L.innerHTML = D.routines.map((r) => `<article class="panel tilt" style="${r.enabled ? "" : "opacity:.6"}"><div class="spread"><div><b style="font-size:16px">${esc(r.name)}</b> ${r.builtin ? '<span class="pill">built in</span>' : ""}<div class="meta muted" style="font-size:12.5px">${esc(schedText(r))}${r.enabled && r.next_local ? ` · next ${esc(r.next_local)}` : ""}</div></div><label class="switch"><input type="checkbox" data-en="${r.id}" ${r.enabled ? "checked" : ""}><span></span></label></div>
       ${r.description ? `<p class="muted" style="font-size:13px;margin:8px 0">${esc(r.description)}</p>` : ""}
       <div class="row wrap" style="margin-top:6px">${r.actions.map((a) => `<span class="pill info">${esc(STEP_FIELDS[a.type]?.(a) || a.type)}</span>`).join("")}</div>
@@ -37,17 +37,17 @@ async function load() {
 
 /** Repeating paid work is never created quietly: the most it can cost in a month is shown before it is saved. */
 async function agentTask() {
-  const agents = (await api("/api/agents")).agents.filter((a) => ["business_research", "market_intelligence", "finance", "operations"].includes(a.id));
+  const META = await api("/api/agents"), agents = META.agents.filter((a) => ["draft", "business_research", "market_intelligence", "finance", "operations"].includes(a.id));
   const v = await formDialog("Repeating agent task", [
     { name: "objective", label: "What should it do each time?", type: "textarea", placeholder: "Check my competitors' prices and tell me what changed", required: true },
-    { name: "agent", label: "Which agent", type: "select", value: "market_intelligence", options: agents.map((a) => [a.id, a.label]) },
+    { name: "agent", label: "Which agent", type: "select", value: META.engine.claudeReady ? "market_intelligence" : "draft", options: agents.map((a) => [a.id, a.label]), hint: "Drafting is free and stays on this computer. The others use Claude, which costs money and needs the internet." },
     { name: "type", label: "How often", type: "select", value: "weekly", options: [["weekly", "Once a week, on Monday"], ["weekdays", "Every weekday"], ["daily", "Every day"]] },
     { name: "time", label: "Time", type: "time", value: "08:20", required: true },
-    { name: "budget", label: "Most it may spend each time (£)", type: "number", step: "0.10", min: 0.1, max: 20, value: "1.00", required: true, hint: "It works at the research-only level: it can't publish or change outside accounts." },
+    { name: "budget", label: "Most it may spend each time (£)", type: "number", step: "0.10", min: 0.1, max: 20, value: "1.00", required: true, hint: "Free drafts cost nothing, whatever is written here. It works at the research-only level: it can't publish or change outside accounts." },
   ], { ok: "Continue" });
   if (!v) return;
-  const times = { weekly: 5, weekdays: 23, daily: 31 }[v.type], pence = toPence(v.budget);
-  if (!(await confirmDialog("Start this repeating task?", `It runs up to ${times} times a month and can cost at most ${gbp(times * pence)} a month. Your daily and monthly limits still apply, and you can switch it off here at any time.`, { ok: "Start it" }))) return;
+  const free = v.agent === "draft", times = { weekly: 5, weekdays: 23, daily: 31 }[v.type], pence = toPence(v.budget);
+  if (!(await confirmDialog("Start this repeating task?", free ? "It is written on this computer, so it costs nothing. The computer has to be on and awake at that time. You can switch it off here at any time." : `It runs up to ${times} times a month and can cost at most ${gbp(times * pence)} a month. Your daily and monthly limits still apply, and you can switch it off here at any time.`, { ok: "Start it" }))) return;
   try { await api("/api/routines", { method: "POST", body: { name: v.objective.slice(0, 60), description: "Repeating agent task", schedule: { type: v.type, time: v.time, days: v.type === "weekly" ? [1] : [] }, actions: [{ type: "agent_task", agent: v.agent, objective: v.objective, budgetPence: pence }] } }); toast("Saved."); load(); } catch (e) { toast(e.message, 6000); }
 }
 

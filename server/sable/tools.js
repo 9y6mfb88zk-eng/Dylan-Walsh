@@ -17,7 +17,7 @@ import * as trading from "./trading.js";
 import * as analysis from "./analysis.js";
 import * as media from "./content.js";
 import { TYPES } from "./templates.js";
-import { workspaceOf } from "./agents.js";
+import { workspaceOf, setWorkspace } from "./agents.js";
 import { sableSettings } from "./usage.js";
 
 const S = (max) => z.string().max(max);
@@ -86,6 +86,11 @@ export const TOOLS = {
   },
   list_opportunities: { level: 1, readOnly: true, description: "The opportunities already saved, so you don't repeat them.", schema: z.strictObject({}), run: () => opp.list().slice(0, 40).map((o) => ({ id: o.id, title: o.title, status: o.status, score: o.overall, summary: o.summary.slice(0, 200) })) },
   read_opportunity: { level: 1, readOnly: true, description: "One saved opportunity in full.", schema: z.strictObject({ id: z.number().int() }), run: ({ id }) => need(opp.get(id), "No such opportunity.") },
+  start_project: {
+    level: 1, description: "Turn a saved opportunity into a project with its first tasks, and a workspace with a working starter if you give a type. Only when the user asked for a project.",
+    schema: z.strictObject({ id: z.number().int(), type: z.enum(Object.keys(TYPES)).nullable().describe("What will be built, or null to plan it only") }),
+    run({ id, type }, { run }) { const r = opp.convert(id, { type }); if (r.studioId && !workspaceOf(run)) setWorkspace(run, r.studioId); return { created: true, project_id: r.projectId, workspace: r.studioId }; },
+  },
   list_market_subjects: { level: 1, readOnly: true, description: "The competitors, markets and topics the user follows, with the latest findings.", schema: z.strictObject({}), run: () => market.subjects.list().map((s) => ({ id: s.id, kind: s.kind, name: s.name, url: s.url, last_checked: s.last_checked_at, latest: s.profile })) },
   save_market_findings: {
     level: 1, description: "Save findings about a competitor, market or topic. Use subject_id for one the user already follows, or give a name to follow a new one.",
@@ -110,7 +115,10 @@ export const TOOLS = {
     run(d, { run }) {
       if (studio.list({ game: true }).some((g) => g.title.toLowerCase() === d.title.trim().toLowerCase())) throw new Error("There is already a game with that name. Choose another, or update that one in its own task.");
       const corrected = [], evidence = sourced(d.evidence, run.id, corrected), p = studio.create({ title: d.title, type: d.platform, goal: d.summary, design: { ...given(d.design), genre: d.genre, evidence } });
-      return { saved: true, id: p.id, title: p.title, platform: p.typeLabel, corrected };
+      // A game the user chose for this task stays its game. Otherwise the newest concept is, so its design can follow at once.
+      const own = workspaceOf(run), mine = !own || db.prepare("SELECT 1 FROM run_tool_calls WHERE run_id = ? AND tool = 'save_game_concept' AND status = 'ok' AND json_extract(result, '$.id') = ?").get(run.id, own);
+      if (mine) setWorkspace(run, p.id);
+      return { saved: true, id: p.id, title: p.title, platform: p.typeLabel, this_task_now_works_on: mine ? p.title : studio.get(own).title, corrected };
     },
   },
   update_game_design: {
@@ -140,8 +148,7 @@ export const TOOLS = {
     run(d, { run }) {
       if (workspaceOf(run)) throw new Error("This task already has a workspace.");
       const p = studio.create({ ...d, projectId: run.project_id && !db.prepare("SELECT 1 FROM studio_projects WHERE project_id = ?").get(run.project_id) ? run.project_id : null });
-      db.prepare("UPDATE agent_runs SET input = json_set(input, '$.studioId', ?), project_id = ? WHERE id = ?").run(p.id, p.projectId, run.id);
-      run.project_id = p.projectId;
+      setWorkspace(run, p.id);
       return { created: true, workspace: p.id, files: p.fileList.map((f) => f.path) };
     },
   },
@@ -214,7 +221,7 @@ export const TOOLS = {
   },
   draft_message: { level: 1, description: "Write an email or message for the user to send themselves. It is saved to notes, not sent.", schema: z.strictObject({ to: S(200), subject: S(200), body: S(10_000) }), run: ({ to, subject, body }) => { const n = notes.create({ title: `Draft: ${subject}`, body: `To: ${to}\nSubject: ${subject}\n\n${body}`, tags: "draft, agent" }); return { saved_as_draft: true, sent: false, id: n.id }; } },
   schedule_agent_task: {
-    level: 2, description: "Make an agent task repeat. The user must approve, because it spends money each time.", schema: z.strictObject({ name: S(80), agent: z.enum(["business_research", "market_intelligence", "game_design", "content", "trading", "finance", "operations"]), objective: S(500), time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), days: z.array(z.number().int().min(0).max(6)).min(1).max(7).describe("0 is Sunday"), reason: S(500) }),
+    level: 2, description: "Make an agent task repeat. The user must approve, because it spends money each time.", schema: z.strictObject({ name: S(80), agent: z.enum(["business_research", "market_intelligence", "finance", "operations"]), objective: S(500), time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), days: z.array(z.number().int().min(0).max(6)).min(1).max(7).describe("0 is Sunday"), reason: S(500) }),
     approval: (d) => { const cap = sableSettings().runCapPence, n = new Set(d.days).size; return { title: `Repeat “${d.name}” ${n === 7 ? "every day" : `${n} day${n === 1 ? "" : "s"} a week`} at ${d.time}`, payload: { name: d.name, agent: d.agent, objective: d.objective, time: d.time, days: [...new Set(d.days)].sort(), budgetPence: cap }, consequences: "SABLE will run this by itself until you switch it off in Automations.", costNote: `Up to ${gbp(cap)} each time, so at most ${gbp(Math.round(cap * n * 52 / 12))} a month`, reversible: true }; },
     async run(_, ctx) { const { routines } = await import("../services/automations.js"), p = ctx.payload; const r = routines.create({ name: p.name, description: "Repeating agent task, approved by you", schedule: { type: "custom", time: p.time, days: p.days }, actions: [{ type: "agent_task", agent: p.agent, objective: p.objective, budgetPence: p.budgetPence }] }); return { scheduled: true, id: r.id, next: r.next_local }; },
   },

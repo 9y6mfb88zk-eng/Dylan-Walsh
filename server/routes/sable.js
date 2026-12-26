@@ -24,7 +24,7 @@ import { describeAgents, AGENTS } from "../sable/agents.js";
 import { needPermission, taskCovered } from "../ai/policy.js";
 import { aiBrief } from "./ai.js";
 import { TOOLS } from "../sable/tools.js";
-import { startRun } from "../sable/service.js";
+import { startRun, mountBackground } from "../sable/service.js";
 import { workerStatus } from "../sable/worker.js";
 
 export const router = express.Router();
@@ -110,6 +110,7 @@ router.delete("/api/runs/:id", wrap((req, res) => { runs.remove(req.params.id); 
 router.post("/api/agents/stop", wrap((req, res) => res.json(runs.halt({ by: by(req), reason: req.body?.reason }))));
 router.post("/api/agents/release", wrap((req, res) => res.json(runs.unhalt({ by: by(req), resumeAll: req.body?.resumeAll === true }))));
 
+mountBackground(router);
 router.get("/api/approvals", (req, res) => res.json(approvals.list({ status: req.query.status === "all" ? "all" : "pending" })));
 router.get("/api/approvals/:id", (req, res) => send(res, approvals.get(req.params.id)));
 router.post("/api/approvals/:id", wrap((req, res) => res.json(approvals.decide(req.params.id, req.body?.decision, { deviceId: by(req), note: req.body?.note }))));

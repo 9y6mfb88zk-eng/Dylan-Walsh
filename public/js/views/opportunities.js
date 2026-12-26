@@ -18,7 +18,7 @@ export async function render(root, ctx, params = {}) {
     <div class="split"><div class="stack stick"><div class="spread"><div class="seg">${[["open", "Open"], ["converted", "Projects"], ["rejected", "Rejected"]].map(([k, l]) => `<button data-s="${k}">${l}</button>`).join("")}</div><button class="btn small ghost" id="cmp" hidden></button></div><div class="stack" style="gap:6px" id="oL"></div></div><div id="oD"></div></div>`;
   $("#addO", root).onclick = () => edit(); $("#findO", root).onclick = () => newRun({ agent: "business_research", objective: "" });
   $$("[data-s]", root).forEach((b) => b.onclick = () => { show = b.dataset.s; sel = null; load(); });
-  askBar($("#ask", root), { agent: "business_research", ctx, label: "What kind of opportunity are you looking for?", placeholder: "Find a service small businesses are willing to pay for every month", examples: ["Find five opportunities that could realistically make £3,000 a month in profit", "Find an industry with problems current software doesn't solve well", "Find an opportunity that costs little to start"] }).then((b) => { bar = b; });
+  askBar($("#ask", root), { agent: "business_research", ctx, label: "What kind of opportunity are you looking for?", placeholder: "Find a service small businesses are willing to pay for every month", examples: ["Find five opportunities that could realistically make £3,000 a month in profit", "Find an industry with problems current software doesn't solve well", "Find five ideas I could start with £100 to £500"] }).then((b) => { bar = b; });
   await load(); if (params.new) edit();
 }
 const soon = debounce(() => load(), 250);
