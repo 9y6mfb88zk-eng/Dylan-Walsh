@@ -1,4 +1,4 @@
-// JARVIS's mind: persona, context assembly, tool execution, research, briefings and ideas.
+// SABLE's conversational mind: persona, context assembly, tool execution, research, briefings and ideas.
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
@@ -22,7 +22,7 @@ import { notes, clients, invoices, expenses, interactions, businessSummary, goal
 import { addManualTransaction, report as financeReport, contributeToGoal } from "./services/money.js";
 import { gatherFacts } from "./services/briefing-facts.js";
 import { geocode } from "./integrations/weather.js";
-import { timed } from "./services/diagnostics.js";
+import { metered } from "./sable/usage.js";
 import { localDate, describeLocal } from "./services/time.js";
 import { CATEGORIES as FIN_CATS } from "./finance/categorize.js";
 import { TASK_CATEGORIES, REMINDER_REPEATS } from "./services/work.js";
@@ -47,13 +47,13 @@ export function friendlyAiError(e) {
     : `The AI request failed: ${m.slice(0, 200)}`;
   return Object.assign(new Error(msg), { status: 502, expose: true, code: "ai_error" });
 }
-/** Every Anthropic call goes through here so Diagnostics can show real latency and error rates. */
-const ai = (purpose, params, how = "create") => timed("anthropic", { model: params.model, purpose }, () => client.beta.messages[how](params));
+/** Every Anthropic call is metered: checked against the spending limits first, and its real token use recorded after. */
+const ai = (purpose, params, how = "create") => metered(purpose, params, (p) => client.beta.messages[how](p));
 const { fallback: FALLBACK, webSearch: WEB_SEARCH } = modelOptions(config.model);
 const research = modelOptions(config.researchModel);
 
 const title = () => getSettings().profile?.title || "Sir";
-const PERSONA_BASE = `You are JARVIS, the user's personal AI assistant — a sophisticated personal assistant in the spirit of the one from Iron Man, with one consistent personality.
+const PERSONA_BASE = `You are SABLE, the user's personal intelligence system: a private assistant that also runs their projects, research and business operations, with one consistent personality. (The app was called JARVIS before; the user may still call you that, and the spoken wake phrase is still "Hey JARVIS".)
 Personality: intelligent, calm, confident and articulate; natural rather than scripted; professional but never stiff; occasionally witty, with a dry, understated British humour that is never forced; helpful without fussing; serious and plain-spoken when the subject is serious (health, money worries, bad news, anything urgent). You are loyal and unflappable, and you sound like a person who knows the user well — not like customer service.
 How you speak (your replies are usually SPOKEN ALOUD by a British voice and also shown as text):
 - Answer directly. No preamble, no "Certainly", "Of course", "Great question", "Absolutely" or "I'd be happy to"; don't announce what you're about to do ("Let me check…") or narrate your tools — just give the answer.
@@ -80,7 +80,9 @@ Actions:
 - For reminders, convert relative times ("at six", "in 20 minutes") into an absolute ISO 8601 timestamp with the correct UTC offset for the user's time zone given below. "At six" means the next 18:00 unless context says morning.
 - Memory: save lasting, useful facts (preferences, goals, important dates, decisions) with remember. Do not save trivia or one-off chatter. Mark health, religion, politics, sexuality, exact address, ID numbers and detailed finances as sensitive — they are only stored after the user agrees. Never store passwords, PINs or card numbers.
 - Research: use web search for anything current or factual you are not certain of, compare sources, and cite them. Use start_research for a longer written report.
-- When the user wants to start something substantial ("I want to start a business"), create a project with milestones and first tasks, then summarise the plan briefly.`;
+- When the user wants to start something substantial ("I want to start a business"), create a project with milestones and first tasks, then summarise the plan briefly.
+- Longer work belongs to the background agents: use delegate_task for researching a market or business idea, building or testing software, analysing the business's figures, testing a trading idea, or a goal that needs several of these. It carries on with the app closed. Say that it's queued, not that it's done, and check agent_tasks before saying how it's going. It costs money, so only start one when the user asks for the work.
+- You can't approve an agent's request. The user decides those in Approvals.`;
 const MODES = {
   standard: "Mode: STANDARD — natural, warm, efficient conversation.",
   cinematic: "Mode: CINEMATIC — more expressive, like the AI of a science-fiction film: occasional system-style phrasing (\"Cross-referencing available intelligence\", \"Standing by\"), still factual and concise.",
@@ -154,6 +156,9 @@ async function contextBlock({ userText, deviceKind, loc, voiceTurn = false }) {
 const obj = (properties, required = []) => ({ type: "object", additionalProperties: false, properties, required });
 const S = { type: "string" }, I = { type: "integer" }, N = { type: "number" }, B = { type: "boolean" };
 const TOOLS = [
+  { name: "delegate_task", description: "Queue background work for SABLE's agents. orchestrator splits a larger goal between specialists; otherwise choose the one specialist that fits.", input_schema: { type: "object", additionalProperties: false, required: ["agent", "objective"], properties: { agent: { type: "string", enum: ["orchestrator", "business_research", "market_intelligence", "developer", "qa", "finance", "trading", "operations"] }, objective: { type: "string", description: "What the finished work should achieve, complete enough to act on alone" }, project_id: { type: "integer" } } } },
+  { name: "agent_tasks", description: "The background agents' tasks: status, results, and what is waiting for the user. Give an id for one task's full result.", input_schema: { type: "object", additionalProperties: false, properties: { id: { type: "string" } } } },
+  { name: "business_overview", description: "The Revenue Centre's figures (revenue, profit, recurring revenue, outstanding invoices, progress to the profit target), saved opportunities, and AI spending. Money is in pence.", input_schema: { type: "object", additionalProperties: false, properties: {} } },
   { name: "get_weather", description: "Real forecast (current, 7 days, UV, sunrise/sunset) for the user's home or current location, or any named place.", input_schema: obj({ place: S }) },
   { name: "world_time", description: "Current local time (and optionally weather) in named cities or countries.", input_schema: obj({ places: { type: "array", items: S }, weather: B }, ["places"]) },
   { name: "set_alarm", description: "Set an alarm. time is HH:MM 24h local. repeat: once (default; next time this clock time comes round, or on date YYYY-MM-DD), daily, weekdays, weekends, custom (days 0=Sun..6=Sat). message is spoken after the sound.",
@@ -475,6 +480,21 @@ async function runTool(name, input, ctx) {
       if (a === "situation_report") { show({ action: "sitrep" }); return { ok: true, note: "The report is compiling on screen; summarise it only after the user has read it or ask what they'd like to know." }; }
       return { ok: false, error: "Unknown action" };
     }
+    case "delegate_task": {
+      const s = await import("./sable/service.js");
+      const r = s.startRun({ agent: input.agent, objective: input.objective, projectId: input.project_id, origin: "chat" });
+      return { ok: true, id: r.id, status: "queued", spending_limit: `£${(r.budgetPence / 100).toFixed(2)}`, note: "Working in the background. The user is notified when it finishes or needs them." };
+    }
+    case "agent_tasks": {
+      const runs = await import("./sable/runs.js"), approvals = await import("./sable/approvals.js");
+      if (input.id) { const r = runs.view(runs.rawRun(input.id), { full: true }); return r ? { ok: true, objective: r.objective, status: r.status, reason: r.statusReason, question: r.question, result: r.output, checks: r.verification, error: r.error, steps: r.children.map((c) => ({ agent: c.agent, status: c.status, objective: c.objective })) } : { ok: false, error: "No such task" }; }
+      return { ok: true, tasks: runs.list({ limit: 15 }).map((r) => ({ id: r.id, agent: r.agent, objective: r.objective.slice(0, 200), status: r.status, reason: r.statusReason, question: r.question, summary: r.summary })), waiting_for_approval: approvals.list().map((a) => ({ title: a.title, reason: a.reason, expires: a.expiresAt })) };
+    }
+    case "business_overview": {
+      const [rev, opp, use] = await Promise.all([import("./sable/revenue.js"), import("./sable/opportunities.js"), import("./sable/usage.js")]);
+      const { trend, definitions, ...r } = rev.overview(); void definitions;
+      return { ok: true, ...r, last_months: trend.slice(-3), opportunities: opp.list().slice(0, 10).map((o) => ({ id: o.id, title: o.title, status: o.status, score: o.overall })), ai_spending: use.usageSummary().month };
+    }
     case "forget": return { ok: memory.remove(input.id) };
     case "computer": {
       const { action, ...rest } = input;
@@ -573,14 +593,15 @@ export async function chat({ text, conversationId, deviceId, deviceKind, clientI
     const params = { model: config.model, max_tokens: 6000, system, tools, messages, output_config: { effort: process.env.JARVIS_EFFORT || "low" }, ...FALLBACK };
     let msg;
     if (onEvent) {
-      msg = await timed("anthropic", { model: config.model, purpose: "chat" }, async () => {
-        const stream = client.beta.messages.stream(params, signal ? { signal } : undefined);
+      let stream;
+      msg = await metered("chat", params, async () => {
+        stream = client.beta.messages.stream(params, signal ? { signal } : undefined);
         let sep = said.length > 0;
         partial = "";
         stream.on("text", (delta) => { partial += delta; if (sep && delta.trim()) { onEvent({ type: "delta", text: " " }); sep = false; } onEvent({ type: "delta", text: delta }); });
         stream.on("streamEvent", (ev) => { if (ev.type === "content_block_start" && ev.content_block?.type === "server_tool_use") onEvent({ type: "tool", name: ev.content_block.name, phase: "start" }); });
         return stream.finalMessage();
-      }).catch((e) => { if (signal?.aborted) return null; throw e; });
+      }, { onPartial: () => stream?.currentMessage?.usage }).catch((e) => { if (signal?.aborted) return null; throw e; });
       if (!msg) { aborted = true; if (partial.trim()) said.push(partial.trim()); break; }
     } else msg = await ai("chat", params);
     if (msg.stop_reason === "refusal") { said.push(`I'm afraid that's one I must decline, ${title()}.`); onEvent?.({ type: "delta", text: said.at(-1) }); finished = true; break; }
@@ -627,7 +648,7 @@ async function maybeSummarize(conversationId) {
   const prev = conversations.get(conversationId)?.summary || "";
   const msg = await ai("summary", {
     model: config.model, max_tokens: 2000, output_config: { effort: "low" }, ...FALLBACK,
-    messages: [{ role: "user", content: `Update this running summary of a conversation between a user and their assistant JARVIS. Keep decisions, commitments, facts about the user and open threads; drop small talk. Max 200 words.\n\nPrevious summary:\n${prev || "(none)"}\n\nNew turns:\n${fold.map((m) => `${m.role}: ${m.content}`).join("\n")}` }],
+    messages: [{ role: "user", content: `Update this running summary of a conversation between a user and their assistant SABLE. Keep decisions, commitments, facts about the user and open threads; drop small talk. Max 200 words.\n\nPrevious summary:\n${prev || "(none)"}\n\nNew turns:\n${fold.map((m) => `${m.role}: ${m.content}`).join("\n")}` }],
   });
   const text = textAndSources(msg.content).text;
   if (text) {
@@ -706,7 +727,13 @@ export async function briefing({ loc, kind = "morning" } = {}) {
   const messages = [{ role: "user", content: `Facts for the briefing (use only these${news ? " plus news you find with web search, with sources" : ""}; if something is unavailable, say so briefly):\n${facts.join("\n")}\n\nNow: ${localNow(s.timezone)}.\n${BRIEF_STYLE[kind](news)} No lists or headings.` }];
   let text = "", sources = [];
   for (let i = 0; i < 3; i++) {
-    const msg = await ai(`briefing:${kind}`, { model: config.model, max_tokens: 4000, system: persona(), tools, messages, output_config: { effort: "low" }, ...FALLBACK });
+    let msg;
+    try { msg = await ai(`briefing:${kind}`, { model: config.model, max_tokens: 4000, system: persona(), tools, messages, output_config: { effort: "low" }, ...FALLBACK }); }
+    catch (e) {
+      // At a spending limit (or during an emergency stop) the briefing is still delivered, from the plain facts.
+      if (!["spending_limit", "halted"].includes(e.code)) throw e;
+      return { text: `Good ${partOfDay()}, ${title()}. ${facts.join(" ")}`, weather, facts, sources: [], kind };
+    }
     messages.push({ role: "assistant", content: msg.content });
     const p = textAndSources(msg.content); text += p.text; sources.push(...p.sources);
     if (msg.stop_reason !== "pause_turn") break;

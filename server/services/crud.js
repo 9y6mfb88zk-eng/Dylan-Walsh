@@ -13,7 +13,7 @@ function coerce(name, spec, v) {
   }
   switch (spec.type) {
     case "text": { const s = String(v).trim(); if (spec.required && !s) throw bad(`${spec.label || name} is required`); return s.slice(0, spec.max || 2000); }
-    case "int": { const n = Math.round(Number(v)); if (!Number.isFinite(n)) throw bad(`${name} must be a number`); return spec.min != null ? Math.max(spec.min, spec.max != null ? Math.min(spec.max, n) : n) : n; }
+    case "int": { const n = Math.round(Number(v)); if (!Number.isFinite(n)) throw bad(`${name} must be a number`); if (n < 0 && spec.min >= 0) throw bad(`${name} can't be negative`); return spec.min != null ? Math.max(spec.min, spec.max != null ? Math.min(spec.max, n) : n) : n; }
     case "num": { const n = Number(v); if (!Number.isFinite(n)) throw bad(`${name} must be a number`); return n; }
     case "bool": return v === true || v === 1 || v === "1" || v === "true" ? 1 : 0;
     case "date": { const s = String(v).slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) throw bad(`${name} must be a date (YYYY-MM-DD)`); return s; }

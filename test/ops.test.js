@@ -5,6 +5,9 @@ import assert from "node:assert/strict";
 import { startMock } from "./mock-upstream.js";
 import { startServer, Device, sleep } from "./helpers.js";
 
+// A trip in the near future, relative to today: the situation report leaves out trips that have ended.
+const inDays = (n) => new Date(Date.now() + n * 86400_000).toISOString().slice(0, 10);
+const TRIP = { start: inDays(20), end: inDays(24) };
 let mock, srv, d;
 before(async () => {
   mock = await startMock(); srv = await startServer(mock, { SENTINEL_CHECK_SECONDS: "3600" });
@@ -63,8 +66,8 @@ test("Wayfinder: destination research returns real weather, FCDO advice, airport
 });
 
 test("Wayfinder: plan a trip — saved with real research and an AI draft that is labelled; routes use the router's figures", async () => {
-  const t = (await d.call("/api/wayfinder/plan", { method: "POST", body: { destination: "Larnaca", days: 5, kind: "hiking", start: "2026-12-01" } })).data;
-  assert.equal(t.op, "wayfinder"); assert.equal(t.kind, "expedition"); assert.equal(t.data.depart, "2026-12-01"); assert.equal(t.data.return, "2026-12-05");
+  const t = (await d.call("/api/wayfinder/plan", { method: "POST", body: { destination: "Larnaca", days: 5, kind: "hiking", start: TRIP.start } })).data;
+  assert.equal(t.op, "wayfinder"); assert.equal(t.kind, "expedition"); assert.equal(t.data.depart, TRIP.start); assert.equal(t.data.return, TRIP.end);
   assert.ok(t.data.itinerary.every((x) => x.by === "AI draft")); assert.equal(t.data.aiDraft, true);
   assert.ok(t.data.budget.items.every((x) => x.estimate && x.by === "AI estimate"), "cost estimates labelled");
   assert.ok(t.data.checklist.some((c) => /Check-in time agreed/.test(c.text)), "expedition checklist");

@@ -53,7 +53,7 @@ export const config = {
   demoFinance: bool(env.JARVIS_DEMO_FINANCE, false),
 
   // Scheduler
-  ideasEveryMinutes: Number(env.IDEAS_EVERY_MINUTES || 30),
+  ideasEveryMinutes: Number(env.IDEAS_EVERY_MINUTES || 1440),
   ideasEnabled: bool(env.IDEAS_ENABLED, true),
   briefingTime: env.BRIEFING_TIME || "07:00",
   reminderPollSeconds: Number(env.REMINDER_POLL_SECONDS || 20),

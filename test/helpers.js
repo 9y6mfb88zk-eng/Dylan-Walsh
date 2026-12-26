@@ -11,7 +11,7 @@ export async function startServer(mock, extraEnv = {}, port = 3900 + Math.floor(
   // A server left running on this port by an interrupted run would answer instead of the new one (with its own,
   // already set-up data), so refuse to start rather than test the wrong server.
   try { await fetch(`http://127.0.0.1:${port}/api/health/ping`, { signal: AbortSignal.timeout(1500) }); throw new Error(`port ${port} is already in use by another server (a JARVIS left over from an interrupted test run?)`); } catch (e) { if (/already in use/.test(e.message)) throw e; }
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "jarvis-test-"));
+  const dataDir = extraEnv.JARVIS_DATA_DIR || fs.mkdtempSync(path.join(os.tmpdir(), "jarvis-test-"));
   const proc = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", path.join(ROOT, "server/index.js")], {
     cwd: ROOT,
     env: { PATH: process.env.PATH, PORT: String(port), JARVIS_DATA_DIR: dataDir, JARVIS_SETUP_TOKEN: "SETUP-1234", IDEAS_ENABLED: "false", REMINDER_POLL_SECONDS: "1", ...mock.env, ...extraEnv },

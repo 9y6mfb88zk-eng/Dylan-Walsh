@@ -239,3 +239,44 @@ export function csrf(req, res, next) {
   if (req.headers["x-jarvis"] !== "1") return res.status(403).json({ error: "Missing request header." });
   next();
 }
+
+// ---------------- Password recovery (no email service, so single-use codes the owner prints or stores)
+/** Replace all recovery codes. The codes are returned once and only their hashes are kept. */
+export function createRecoveryCodes(userId, password) {
+  const user = db.prepare("SELECT * FROM users WHERE id = ?").get(userId);
+  if (!verifyPassword(password || "", user.password_hash)) throw Object.assign(new Error("That password is incorrect."), { status: 401 });
+  const codes = Array.from({ length: 8 }, () => { const c = shortCode() + shortCode(); return c.match(/.{4}/g).join("-"); });
+  tx(() => {
+    db.prepare("DELETE FROM recovery_codes WHERE user_id = ?").run(userId);
+    for (const c of codes) db.prepare("INSERT INTO recovery_codes (user_id, code_hash) VALUES (?, ?)").run(userId, sha256(c.replaceAll("-", "")));
+  });
+  return codes;
+}
+export const recoveryCodesLeft = (userId) => db.prepare("SELECT COUNT(*) AS n FROM recovery_codes WHERE user_id = ? AND used_at IS NULL").get(userId).n;
+
+/** Set a new password with a recovery code. Every device is signed out; the code can't be used again. */
+export function recover({ code, password, deviceName, ua = "", ip }) {
+  const lim = hit(`recover:${ip}`, 5, 15 * 60_000);
+  if (!lim.ok) throw Object.assign(new Error(`Too many attempts. Try again in ${Math.ceil(lim.retryAfter / 60)} minutes.`), { status: 429 });
+  const row = db.prepare("SELECT * FROM recovery_codes WHERE code_hash = ? AND used_at IS NULL").get(sha256(String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "")));
+  if (!row) { audit("recovery.failed", { ip }); throw Object.assign(new Error("That recovery code isn't valid, or has been used already."), { status: 401 }); }
+  validatePassword(password);
+  return tx(() => {
+    db.prepare("UPDATE recovery_codes SET used_at = ? WHERE id = ?").run(iso(Date.now()), row.id);
+    db.prepare("UPDATE users SET password_hash = ?, password_changed_at = datetime('now') WHERE id = ?").run(hashPassword(password), row.user_id);
+    db.prepare("UPDATE sessions SET revoked_at = datetime('now') WHERE revoked_at IS NULL").run();
+    const dev = createDevice(row.user_id, { name: deviceName, ua });
+    audit("recovery.success", { deviceId: dev.id, ip });
+    return { token: createSession(dev.id), device: dev };
+  });
+}
+
+/** Delete the account and everything in it. SABLE returns to first-time setup. Backups are removed too. */
+export function deleteAccount(userId, password) {
+  const user = db.prepare("SELECT * FROM users WHERE id = ?").get(userId);
+  if (!verifyPassword(password || "", user.password_hash)) throw Object.assign(new Error("That password is incorrect."), { status: 401 });
+  const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name != 'schema_migrations'").all().map((t) => t.name).filter((n) => !/_(data|idx|content|docsize|config)$/.test(n));
+  db.exec("PRAGMA foreign_keys = OFF; BEGIN");
+  try { for (const t of tables) db.exec(`DELETE FROM "${t}"`); db.exec("COMMIT"); } catch (e) { db.exec("ROLLBACK"); throw e; } finally { db.exec("PRAGMA foreign_keys = ON"); }
+  db.exec("VACUUM");
+}

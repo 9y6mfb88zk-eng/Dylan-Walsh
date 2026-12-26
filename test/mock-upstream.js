@@ -48,7 +48,7 @@ function writeSSE(res, m) {
     } else if (b.type === "tool_use") {
       ev("content_block_start", { index: i, content_block: { type: "tool_use", id: b.id, name: b.name, input: {} } });
       ev("content_block_delta", { index: i, delta: { type: "input_json_delta", partial_json: JSON.stringify(b.input) } });
-    }
+    } else ev("content_block_start", { index: i, content_block: b });
     ev("content_block_stop", { index: i });
   });
   ev("message_delta", { delta: { stop_reason: m.stop_reason, stop_sequence: null }, usage: { output_tokens: 10 } });
@@ -68,6 +68,53 @@ async function writeSSESlow(res, m, delayMs) {
   res.end();
 }
 
+/** A scripted "agent" for the default case: does the sensible thing for each specialist, using the real tool names. */
+const result = (o) => ({ summary: "Done.", report: "", statements: [], confidence: "medium", next_steps: [], ...o });
+export function agentTurn(body) {
+  const sys = JSON.stringify(body.system), last = body.messages.at(-1), first = body.messages[0].content;
+  const agent = (sys.match(/# (Business research|Market intelligence|Software development|Quality assurance|Financial analysis|Trading research|Operations)/) || [])[1];
+  const used = body.messages.filter((m) => m.role === "assistant").flatMap((m) => m.content).filter((b) => /tool_use/.test(b.type)).map((b) => b.name);
+  const results = Array.isArray(last.content) ? last.content.filter((b) => b.type === "tool_result") : [];
+  return { agent, used, results, objective: (String(first).match(/# Objective\n([^\n]*)/) || [])[1] || "", last };
+}
+const PAGES = [{ url: "https://example.org/market-report", title: "Small gym software: market report" }, { url: "https://example.com/pricing", title: "Pricing — ExampleGym" }];
+/** A web search as the API returns it: the call, then its results, then cited text. */
+export const searchTurn = (h, query = "gym booking software price") => { const id = `srvtoolu_${Math.random().toString(36).slice(2)}`; return [
+  { type: "server_tool_use", id, name: "web_search", input: { query } },
+  { type: "web_search_tool_result", tool_use_id: id, content: PAGES.map((p) => ({ type: "web_search_result", ...p, encrypted_content: "x", page_age: null })) },
+  { type: "text", text: "ExampleGym charges £49 a month.", citations: [{ type: "web_search_result_location", url: PAGES[1].url, title: PAGES[1].title, cited_text: "£49 per month", encrypted_index: "x" }] }]; };
+function defaultAgent(body, h) {
+  const { agent, used } = agentTurn(body), use = (...calls) => h.msg(calls.map(([name, input]) => ({ type: "tool_use", id: h.id(), name, input })), "tool_use");
+  const has = (n) => used.includes(n);
+  const submit = (o) => use(["submit_result", result(o)]);
+  if (agent === "Business research") {
+    if (!has("save_opportunity")) return h.msg([...searchTurn(h), { type: "tool_use", id: h.id(), name: "save_opportunity", input: { id: null, title: "Booking page for independent gyms", summary: "A simple booking page for gyms too small for full gym software.", target_customer: "Independent gyms with one site", problem: "They take bookings by phone and lose them.", revenue_model: "Monthly subscription",
+      scores: Object.fromEntries(["demand", "willingness", "competition", "differentiation", "dev_cost", "acquisition", "recurring", "operations", "regulatory", "scalability"].map((k, i) => [k, k === "scalability" ? null : { score: 5 + (i % 4), why: "Based on the sources found.", basis: i < 3 ? "evidence" : "estimate", sources: i < 3 ? [PAGES[i % 2].url] : [] }])),
+      evidence: [{ claim: "A competitor charges £49 a month", url: PAGES[1].url, kind: "external" }, { claim: "A made-up statistic", url: "https://invented.example/stat", kind: "external" }], report: { market: "Small but steady demand.", customers: "Independent gyms.", competitors: "ExampleGym at £49 a month.", pricing: "£15 to £25 a month looks possible.", costs: "Under £50 a month to run.", channels: null, risks: null, mvp: null, validation: "Call five gym owners.", projection: null } } }], "tool_use");
+    return submit({ summary: "One opportunity is worth testing: a booking page for independent gyms.", report: "## Finding\nExampleGym charges **£49 a month**, which leaves room for a simpler product.\n\n- Demand looks steady\n- Nobody has paid for this yet", statements: [{ text: "ExampleGym charges £49 a month", label: "external", sources: [PAGES[1].url], tool: "" }, { text: "Half of gyms want this", label: "external", sources: ["https://invented.example/stat"], tool: "" }, { text: "Speak to five gyms before building", label: "recommendation", sources: [], tool: "" }], next_steps: ["Speak to five gym owners"] });
+  }
+  if (agent === "Market intelligence") {
+    if (!has("save_market_findings")) return h.msg([...searchTurn(h, "ExampleGym pricing"), { type: "tool_use", id: h.id(), name: "save_market_findings", input: { subject_id: Number((String(body.messages[0].content).match(/subject_id (\d+)/) || [])[1]) || null, kind: "competitor", name: "ExampleGym", url: "https://example.com", summary: "Gym software for larger clubs, from £49 a month.", prices: [{ item: "Starter", price: "£49 a month", source: PAGES[1].url }, { item: "Invented plan", price: "£1", source: "https://nowhere.example" }], strengths: ["Well known"], weaknesses: ["Expensive for one-site gyms"], developments: [], not_found: ["Customer numbers"] } }], "tool_use");
+    return submit({ summary: "ExampleGym starts at £49 a month.", statements: [{ text: "Starter costs £49 a month", label: "external", sources: [PAGES[1].url], tool: "" }] });
+  }
+  if (agent === "Software development") {
+    if (!has("list_files")) return use(["list_files", {}]);
+    if (!has("write_files")) return use(["write_files", { files: [{ path: "price.js", content: "export const total = (n, each) => Math.round(n * each * 100) / 100;\n" }, { path: "tests/price.test.mjs", content: 'import test from "node:test";\nimport assert from "node:assert/strict";\nimport { total } from "../price.js";\ntest("adds up", () => assert.equal(total(3, 1.1), 3.3));\n' }], message: "Add price calculation" }]);
+    if (!has("run_checks")) return use(["run_checks", {}]);
+    if (/publish/i.test(agentTurn(body).objective) && !has("publish_site")) return use(["publish_site", { slug: "gym-page", reason: "You asked for it to be published." }]);
+    return submit({ summary: "Added the price calculation with a test. All checks pass.", statements: [{ text: "All tests pass", label: "verified", sources: [], tool: "run_checks" }] });
+  }
+  if (agent === "Quality assurance") return has("run_checks") ? submit({ summary: "The project's checks pass.", statements: [{ text: "Checks pass", label: "verified", sources: [], tool: "run_checks" }] }) : use(["run_checks", {}]);
+  if (agent === "Financial analysis") return has("get_financials") ? submit({ summary: "Costs are covered so far this month.", statements: [{ text: "Figures come from your records", label: "verified", sources: [], tool: "get_financials" }] }) : use(["get_financials", {}], ["calculate", { expression: "(49 - 15) * 12" }]);
+  if (agent === "Trading research") {
+    if (!has("list_market_data")) return use(["list_market_data", {}]);
+    if (!has("run_backtest")) return use(["run_backtest", { series_id: 1, kind: "sma_cross", params: { fast: 20, slow: 50 }, fee_bps: 10, spread_bps: 5, slippage_bps: 5, stop_pct: 0, size_pct: 100 }]);
+    return submit({ summary: "The rule didn't beat holding after costs.", statements: [{ text: "Tested with fees included", label: "verified", sources: [], tool: "run_backtest" }] });
+  }
+  if (!has("create_tasks")) return use(["create_tasks", { tasks: [{ title: "List five gyms to call", due: null, priority: 1 }, { title: "Write a call script", due: null, priority: 2 }] }]);
+  return submit({ summary: "Added two tasks to your list.", statements: [{ text: "Two tasks were created", label: "verified", sources: [], tool: "create_tasks" }] });
+}
+
 export function startMock() {
   const log = { anthropic: [], tts: [], stt: 0, push: [], meteo: 0, monzo: [], google: [] };
   const state = { monzoApproved: false, monzoTokenVersion: 0, googleEvents: [], adsbRemaining: 500, adsbDown: false, openskyDown: false, openskyCount: 3000, gdelt429: false, gdeltCalls: 0 };
@@ -83,7 +130,11 @@ export function startMock() {
 
   // Decide what "Claude" does, from the conversation so far.
   function anthropicReply(body) {
+    const sys = JSON.stringify(body.system || "");
+    if (/running as a background task/.test(sys)) return (state.agent || defaultAgent)(body, { msg, text, toolUse, id: () => `toolu_${++toolCounter}` });
     const fmtSchema = JSON.stringify(body.output_config?.format || "");
+    if (/depends_on/.test(fmtSchema)) return text(JSON.stringify(state.plan || { approach: "Research first, then plan the first actions.", steps: [{ key: "research", agent: "business_research", objective: "Find out whether gyms would pay for a simple booking page", depends_on: [] }, { key: "actions", agent: "operations", objective: "Turn the research into first tasks", depends_on: ["research"] }] }));
+    if (/next_steps/.test(fmtSchema) && /report/.test(fmtSchema)) return text(JSON.stringify({ summary: "Gyms look worth testing, and the first two tasks are on your list.", report: "## Answer\nStart with five phone calls.", next_steps: ["Call five gyms"] }));
     if (/executiveSummary/.test(fmtSchema)) {
       const prompt = body.messages[0].content;
       if (/Subject: John Smith of 12/.test(prompt)) return text(JSON.stringify({ privateIndividual: true, title: "x", executiveSummary: "", overview: "", keyFindings: [], timeline: [], locations: [], historicalContext: "", contradictions: [], documents: [], limitations: [] }));
@@ -162,7 +213,10 @@ export function startMock() {
     if (p === "/anthropic-401/v1/messages") return json(401, { type: "error", error: { type: "authentication_error", message: "invalid x-api-key" } });
     if (p === "/v1/messages") {
       const body = JSON.parse(raw.toString()); log.anthropic.push(body);
+      if (state.anthropicFail > 0) { state.anthropicFail--; return json(529, { type: "error", error: { type: "overloaded_error", message: "Overloaded" } }); }
+      if (state.delayMs) await new Promise((r) => setTimeout(r, state.delayMs));
       const reply = anthropicReply(body);
+      if (reply.hang) return;                             // never answers: the request stays open until the client goes away
       // "very long story": streamed slowly, so a test can interrupt it part-way (as a person would)
       const slow = body.stream && /very long story/i.test(typeof body.messages.at(-1)?.content === "string" ? body.messages.at(-1).content : "");
       if (slow) res.on("close", () => { if (!res.writableFinished) log.anthropicAborted = (log.anthropicAborted || 0) + 1; });

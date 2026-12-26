@@ -17,10 +17,13 @@ export const ACTION_TYPES = {
   smarthome: "Control an allowed smart-home device",
   ui: "Change JARVIS on the device that ran it: open a section, Mission Control, or a voice mode",
   diagnostics: "Run a quick systems check and report the result",
+  agent_task: "Give a background agent a task (uses paid AI each time)",
 };
 // Steps that change something outside JARVIS need a spoken "yes" when a macro is started by voice.
 const SAFE_COMPUTER = ["open_app", "open_url", "open_folder", "open_website"];
 export const isConsequential = (step) => step.type === "smarthome" || (step.type === "computer" && !SAFE_COMPUTER.includes(step.action));
+/** Agents that may repeat on their own. Software work and anything needing choices along the way is started by hand. */
+export const SCHEDULABLE = ["business_research", "market_intelligence", "finance", "operations"];
 const SCHEDULES = ["daily", "weekdays", "weekends", "weekly", "custom", "manual"];
 const bad = (m) => Object.assign(new Error(m), { status: 400, expose: true });
 const CATCH_UP_MS = 2 * 3600_000;   // a routine missed by less than two hours (laptop asleep) still runs on wake
@@ -38,11 +41,16 @@ function cleanActions(list) {
   return list.slice(0, 12).map((a) => {
     if (!ACTION_TYPES[a?.type]) throw bad(`Unknown step type "${a?.type}"`);
     const out = { type: a.type };
-    for (const k of ["kind", "title", "body", "text", "target", "label", "action", "entity_id", "service", "section", "mode", "level"]) if (a[k] != null) out[k] = String(a[k]).slice(0, k === "text" || k === "body" ? 500 : 120);
+    for (const k of ["kind", "title", "body", "text", "target", "label", "action", "entity_id", "service", "section", "mode", "level", "agent", "objective"]) if (a[k] != null) out[k] = String(a[k]).slice(0, ["text", "body", "objective"].includes(k) ? 500 : 120);
     if (a.minutes != null) out.minutes = Math.max(1, Math.min(240, Math.round(Number(a.minutes))));
     if (a.args && typeof a.args === "object") out.args = JSON.parse(JSON.stringify(a.args).slice(0, 2000));
     if (a.type === "briefing" && !["morning", "afternoon", "evening", "weekly"].includes(out.kind || "morning")) throw bad("Briefing kind must be morning, afternoon, evening or weekly");
     if (a.type === "sync" && !["finance", "calendar", "weather"].includes(out.target)) throw bad("Sync target must be finance, calendar or weather");
+    if (a.type === "agent_task") {
+      if (!SCHEDULABLE.includes(out.agent)) throw bad("Choose an agent that can run on a schedule");
+      if ((out.objective || "").trim().length < 3) throw bad("Say what the agent should do");
+      out.budgetPence = Math.max(1, Math.min(2000, Math.round(Number(a.budgetPence)) || 100));
+    }
     if (a.type === "ui" && !["open_section", "mission_control_on", "mission_control_off", "set_mode"].includes(out.action)) throw bad("Interface step action must be open_section, mission_control_on, mission_control_off or set_mode");
     if (a.type === "ui" && out.action === "set_mode" && !["standard", "cinematic", "concise", "professional", "focus"].includes(out.mode)) throw bad("Mode must be standard, cinematic, concise, professional or focus");
     return out;
@@ -180,6 +188,12 @@ async function runStep(step, ctx) {
       if (!ctx.deviceId) return "Interface step skipped (no device started this run)";
       const { sendToDevice } = await import("../realtime.js");
       return sendToDevice(ctx.deviceId, { type: "ui", action: step.action, section: step.section }) ? `Interface: ${step.action.replace(/_/g, " ")}${step.section ? ` (${step.section})` : ""}` : "Interface step skipped (device not connected)";
+    }
+    case "agent_task": {
+      const { startRun } = await import("../sable/service.js");
+      // One run per routine per minute, however many times the schedule fires.
+      const r = startRun({ agent: step.agent, objective: step.objective, budgetPence: step.budgetPence, permissionLevel: 1, origin: "schedule", idempotencyKey: `${ctx.routine.id}:${new Date().toISOString().slice(0, 16)}` });
+      return `Agent task queued (limit £${(r.budgetPence / 100).toFixed(2)})`;
     }
     case "diagnostics": {
       const { runLevel } = await import("./narrator.js");

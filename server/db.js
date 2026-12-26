@@ -78,8 +78,14 @@ export const DEFAULT_SETTINGS = {
   interface: { transitions: true, transitionSpeed: "normal", sound: true, soundVolume: 0.5, silent: false, reducedSound: false, reducedEffects: false, mapAutoResize: true, mapAnimate: true, activation: "full" },
   startup: { screen: "cinematic", skipAnimation: false, sound: true, volume: 0.6, silent: false, reducedAudio: false, autoOpen: false, fullDiagnostics: true },
   alarms: { defaultSound: "chime", defaultVolume: 80, gradual: true, snoozeMinutes: 10, speak: true, wakeComputer: true },
-  notifications: { sentinel: true, alarm: true, reminder: true, event: true, task: true, automation: true, project: true, system: true, research: true, idea: true, focus: true, habit: true, briefing: true, finance: true },
+  notifications: { sentinel: true, alarm: true, reminder: true, event: true, task: true, automation: true, project: true, system: true, research: true, idea: true, focus: true, habit: true, briefing: true, finance: true, agent: true, approval: true },
   focus: { workMinutes: 25, breakMinutes: 5 },
+  // SABLE platform. Money in pence. usdToGbp converts Anthropic's dollar prices for display and limits: check it now and then.
+  sable: {
+    usdToGbp: 0.8, monthlyCapPence: 3000, dailyBackgroundCapPence: 500, runCapPence: 200, concurrency: 2, approvalHours: 24,
+    targetProfitPence: 200000, cashPence: null, cashDate: null, vatRegistered: false,
+    seller: { name: "", address: "", email: "", companyNumber: "", taxNumber: "", paymentDetails: "" },
+  },
 };
 function deepMerge(a, b) {
   const out = { ...a };

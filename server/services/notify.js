@@ -5,7 +5,7 @@ import { db, getSettings } from "../db.js";
 import { broadcast, changed } from "../realtime.js";
 import { notifyAll } from "../push.js";
 
-export const KINDS = ["alarm", "reminder", "event", "task", "automation", "project", "system", "research", "idea", "focus", "habit", "briefing", "finance"];
+export const KINDS = ["alarm", "reminder", "event", "task", "automation", "project", "system", "research", "idea", "focus", "habit", "briefing", "finance", "agent", "approval"];
 
 const row = (r) => r && { ...r, data: JSON.parse(r.data || "{}") };
 

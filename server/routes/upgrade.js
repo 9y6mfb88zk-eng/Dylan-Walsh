@@ -27,6 +27,9 @@ import { changed, broadcast, sendToDevice } from "../realtime.js";
 import { localDate, describeLocal, partOfDay } from "../services/time.js";
 import * as finance from "../finance/service.js";
 import * as pending from "../services/pending.js";
+import { metered } from "../sable/usage.js";
+import * as runs from "../sable/runs.js";
+import { audited } from "../sable/revenue.js";
 
 export const router = express.Router();
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -194,7 +197,7 @@ router.post("/api/documents/:id/analyze", rateLimit({ name: "docs", limit: 10, w
     : [{ type: "document", source: { type: "text", media_type: "text/plain", data: d.text.slice(0, 180_000) }, title: d.name }];
   content.push({ type: "text", text: question || "Summarise this document for me: what it is, the key points, any figures, dates, obligations or risks, and anything I need to act on. Be concise and accurate; don't invent anything that isn't in the document." });
   try {
-    const msg = await diagnostics.timed("anthropic", { model: config.model, purpose: "document" }, () => client.beta.messages.create({ model: config.model, max_tokens: 4000, messages: [{ role: "user", content }], output_config: { effort: "low" } }));
+    const msg = await metered("document", { model: config.model, max_tokens: 4000, messages: [{ role: "user", content }], output_config: { effort: "low" } }, (p) => client.beta.messages.create(p));
     const text = msg.content.filter((b) => b.type === "text").map((b) => b.text).join("").trim();
     if (!question) R.documents.setSummary(d.id, text);
     auditFromReq(req, "document.analyzed", { id: d.id });
@@ -231,8 +234,8 @@ router.get("/api/clients/:id/interactions", (req, res) => res.json(R.interaction
 mountCrud(router, "/api/businesses", R.businesses);
 mountCrud(router, "/api/clients", R.clients, { listFilters: ["stage", "business_id"] });
 mountCrud(router, "/api/proposals", R.proposals, { listFilters: ["client_id", "status"] });
-mountCrud(router, "/api/invoices", R.invoices, { listFilters: ["client_id", "status"] });
-mountCrud(router, "/api/expenses", R.expenses, { listFilters: ["business_id"] });
+mountCrud(router, "/api/invoices", audited(R.invoices, "invoice"), { listFilters: ["client_id", "status"] });
+mountCrud(router, "/api/expenses", audited(R.expenses, "expense"), { listFilters: ["business_id"] });
 mountCrud(router, "/api/interactions", R.interactions, { listFilters: ["client_id"] });
 router.post("/api/proposals/:id/draft", rateLimit({ name: "docs", limit: 10, windowMs: 10 * 60_000 }), wrap(async (req, res) => {
   const p = R.proposals.get(req.params.id);
@@ -240,8 +243,8 @@ router.post("/api/proposals/:id/draft", rateLimit({ name: "docs", limit: 10, win
   if (!client) return res.status(503).json({ error: "Drafting needs an Anthropic API key." });
   const c = p.client_id ? R.clients.get(p.client_id) : null;
   try {
-    const msg = await diagnostics.timed("anthropic", { model: config.model, purpose: "proposal" }, () => client.beta.messages.create({ model: config.model, max_tokens: 3000, output_config: { effort: "low" },
-      messages: [{ role: "user", content: `Draft a clear, professional business proposal titled "${p.title}"${c ? ` for ${c.name}${c.company ? ` of ${c.company}` : ""}` : ""}. Amount: £${(p.amount / 100).toFixed(2)}. Notes from me: ${p.body || "(none)"}${c?.notes ? `\nClient notes: ${c.notes}` : ""}\nSections: summary, scope, deliverables, timeline, price, next steps. Use plain text with short headings. Don't invent facts about the client; leave [placeholders] where details are needed.` }] }));
+    const msg = await metered("proposal", { model: config.model, max_tokens: 3000, output_config: { effort: "low" },
+      messages: [{ role: "user", content: `Draft a clear, professional business proposal titled "${p.title}"${c ? ` for ${c.name}${c.company ? ` of ${c.company}` : ""}` : ""}. Amount: £${(p.amount / 100).toFixed(2)}. Notes from me: ${p.body || "(none)"}${c?.notes ? `\nClient notes: ${c.notes}` : ""}\nSections: summary, scope, deliverables, timeline, price, next steps. Use plain text with short headings. Don't invent facts about the client; leave [placeholders] where details are needed.` }] }, (p2) => client.beta.messages.create(p2));
     const text = msg.content.filter((b) => b.type === "text").map((b) => b.text).join("").trim();
     res.json(R.proposals.update(p.id, { body: text }));
   } catch (e) { throw friendlyAiError(e); }
@@ -346,9 +349,11 @@ void memory;
 // ---------------------------------------------------------------- Your data: export everything / delete by category (backup first)
 const EXPORT_TABLES = ["op_records", "tasks", "reminders", "projects", "milestones", "events", "memories", "notes", "documents", "saved_sources", "research", "ideas", "alarms", "alarm_events",
   "savings_goals", "debts", "bills", "budgets", "businesses", "clients", "proposals", "invoices", "business_expenses", "interactions", "saved_locations", "routines", "routine_runs",
-  "focus_sessions", "goals", "goal_milestones", "habits", "habit_checks", "briefings", "notifications", "activity", "conversations", "messages"];
+  "focus_sessions", "goals", "goal_milestones", "habits", "habit_checks", "briefings", "notifications", "activity", "conversations", "messages",
+  "agent_runs", "run_events", "run_sources", "approvals", "ai_usage", "opportunities", "opportunity_validation", "products", "subscriptions", "income", "studio_projects", "studio_commits", "studio_checks",
+  "market_subjects", "market_snapshots", "market_series", "strategies", "backtests", "paper_accounts", "paper_trades", "trading_journal", "audit_log"];
 router.get("/api/export", (req, res) => {
-  const out = { exportedAt: new Date().toISOString(), app: "JARVIS", settings: getSettings(), tables: {} };
+  const out = { exportedAt: new Date().toISOString(), app: "SABLE", settings: getSettings(), tables: {} };
   for (const t of EXPORT_TABLES) { try { out.tables[t] = db.prepare(`SELECT * FROM ${t}`).all(); } catch {} }
   // Hand-entered money only (bank data stays with the bank); never tokens or passwords.
   try { out.tables.manual_transactions = db.prepare("SELECT * FROM fin_transactions WHERE account_id = 'manual-entries'").all(); } catch {}
@@ -358,7 +363,9 @@ router.get("/api/export", (req, res) => {
 });
 const WIPE = {
   conversations: ["messages", "conversations"], memories: ["memories"], notes: ["notes"], documents: ["documents"], research: ["saved_sources", "research", "ideas"],
-  tasks: ["tasks", "reminders"], alarms: ["alarm_events", "alarms", "alarm_sounds"], money: ["savings_goals", "debts"], business: ["interactions", "invoices", "proposals", "business_expenses", "clients", "businesses"],
+  tasks: ["tasks", "reminders"], alarms: ["alarm_events", "alarms", "alarm_sounds"], money: ["savings_goals", "debts"], business: ["income", "subscriptions", "products", "interactions", "invoices", "proposals", "business_expenses", "clients", "businesses"],
+  agents: ["approvals", "agent_runs"], opportunities: ["opportunity_validation", "opportunities"], market: ["market_snapshots", "market_subjects"],
+  studio: ["studio_checks", "studio_commits", "studio_projects", "studio_blobs"], trading: ["paper_trades", "paper_accounts", "backtests", "strategies", "trading_journal", "market_series"],
   productivity: ["habit_checks", "habits", "goal_milestones", "goals", "focus_sessions"], activity: ["notifications", "activity", "briefings"],
 };
 router.post("/api/data/wipe", (req, res) => {
@@ -370,6 +377,7 @@ router.post("/api/data/wipe", (req, res) => {
   fs.mkdirSync(dir, { recursive: true });
   const backup = `pre-delete-${scope}-${new Date().toISOString().replace(/[:.]/g, "-")}.db`;
   db.exec(`VACUUM INTO '${path.join(dir, backup).replace(/'/g, "''")}'`);
+  if (scopes.includes("agents")) for (const r of runs.list({ status: "active", limit: 1000 })) runs.cancel(r.id, { by: dev(req) });
   let rows = 0;
   db.exec("BEGIN");
   try {
@@ -379,8 +387,9 @@ router.post("/api/data/wipe", (req, res) => {
     db.exec("COMMIT");
   } catch (e) { db.exec("ROLLBACK"); throw e; }
   if (scopes.includes("documents")) { try { for (const f of fs.readdirSync(path.join(config.dataDir, "documents"))) fs.unlinkSync(path.join(config.dataDir, "documents", f)); } catch {} }
+  if (scopes.includes("studio")) fs.rmSync(path.join(config.dataDir, "studio"), { recursive: true, force: true });
   if (scopes.includes("alarms")) { try { for (const f of fs.readdirSync(path.join(config.dataDir, "sounds"))) fs.unlinkSync(path.join(config.dataDir, "sounds", f)); } catch {} }
   auditFromReq(req, "data.deleted", { scope, rows });
-  changed("tasks", "reminders", "notes", "memories", "alarms", "business", "finance", "habits", "goals", "focus", "notifications", "activity", "research", "documents", "conversations", "briefing");
+  changed("tasks", "reminders", "notes", "memories", "alarms", "business", "finance", "habits", "goals", "focus", "notifications", "activity", "research", "documents", "conversations", "briefing", "runs", "approvals", "opportunities", "market", "studio", "trading");
   res.json({ ok: true, rows, backup });
 });

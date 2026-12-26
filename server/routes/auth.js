@@ -2,7 +2,9 @@ import express from "express";
 import fs from "node:fs";
 // The app version, also when the server was started directly with node (not through npm or the Windows app).
 const PKG_VERSION = (() => { try { return JSON.parse(fs.readFileSync(new URL("../../package.json", import.meta.url), "utf8")).version || ""; } catch { return ""; } })();
+import path from "node:path";
 import QRCode from "qrcode";
+import { startWorker, stopWorker } from "../sable/worker.js";
 import { config, publicBase } from "../config.js";
 import { speechProvider, speechProviders } from "../voice.js";
 import * as auth from "../security/auth.js";
@@ -48,8 +50,14 @@ router.post("/api/pair/redeem", wrap(async (req, res) => {
   res.json({ ok: true, device, token: req.body?.wantToken ? token : undefined });
 }));
 
+router.post("/api/recover", wrap(async (req, res) => {
+  const { token, device } = auth.recover({ code: req.body?.code, password: req.body?.password, ua: req.get("user-agent") || "", ip: req.ip });
+  auth.setSessionCookie(req, res, token);
+  res.json({ ok: true, device });
+}));
+
 // ---------------- Everything below needs a session
-router.use("/api", (req, res, next) => (["/api/session", "/api/setup", "/api/login", "/api/pair/redeem", "/api/health/ping"].includes(req.path) ? next() : auth.requireAuth(req, res, next)));
+router.use("/api", (req, res, next) => (["/api/session", "/api/setup", "/api/login", "/api/pair/redeem", "/api/recover", "/api/health/ping"].includes(req.path) ? next() : auth.requireAuth(req, res, next)));
 
 router.post("/api/logout", (req, res) => {
   if (req.auth?.token) auth.revokeToken(req.auth.token);
@@ -77,5 +85,20 @@ router.post("/api/password", wrap(async (req, res) => {
   auth.changePassword(req.auth.userId, req.body?.current, req.body?.next, req.auth.deviceId);
   auditFromReq(req, "password.changed");
   res.json({ ok: true });
+}));
+router.get("/api/recovery-codes", (req, res) => res.json({ left: auth.recoveryCodesLeft(req.auth.userId) }));
+router.post("/api/recovery-codes", wrap(async (req, res) => {
+  const codes = auth.createRecoveryCodes(req.auth.userId, req.body?.password);
+  auditFromReq(req, "recovery.codes_created");
+  res.status(201).json({ codes });
+}));
+router.post("/api/account/delete", wrap(async (req, res) => {
+  if (req.body?.confirm !== "DELETE MY ACCOUNT") return res.status(400).json({ error: "Type DELETE MY ACCOUNT to confirm." });
+  stopWorker();                                  // agents must not write into a database that is being emptied
+  try { auth.deleteAccount(req.auth.userId, req.body?.password); } catch (e) { startWorker(); throw e; }
+  for (const d of ["studio", "documents", "sounds", "backups"]) fs.rmSync(path.join(config.dataDir, d), { recursive: true, force: true });
+  auth.clearSessionCookie(res);
+  startWorker();
+  res.json({ ok: true, setupCode: config.setupToken ? null : auth.setupCode() });
 }));
 router.get("/api/audit", (req, res) => res.json(recentAudit(Math.min(Number(req.query.limit || 100), 500))));

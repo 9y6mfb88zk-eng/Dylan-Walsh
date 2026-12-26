@@ -2,7 +2,7 @@
 // (invoice numbering/totals, pipeline summaries, habit streaks, focus timers, goal progress).
 import fs from "node:fs";
 import path from "node:path";
-import { db } from "../db.js";
+import { db, getSettings, kvGet, kvSet } from "../db.js";
 import { config } from "../config.js";
 import { crud } from "./crud.js";
 import { changed } from "../realtime.js";
@@ -88,7 +88,8 @@ export const proposals = crud("proposals", {
 });
 export const expenses = crud("business_expenses", {
   entity: "business", order: "date DESC, id DESC",
-  fields: { business_id: { type: "int" }, description: { type: "text", required: true, max: 200 }, amount: { type: "int", required: true, min: 0 }, category: { type: "text", max: 60, default: "general" }, date: { type: "date", required: true } },
+  fields: { business_id: { type: "int" }, description: { type: "text", required: true, max: 200 }, amount: { type: "int", required: true, min: 0 }, category: { type: "text", max: 60, default: "general" }, date: { type: "date", required: true },
+    project_id: { type: "int" }, tax_category: { type: "text", max: 40, default: "uncategorised" } },
 });
 export const interactions = crud("interactions", {
   entity: "business", order: "at DESC",
@@ -100,6 +101,7 @@ const invoiceBase = crud("invoices", {
     number: { type: "text", max: 40 }, business_id: { type: "int" }, client_id: { type: "int" }, items: { type: "json", default: "[]" }, total: { type: "int", min: 0 },
     currency: { type: "text", max: 3, default: "GBP" }, status: { type: "enum", values: ["draft", "sent", "paid", "void"], default: "draft" },
     issued: { type: "date" }, due: { type: "date" }, paid_at: { type: "date" }, notes: { type: "text", max: 5000 },
+    project_id: { type: "int" }, subtotal: { type: "int", min: 0 }, tax_rate: { type: "num", default: 0 }, tax_amount: { type: "int", min: 0, default: 0 }, seller: { type: "json", default: null },
   },
   hydrate: (i) => ({ ...i, client_name: i.client_id ? db.prepare("SELECT name FROM clients WHERE id = ?").get(i.client_id)?.name : null }),
 });
@@ -108,20 +110,43 @@ function cleanItems(items) {
     description: String(it.description || "").slice(0, 200), quantity: Math.max(0, Number(it.quantity) || 1), unit: Math.max(0, Math.round(Number(it.unit) || 0)),
   })).filter((it) => it.description);
 }
+/** Subtotal, tax and total from the lines. A tax rate is only ever what you typed: none is assumed. */
+function invoiceSums(items, taxRate) {
+  const rate = Math.max(0, Math.min(100, Number(taxRate) || 0));
+  const subtotal = items.reduce((s, i) => s + Math.round(i.quantity * i.unit), 0), tax_amount = Math.round(subtotal * rate / 100);
+  return { subtotal, tax_rate: rate, tax_amount, total: subtotal + tax_amount };
+}
+/** The next number for a year. It only goes up, so a deleted draft's number is never used again. */
+function nextInvoiceNumber() {
+  const year = new Date().getUTCFullYear(), prefix = `INV-${year}-`;
+  const used = db.prepare("SELECT number FROM invoices WHERE number LIKE ?").all(`${prefix}%`).map((r) => Number(r.number.slice(prefix.length)) || 0);
+  const n = Math.max(kvGet(`invoice.seq.${year}`, 0), ...used, 0) + 1;
+  kvSet(`invoice.seq.${year}`, n);
+  return `${prefix}${String(n).padStart(4, "0")}`;
+}
+const refuse = (m) => { throw Object.assign(new Error(m), { status: 409, expose: true }); };
 export const invoices = {
   ...invoiceBase,
   create(data = {}) {
-    const items = cleanItems(data.items);
-    const year = new Date().getUTCFullYear();
-    const n = db.prepare("SELECT COUNT(*) AS n FROM invoices WHERE number LIKE ?").get(`INV-${year}-%`).n + 1;
-    const today = localDate();
-    return invoiceBase.create({ ...data, items, total: items.reduce((s, i) => s + Math.round(i.quantity * i.unit), 0), number: data.number || `INV-${year}-${String(n).padStart(4, "0")}`, issued: data.issued || today, due: data.due || addDays(today, 30) });
+    const items = cleanItems(data.items), today = localDate();
+    return invoiceBase.create({ ...data, items, ...invoiceSums(items, data.tax_rate), seller: getSettings().sable?.seller || null, number: data.number || nextInvoiceNumber(), issued: data.issued || today, due: data.due || addDays(today, 30) });
   },
   update(id, data = {}) {
+    const cur = invoiceBase.get(id);
+    if (!cur) return null;
     const patch = { ...data };
-    if (data.items) { patch.items = cleanItems(data.items); patch.total = patch.items.reduce((s, i) => s + Math.round(i.quantity * i.unit), 0); }
+    for (const k of ["subtotal", "tax_amount", "total", "seller"]) delete patch[k];        // always calculated here
+    if ((data.items || data.tax_rate !== undefined) && cur.status !== "draft") refuse("An issued invoice can't be changed. Void it and make a new one, or record a refund.");
+    if (data.items || data.tax_rate !== undefined) { patch.items = data.items ? cleanItems(data.items) : cur.items; Object.assign(patch, invoiceSums(patch.items, data.tax_rate ?? cur.tax_rate)); }
+    // Issuing freezes your business details as they are on that day.
+    if (cur.status === "draft" && data.status === "sent") patch.seller = getSettings().sable?.seller || null;
     if (data.status === "paid" && !data.paid_at) patch.paid_at = localDate();
     return invoiceBase.update(id, patch);
+  },
+  remove(id) {
+    const cur = invoiceBase.get(id);
+    if (cur && ["sent", "paid"].includes(cur.status)) refuse("An issued invoice is a financial record and can't be deleted. Mark it as void instead.");
+    return invoiceBase.remove(id);
   },
 };
 export function businessSummary() {
