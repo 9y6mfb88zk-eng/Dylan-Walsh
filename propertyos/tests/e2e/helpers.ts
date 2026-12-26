@@ -97,10 +97,10 @@ export async function database<T extends pg.QueryResultRow>(query: string, value
 }
 
 const SHOTS = process.env.SHOTS;
-/** Opens a page at three widths and checks it fits, has a title and one main heading, and passes the automated accessibility rules. */
+/** Opens a page at four widths and checks it fits, has a title and one main heading, and passes the automated accessibility rules. */
 export async function inspect(page: Page, path: string, name: string) {
   const problems: string[] = [];
-  for (const [width, height] of [[1280, 850], [768, 1024], [360, 740]]) {
+  for (const [width, height] of [[1280, 850], [768, 1024], [360, 740], [320, 640]]) {
     await page.setViewportSize({ width, height });
     if (width === 1280) await page.goto(path);
     await expect(page.locator("h1").first()).toBeVisible();
@@ -111,11 +111,11 @@ export async function inspect(page: Page, path: string, name: string) {
       return { wide, text };
     });
     if (over.wide > 0 || over.text.length) problems.push(`${path} at ${width}: too wide by ${over.wide}, ${over.text.join(" | ")}`);
-    if (width !== 768) {
+    if (width === 1280 || width === 360) {
       const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
       problems.push(...violations.map((v) => `${path} at ${width}: ${v.id} (${v.impact}) ${v.nodes.slice(0, 3).map((n) => n.target.join(" ") + " " + (n.any[0]?.message ?? "")).join(" || ")}`));
     }
-    if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}-${width}.png`, fullPage: true });
+    if (SHOTS && width !== 320) await page.screenshot({ path: `${SHOTS}/${name}-${width}.png`, fullPage: true });
   }
   const headings = await page.locator("h1:visible").count();
   if (headings !== 1) problems.push(`${path}: ${headings} main headings`);

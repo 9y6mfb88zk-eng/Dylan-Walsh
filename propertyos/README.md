@@ -30,7 +30,7 @@ To look around with data in place, register, open an account and choose **Add sa
 | --- | --- |
 | `npm run typecheck`, `npm run lint` | Types and code rules |
 | `npm test` | Rules, sums, permissions and account isolation, against a real database |
-| `npm run build` then `npm run test:e2e` | Whole journeys in a real browser, at three screen widths, with accessibility rules |
+| `npm run build` then `npm run test:e2e` | Whole journeys in a real browser, at four screen widths, with accessibility rules |
 | `npm audit` | Known problems in packages |
 
 The tests wipe the databases they use. They refuse to run unless the database name ends in `_test` or `_e2e`. Set `TEST_DATABASE_URL` and `E2E_DATABASE_URL`, and run `npm run db:migrate` against each first. The browser tests use a stand-in for Stripe and a local mail catcher: nothing leaves your computer.

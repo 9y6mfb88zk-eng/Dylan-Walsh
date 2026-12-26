@@ -135,7 +135,7 @@ export function Segmented<T extends string>({
   className?: string;
 }) {
   return (
-    <div role="group" aria-label={label} className={clsx("inline-flex rounded-md bg-sunken p-0.5", className)}>
+    <div role="group" aria-label={label} className={clsx("inline-flex max-w-full flex-wrap rounded-md bg-sunken p-0.5", className)}>
       {options.map((o) => (
         <button
           key={o.value}

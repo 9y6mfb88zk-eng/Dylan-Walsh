@@ -75,7 +75,7 @@ function Features() {
       <div className={wrap}>
         <h2 className={`${h2} max-w-xl`}>Everything a repair touches, in one place</h2>
         <p className="mt-3 max-w-xl text-base">The report, the contractor, the quotation, the visit and the invoice all sit on the same case.</p>
-        <div className="mt-10 grid gap-4 lg:grid-cols-5">
+        <div className="mt-10 grid grid-cols-1 gap-4 lg:grid-cols-5">
           <Feature className="lg:col-span-3" title="One list of what needs you" body="Prices to approve, visits to book, invoices to pay. Decide on the spot. Everything else is with someone, and you can see who.">
             <QueueFragment />
           </Feature>
