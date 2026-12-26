@@ -88,9 +88,11 @@ test("deleting the account empties every table there is, and every file, key and
     assert.ok(names.length > 60, `${names.length} tables`);
     assert.equal((await post(me, "/api/jobs/backup")).status, 200); assert.ok(holds(dir, MARK).some((f) => f.startsWith("backups")), "the backup really holds it");
     for (const f of ["studio/1/index.html", "sounds/a.wav", "documents/b.txt", "tiles/roads/1/1/1.png", "jarvis.db.before-restore-1"]) { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), MARK); }
-    const r = await post(me, "/api/account/delete", { password: PASSWORD, confirm: "DELETE MY ACCOUNT" }); assert.equal(r.status, 200, JSON.stringify(r.data));
+    const began = new Date().toISOString(), r = await post(me, "/api/account/delete", { password: PASSWORD, confirm: "DELETE MY ACCOUNT" }); assert.equal(r.status, 200, JSON.stringify(r.data));
     const left = look(dir, (d) => tablesOf(d).filter((t) => t !== "schema_migrations").map((t) => [t, d.prepare(`SELECT * FROM "${t}"`).all()]).filter(([, rows]) => rows.length));
-    assert.deepEqual(left.filter(([t]) => t !== "kv"), [], "only an empty SABLE is left"); assert.doesNotMatch(JSON.stringify(left), new RegExp(`${MARK}|globalops|bank`));
+    // The timers go on running. One may already have noted that it ran, since the deletion, with nothing but counts in it.
+    const ranSince = ([t, rows]) => t === "service_status" && rows.every((x) => x.last_run >= began && !x.last_error && /^(\{("\w+":\d+,?)*\})?$/.test(x.detail || ""));
+    assert.deepEqual(left.filter((x) => x[0] !== "kv" && !ranSince(x)), [], "only an empty SABLE is left"); assert.doesNotMatch(JSON.stringify(left), new RegExp(`${MARK}|globalops|bank`));
     for (const word of [MARK, S.access, "scrypt$"]) assert.deepEqual(holds(dir, word), [], `no file holds ${word}`); assert.ok(!fs.existsSync(path.join(dir, "backups")), "backups are gone as well");
     assert.equal((await me.call("/api/tasks")).status, 401); assert.equal((await me.call("/api/session")).data.setupComplete, false);
     const next = await setup(s, NEW); assert.deepEqual((await next.call("/api/tasks")).data, []); assert.equal((await post(next, "/api/globalops/keys", { nasaKey: "fresh" }, "PATCH")).status, 200, "a new key is made for the next owner");
