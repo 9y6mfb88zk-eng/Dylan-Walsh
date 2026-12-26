@@ -71,7 +71,7 @@ async function googleToken() {
     const t = await google.refresh(refreshToken);
     connections.upsertTokens("google", { ...t, status: "active" });
     return t.accessToken;
-  } catch (e) { connections.setStatus(conn.id, "expired", e.message); throw e; }
+  } catch (e) { if (e.provider) throw e; connections.setStatus(conn.id, "expired", e.message); throw e; }
 }
 export async function disconnectGoogle() {
   const conn = connections.get("google");

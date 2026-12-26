@@ -2,12 +2,20 @@
 import { api } from "../api.js";
 import { $, $$, esc, gbp, toast, confirmDialog, formDialog, barChart, ago, fmtDay, toPence, pounds, localDateStr } from "../util.js";
 
-const SRC = { test: ["TEST DATA", "test"], live: ["live bank data", "ok"], calculated: ["calculated", ""], confirmed: ["confirmed", "ok"], estimated: ["your estimate", "est"], mixed: ["partly estimated", "est"], detected: ["detected pattern", "est"] };
+const SRC = { test: ["TEST DATA", "test"], live: ["bank data", "ok"], stale: ["earlier bank data", "warn"], entered: ["entered by you", ""], calculated: ["calculated", ""], confirmed: ["confirmed", "ok"], estimated: ["your estimate", "est"], mixed: ["partly estimated", "est"], detected: ["detected pattern", "est"] };
 const srcPill = (s) => `<span class="pill ${SRC[s]?.[1] || ""}">${SRC[s]?.[0] || s}</span>`;
 const CAT_LABEL = { food: "Food", shopping: "Shopping", transport: "Transport", fuel: "Fuel", bills: "Bills", subscriptions: "Subscriptions", entertainment: "Entertainment", travel: "Travel", transfers: "Transfers", income: "Income", other: "Other" };
 
 import * as pages from "./moneyviews.js";
 const VIEWS = { overview: "Overview", transactions: "Transactions", spending: "Spending", income: "Income", savings: "Savings", goals: "Goals & debts" };
+const FREQ = { weekly: "a week", monthly: "a month", yearly: "a year" };
+/** Who said so, for the transactions behind a page's totals. */
+const cameFrom = (f) => { const s = f.sources, bits = [s.bank && `${s.bank} from your bank`, s.entered && `${s.entered} entered by you`, s.test && `${s.test} TEST DATA`].filter(Boolean); return bits.length ? `This month's figures come from these transactions: ${bits.join(", ")}.` : ""; };
+/** Everything paid regularly, with its next date and what it comes to in a month. */
+function repeatPanel(f) {
+  const { items, monthlyTotal } = f.repeating, today = localDateStr();
+  return `<article class="panel" style="margin-top:14px"><div class="spread"><h3 class="h3">Subscriptions and repeating payments</h3><button class="btn tiny" id="addSub">+ Subscription or bill</button></div>${items.length ? `<ul class="list">${items.map((s) => `<li class="item"><div class="grow" style="min-width:108px"><div>${esc(s.name)} ${srcPill(s.source === "bank" ? "detected" : s.source)}</div><div class="meta">${s.next ? (s.next < today ? `Expected ${esc(fmtDay(s.next))}, not seen yet` : `Next ${s.certainty === "detected" ? "expected about " : ""}${esc(fmtDay(s.next))}`) : "Next date unknown: edit it and give the date"}${s.last ? `. Last paid ${esc(fmtDay(s.last))}` : ""}</div></div><b class="num" style="white-space:normal;text-align:right">${gbp(s.amount)} ${FREQ[s.frequency]}</b>${s.id ? `<button class="btn small ghost" data-edit="${s.id}">Edit</button><button class="x" data-delbill="${s.id}" aria-label="Delete ${esc(s.name)}">×</button>` : ""}</li>`).join("")}</ul><div class="spread" style="margin-top:10px"><span class="muted">Together, for each month</span><b class="num">${gbp(monthlyTotal)}</b></div>` : '<p class="note">None yet. Add one yourself, or SABLE lists the same payment repeating in your transactions.</p>'}</article>`;
+}
 let CTX = null, view = "overview";
 export async function render(root, ctx, params = {}) {
   CTX = ctx; view = VIEWS[params.view] ? params.view : "overview";
@@ -48,18 +56,22 @@ async function load(root) {
   if (view === "goals") { el.innerHTML = ""; return; }
   // Without a bank, what you recorded by hand still has its pages. Balances stay unknown, so those pages wait for a bank.
   const byHand = !f.accounts.length, listed = ["transactions", "spending", "income"].includes(view);
-  if (byHand && !(listed && f.recent.length)) { el.innerHTML = `${view === "overview" ? "" : `<p class="note" style="margin:0 0 12px">${listed ? "Nothing recorded yet. Press Record spending to add an entry by hand, or connect your bank." : "Savings and net worth need a bank connection, because SABLE never guesses a balance. Goals and debts you enter yourself are under Goals & debts."}</p>`}<div class="grid">${connCard}</div>`; wire(el, f); return; }
+  if (byHand && !(listed && f.recent.length)) { const repeats = view === "overview" || view === "spending" ? repeatPanel(f) : ""; el.innerHTML = `${view === "overview" ? "" : `<p class="note" style="margin:0 0 12px">${listed ? "Nothing recorded yet. Press Record spending to add an entry by hand, or connect your bank." : "Savings and net worth need a bank connection, because SABLE never guesses a balance. Goals and debts you enter yourself are under Goals & debts."}</p>`}<div class="grid">${connCard}</div>${repeats}`; wire(el, f); return; }
 
   if (view !== "overview") {
     const now = view; if (!$("#fpage", el) || $("#fpage", el).dataset.v !== now) el.innerHTML = `${f.testData ? '<div class="banner test">You are looking at clearly labelled TEST DATA from development mode. None of these figures are real.</div>' : ""}${byHand ? '<p class="note" style="margin:0 0 12px">These are only the entries you recorded by hand. No bank is connected.</p>' : ""}<div id="fpage" data-v="${now}"><p class="empty">Loading…</p></div>`;
-    try { await pages[now]($("#fpage", el), f, { L: CAT_LABEL, wire, go: (v) => { view = v; load(root); } }); } catch (e) { toast(e.message, 6000); }
+    try { await pages[now]($("#fpage", el), f, { L: CAT_LABEL, wire, repeatPanel, cameFrom, go: (v) => { view = v; load(root); } }); } catch (e) { toast(e.message, 6000); }
     return;
   }
   const p = f.position, b = p.balances;
   if (f.testData) p.lines.forEach((l) => { if (l.source === "live") l.source = "test"; });
-  const LIVE = f.testData ? "test" : "live";
+  // Bank figures count as current only while the connection works and has answered within a day.
+  const old = !f.testData && conn && (conn.status !== "active" || !(Date.now() - Date.parse(conn.last_sync_at) < 86400_000));
+  if (old) p.lines.forEach((l) => { if (l.source === "live") l.source = "stale"; });
+  const LIVE = f.testData ? "test" : old ? "stale" : "live";
   el.innerHTML = `
   ${f.testData ? '<div class="banner test">You are looking at clearly labelled TEST DATA from development mode. None of these figures are real.</div>' : ""}
+  ${old ? `<p class="note amber" style="margin:0 0 12px">The bank figures were last updated ${ago(conn.last_sync_at)}, so they may have changed since.</p>` : ""}
   <div class="grid cols-4" style="margin-bottom:14px">
     ${tile("Bank balance", p.connected ? gbp(b.currentTotal) : "—", LIVE, "Current accounts, excluding pots")}
     ${tile("Available", p.connected ? gbp(b.available) : "—", LIVE, !p.connected ? "No current account is shared" : b.overdraftUsed ? `Overdrawn by ${gbp(b.overdraftUsed)}` : "Money you can spend now")}
@@ -68,7 +80,7 @@ async function load(root) {
   </div>
   <div class="grid cols-2">
     <article class="glass panel"><div class="panel-head"><span class="label">How the figure is worked out</span></div>
-      <div class="calc">${p.lines.map((l) => `<div class="ln ${l.total ? "total" : ""}"><span>${esc(l.label)} ${l.total ? "" : srcPill(l.source)}</span><span class="num">${p.connected || (l.source !== "live" && l.source !== "test" && !l.total) ? gbp(l.amount) : "—"}</span></div>`).join("")}</div>
+      <div class="calc">${p.lines.map((l) => `<div class="ln ${l.total ? "total" : ""}"><span>${esc(l.label)} ${l.total ? "" : srcPill(l.source)}</span><span class="num">${p.connected || (!["live", "stale", "test"].includes(l.source) && !l.total) ? gbp(l.amount) : "—"}</span></div>`).join("")}</div>
       ${p.notes.length ? `<ul style="margin:10px 0 0;padding-left:18px;font-size:13px" class="muted">${p.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
       ${b.savings.total || b.creditOwed ? `<div class="grid cols-2" style="margin-top:12px;font-size:13px"><div><span class="label">Savings & pots</span><div class="mid">${gbp(b.savings.total)}</div>${b.savings.pots.map((x) => `<div class="muted">${esc(x.name)} · ${gbp(x.balance)}</div>`).join("")}</div>${b.creditOwed ? `<div><span class="label">Owed on credit</span><div class="mid">${gbp(b.creditOwed)}</div><div class="muted">Not counted as money you have.</div></div>` : ""}</div>` : ""}
     </article>
@@ -82,6 +94,7 @@ async function load(root) {
     <article class="glass panel"><div class="panel-head"><span class="label">Spending this month <span class="src">excludes transfers between your own accounts</span></span><b class="num">${gbp(f.month.spent)}</b></div>
       <div class="cat-bars">${f.month.byCategory.map((c) => { const bud = f.budgets[c.category]; return `<div class="cat-row"><span>${CAT_LABEL[c.category] || c.category}</span><div class="bar"><i style="width:${Math.round(c.share * 100)}%"></i></div><span class="num" style="text-align:right">${gbp(c.amount)}${bud ? `<br><small class="${c.amount > bud ? "" : "faint"}" style="${c.amount > bud ? "color:var(--bad)" : ""}">of ${gbp(bud)}</small>` : ""}</span></div>`; }).join("") || '<p class="muted">No spending yet this month.</p>'}</div>
       <div class="spread" style="margin-top:10px;font-size:13px"><span class="muted">Income ${gbp(f.month.income)} · Saved to pots ${gbp(p.month.savedToPots)}</span><button class="btn small ghost" id="budgets">Budgets</button></div>
+      <p class="note">${cameFrom(f)}</p>
     </article>
     <article class="glass panel"><div class="panel-head"><span class="label">Weekly spending</span><span class="faint" style="font-size:12px">last 12 weeks</span></div>
       ${barChart(f.weekly.map((w) => ({ label: new Date(w.week).toLocaleDateString("en-GB", { day: "numeric", month: "short" }), value: w.amount / 100 })), { fmt: (v) => `£${v.toFixed(2)}` })}
@@ -90,14 +103,12 @@ async function load(root) {
     </article>
   </div>
   <div class="grid cols-2" style="margin-top:14px">
-    <article class="glass panel"><div class="panel-head"><span class="label">Subscriptions</span><span class="pill est">detected from repeating payments</span></div>
-      ${f.subscriptions.length ? `<ul class="list">${f.subscriptions.map((s) => `<li class="item"><div class="grow"><div>${esc(s.name)}</div><div class="meta">last ${s.lastDate} · next expected ~${s.nextExpected}</div></div><b class="num">${gbp(s.amount)}</b></li>`).join("")}</ul><p class="faint" style="font-size:13px;margin-bottom:0">≈ ${gbp(f.subscriptions.reduce((a, s) => a + s.amount, 0))} a month</p>` : '<p class="muted">None detected yet (needs at least two monthly payments).</p>'}
-    </article>
+    <div>${repeatPanel(f).replace(' style="margin-top:14px"', "")}</div>
     ${connCard}
   </div>
   <article class="glass panel" style="margin-top:14px"><div class="panel-head"><span class="label">Recent transactions</span><span class="faint" style="font-size:12px">change a category to correct it</span></div>
     <div class="scroll-x"><table class="tbl"><thead><tr><th>Date</th><th>Description</th><th>Category</th><th style="text-align:right">Amount</th></tr></thead><tbody>
-    ${f.recent.map((t) => `<tr style="${t.declined ? "opacity:.45" : ""}"><td class="mono faint">${t.created.slice(5, 10)}</td><td>${esc(t.merchant || t.description)}${t.internal ? ' <span class="pill">internal</span>' : ""}${t.declined ? ' <span class="pill bad">declined</span>' : ""}</td>
+    ${f.recent.map((t) => `<tr style="${t.declined ? "opacity:.45" : ""}"><td class="mono faint">${t.created.slice(5, 10)}</td><td>${esc(t.merchant || t.description)}${t.source === "bank" ? "" : ` ${srcPill(t.source)}`}${t.internal ? ' <span class="pill">internal</span>' : ""}${t.declined ? ' <span class="pill bad">declined</span>' : ""}</td>
       <td><select class="inp" data-tx="${esc(t.id)}" style="padding:4px 6px;font-size:13px;width:auto">${f.categories.map((c) => `<option value="${c}" ${c === t.category ? "selected" : ""}>${CAT_LABEL[c]}</option>`).join("")}</select>${t.category !== t.auto_category ? ' <span class="pill">edited</span>' : ""}</td>
       <td class="amt ${t.amount > 0 ? "pos" : ""}">${gbp(t.amount, { sign: true })}</td></tr>`).join("")}</tbody></table></div>
   </article>`;
@@ -139,6 +150,7 @@ function wire(el, f) {
   $$("[data-share]", el).forEach((c) => c.onchange = () => api(`/api/finance/accounts/${c.dataset.share}`, { method: "PATCH", body: { shared: c.checked } }));
   $$("[data-tx]", el).forEach((s) => s.onchange = () => api(`/api/finance/transactions/${s.dataset.tx}`, { method: "PATCH", body: { category: s.value } }).then(() => toast("Category updated.")));
   $("#addBill", el)?.addEventListener("click", () => billDialog());
+  $("#addSub", el)?.addEventListener("click", () => billDialog({ category: "subscriptions" }));
   $$("[data-edit]", el).forEach((b) => b.onclick = () => billDialog(f.bills.find((x) => String(x.id) === b.dataset.edit)));
   $$("[data-delbill]", el).forEach((b) => b.onclick = async () => { if (await confirmDialog("Delete this item?", "It will no longer count towards your commitments.", { ok: "Delete", danger: true })) api(`/api/finance/bills/${b.dataset.delbill}`, { method: "DELETE" }); });
   $("#budgets", el)?.addEventListener("click", async () => {
@@ -151,18 +163,19 @@ function wire(el, f) {
 }
 
 async function billDialog(b = {}) {
-  const v = await formDialog(b.id ? "Edit item" : "Add a bill, saving or debt payment", [
+  const v = await formDialog(b.id ? "Edit item" : b.category === "subscriptions" ? "Add a subscription or bill" : "Add a bill, saving or debt payment", [
     { name: "name", label: "Name", value: b.name, required: true },
     { name: "amount", label: "Amount (£)", type: "number", step: "0.01", value: b.amount ? (b.amount / 100).toFixed(2) : "", required: true },
     { name: "kind", label: "Type", type: "select", value: b.kind || "bill", options: [["bill", "Bill"], ["saving", "Planned saving"], ["debt", "Debt repayment"]] },
     { name: "frequency", label: "How often", type: "select", value: b.frequency || "monthly", options: [["monthly", "Monthly"], ["weekly", "Weekly"], ["yearly", "Yearly"], ["once", "Once"]] },
-    { name: "day_of_month", label: "Day of month (monthly/yearly)", type: "number", value: b.day_of_month || "" },
-    { name: "date", label: "Date (one-off)", type: "date", value: b.date || "" },
+    { name: "date", label: "Date of the next payment", type: "date", value: b.next || b.date || "", hint: "Weekly, monthly and yearly payments repeat from this date." },
     { name: "certainty", label: "Is the amount fixed?", type: "select", value: b.certainty || "estimated", options: [["estimated", "No — it's my estimate"], ["confirmed", "Yes — confirmed amount"]] },
     { name: "match_text", label: "Text in the bank description (marks it paid)", value: b.match_text || "", placeholder: "e.g. VODAFONE" },
   ]);
   if (!v) return;
-  const body = { ...v, amount: Math.round(Number(v.amount) * 100), day_of_month: v.day_of_month ? Number(v.day_of_month) : null, date: v.date || null };
+  // Left alone, the date keeps the day it stands for: a payment on the 31st stays on the 31st after a shorter month.
+  const same = b.id && v.frequency === b.frequency && (v.date || "") === (b.next || b.date || ""), when = same ? { date: b.date, month: b.month, weekday: b.weekday, day_of_month: b.day_of_month } : { date: v.date || null };
+  const body = { ...v, ...when, category: b.category, amount: Math.round(Number(v.amount) * 100) };
   try { await api(b.id ? `/api/finance/bills/${b.id}` : "/api/finance/bills", { method: b.id ? "PUT" : "POST", body }); toast("Saved."); } catch (e) { toast(e.message); }
 }
 

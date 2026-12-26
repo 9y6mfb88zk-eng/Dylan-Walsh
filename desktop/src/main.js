@@ -528,15 +528,17 @@ ipcMain.on("alarm:dismiss", () => agent?.dismiss());
 ipcMain.on("alarm:audio", (_e, ok, detail) => { agent?.audioResult(ok, detail); log("alarm audio", ok ? "verified" : "FAILED", detail); });
 
 // ---------------------------------------------------------------- Permissions (never bypass the OS)
+/** The site an address belongs to. Compared whole: "http://localhost:47823@example.com" only begins like SABLE's own. */
+const originOf = (url) => { try { return new URL(url).origin; } catch { return null; } };
 function configurePermissions() {
-  const isTrusted = (wc, url) => wc === audioWin?.webContents || (url && serverOrigin() && url.startsWith(serverOrigin()));
+  const isTrusted = (wc, url) => wc === audioWin?.webContents || (!!serverOrigin() && originOf(url) === originOf(serverOrigin()));
   // Notifications from the alarm window are allowed; it never gets the microphone.
   session.defaultSession.setPermissionRequestHandler((wc, permission, cb, details) => {
     if (permission === "media") return cb(isTrusted(wc, details.requestingUrl) && (details.mediaTypes || ["audio"]).every((t) => t === "audio"));
     if (["notifications", "clipboard-sanitized-write"].includes(permission)) return cb(isTrusted(wc, details.requestingUrl));
     cb(false);
   });
-  session.defaultSession.setPermissionCheckHandler((wc, permission, origin) => (["media", "notifications"].includes(permission) ? isTrusted(wc, origin) : false));
+  session.defaultSession.setPermissionCheckHandler((wc, permission, origin, details) => (["media", "notifications"].includes(permission) && details?.mediaType !== "video" ? isTrusted(wc, origin) : false));
   if (process.platform === "win32" || process.platform === "darwin") {
     const st = systemPreferences.getMediaAccessStatus("microphone");
     if (st === "denied" || st === "restricted") { status.mic = "denied"; status.error = "Microphone access is blocked. Allow it in Windows Settings → Privacy & security → Microphone."; }

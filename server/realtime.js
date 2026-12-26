@@ -105,4 +105,8 @@ export function requestDesktop(deviceId, payload, timeoutMs = 20_000) {
   });
 }
 
+/** A device that is signed out hears nothing more: its open connections end at once. */
+export function closeDevices(which = () => true) {
+  for (const [id, set] of sockets) if (which(id)) for (const ws of set) ws.close(4401, "Signed out");
+}
 export function closeRealtime() { wss?.close(); }

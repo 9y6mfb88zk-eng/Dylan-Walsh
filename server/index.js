@@ -84,6 +84,8 @@ app.use((err, req, res, _next) => {
   const data = dbProblem(err);                          // a full disk or a locked database: say so, since the user can put it right
   if (data) err = Object.assign(new Error(data.message, { cause: err }), { status: data.status, expose: true });
   const status = err.status && err.status >= 400 && err.status < 600 ? err.status : err.type === "entity.too.large" ? 413 : 500;
+  // Its own message quotes what was sent, which can be a password.
+  if (err.type === "entity.parse.failed") return res.status(400).json({ error: "SABLE couldn't read that request." });
   if (status >= 500) { console.error("[error]", err); logError("http", err.message, { path: req.path, method: req.method, status }); }
   // Deliberate, user-facing errors (err.expose) always show their message; unexpected ones are hidden in production.
   res.status(status).json({ ...(err.request ? { request: err.request } : {}), error: status >= 500 && isProd && !err.expose ? "Something unexpected went wrong in SABLE. Details are in the server log." : err.message || "Internal error", code: err.code });

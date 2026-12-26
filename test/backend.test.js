@@ -104,7 +104,7 @@ test("conversation continues across devices and is idempotent", async () => {
   assert.equal(r.status, 200);
   assert.match(r.data.reply, /sir/);
   const req = mock.log.anthropic.at(-1);
-  assert.equal(req.model, "claude-opus-5-5");
+  assert.equal(req.model, "claude-opus-5-6");
   assert.equal(req.fallbacks, "default");
   assert.match(req.system[0].text, /JARVIS/);
   assert.ok(req.tools.some((t) => t.type === "web_search_20260209"));

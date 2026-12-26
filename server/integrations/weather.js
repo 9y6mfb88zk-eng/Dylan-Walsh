@@ -1,5 +1,6 @@
 // Real weather from Open-Meteo (no key needed). Never simulated.
 import { config } from "../config.js";
+import { ask, unreadable } from "./ask.js";
 
 const WMO = {
   0: "clear skies", 1: "mainly clear", 2: "partly cloudy", 3: "overcast",
@@ -31,10 +32,10 @@ export async function getWeather({ lat, lon, place, units = "metric" } = {}) {
     forecast_days: "7", timezone: "auto", wind_speed_unit: imperial ? "mph" : "kmh", temperature_unit: imperial ? "fahrenheit" : "celsius",
   }).toString();
 
-  const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
-  if (!res.ok) throw new Error(`Weather service error (${res.status})`);
-  const j = await res.json();
-  const c = j.current, d = j.daily, h = j.hourly || { time: [] };
+  const { r: res, j } = await ask("The weather service", url, {}, 8000);
+  if (!res.ok) throw Object.assign(new Error(`The weather service refused the request (${res.status}).`), { status: 502, expose: true });
+  const c = j.current, d = j.daily, h = Array.isArray(j.hourly?.time) && Array.isArray(j.hourly.temperature_2m) && Array.isArray(j.hourly.weather_code) ? j.hourly : { time: [] };
+  if (![c?.temperature_2m, c?.apparent_temperature, c?.wind_speed_10m].every(Number.isFinite) || typeof c.time !== "string" || !d?.time?.length || !["weather_code", "temperature_2m_max", "temperature_2m_min"].every((k) => Array.isArray(d[k]))) throw unreadable("The weather service");
   const startIdx = Math.max(0, h.time.findIndex((t) => t >= c.time.slice(0, 13)));
   const data = {
     place: place || "your location", lat, lon, timezone: j.timezone, units,
@@ -76,8 +77,7 @@ export function weatherSentence(w) {
 export async function geocode(q) {
   const u = new URL(config.geocodeUrl);
   u.search = new URLSearchParams({ name: String(q).slice(0, 80), count: "6", language: "en", format: "json" }).toString();
-  const r = await fetch(u, { signal: AbortSignal.timeout(8000) });
-  if (!r.ok) throw new Error(`Place search failed (${r.status})`);
-  const j = await r.json();
-  return (j.results || []).map((p) => ({ name: [p.name, p.admin1, p.country].filter(Boolean).join(", "), lat: p.latitude, lon: p.longitude, timezone: p.timezone }));
+  const { r, j } = await ask("The place search", u, {}, 8000);
+  if (!r.ok) throw Object.assign(new Error(`The place search refused the request (${r.status}).`), { status: 502, expose: true });
+  return (Array.isArray(j.results) ? j.results : []).map((p) => ({ name: [p.name, p.admin1, p.country].filter(Boolean).join(", "), lat: p.latitude, lon: p.longitude, timezone: p.timezone }));
 }

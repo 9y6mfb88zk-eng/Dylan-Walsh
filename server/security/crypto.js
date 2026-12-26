@@ -20,6 +20,12 @@ export function encryptionKey() {
   return (KEY = Buffer.from(fs.readFileSync(file, "utf8").trim(), "base64"));
 }
 
+/** Forget the generated key and delete its file, so nothing encrypted with it can ever be read again. The next use makes a new one. */
+export function discardKey() {
+  if (config.encryptionKey) return;
+  KEY = null; fs.rmSync(path.join(config.dataDir, "secret.key"), { force: true });
+}
+
 export function encrypt(plain) {
   if (plain == null) return null;
   const iv = crypto.randomBytes(12);

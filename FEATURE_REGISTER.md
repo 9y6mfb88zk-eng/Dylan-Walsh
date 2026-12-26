@@ -153,7 +153,7 @@ Version 7.3.0 Release Candidate 1, 26 December 2026. Every feature asked for in 
 
 | Feature | Page | Server | Data | Needs | Tests | Status | Outstanding |
 |---|---|---|---|---|---|---|---|
-| Income, expenses, profit, recurring revenue, subscriptions | `revenue.js` | `revenue.js` | income, subscriptions… | — | S, J, W | VERIFIED | — |
+| Income, expenses, profit, recurring revenue, subscriptions, next payments, project budgets, where each figure came from | `revenue.js`, `money.js` | `revenue.js`, `finance/` | income, subscriptions, projects… | — | S: `final-money.test.js`, J, W | VERIFIED | — |
 | Invoices and payment status | `business.js` | `revenue.js` | invoices | — | S, J, W | VERIFIED | You mark them paid. No card payments; not tax advice |
 | AI spending, with limits | `usage.js` | `usage.js` | ai_usage | — | S, J, W | VERIFIED | See "AI and costs" above |
 | Bank balance and transactions, read only | `money.js` | `finance` | fin_* | Monzo sign-in | S (stand-in) | REQUIRES EXTERNAL CONNECTION | — |
@@ -175,14 +175,15 @@ Version 7.3.0 Release Candidate 1, 26 December 2026. Every feature asked for in 
 | Every address refuses strangers and other websites | — | `security/` | — | — | S, W | VERIFIED | — |
 | Permission levels; approval of one exact action, once | `approvals.js` | `approvals.js` | approvals | — | S, J, W | VERIFIED | — |
 | Hostile web pages can't give an agent tools or approvals | — | `tools.js` | — | — | S | VERIFIED | Tested with scripted attacks, not against real Claude |
-| Account recovery codes, account deletion, export | `settings.js` | `security/` | recovery_codes | — | S, J | VERIFIED | — |
+| Account recovery codes, account deletion, export | `settings.js` | `security/` | recovery_codes | — | S: `final-security.test.js`, J | VERIFIED | Keys saved by the Windows app stay until you remove them |
+| An outside service is away or answers badly: clear message, your data is kept | — | `integrations/ask.js` | — | — | S: `final-security.test.js` | VERIFIED | Weather, Monzo and Google; tested with stand-ins |
 | Audit log | `diagnostics.js` | `security/` | audit_log | — | S | VERIFIED | — |
 | No paid request without permission | — | `ai/policy.js` | ai_permits | — | S: `local-ai.test.js` | VERIFIED | — |
 | Keys kept on the server, encrypted by Windows | keys window | desktop | — | — | D, W | VERIFIED | — |
 | Two-factor sign-in | — | — | — | — | — | NOT STARTED | Plan: codes from an authenticator app |
 | How long data is kept, set by you | — | fixed clean-up of diagnostics (14 to 30 days) | — | — | — | NOT STARTED | Plan: a period per kind of data in Settings |
 | Signed installer | — | — | — | A code-signing certificate | — | BLOCKED | Costs money every year; until then Windows shows a warning |
-| Up-to-date Electron | — | — | — | — | — | NOT STARTED | Electron 33 no longer gets security fixes. Upgrade and retest on Windows |
+| Up-to-date Electron | — | desktop | — | — | D, E: `electron-security.js` | TESTING | Electron 45.8.2. All Linux app tests pass. Not yet run on Windows |
 
 ## The installed Windows app
 

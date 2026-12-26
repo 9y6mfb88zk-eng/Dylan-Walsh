@@ -16,7 +16,7 @@ function coerce(name, spec, v) {
     case "int": { const n = Math.round(Number(v)); if (!Number.isFinite(n)) throw bad(`${name} must be a number`); if (n < 0 && spec.min >= 0) throw bad(`${name} can't be negative`); return spec.min != null ? Math.max(spec.min, spec.max != null ? Math.min(spec.max, n) : n) : n; }
     case "num": { const n = Number(v); if (!Number.isFinite(n)) throw bad(`${name} must be a number`); return n; }
     case "bool": return v === true || v === 1 || v === "1" || v === "true" ? 1 : 0;
-    case "date": { const s = String(v).slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) throw bad(`${name} must be a date (YYYY-MM-DD)`); return s; }
+    case "date": { const s = String(v).slice(0, 10); const t = /^\d{4}-\d{2}-\d{2}$/.test(s) ? new Date(`${s}T00:00:00Z`) : null; if (!t || Number.isNaN(t.getTime()) || t.toISOString().slice(0, 10) !== s) throw bad(`${name} must be a date (YYYY-MM-DD)`); return s; }
     case "time": { const s = String(v); if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(s)) throw bad(`${name} must be a time (HH:MM)`); return s; }
     case "datetime": { const d = new Date(v); if (Number.isNaN(d.getTime())) throw bad(`${name} must be a date and time`); return d.toISOString(); }
     case "enum": { const s = String(v); if (!spec.values.includes(s)) throw bad(`${name} must be one of ${spec.values.join(", ")}`); return s; }
@@ -59,6 +59,7 @@ export function crud(table, { fields, entity = table, order = "id DESC", hydrate
         else if (fields[n].required) throw bad(`${fields[n].label || n} is required`);
       }
       const cols = Object.keys(row);
+      if (!cols.length) throw bad("Nothing was filled in, so there is nothing to save");
       const r = db.prepare(`INSERT INTO ${table} (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`).run(...cols.map((c) => row[c]));
       changed(entity);
       return api.get(r.lastInsertRowid);

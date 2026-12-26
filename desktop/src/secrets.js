@@ -6,8 +6,10 @@ import crypto from "node:crypto";
 export const KEY_FIELDS = ["ANTHROPIC_API_KEY", "OPENAI_API_KEY", "ELEVENLABS_API_KEY", "MONZO_CLIENT_ID", "MONZO_CLIENT_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "HOME_ASSISTANT_URL", "HOME_ASSISTANT_TOKEN"];
 export const MODELS = {
   "claude-haiku-5-5": "Claude Haiku 5.5 — cheapest (pennies a month)",
-  "claude-sonnet-5-5": "Claude Sonnet 5.5 — balanced",
-  "claude-opus-5-5": "Claude Opus 5.5 — smartest",
+  "claude-sonnet-5-6": "Claude Sonnet 5.6 — balanced",
+  "claude-opus-5-6": "Claude Opus 5.6 — strongest for everyday use",
+  "claude-sonnet-5-5": "Claude Sonnet 5.5",
+  "claude-opus-5-5": "Claude Opus 5.5",
 };
 
 export function createSecrets(file, safeStorage) {
@@ -26,7 +28,7 @@ export function createSecrets(file, safeStorage) {
   // Generated once: the code to claim the account, and the key that encrypts bank/calendar tokens.
   if (!data.JARVIS_SETUP_TOKEN) data.JARVIS_SETUP_TOKEN = crypto.randomBytes(12).toString("base64url");
   if (!data.JARVIS_ENCRYPTION_KEY) data.JARVIS_ENCRYPTION_KEY = crypto.randomBytes(32).toString("base64");
-  if (!data.JARVIS_MODEL) data.JARVIS_MODEL = "claude-haiku-5-5";
+  if (!data.JARVIS_MODEL) data.JARVIS_MODEL = "claude-opus-5-6";
   save();
 
   return {

@@ -11,7 +11,8 @@
 
 First:
 
-- Upgrade Electron from 33 to 43 or later. The installed-app tests now make this safe to try.
+- Before Electron 46: change how `secrets.js` encrypts keys, because 46 removes the calls it uses.
+- Move to electron-builder 26, which clears most of the build-tool warnings.
 - Decide on a hosted server, so work continues with the laptop off (about $7 a month).
 - Check the interface on a real iPhone, and a real sleeping laptop being woken by an alarm.
 

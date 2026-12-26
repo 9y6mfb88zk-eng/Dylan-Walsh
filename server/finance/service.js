@@ -37,8 +37,9 @@ async function accessToken(conn) {
     connections.upsertTokens("monzo", { ...t, status: conn.status === "pending_approval" ? "pending_approval" : "active" });
     return t.accessToken;
   } catch (e) {
+    if (e.provider) throw e;                       // Monzo was away, not refusing: the connection stays, and the next sync tries again
     connections.setStatus(conn.id, "expired", "Monzo refused to refresh access. Reconnect Monzo.");
-    throw e;
+    throw new monzo.MonzoError("Monzo refused to refresh access. Reconnect Monzo.", { status: 401 });
   }
 }
 
@@ -167,9 +168,9 @@ function syncDemo(conn) {
 export function loadData() {
   const accounts = db.prepare(`SELECT a.*, c.provider, c.status AS connection_status, c.last_sync_at FROM fin_accounts a JOIN connections c ON c.id = a.connection_id WHERE c.status != 'disconnected'`).all();
   const pots = db.prepare("SELECT p.* FROM fin_pots p JOIN fin_accounts a ON a.id = p.account_id").all();
-  const sharedIds = new Set(accounts.filter((a) => a.shared).map((a) => a.id));
+  const shared = new Map(accounts.filter((a) => a.shared).map((a) => [a.id, a.type === "manual" ? "entered" : a.provider === DEMO ? "test" : "bank"]));
   // Manual entries that have since arrived from the bank feed (matched_id) are not counted twice.
-  const transactions = db.prepare("SELECT * FROM fin_transactions WHERE matched_id IS NULL ORDER BY created DESC").all().filter((t) => sharedIds.has(t.account_id));
+  const transactions = db.prepare("SELECT * FROM fin_transactions WHERE matched_id IS NULL ORDER BY created DESC").all().filter((t) => shared.has(t.account_id)).map((t) => ({ ...t, source: shared.get(t.account_id) }));
   const bills = db.prepare("SELECT * FROM bills ORDER BY name").all();
   const budgets = Object.fromEntries(db.prepare("SELECT * FROM budgets").all().map((b) => [b.category, b.amount]));
   return { accounts, pots, transactions, bills, budgets };
@@ -182,12 +183,32 @@ export function position(now = new Date()) {
   return pos;
 }
 
+const nextDate = (b, paid, now, tz) => (b.frequency === "yearly" && !b.month ? null : engine.billOccurrences(b, now, new Date(now.getTime() + 400 * 86400_000), tz).find((x) => !paid.has(`${b.id} ${x}`)) || null);
+/**
+ * What leaves regularly: payments you entered, and ones spotted in the transactions, each with its next date, its cost in a
+ * month and where SABLE knows it from. One you entered that is also spotted is listed once.
+ */
+function repeating(d, bills, now) {
+  const src = Object.fromEntries(d.accounts.map((a) => [a.id, a.type === "manual" ? "entered" : a.provider === DEMO ? "test" : "bank"]));
+  const mine = bills.filter((b) => b.active && b.kind === "bill" && b.frequency !== "once").map((b) => ({
+    id: b.id, name: b.name, amount: b.amount, frequency: b.frequency, monthly: engine.perMonth(b.amount, b.frequency), subscription: b.category === "subscriptions", source: "entered", certainty: b.certainty, match: (b.match_text || b.name).toLowerCase(),
+    next: b.next,
+  }));
+  const spotted = engine.detectSubscriptions(d.transactions, now).filter((s) => !mine.some((b) => s.name.toLowerCase().includes(b.match)))
+    .map((s) => ({ name: s.name, amount: s.amount, frequency: "monthly", monthly: s.amount, subscription: s.category === "subscriptions", source: src[s.account_id] || "bank", certainty: "detected", last: s.lastDate, next: s.nextExpected }));
+  const items = [...mine.map(({ match, ...b }) => { void match; return b; }), ...spotted].sort((a, b) => String(a.next || "9").localeCompare(String(b.next || "9")));
+  return { items, monthlyTotal: items.reduce((n, i) => n + i.monthly, 0) };
+}
+
 export function overview() {
   const d = loadData(); const s = getSettings(); const now = new Date();
   const pos = engine.computePosition({ ...d, buffer: s.finance.buffer, now, tz: s.timezone });
   const { start, end } = engine.monthBounds(now, s.timezone);
-  const twelveWeeks = new Date(now - 84 * 86400_000);
+  const twelveWeeks = new Date(now - 84 * 86400_000), sources = { bank: 0, entered: 0, test: 0 };
+  const paid = new Set(pos.paid.map((p) => `${p.id} ${p.date}`)), bills = d.bills.map((b) => ({ ...b, next: nextDate(b, paid, now, s.timezone) }));
+  for (const t of d.transactions) if (t.created >= start.toISOString() && t.created < end.toISOString()) sources[t.source]++;
   return {
+    sources, repeating: repeating(d, bills, now),
     connections: connections.all().filter((c) => ["monzo", DEMO].includes(c.provider)).map(connections.view),
     monzoConfigured: monzo.monzoConfigured(), demoAvailable: demoAllowed(),
     testData: d.accounts.some((a) => a.provider === DEMO),
@@ -199,7 +220,7 @@ export function overview() {
     comparison: engine.compareMonths(d.transactions, now, s.timezone),
     subscriptions: engine.detectSubscriptions(d.transactions, now),
     recent: d.transactions.slice(0, 40).map((t) => ({ ...t, category: engine.effectiveCategory(t), auto_category: t.category, manual: t.account_id === "manual-entries" })),
-    bills: d.bills, budgets: d.budgets, categories: CATEGORIES,
+    bills, budgets: d.budgets, categories: CATEGORIES,
   };
 }
 
@@ -214,6 +235,12 @@ export function saveBill(b) {
   const amount = Math.round(Number(b.amount));
   if (!b.name || !Number.isFinite(amount) || amount <= 0) throw Object.assign(new Error("A bill needs a name and a positive amount in pence."), { status: 400 });
   if (b.frequency === "once" && !/^\d{4}-\d{2}-\d{2}$/.test(b.date || "")) throw Object.assign(new Error("Give the date of a one-off payment. Without it, it can't be counted."), { status: 400, expose: true });
+  // The date of one payment says when the others are. A yearly payment without it would never be counted.
+  const on = /^\d{4}-\d{2}-\d{2}$/.test(b.date || "") && !Number.isNaN(Date.parse(b.date)) ? { month: Number(b.date.slice(5, 7)), day: Number(b.date.slice(8)), weekday: new Date(`${b.date}T12:00:00Z`).getUTCDay() } : null;
+  if (b.frequency === "yearly" && !b.month && !on) throw Object.assign(new Error("Give the date of the next yearly payment. Without it, it can't be counted."), { status: 400, expose: true });
+  if (on && b.frequency === "yearly") b = { ...b, month: on.month, day_of_month: on.day };
+  if (on && b.frequency === "weekly") b = { ...b, weekday: on.weekday };
+  if (on && (b.frequency || "monthly") === "monthly" && !b.day_of_month) b = { ...b, day_of_month: on.day };
   const row = {
     name: String(b.name).slice(0, 80), amount, kind: ["bill", "saving", "debt"].includes(b.kind) ? b.kind : "bill",
     frequency: ["monthly", "weekly", "yearly", "once"].includes(b.frequency) ? b.frequency : "monthly",

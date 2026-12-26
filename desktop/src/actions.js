@@ -109,8 +109,8 @@ export function createActions(deps) {
       if (/jarvis|sable/i.test(target)) throw new Error("SABLE won't close itself that way. Use the tray icon → Exit SABLE.");
       return deps.windows.close(target);
     },
-    async clipboard_read() { if (!deps.clipboard) throw new Error("Clipboard isn't available."); const text = deps.clipboard.readText() || ""; return { text: text.slice(0, 20_000), truncated: text.length > 20_000 }; },
-    async clipboard_write({ text }) { if (!deps.clipboard) throw new Error("Clipboard isn't available."); deps.clipboard.writeText(text); return { copied: text.length }; },
+    async clipboard_read() { if (!deps.clipboard) throw new Error("Clipboard isn't available."); const text = (await deps.clipboard.readText()) || ""; return { text: text.slice(0, 20_000), truncated: text.length > 20_000 }; },
+    async clipboard_write({ text }) { if (!deps.clipboard) throw new Error("Clipboard isn't available."); await deps.clipboard.writeText(text); return { copied: text.length }; },
     async lock_screen() { if (!deps.lock) throw new Error("Locking isn't available on this system."); await deps.lock(); return { locked: true }; },
     async system_status() { return deps.systemStatus ? deps.systemStatus() : {}; },
     async open_file({ path: p }) {

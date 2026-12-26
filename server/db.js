@@ -41,7 +41,18 @@ function setAsideOldChanges() {
   fs.rmSync(`${dbPath}-shm`, { force: true });
   console.log("[db] a backup was put back; the unsaved changes of the database it replaced were set aside");
 }
+/**
+ * Only the person running SABLE may read its files. New files and folders are made that way; those left by earlier versions
+ * are put right at each start. Windows ignores this: there, the folder is inside the user's own profile, which Windows protects.
+ */
+function ownerOnly() {
+  try { process.umask(0o077); } catch {}                       // not allowed in a worker thread, which never makes files here
+  const set = (p, mode) => { try { if (fs.statSync(p).mode & 0o077) fs.chmodSync(p, mode); } catch {} };
+  for (const f of ["jarvis.db", "jarvis.db-wal", "jarvis.db-shm", "secret.key"]) set(path.join(config.dataDir, f), 0o600);
+  for (const d of ["backups", "documents", "sounds", "studio"]) set(path.join(config.dataDir, d), 0o700);
+}
 function open() {
+  ownerOnly();
   fs.mkdirSync(config.dataDir, { recursive: true });
   setAsideOldChanges();
   const d = new DatabaseSync(dbPath);

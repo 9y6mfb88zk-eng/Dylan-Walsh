@@ -100,16 +100,20 @@ export function detectSubscriptions(transactions, now = new Date()) {
     const next = new Date(Date.parse(last.created) + 30 * 86400_000);
     if (now - Date.parse(last.created) > 45 * 86400_000) continue;   // looks cancelled
     subs.push({ name: last.merchant || last.description, amount: -last.amount, lastDate: last.created.slice(0, 10), nextExpected: next.toISOString().slice(0, 10),
-      occurrences: list.length, category: effectiveCategory(last), certainty: "detected" });
+      occurrences: list.length, category: effectiveCategory(last), certainty: "detected", account_id: last.account_id });
   }
   return subs.sort((a, b) => b.amount - a.amount);
 }
+
+/** What an amount paid weekly or yearly comes to in a month. */
+export const perMonth = (amount, frequency) => Math.round(frequency === "weekly" ? amount * 52 / 12 : frequency === "yearly" ? amount / 12 : amount);
 
 // ---------------- Manual commitments
 /** Occurrence dates (YYYY-MM-DD, local) of a bill within [start, end). */
 export function billOccurrences(bill, start, end, tz) {
   const out = [];
-  const s = localDate(start, tz), e = localDate(new Date(end.getTime() - 1), tz);
+  // Nothing is owed before the date given for the first payment.
+  const from = localDate(start, tz), s = bill.date > from ? bill.date : from, e = localDate(new Date(end.getTime() - 1), tz);
   const [sy, sm] = s.split("-").map(Number);
   const pad = (n) => String(n).padStart(2, "0");
   const dim = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();

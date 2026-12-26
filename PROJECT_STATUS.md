@@ -29,7 +29,7 @@ what remains, known problems, technical decisions and exactly how to continue.
 | AI | Anthropic Claude (Messages API, tool use, web search, structured output) | `server/brain.js` |
 | Speech | Local Parakeet TDT 0.6B v2 (sherpa-onnx; Whisper base.en still supported) → OpenAI Whisper fallback; ElevenLabs/OpenAI TTS → system voice fallback | `server/local-asr.js`, `server/voice.js` |
 | Web app / PWA | Vanilla ES modules, no build step, strict CSP | `public/` |
-| Windows app | Electron 33: tray, bundled Node 22 + server, wake word (openWakeWord ONNX + sherpa-onnx KWS), allowlisted actions | `desktop/` |
+| Windows app | Electron 45: tray, bundled Node 22 + server, wake word (openWakeWord ONNX + sherpa-onnx KWS), allowlisted actions | `desktop/` |
 | Data | `%APPDATA%\JARVIS\data\jarvis.db` (laptop) or `/data/jarvis.db` (cloud) | |
 | Tests | `node --test` backend/finance/ASR, Playwright UI, Electron E2E (dev + packaged) | `test/`, `desktop/test/` |
 | CI | GitHub Actions: Linux tests, Windows tests, bundle smoke test, installer build + release | `.github/workflows/ci.yml` |

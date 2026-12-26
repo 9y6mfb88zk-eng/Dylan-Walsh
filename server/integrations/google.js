@@ -1,10 +1,13 @@
 // Google Calendar (OAuth 2.0, offline access). Tokens stay on the backend, encrypted.
 import { config } from "../config.js";
+import { ask, unreadable } from "./ask.js";
 
 export const SCOPE = "https://www.googleapis.com/auth/calendar.events";
 export const googleConfigured = () => !!(config.googleClientId && config.googleClientSecret);
 
-export class GoogleError extends Error { constructor(m, status) { super(m); this.status = status; } }
+// 401 and 403 from Google are about Google's sign-in, not SABLE's: passed on as they are, the app would think you had been
+// signed out of SABLE. They become 409, "not possible at the moment".
+export class GoogleError extends Error { constructor(m, status) { super(m); this.status = [401, 403].includes(status) ? 409 : status; this.expose = true; } }
 
 export function authorizeUrl({ state, redirectUri }) {
   const u = new URL(config.googleAuthUrl);
@@ -16,12 +19,12 @@ export function authorizeUrl({ state, redirectUri }) {
 }
 
 async function token(form) {
-  const r = await fetch(config.googleTokenUrl, {
+  const { r, j } = await ask("Google", config.googleTokenUrl, {
     method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ client_id: config.googleClientId, client_secret: config.googleClientSecret, ...form }), signal: AbortSignal.timeout(15000),
-  });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new GoogleError(j.error_description || j.error || `Google token error ${r.status}`, r.status);
+    body: new URLSearchParams({ client_id: config.googleClientId, client_secret: config.googleClientSecret, ...form }),
+  }, 15000);
+  if (!r.ok) throw new GoogleError(String(j.error_description || j.error || `Google refused to sign in (${r.status})`), r.status);
+  if (!j.access_token) throw unreadable("Google");
   return { accessToken: j.access_token, refreshToken: j.refresh_token || null, expiresAt: new Date(Date.now() + (j.expires_in || 3600) * 1000).toISOString(), scope: j.scope };
 }
 export const exchangeCode = (code, redirectUri) => token({ grant_type: "authorization_code", code, redirect_uri: redirectUri });
@@ -30,12 +33,12 @@ export const refresh = (refreshToken) => token({ grant_type: "refresh_token", re
 async function api(accessToken, path, { method = "GET", params, body } = {}) {
   const u = new URL(`${config.googleApiUrl}/calendar/v3${path}`);
   if (params) for (const [k, v] of Object.entries(params)) if (v !== undefined) u.searchParams.set(k, v);
-  const r = await fetch(u, {
+  const { r, j } = await ask("Google Calendar", u, {
     method, headers: { authorization: `Bearer ${accessToken}`, ...(body ? { "content-type": "application/json" } : {}) },
-    body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(15000),
-  });
+    body: body ? JSON.stringify(body) : undefined,
+  }, 15000);
   if (r.status === 204) return null;
-  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) throw new GoogleError("Google Calendar access has expired. Reconnect it.", 401);
   if (!r.ok) throw new GoogleError(j.error?.message || `Google Calendar error ${r.status}`, r.status);
   return j;
 }
@@ -45,7 +48,9 @@ export async function listEvents(accessToken, timeMin, timeMax) {
   let pageToken;
   for (let i = 0; i < 10; i++) {
     const j = await api(accessToken, "/calendars/primary/events", { params: { timeMin, timeMax, singleEvents: "true", orderBy: "startTime", maxResults: "250", pageToken } });
-    out.push(...(j.items || []));
+    // Without a list, "no events" would be a guess, and the copies kept here would be deleted because of it.
+    if (!Array.isArray(j?.items) || !j.items.every((e) => e?.id && (e.status === "cancelled" || !Number.isNaN(Date.parse(e.start?.date || e.start?.dateTime)) && !Number.isNaN(Date.parse(e.end?.date || e.end?.dateTime))))) throw unreadable("Google Calendar");
+    out.push(...j.items);
     if (!j.nextPageToken) break;
     pageToken = j.nextPageToken;
   }

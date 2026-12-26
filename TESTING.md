@@ -22,10 +22,11 @@ The Windows app, from `desktop/` after `npm ci`:
 ```bash
 npm test                                   # wake word and laptop actions (same as npm run test:desktop in the main folder)
 xvfb-run -a node test/electron-e2e.js      # the app from source: voice, alarms, tray (npm run test:electron in the main folder)
-npm run dist:linux-dir                     # builds the packaged app the next three need
+npm run dist:linux-dir                     # builds the packaged app the next four need
 xvfb-run -a node test/electron-local-e2e.js   # the packaged app with its own server, and with no keys at all
 xvfb-run -a node test/packaged-journey.js  # the whole journey inside the packaged app
 xvfb-run -a node test/electron-hey-sable.js   # "Hey SABLE" in the packaged app, said by ten computer-made voices
+xvfb-run -a node test/electron-security.js   # the limits around SABLE's windows, the clipboard and screenshots
 node scripts/schtasks-smoke.js             # Windows only: Task Scheduler accepts the alarm task
 node test/windows-installed-e2e.js fresh   # Windows test machines only: installs the real installer and uses it
 node test/windows-installed-e2e.js upgrade # the same, over version 6.9 with data in it

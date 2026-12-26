@@ -1,6 +1,7 @@
 // Monzo developer API client (https://docs.monzo.com/), confidential OAuth client.
 // Tokens never leave the backend. Read-only use: accounts, balance, pots, transactions.
 import { config } from "../config.js";
+import { ask, unreadable } from "./ask.js";
 
 export class MonzoError extends Error {
   constructor(message, { status, code } = {}) { super(message); this.status = status; this.code = code; }
@@ -14,12 +15,12 @@ export function authorizeUrl({ state, redirectUri }) {
 }
 
 async function tokenRequest(form) {
-  const r = await fetch(`${config.monzoApiUrl}/oauth2/token`, {
+  const { r, j } = await ask("Monzo", `${config.monzoApiUrl}/oauth2/token`, {
     method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ client_id: config.monzoClientId, client_secret: config.monzoClientSecret, ...form }), signal: AbortSignal.timeout(15000),
-  });
-  const j = await r.json().catch(() => ({}));
+    body: new URLSearchParams({ client_id: config.monzoClientId, client_secret: config.monzoClientSecret, ...form }),
+  }, 15000);
   if (!r.ok) throw new MonzoError(j.message || `Monzo token request failed (${r.status})`, { status: r.status, code: j.code });
+  if (!j.access_token) throw unreadable("Monzo");
   return { accessToken: j.access_token, refreshToken: j.refresh_token || null, expiresAt: new Date(Date.now() + (j.expires_in || 21600) * 1000).toISOString(), userId: j.user_id };
 }
 export const exchangeCode = (code, redirectUri) => tokenRequest({ grant_type: "authorization_code", redirect_uri: redirectUri, code });
@@ -28,19 +29,19 @@ export const refreshTokens = (refreshToken) => tokenRequest({ grant_type: "refre
 async function api(token, path, params) {
   const u = new URL(config.monzoApiUrl + path);
   if (params) for (const [k, v] of Object.entries(params)) (Array.isArray(v) ? v : [v]).forEach((x) => x !== undefined && u.searchParams.append(k, x));
-  const r = await fetch(u, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(20000) });
-  const j = await r.json().catch(() => ({}));
+  const { r, j } = await ask("Monzo", u, { headers: { authorization: `Bearer ${token}` } }, 20000);
   if (r.status === 401) throw new MonzoError("Monzo access has expired. Reconnect your account.", { status: 401, code: j.code });
   if (r.status === 403) throw new MonzoError("Waiting for you to approve access in the Monzo app (Settings > Privacy & security, or the notification Monzo sent).", { status: 403, code: j.code || "forbidden.insufficient_permissions" });
-  if (r.status === 429) throw new MonzoError("Monzo is rate-limiting requests. SABLE will retry later.", { status: 429 });
   if (!r.ok) throw new MonzoError(j.message || `Monzo API error (${r.status})`, { status: r.status, code: j.code });
   return j;
 }
 
 export const whoami = (t) => api(t, "/ping/whoami");
-export const listAccounts = (t) => api(t, "/accounts").then((j) => j.accounts || []);
-export const getBalance = (t, accountId) => api(t, "/balance", { account_id: accountId });
-export const listPots = (t, accountId) => api(t, "/pots", { current_account_id: accountId }).then((j) => j.pots || []);
+// An answer without the part asked for is a fault at the other end. It must never read as "no accounts" or "no money".
+const list = (j, key, ok = () => true) => { if (!Array.isArray(j[key]) || !j[key].every((x) => x?.id && ok(x))) throw unreadable("Monzo"); return j[key]; };
+export const listAccounts = (t) => api(t, "/accounts").then((j) => list(j, "accounts"));
+export const getBalance = (t, accountId) => api(t, "/balance", { account_id: accountId }).then((j) => { if (!Number.isFinite(j.balance)) throw unreadable("Monzo"); return j; });
+export const listPots = (t, accountId) => api(t, "/pots", { current_account_id: accountId }).then((j) => list(j, "pots", (p) => Number.isFinite(p.balance)));
 
 /** All transactions since `since` (ISO or transaction id), following Monzo's 100-per-page pagination. */
 export async function listTransactions(t, accountId, since) {
@@ -48,7 +49,7 @@ export async function listTransactions(t, accountId, since) {
   let cursor = since;
   for (let page = 0; page < 30; page++) {
     const j = await api(t, "/transactions", { account_id: accountId, since: cursor, limit: 100, "expand[]": "merchant" });
-    const txs = j.transactions || [];
+    const txs = list(j, "transactions", (x) => Number.isFinite(x.amount) && !Number.isNaN(Date.parse(x.created)));
     all.push(...txs);
     if (txs.length < 100) break;
     cursor = txs.at(-1).id;

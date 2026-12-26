@@ -40,8 +40,8 @@ Studio projects run in their own sandboxed origin: their scripts cannot read SAB
 
 - **Server:** no known vulnerabilities.
 - **Windows app, shipped library:** `ws` 8.18.0 had three known problems; updated to 8.23.4.
-- **Windows app, Electron 33.2.1: known high-severity problems, not fixed.** The app only loads its own pages, which lowers the risk, but it should be upgraded (43 or later) and tested on a Windows laptop. This is the top item in `ROADMAP.md`.
-- **Build tools** (electron-builder and its parts): known problems, including two critical. They run only when an installer is built and are not shipped.
+- **Windows app: Electron 45.8.2**, a supported release on 26 December 2026. Electron versions stop getting security fixes after some months, so it must be kept up to date.
+- **Build tools** (electron-builder and its parts): known problems, including one critical. They run only when an installer is built and are not shipped.
 
 ## Known gaps
 

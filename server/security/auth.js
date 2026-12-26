@@ -5,7 +5,7 @@
 //   absolute expiry and periodic rotation (old token keeps a short grace window for in-flight requests).
 import { db, kvGet, kvSet, tx } from "../db.js";
 import { config } from "../config.js";
-import { sha256, randomToken, randomId, hashPassword, verifyPassword, safeEqual } from "./crypto.js";
+import { sha256, randomToken, randomId, hashPassword, verifyPassword, safeEqual, discardKey } from "./crypto.js";
 import { audit } from "./audit.js";
 import { hit, forget } from "./ratelimit.js";
 
@@ -93,10 +93,16 @@ export function changePassword(userId, current, next, keepDeviceId) {
     db.prepare("UPDATE users SET password_hash = ?, password_changed_at = datetime('now') WHERE id = ?").run(hashPassword(next), userId);
     // Sign out every other device.
     db.prepare("UPDATE sessions SET revoked_at = datetime('now') WHERE revoked_at IS NULL AND device_id != ?").run(keepDeviceId);
+    forgetDevices(keepDeviceId);
   });
 }
 
 // ---------------- Devices & sessions
+/** A signed-out device gets no more notifications, and a pairing code it made can't let it back in. */
+function forgetDevices(except = "") {
+  db.prepare("DELETE FROM push_subs WHERE device_id IS NOT ?").run(except);
+  db.prepare("DELETE FROM pairing_codes").run();
+}
 export function createDevice(userId, { name, ua = "" }) {
   const kind = deviceKindFromUA(ua);
   const id = randomId();
@@ -154,6 +160,7 @@ export function revokeDevice(id) {
     const r = db.prepare("UPDATE devices SET revoked_at = datetime('now') WHERE id = ? AND revoked_at IS NULL").run(id);
     db.prepare("UPDATE sessions SET revoked_at = datetime('now') WHERE device_id = ? AND revoked_at IS NULL").run(id);
     db.prepare("DELETE FROM push_subs WHERE device_id = ?").run(id);
+    db.prepare("DELETE FROM pairing_codes WHERE created_by = ?").run(id);
     return r.changes > 0;
   });
 }
@@ -279,6 +286,7 @@ export function recover({ code, password, deviceName, ua = "", ip }) {
     db.prepare("UPDATE recovery_codes SET used_at = ? WHERE id = ?").run(iso(Date.now()), row.id);
     db.prepare("UPDATE users SET password_hash = ?, password_changed_at = datetime('now') WHERE id = ?").run(hashPassword(password), row.user_id);
     db.prepare("UPDATE sessions SET revoked_at = datetime('now') WHERE revoked_at IS NULL").run();
+    forgetDevices();
     const dev = createDevice(row.user_id, { name: deviceName, ua });
     audit("recovery.success", { deviceId: dev.id, ip });
     return { token: createSession(dev.id), device: dev };
@@ -289,8 +297,11 @@ export function recover({ code, password, deviceName, ua = "", ip }) {
 export function deleteAccount(userId, password) {
   const user = db.prepare("SELECT * FROM users WHERE id = ?").get(userId);
   confirmPassword(user, password, "That password is incorrect.");
-  const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name != 'schema_migrations'").all().map((t) => t.name).filter((n) => !/_(data|idx|content|docsize|config)$/.test(n));
+  // Asked of the database itself, so a table added later can't be forgotten. Only the list of upgrades already done stays.
+  const tables = db.prepare("PRAGMA table_list").all().filter((t) => t.schema === "main" && ["table", "virtual"].includes(t.type) && !/^sqlite_/.test(t.name) && t.name !== "schema_migrations").map((t) => t.name);
   db.exec("PRAGMA foreign_keys = OFF; BEGIN");
   try { for (const t of tables) db.exec(`DELETE FROM "${t}"`); db.exec("COMMIT"); } catch (e) { try { db.exec("ROLLBACK"); } catch {} throw e; } finally { db.exec("PRAGMA foreign_keys = ON"); }
-  db.exec("VACUUM");
+  // Rewrite the file without the deleted records, then empty the change log beside it, which still holds them.
+  db.exec("VACUUM; PRAGMA wal_checkpoint(TRUNCATE)");
+  discardKey();
 }

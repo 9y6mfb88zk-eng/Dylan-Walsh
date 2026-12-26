@@ -5,6 +5,7 @@ import { auditFromReq } from "../security/audit.js";
 import { rateLimit } from "../security/ratelimit.js";
 import { oauthResultPage } from "../services/oauth-page.js";
 import { notify } from "../services/notify.js";
+import { setProjectBudget } from "../sable/revenue.js";
 
 export const router = express.Router();
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -38,6 +39,7 @@ router.patch("/api/finance/transactions/:id", (req, res) => res.json({ ok: finan
 router.post("/api/finance/bills", (req, res) => res.status(201).json(finance.saveBill(req.body || {})));
 router.put("/api/finance/bills/:id", (req, res) => res.json(finance.saveBill({ ...(req.body || {}), id: Number(req.params.id) })));
 router.delete("/api/finance/bills/:id", (req, res) => res.json({ ok: finance.removeBill(Number(req.params.id)) }));
+router.put("/api/revenue/project-budgets/:id", (req, res) => res.json(setProjectBudget(req.params.id, req.body?.pence)));
 router.put("/api/finance/budgets/:category", (req, res) => { finance.setBudget(req.params.category, req.body?.amount); res.json({ ok: true }); });
 
 /** OAuth redirect target (validated by single-use state, not by cookie, so it also works from Safari). */

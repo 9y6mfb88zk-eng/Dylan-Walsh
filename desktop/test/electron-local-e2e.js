@@ -73,7 +73,7 @@ try {
   check("and the answer was spoken aloud, without a paid voice", !!(await until(() => main.evaluate(() => window.__spoke === true), 15000)) && mock.log.tts.length === 0);
   const claudeBody = { text: "Ask Claude to say hello" }, asked = await owner.call("/api/chat", { method: "POST", body: claudeBody }); await owner.call(`/api/ai/permits/${asked.data.request?.id}`, { method: "POST", body: { decision: "approve" } });
   const paidReply = await owner.call("/api/chat", { method: "POST", body: claudeBody, headers: { "x-sable-permit": asked.data.request?.id } });
-  check("Claude is asked for first, and uses the cheapest model (Claude Haiku 5.5)", asked.status === 402 && paidReply.data.engine === "claude" && mock.log.anthropic.length === 1 && mock.log.anthropic[0].model === "claude-haiku-5-5" && !mock.log.anthropic[0].fallbacks, mock.log.anthropic.at(-1)?.model);
+  check("Claude is asked for first, and a new install uses the strongest everyday model (Claude Opus 5.6)", asked.status === 402 && paidReply.data.engine === "claude" && mock.log.anthropic.length === 1 && mock.log.anthropic[0].model === "claude-opus-5-6" && !!mock.log.anthropic[0].fallbacks, mock.log.anthropic.at(-1)?.model);
 
   // iPhone access through Tailscale
   await main.click('.sidebar [data-tab="settings"]');

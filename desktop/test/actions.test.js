@@ -88,7 +88,7 @@ test("new laptop actions: folders never overwrite, screenshots stay local, clipb
   const run = createActions({
     paths, settings: () => ({ computerEnabled: true, bookmarks: {} }), openPath: async () => "", openExternal: async () => {}, launch: async () => {},
     screenshot: async () => { shots.push(1); return Buffer.from([0x89, 0x50, 0x4e, 0x47]); },
-    clipboard: { readText: () => clip.v, writeText: (t) => { clip.v = t; } },
+    clipboard: { readText: async () => clip.v, writeText: async (t) => { clip.v = t; } },   // promises, as in Electron 44 and later
     windows: { list: async () => [{ app: "notepad", title: "notes.txt" }], focus: async (t) => ({ focused: t }), minimize: async () => ({ minimised: 1 }), close: async (t) => { closed.push(t); return { closeRequested: 1 }; } },
     systemStatus: () => ({ battery: 80 }),
   });

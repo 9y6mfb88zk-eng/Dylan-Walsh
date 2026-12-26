@@ -15,7 +15,7 @@ import { aiSettings } from "../ai/policy.js";
 import { aiBrief } from "./ai.js";
 import { localAsrAvailable } from "../local-asr.js";
 import { getSettings } from "../db.js";
-import { connectedDevices } from "../realtime.js";
+import * as realtime from "../realtime.js";
 
 export const router = express.Router();
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -54,6 +54,7 @@ router.post("/api/pair/redeem", wrap(async (req, res) => {
 
 router.post("/api/recover", wrap(async (req, res) => {
   const { token, device } = auth.recover({ code: req.body?.code, password: req.body?.password, ua: req.get("user-agent") || "", ip: req.ip });
+  realtime.closeDevices?.();
   auth.setSessionCookie(req, res, token);
   res.json({ ok: true, device });
 }));
@@ -63,6 +64,7 @@ router.use("/api", (req, res, next) => (["/api/session", "/api/setup", "/api/log
 
 router.post("/api/logout", (req, res) => {
   if (req.auth?.token) auth.revokeToken(req.auth.token);
+  realtime.closeDevices?.((id) => id === req.auth.deviceId);
   auditFromReq(req, "logout");
   auth.clearSessionCookie(res);
   res.json({ ok: true });
@@ -75,16 +77,18 @@ router.post("/api/pair/create", wrap(async (req, res) => {
   res.json({ url, shortCode: p.shortCode, expiresAt: p.expiresAt, qrSvg });
 }));
 
-router.get("/api/devices", (req, res) => { const live = new Set(connectedDevices()); res.json(auth.listDevices().map((d) => ({ ...d, current: d.id === req.auth.deviceId, online: live.has(d.id) }))); });
+router.get("/api/devices", (req, res) => { const live = new Set(realtime.connectedDevices()); res.json(auth.listDevices().map((d) => ({ ...d, current: d.id === req.auth.deviceId, online: live.has(d.id) }))); });
 router.patch("/api/devices/:id", (req, res) => { auth.renameDevice(req.params.id, req.body?.name || "Device"); auditFromReq(req, "device.renamed", { target: req.params.id }); res.json({ ok: true }); });
 router.delete("/api/devices/:id", (req, res) => {
   const ok = auth.revokeDevice(req.params.id);
   auditFromReq(req, "device.revoked", { target: req.params.id });
+  realtime.closeDevices?.((id) => id === req.params.id);
   if (req.params.id === req.auth.deviceId) auth.clearSessionCookie(res);
   res.json({ ok });
 });
 router.post("/api/password", wrap(async (req, res) => {
   auth.changePassword(req.auth.userId, req.body?.current, req.body?.next, req.auth.deviceId);
+  realtime.closeDevices?.((id) => id !== req.auth.deviceId);
   auditFromReq(req, "password.changed");
   res.json({ ok: true });
 }));
@@ -98,9 +102,11 @@ router.post("/api/account/delete", wrap(async (req, res) => {
   if (req.body?.confirm !== "DELETE MY ACCOUNT") return res.status(400).json({ error: "Type DELETE MY ACCOUNT to confirm." });
   stopWorker();                                  // agents must not write into a database that is being emptied
   try { auth.deleteAccount(req.auth.userId, req.body?.password); } catch (e) { startWorker(); throw e; }
-  for (const d of ["studio", "documents", "sounds", "backups"]) fs.rmSync(path.join(config.dataDir, d), { recursive: true, force: true });
+  // Everything SABLE keeps beside the database: files, backups, the copy set aside by a restore, and saved map pictures (they show where you looked).
+  for (const d of ["studio", "documents", "sounds", "backups", "tiles", "cache", ...fs.readdirSync(config.dataDir).filter((f) => /^jarvis\.db\.before-restore-/.test(f))]) fs.rmSync(path.join(config.dataDir, d), { recursive: true, force: true });
+  realtime.closeDevices?.();
   auth.clearSessionCookie(res);
   startWorker();
   res.json({ ok: true, setupCode: config.setupToken ? null : auth.setupCode() });
 }));
-router.get("/api/audit", (req, res) => res.json(recentAudit(Math.min(Number(req.query.limit || 100), 500))));
+router.get("/api/audit", (req, res) => res.json(recentAudit(Math.max(1, Math.min(Math.round(Number(req.query.limit)) || 100, 500)))));
