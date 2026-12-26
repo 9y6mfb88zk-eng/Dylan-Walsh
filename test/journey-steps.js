@@ -79,6 +79,13 @@ export async function runJourney({ page, base, mock, check, out = null, setupCod
     await P.click('#view [data-t="overview"]'); check("7 income and costs reach the overview", await see("£120.50") && await see(/£1[01]0\.\d\d/)); await shot("revenue");
     const inv = (await P.request.post(`${base}/api/clients`, { headers: { "x-jarvis": "1" }, data: { name: "Harbour Gym" } })); await go("business"); check("7 the customer list shows a new customer", inv.ok() && await see("Harbour Gym"));
   });
+  await step("7b invoice", async () => {
+    await go("business"); await P.click('#view [data-t="invoices"]'); await P.click("#ni"); await dialog({ items: "Website design | 1 | 1200\nHosting (months) | 12 | 10.50", tax_rate: "20" });
+    const [i] = await get("/api/invoices"); check("7b the invoice adds up: £1,326.00 and 20% tax is £1,591.20", i?.total === 159120 && await see("£1,591.20", "#bz"), `${i?.total}`);
+    const paid = async () => (await get("/api/revenue")).incomePence ?? JSON.stringify(await get("/api/revenue")); const was = await paid(); await P.locator(`[data-st="${i.id}"]`).selectOption("paid"); await sleep(600);
+    check("7b once paid it counts as income, once", await paid() !== was && (await get("/api/invoices"))[0].status === "paid"); await shot("invoice");
+    const fixed = await P.request.patch(`${base}/api/invoices/${i.id}`, { headers: { "x-jarvis": "1" }, data: { items: [{ description: "Changed", quantity: 1, unit: 1 }] } }); check("7b a paid invoice can't be rewritten", fixed.status() >= 400 && (await get("/api/invoices"))[0].total === 159120, String(fixed.status()));
+  });
   await step("8 trading", async () => {
     await go("trading"); await P.click('#view [data-t="data"]'); await P.click("#syn"); check("8 synthetic prices say they are not real", await see(/not a real market/i));
     await P.click('#view [data-t="test"]'); await P.locator("#bt button.primary, #bt button:not([type=button])").last().click(); check("8 a backtest compares unseen data with buying and holding", await see("Return on unseen data", "#res") && await see("Buy and hold", "#res")); await shot("trading");
@@ -100,6 +107,17 @@ export async function runJourney({ page, base, mock, check, out = null, setupCod
     await P.locator("[data-c]", { hasText: "lighthouse" }).first().click(); await P.click('[data-p="script"]'); await P.fill('#cf [name="script"]', "NARRATOR: Nobody locked their doors that night."); await P.click("#sv"); check("8c a script is edited and saved", await see(/^Saved$/, "#dt"));
     await P.locator('#cm [name="publish_on"]').fill(new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10)); await P.click("#cm .btn"); await sleep(500); await P.click("#conv"); await P.waitForSelector("#proj"); check("8c it becomes a project with tasks", (await get("/api/projects")).some((p) => /lighthouse/i.test(p.name || p.title)));
     await P.click("#back"); await P.click('#view [data-t="calendar"]'); await P.waitForSelector(".ccal"); if (!(await P.locator(".ccal [data-c]").count())) await P.click("#mf"); check("8c it appears in the content calendar", await see("lighthouse", ".ccal"), await P.textContent(".ccal").catch((e) => e.message)); await shot("content-calendar");
+  });
+  await step("8d a playable game", async () => {
+    await go("games"); await P.click("#new"); await dialog({ title: "Lantern Catch", type: "web_game", goal: "Catch falling lights" }); await P.waitForSelector("#chk"); await P.click("#chk"); check("8d the game's own tests pass", await see("All checks passed", "#sBody", 25_000));
+    await P.click('#sTabs [data-t="preview"]'); const G = P.frameLocator("iframe.preview"), status = G.locator("#status"); await G.locator("#game").click(); const began = /Catch the lights/.test(await status.textContent());
+    // Play it: find the lowest light on the screen and steer under it with the arrow keys, then let three fall.
+    const where = () => G.locator("#game").evaluate((c) => { const d = c.getContext("2d").getImageData(0, 40, c.width, c.height - 40).data; let light = null, bar = null; for (let y = c.height - 41; y >= 0; y -= 4) for (let x = 0; x < c.width; x += 4) { const i = (y * c.width + x) * 4; if (!d[i + 3]) continue; if (d[i] > 200 && d[i + 2] < 160) light ??= x; else if (d[i + 2] > 200 && d[i] < 200) bar ??= x + 40; } return { light, bar }; });
+    let held = null; const hold = async (k) => { if (k === held) return; if (held) await P.keyboard.up(held); if (k) await P.keyboard.down(k); held = k; };
+    for (const end = Date.now() + 9000; Date.now() < end;) { const w = await where(); await hold(w.light == null || Math.abs(w.light - w.bar) < 16 ? null : w.light > w.bar ? "ArrowRight" : "ArrowLeft"); await sleep(25); }
+    await shot("game-playing"); await hold("ArrowLeft"); await G.locator("#status", { hasText: "Game over" }).waitFor({ timeout: 40_000 }).catch(() => {}); await hold(null);
+    const over = await status.textContent(), score = Number(over.match(/scored (\d+)/)?.[1]); check("8d it can be played: lights are caught with the arrow keys, and the game ends", began && score >= 3, over);
+    await P.keyboard.press("Space"); await sleep(300); check("8d and played again", /Catch the lights/.test(await status.textContent()));
   });
   await step("9b assistant", async () => {
     await go("talk"); await P.fill("#t", "What is the weather tomorrow?"); await P.keyboard.press("Enter"); let msgs = []; for (let i = 0; i < 60; i++) { const c = await get("/api/conversations"); msgs = await get(`/api/conversations/${c.current}/messages`); if (msgs.at(-1)?.role === "assistant" && msgs.some((m) => /weather tomorrow/.test(m.content))) break; await sleep(250); }
