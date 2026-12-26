@@ -2,6 +2,10 @@ name: JARVIS CI and Windows installer
 
 on:
   push:
+    # PropertyOS is a separate product in this repository with its own workflow.
+    paths-ignore:
+      - "propertyos/**"
+      - ".github/workflows/propertyos.yml"
   workflow_dispatch:
 
 permissions:
