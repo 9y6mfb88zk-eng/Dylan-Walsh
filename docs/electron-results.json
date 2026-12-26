@@ -26,33 +26,113 @@
   },
   {
     "name": "“Hey JARVIS” spoken into the microphone is detected locally",
-    "ok": false,
+    "ok": true,
     "detail": ""
   },
   {
     "name": "voice session: command transcribed, answered and synced to the account",
-    "ok": false,
-    "detail": ""
+    "ok": true,
+    "detail": "heard: “What's the weather like?”"
   },
   {
     "name": "reply was spoken with the neural voice",
-    "ok": false,
+    "ok": true,
     "detail": ""
   },
   {
     "name": "follow-up question answered in the same conversation without saying the wake word again",
-    "ok": false,
-    "detail": ""
+    "ok": true,
+    "detail": "2 questions"
   },
   {
     "name": "audio is only uploaded for real speech (no continuous streaming)",
-    "ok": false,
-    "detail": "0 uploads for 1 questions"
+    "ok": true,
+    "detail": "2 uploads for 2 questions"
   },
   {
-    "name": "electron run completed",
-    "ok": false,
-    "detail": "page.evaluate: Target page, context or browser has been closed"
+    "name": "mute switch stops the wake-word listener",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "unmute resumes listening",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "test alarm opens the full-screen alarm window",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "alarm window is visible and always on top",
+    "ok": true,
+    "detail": "{\"visible\":true,\"top\":false}"
+  },
+  {
+    "name": "alarm audio is verified as actually playing",
+    "ok": true,
+    "detail": "audio_verified: Audio playing (RMS 0.194, volume 70%)"
+  },
+  {
+    "name": "dismiss closes the alarm window",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "closing the window keeps SABLE running in the tray",
+    "ok": true,
+    "detail": "[{\"t\":\"SABLE\",\"v\":false,\"d\":false},{\"t\":\"SABLE audio service\",\"v\":false,\"d\":false}]"
+  },
+  {
+    "name": "still connected to the backend while hidden",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "allowlisted computer action runs on the laptop with the window closed",
+    "ok": true,
+    "detail": "/tmp/jarvis-electron-jUEUzN/SABLE/SABLE test note.md"
+  },
+  {
+    "name": "laptop refuses files outside the personal folders",
+    "ok": true,
+    "detail": "SABLE only opens files inside your personal folders."
+  },
+  {
+    "name": "create folder action works and never overwrites",
+    "ok": true,
+    "detail": "/tmp/jarvis-electron-jUEUzN/SABLE E2E folder"
+  },
+  {
+    "name": "closing a window needs confirmation first",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "a real alarm rings on time with the main window closed",
+    "ok": true,
+    "detail": "1s after due"
+  },
+  {
+    "name": "ring and snooze are recorded by the server",
+    "ok": true,
+    "detail": "snoozed, audio_verified, rang"
+  },
+  {
+    "name": "snooze schedules the alarm again",
+    "ok": true,
+    "detail": "2026-12-26T17:17:03.432Z"
+  },
+  {
+    "name": "Exit SABLE ends the process completely",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "backend reports the laptop offline after exit",
+    "ok": true,
+    "detail": ""
   },
   {
     "name": "no renderer errors",

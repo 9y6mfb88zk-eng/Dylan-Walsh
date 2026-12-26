@@ -29,7 +29,9 @@ const gone = async () => { try { app.process().kill("SIGKILL"); } catch {} for (
 try {
   const P = await launch(); check("the packaged app opens its own server", true); const base = new URL(P.url()).origin;
   check("its data goes to the SABLE folder", fs.existsSync(path.join(profile, "SABLE", "data", "jarvis.db")));
-  await runJourney({ page: P, base, mock, check, out, restart: async (_p, whileGone) => { for (const x of serverPid()) try { process.kill(x, "SIGKILL"); } catch {} await whileGone(); await gone(); return launch(); } });
+  const journey = await runJourney({ page: P, base, mock, check, out, restart: async (_p, whileGone) => { for (const x of serverPid()) try { process.kill(x, "SIGKILL"); } catch {} await whileGone(); await gone(); return launch(); } });
+  const steps = await journey.page.waitForFunction(() => Object.keys(window.__jarvisBoot?.steps || {}).length === 5 && window.__jarvisBoot.steps, null, { timeout: 60_000 }).then((h) => h.jsonValue(), () => null);
+  check("every line of the start-up gets its answer, the microphone included", !!steps, JSON.stringify(steps || await journey.page.evaluate(() => window.__jarvisBoot)).slice(0, 900));
   check("no page errors", errors.length === 0, errors.join(" | "));
 } catch (e) { check("the run finished", false, e.stack); }
 await gone(); mock.server.close(); prices.close();

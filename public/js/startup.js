@@ -264,7 +264,14 @@ export async function runStartup(ctx, hooks) {
   const serverP = list ? Promise.all(list.checks.map(async (c) => { serverResults[c.name] = await serverCheck(c.name, serverRows.get(c.name)); })) : Promise.resolve();
   const ttsP = list ? serverCheck("tts", null).then((r) => (serverResults.tts = r)) : Promise.resolve(null);
   const clientP = [
-    (async () => { const t = performance.now(); const r = await checkMicrophone(ctx).catch((e) => ({ status: "failed", detail: e.message })); settle(lines.get("mic"), { ...r, ms: Math.round(performance.now() - t) }); })(),
+    (async () => { const t = performance.now(); let r;
+      // The Windows app loads its wake-word model after the window: wait for the real answer (nothing else waits for this).
+      for (;;) {
+        r = await checkMicrophone(ctx).catch((e) => ({ status: "failed", detail: e.message })); if (r.status !== "initialising") break;
+        if (performance.now() - t > 45000) { r = { status: "degraded", detail: `${r.detail}: still loading after 45 s; it will finish in the background` }; break; }
+        settle(lines.get("mic"), r); await new Promise((res) => setTimeout(res, 800));
+      }
+      settle(lines.get("mic"), { ...r, ms: Math.round(performance.now() - t) }); })(),
     (async () => {
       const t = performance.now(); const [voices, cloud] = await Promise.all([systemVoices(), ttsP]);
       const sys = voices.find((v) => /en-GB/i.test(v.lang)) || voices.find((v) => /^en/i.test(v.lang)) || voices[0];

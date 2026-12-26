@@ -94,12 +94,16 @@ async function download(symbol, { days = 1000 } = {}) {
   if (old) bars = [...new Map([...JSON.parse(old.bars), ...bars.filter(sane)].map((b) => [b[0], b])).values()];
   return save({ symbol, name, source, currency, bars, days });
 }
-/** Bring stored histories up to date by themselves. Free public data, no AI, and at most one attempt per market every 25 minutes. */
-export async function refreshDue(at = Date.now()) {
+/**
+ * Bring stored histories up to date by themselves. Free public data, no AI. After a good answer a market is left alone for
+ * 25 minutes, after a failure for 5; when SABLE starts, a failed one is tried again at once (you were probably offline).
+ */
+export async function refreshDue(at = Date.now(), { starting = false } = {}) {
   const done = [];
-  for (const r of db.prepare("SELECT id, symbol, source, checked_at, json_extract(bars, '$[#-1][0]') AS last FROM market_series WHERE source IN ('coinbase','ecb')").all()) {
+  for (const r of db.prepare("SELECT id, symbol, source, checked_at, error, json_extract(bars, '$[#-1][0]') AS last FROM market_series WHERE source IN ('coinbase','ecb')").all()) {
     const f = freshness({ source: r.source, to: r.last }, at);
-    if (f.state !== "outdated" || (r.checked_at && at - Date.parse(r.checked_at) < 25 * 60_000)) continue;
+    const rest = r.error ? (starting ? 0 : 5) : 25;
+    if (f.state !== "outdated" || (r.checked_at && at - Date.parse(r.checked_at) < rest * 60_000)) continue;
     try { await fetchSeries(r.symbol, { days: f.daysBehind + 60 }); done.push({ symbol: r.symbol, ok: true }); } catch (e) { done.push({ symbol: r.symbol, ok: false, error: e.message }); }
   }
   return done;
@@ -107,8 +111,8 @@ export async function refreshDue(at = Date.now()) {
 let refresher = null;
 export function startMarketRefresh() {
   if (refresher || process.env.JARVIS_MARKET_REFRESH === "false") return;
-  const go = () => refreshDue().catch((e) => console.error("[markets]", e.message));
-  setTimeout(go, 15_000).unref(); refresher = setInterval(go, 30 * 60_000); refresher.unref();
+  const go = (o) => refreshDue(Date.now(), o).catch((e) => console.error("[markets]", e.message));
+  setTimeout(() => go({ starting: true }), 15_000).unref(); refresher = setInterval(() => go(), 5 * 60_000); refresher.unref();
 }
 
 // ---------------------------------------------------------------- Latest price (never mixed with the daily history)

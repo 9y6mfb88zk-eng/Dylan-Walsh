@@ -42,9 +42,13 @@ export function studioView({ game }) {
     if (v) try { const s = await api("/api/studio", { method: "POST", body: { title: v.title, type: v.type, goal: v.goal, budget: v.budget ? toPence(v.budget) : 0 } }); if (v.genre) await api(`/api/studio/${s.id}`, { method: "PATCH", body: { design: { ...s.design, genre: v.genre } } }); CTX.go(game ? "games" : "studio", { id: s.id }); } catch (e) { toast(e.message, 6000); }
   }
 
+  // Only the newest request draws, so an update arriving while you change tabs can't replace a game you have just started.
+  let turn = 0, owed = false;
   async function project(live) {
-    const S = $("#stu"); let p; try { p = await api(`/api/studio/${id}`); } catch (e) { S.innerHTML = `<article class="panel">${blank(e.status === 404 ? "This project no longer exists." : esc(e.message), '<button class="btn" id="bk">All projects</button>')}</article>`; $("#bk", S).onclick = () => { id = null; load(); }; return; }
-    if (!S.isConnected || p.id !== id) return;
+    const mine = ++turn; if (!live) owed = true;
+    const S = $("#stu"); let p; try { p = await api(`/api/studio/${id}`); } catch (e) { if (mine !== turn) return; S.innerHTML = `<article class="panel">${blank(e.status === 404 ? "This project no longer exists." : esc(e.message), '<button class="btn" id="bk">All projects</button>')}</article>`; $("#bk", S).onclick = () => { id = null; load(); }; return; }
+    if (mine !== turn || !S.isConnected || p.id !== id) return;
+    live = live && !owed; owed = false;
     if (live && tab === "files" && $("#code", S)) { head(S, p); return; }        // never replace a file you are editing
     if (live && tab === "preview" && $("iframe", S)) { head(S, p); return; }
     S.innerHTML = '<div id="sHead"></div><div class="tabs" id="sTabs"></div><div id="sBody"></div>'; head(S, p);

@@ -57,7 +57,7 @@ try {
   const kwsReady = await until(() => main.evaluate(() => window.jarvisDesktop.getStatus().then((s) => s.kws === "ready" && s)), 20000);
   check("second wake-word engine (keyword spotter) loads from the installer layout", !!kwsReady);
   const woke = await until(() => main.evaluate(() => window.jarvisDesktop.getStatus().then((s) => s.lastWake && s)), 40000);
-  check("just “JARVIS” (no “hey”) from the microphone wakes it, on the laptop", woke?.lastWakeSource === "keyword:JARVIS", woke?.lastWakeSource);
+  check("just “JARVIS” (no “hey”) from the microphone wakes it, on the laptop", woke?.lastWakeSource === "keyword:JARVIS", woke?.lastWakeSource || JSON.stringify(await main.evaluate(() => window.jarvisDesktop.getStatus())));
   const conv = await until(async () => {
     const c = (await owner.call("/api/conversations")).data;
     const msgs = (await owner.call(`/api/conversations/${c.current}/messages`)).data;
@@ -81,7 +81,7 @@ try {
 
   // Exit stops the server too
   const exited = new Promise((res) => app.process().once("exit", () => res(true)));
-  await app.evaluate(({ ipcMain }) => ipcMain.emit("jarvis:quit"));
+  await app.evaluate(({ ipcMain }) => ipcMain.emit("jarvis:quit")).catch(() => {});   // the connection closes with the program
   check("Exit SABLE closes the app", await Promise.race([exited, sleep(10000).then(() => false)]));
   check("…and the local server stops with it (nothing left running)", !(await until(async () => !(await portOpen("127.0.0.1", port)) || null, 8000) === null) && !(await portOpen("127.0.0.1", port)));
 } catch (e) {

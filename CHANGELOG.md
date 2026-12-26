@@ -15,6 +15,9 @@
 - **Computers without a graphics card.** SABLE used to draw 3D and live blur on the processor there, which could hold up the whole program for a minute or freeze the start screen. It now notices from the first frame and uses the 2D core, solid panels and a still start picture. A quality chosen in Settings → Performance is always respected, and nothing changes on a computer with a graphics card.
 - **Small windows.** Between 901 and 1,240 pixels wide the menu showed only icons, and the pages inside its groups could not be reached. Clicking an icon now slides the menu open with its names and pages.
 - A main window that is only busy is no longer reloaded after five seconds; it is reloaded if it is still stuck after 45.
+- Prices: after a failed refresh SABLE tries again in 5 minutes, and at once when it starts, instead of waiting 25.
+- The start-up line about your microphone could stay unfinished if the wake word was still loading. It now waits for the real answer.
+- Opening the Play tab just as an update arrived could restart a game you had begun.
 
 ## 7.1 — 26 December 2026: SABLE OS interface
 

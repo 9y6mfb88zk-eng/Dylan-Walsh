@@ -294,8 +294,9 @@ test("prices say whether they are current, and a failed refresh keeps the old on
   cut(10); const old = trading.series(s.id); assert.equal(old.freshness.state, "outdated"); assert.equal(old.freshness.daysBehind, 10);
   const acc = trading.createAccount({ cash: 10_000 }); assert.throws(() => trading.paperTrade(acc.id, { seriesId: s.id, side: "buy", quantity: 1 }), /old price/);
   prices.mode = "limited"; assert.equal((await trading.refreshDue())[0].ok, false); const failed = trading.series(s.id); assert.equal(failed.count, old.count, "nothing lost"); assert.match(failed.freshness.error, /limiting/);
-  prices.mode = "ok"; assert.deepEqual(await trading.refreshDue(), [], "not tried again straight away"); db.prepare("UPDATE market_series SET checked_at = NULL").run();
-  const hits = prices.hits.length; assert.equal((await trading.refreshDue()).find((r) => r.symbol === "BTC-USD").ok, true); const fresh = trading.series(s.id);
+  prices.mode = "ok"; assert.deepEqual(await trading.refreshDue(), [], "not tried again straight away");
+  prices.mode = "limited"; assert.equal((await trading.refreshDue(Date.now() + 6 * 60_000)).find((r) => r.symbol === "BTC-USD").ok, false, "after a failure it tries again in five minutes"); prices.mode = "ok";
+  const hits = prices.hits.length; assert.equal((await trading.refreshDue(Date.now(), { starting: true })).find((r) => r.symbol === "BTC-USD").ok, true, "and at once when SABLE starts"); const fresh = trading.series(s.id);
   assert.equal(fresh.count, s.count); assert.equal(fresh.freshness.state, "current"); assert.equal(fresh.freshness.error, null); assert.equal(prices.hits.length - hits, 1, "one small request, not the whole history");
   assert.equal(trading.paperTrade(acc.id, { seriesId: s.id, side: "buy", quantity: 1 }).positions.length, 1);
   prices.mode = "junk"; await assert.rejects(() => trading.fetchSeries("BTC-USD"), /isn't price data/); await assert.rejects(() => trading.fetchSeries("GBP/USD"), /isn't price data/); assert.equal(trading.series(s.id).count, s.count); prices.mode = "ok";
