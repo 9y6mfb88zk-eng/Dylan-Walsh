@@ -58,7 +58,8 @@ async function downloadVerified(url, dest, sha256, what) {
       const out = fs.createWriteStream(dest);
       for await (const chunk of r.body) { hash.update(chunk); if (!out.write(chunk)) await new Promise((res) => out.once("drain", res)); }
       await new Promise((res, j) => out.end((e) => (e ? j(e) : res())));
-      if (hash.digest("hex") !== sha256) throw new Error(`Checksum mismatch for ${what}`);
+      const got = hash.digest("hex");
+      if (got !== sha256) throw new Error(`Checksum mismatch for ${what}: received ${fs.statSync(dest).size} of ${r.headers.get("content-length")} bytes (${r.headers.get("content-type")}, last changed ${r.headers.get("last-modified")}) with sha256 ${got}`);
       return;
     } catch (e) {
       last = e;
