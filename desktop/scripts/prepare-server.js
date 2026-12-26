@@ -2,6 +2,7 @@
 //   bundle/server-app/  the JARVIS backend (server/, public/, production node_modules)
 //   bundle/node/        a pinned Node.js 22 runtime (the backend needs node:sqlite, newer than Electron's Node)
 import { execFileSync } from "node:child_process";
+import { createRequire } from "node:module";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -77,51 +78,48 @@ async function downloadVerified(url, dest, sha256, what) {
   throw last;
 }
 
-// Local speech recognition model: NVIDIA Parakeet TDT 0.6B v2 (int8) from the sherpa-onnx releases, checksum-pinned.
+// Local speech recognition model: NVIDIA Parakeet TDT 0.6B v2 (int8), as converted by sherpa-onnx.
 // Chosen by measurement (scripts/asr-bench.mjs → docs/asr-benchmark.json): far fewer word errors than Whisper base.en.
+// The sherpa-onnx release archive was re-uploaded on 25 December 2026 with a DIFFERENT encoder file. These fingerprints are
+// of the files shipped and tested in 6.9. A source is only a place to download from: any file that doesn't match is refused.
 const ASR = {
-  file: "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2", dir: "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8", id: "6fc4426b54aa549a0019b8a75b8dea59164e71790a37ac56a045ad57f915f714",
-  // Each model file is checked, not the archive: the publisher re-uploaded the archive on 25 December 2026, so its own
-  // checksum changed. These are the files shipped and tested in 6.9 (read from that installer). Any other content is refused.
+  id: "6fc4426b54aa549a0019b8a75b8dea59164e71790a37ac56a045ad57f915f714",
   sha256: {
     "encoder.int8.onnx": "92a10bd9c23936ea0566c29f963bc57c2a5df4261b6a8921c39abea66557ca8b",
     "decoder.int8.onnx": "4d097bae3bac5c96018d5293ba39f1b657296102b142affda40378f38b020f41",
     "joiner.int8.onnx": "77a29f3e5ac7d37074e0af465391b80f314015d5b97f0f90c6c7767f1d56f428",
     "tokens.txt": "ec182b70dd42113aff6c5372c75cac58c952443eb22322f57bbd7f53977d497d",
   },
-  files: ["encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt"],
+  mirror: "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8/resolve/main",
+  // This project's own 6.9 installer contains the same files.
+  installer: { url: "https://github.com/9y6mfb88zk-eng/Dylan-Walsh/releases/download/desktop-latest/JARVIS-Setup-6.9.exe", sha256: "9973a62098f6d0cb943b2c3fb89bc4b32757b887f5f65ee2534bf257b388d047" },
 };
-const asrDir = path.join(bundle, "asr");
-if (ASR.files.every((f) => fs.existsSync(path.join(asrDir, f))) && fs.existsSync(path.join(asrDir, ".source")) && fs.readFileSync(path.join(asrDir, ".source"), "utf8").trim() === ASR.id) {
-  console.log("Speech model already bundled");
-} else {
-  const asrUrl = `https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/${ASR.file}`;
-  console.log(`Downloading ${asrUrl}`);
+const asrDir = path.join(bundle, "asr"), asrFiles = Object.keys(ASR.sha256);
+const verifyAsr = async (dir) => { for (const f of asrFiles) { const got = await sha256Of(path.join(dir, f)); if (got !== ASR.sha256[f]) throw new Error(`Checksum mismatch for speech model file ${f}: received sha256 ${got}`); } };
+async function fetchAsr(dir) {
+  try {
+    console.log(`Downloading the speech model from ${ASR.mirror}`);
+    for (const f of asrFiles) { await downloadVerified(`${ASR.mirror}/${f}`, path.join(dir, f), ASR.sha256[f], f); console.log(`  verified ${f}`); }
+    return "mirror";
+  } catch (e) { console.warn(`The mirror can't be used: ${e.message}`); }
+  console.log("Taking the speech model from the 6.9 installer instead");
+  const exe = path.join(dir, "installer.exe");
+  await downloadVerified(ASR.installer.url, exe, ASR.installer.sha256, "JARVIS-Setup-6.9.exe");
+  const { path7za } = createRequire(import.meta.url)("7zip-bin");
+  if (process.platform !== "win32") fs.chmodSync(path7za, 0o755);
+  execFileSync(path7za, ["e", "-y", `-o${dir}`, exe, ...asrFiles.map((f) => `resources/models/asr/${f}`)], { stdio: "ignore" });
+  return "the 6.9 installer";
+}
+fs.mkdirSync(asrDir, { recursive: true });
+if (asrFiles.every((f) => fs.existsSync(path.join(asrDir, f)))) { await verifyAsr(asrDir); console.log("Speech model already bundled"); }
+else {
   const atmp = fs.mkdtempSync(path.join(os.tmpdir(), "jarvis-asr-"));
-  const archivePath = path.join(atmp, ASR.file);
-  // Streamed to disk while hashing (the archive is ~480 MB).
-  await downloadVerified(asrUrl, archivePath, null, ASR.file);
-  // Windows' built-in tar may lack bzip2; Git for Windows' tar (present on GitHub runners) has it.
-  const tars = process.platform === "win32" ? ["C:\\Program Files\\Git\\usr\\bin\\tar.exe", "tar"] : ["tar"];
-  const gitPath = (p) => p.replace(/\\/g, "/").replace(/^([A-Za-z]):/, "/$1");
-  let extractedOk = false;
-  for (const t of tars) {
-    const git = process.platform === "win32" && t.includes("Git");
-    try { execFileSync(t, ["-xjf", git ? gitPath(archivePath) : archivePath, "-C", git ? gitPath(atmp) : atmp, ...ASR.files.map((f) => `${ASR.dir}/${f}`)], { stdio: "inherit" }); extractedOk = true; break; }
-    catch (e) { console.warn(`${t} could not extract: ${e.message}`); }
-  }
-  if (!extractedOk) throw new Error("Could not extract the speech model archive");
-  for (const f of ASR.files) {
-    const got = await sha256Of(path.join(atmp, ASR.dir, f));
-    if (!ASR.sha256[f] || got !== ASR.sha256[f]) throw new Error(`Checksum mismatch for ${f} in ${ASR.file}: received sha256 ${got}. The speech model has changed; it was not bundled.`);
-    console.log(`Checked ${f}`);
-  }
-  fs.rmSync(asrDir, { recursive: true, force: true });
-  fs.mkdirSync(asrDir, { recursive: true });
-  // Move each file; the temp folder can be on another drive (C: vs D: on CI), where rename fails with EXDEV.
-  for (const f of ASR.files) { const from = path.join(atmp, ASR.dir, f), to = path.join(asrDir, f); try { fs.renameSync(from, to); } catch (e) { if (e.code !== "EXDEV") throw e; fs.copyFileSync(from, to); fs.unlinkSync(from); } }
+  const from = await fetchAsr(atmp);
+  await verifyAsr(atmp);
+  for (const f of asrFiles) fs.copyFileSync(path.join(atmp, f), path.join(asrDir, f));   // copy, not rename: the temp folder can be on another drive
   fs.writeFileSync(path.join(asrDir, ".source"), ASR.id);
   fs.rmSync(atmp, { recursive: true, force: true });
+  console.log(`Speech model bundled from ${from}; all ${asrFiles.length} files match their fingerprints`);
 }
 // Local voice (6.8): Piper "northern_english_male" (medium) as converted by sherpa-onnx, checksum-pinned.
 // Dataset licence CC-BY-SA 4.0 (OpenSLR 83). Only the model and its token table are kept (the phonemiser is an npm package).

@@ -9,6 +9,8 @@
 - Game Studio cards with cover art, genre, stage and progress.
 - The name is now SABEL. New app icons.
 - Fixed: journal dates in the Trading Lab; typing in the flight search was wiped by live updates.
+- Settings: a plain privacy notice.
+- Installer: each speech-model file is now checked, because the publisher re-uploaded the archive.
 - Security: `ws` updated in the Windows app.
 - No change to the database, API, sign-in or connections.
 
