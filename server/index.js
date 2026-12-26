@@ -3,8 +3,8 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { config, isProd } from "./config.js";
-import { dbProblem } from "./db.js";
+import { config, isProd, applyModels } from "./config.js";
+import { dbProblem, getSettings } from "./db.js";
 import { authenticate, csrf, isSetupComplete, setupCode } from "./security/auth.js";
 import { rateLimit } from "./security/ratelimit.js";
 import { attachRealtime, closeRealtime } from "./realtime.js";
@@ -125,6 +125,7 @@ server.on("error", (e) => {
   fs.writeSync(2, `\nSABLE can't start: ${why}\n  Nothing has been changed. (${e.message})\n\n`);
   process.exit(1);
 });
+applyModels(getSettings().ai);
 server.listen(config.port, config.host, () => {
   console.log(`SABLE backend listening on http://${config.host === "0.0.0.0" ? "localhost" : config.host}:${config.port} (${config.env}, ${config.hosting})`);
   console.log(`  AI: ${aiSettings().provider} (Claude ${claudeReady() ? `${config.model}, asks first` : "not set up"}) · voice: ${speechProvider() || "browser"} · speech: ${localAsrAvailable() ? "local Whisper" : config.openaiKey ? "OpenAI Whisper" : "off"} · Monzo: ${config.monzoClientId ? "configured" : "not configured"} · Google: ${config.googleClientId ? "configured" : "not configured"}`);

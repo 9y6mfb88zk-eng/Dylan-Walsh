@@ -50,6 +50,8 @@ const spent = (where, ...a) => db.prepare(`SELECT COALESCE(SUM(cost_micros),0) A
 export const spentThisMonth = () => spent("at >= ?", boundary("month"));
 export const spentToday = (scope) => (scope ? spent("at >= ? AND scope = ?", boundary("day"), scope) : spent("at >= ?", boundary("day")));
 export const spentByRun = (runId) => spent("run_id = ?", runId);
+/** Conversation with Claude today: what it cost, plus the most that answers now being written could cost. */
+export const chatToday = () => spent("at >= ? AND purpose = 'chat'", boundary("day")) + reservedFor((r) => r.purpose === "chat");
 export const spentByPermit = (id) => spent("permit_id = ?", id);
 /** A coordinated task and its steps share one limit, so splitting work up can never multiply what it may spend. */
 export const spentByFamily = (rootId) => spent("run_id IN (SELECT id FROM agent_runs WHERE id = ? OR parent_id = ?)", rootId, rootId);
@@ -102,7 +104,7 @@ export async function metered(purpose, params, call, { onPartial } = {}) {
   const scope = scopeOf(purpose), worst = worstCase(params), key = Symbol(purpose);
   check({ scope, rootId: ctx.rootId, worst });
   const permit = authorise({ purpose, params, worst, ctx, reservedForPermit: (id) => reservedFor((r) => r.permit === id) });
-  reserved.set(key, { micros: worst, scope, rootId: ctx.rootId, permit });
+  reserved.set(key, { micros: worst, purpose, scope, rootId: ctx.rootId, permit });
   try {
     const msg = await timed("anthropic", { model: params.model, purpose }, () => call(params));
     if (msg?.usage) record({ purpose, scope, model: msg.model || params.model, usage: msg.usage, ctx, permit });

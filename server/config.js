@@ -20,8 +20,8 @@ export const config = {
 
   // AI
   anthropicKey: env.ANTHROPIC_API_KEY || "",
-  model: env.JARVIS_MODEL || "claude-opus-5-5",
-  researchModel: env.JARVIS_RESEARCH_MODEL || env.JARVIS_MODEL || "claude-opus-5-5",
+  model: env.JARVIS_MODEL || "claude-opus-5-6",
+  researchModel: env.JARVIS_RESEARCH_MODEL || env.JARVIS_MODEL || "claude-opus-5-6",
   webSearch: bool(env.JARVIS_WEB_SEARCH, true),
 
   // Voice
@@ -101,6 +101,23 @@ export function publicBase(req) {
 export function oauthBase(req) {
   return config.oauthBaseUrl || publicBase(req);
 }
+
+/** The Claude models the owner can choose from in AI & costs, strongest first. Prices are in sable/usage.js. */
+export const CLAUDE_MODELS = [
+  { id: "claude-fable-5-2", name: "Claude Fable 5.2", about: "The most capable. Costs twice as much as Opus. For the hardest work." },
+  { id: "claude-opus-5-6", name: "Claude Opus 5.6", about: "Strongest for everyday use, research and code." },
+  { id: "claude-opus-5-5", name: "Claude Opus 5.5", about: "The one before it. Same price." },
+  { id: "claude-sonnet-5-6", name: "Claude Sonnet 5.6", about: "Very good, at half the price of Opus." },
+  { id: "claude-haiku-5-5", name: "Claude Haiku 5.5", about: "Quick and by far the cheapest. Good for conversation." },
+];
+const START = { model: config.model, researchModel: config.researchModel };
+/** Use the models chosen in AI & costs. A model set afterwards in the API keys window is the newer choice, so it wins. */
+export function applyModels(ai = {}) {
+  const mine = ai.claudeBase === START.model, ok = (m) => CLAUDE_MODELS.some((x) => x.id === m);
+  config.model = mine && ok(ai.claudeModel) ? ai.claudeModel : START.model;
+  config.researchModel = mine && ok(ai.claudeWorkModel) ? ai.claudeWorkModel : START.researchModel;
+}
+export const startModel = () => START.model;
 
 /** Per-model request options: features differ between model families. */
 export function modelOptions(model) {

@@ -187,6 +187,25 @@ test("daily and monthly budgets stop Claude even after a yes; local AI carries o
   }
 });
 
+test("with Claude chosen, conversation can flow up to a daily amount; past it, and for anything else, SABLE still asks", async () => {
+  await set({ provider: "claude", askAbovePence: 0, chatDailyPence: 0 }); assert.equal((await say("Tell me about owls")).status, 402, "nothing is allowed until an amount is set");
+  assert.equal((await set({ chatDailyPence: 2001 })).status, 400); assert.equal((await set({ chatDailyPence: 100 })).status, 200);
+  const n = claudeCalls(), r = await say("Tell me about owls"); assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.engine, "claude"); assert.ok(claudeCalls() > n);
+  assert.equal((await spent()).permits[0].grantedBy, "talk"); assert.ok((await ai()).claude.talkedPence > 0);
+  assert.equal((await post("/api/research", { query: "What do owls eat, and where do they live?" })).status, 402, "research is not conversation");
+  await set({ chatDailyPence: 1 }); const m = claudeCalls(); assert.equal((await say("And what about hawks?")).status, 402, "the amount is used up"); assert.equal(claudeCalls(), m);
+  await set({ provider: "hybrid", chatDailyPence: 100 }); assert.equal((await say("Ask Claude about hawks")).status, 402, "only when Claude is the chosen assistant");
+  await set({ provider: "local", chatDailyPence: 0 });
+});
+
+test("the Claude model is chosen in the app, used from the next answer, and kept after a restart", async () => {
+  assert.equal((await ai()).claude.model, "claude-haiku-5-5"); assert.equal((await set({ claudeModel: "claude-nonsense" })).status, 400);
+  assert.equal((await set({ claudeModel: "claude-sonnet-5-6", claudeWorkModel: "claude-opus-5-6" })).status, 200);
+  await set({ provider: "claude", chatDailyPence: 500 }); const r = await say("Tell me about finches"); assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(claude.log.anthropic.at(-1).model, "claude-sonnet-5-6");
+  await restart(); const c = (await ai()).claude; assert.equal(c.model, "claude-sonnet-5-6"); assert.equal(c.researchModel, "claude-opus-5-6");
+  await set({ claudeModel: "claude-haiku-5-5", claudeWorkModel: "claude-haiku-5-5", provider: "local", chatDailyPence: 0 });
+});
+
 test("running out of Claude credit: said plainly, answered locally, and never topped up", async () => {
   claude.state.anthropicError = { status: 400, body: { type: "error", error: { type: "invalid_request_error", message: "Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits." } } };
   const body = { text: "Ask Claude about lighthouses" }, [r] = await agree("/api/chat", body, await say(body.text)); assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.engine, "local"); assert.match(r.data.reply, /^Claude has no credit left/);

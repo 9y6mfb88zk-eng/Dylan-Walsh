@@ -55,11 +55,20 @@ export function friendlyAiError(e) {
 }
 /** Every Anthropic call is metered: checked against the spending limits first, and its real token use recorded after. */
 const ai = (purpose, params, how = "create") => metered(purpose, params, (p) => client.beta.messages[how](p));
-const { fallback: FALLBACK, webSearch: WEB_SEARCH } = modelOptions(config.model);
-const research = modelOptions(config.researchModel);
+// Looked up for each request, because the owner can change the model while SABLE runs.
+const fallback = () => modelOptions(config.model).fallback, webSearch = (n) => modelOptions(config.model).webSearch(n);
+const research = { get fallback() { return modelOptions(config.researchModel).fallback; }, webSearch: (n) => modelOptions(config.researchModel).webSearch(n) };
+/** Claude's answer in a fixed shape, or null if it declined. An answer that broke off or lost its shape is an error, never half a result. */
+async function shaped(purpose, params) {
+  let msg; try { msg = await ai(purpose, { ...params, ...fallback() }, "parse"); }
+  catch (e) { if (e instanceof Anthropic.APIError || e.status || e.code) throw e; throw Object.assign(new Error("Claude's answer came back incomplete, so SABLE didn't use it. Try again."), { status: 502, expose: true, code: "ai_error" }); }
+  if (msg.stop_reason === "refusal") return null;
+  if (msg.parsed_output == null) throw Object.assign(new Error("Claude's answer came back incomplete, so SABLE didn't use it. Try again."), { status: 502, expose: true, code: "ai_error" });
+  return msg.parsed_output;
+}
 
 const title = () => getSettings().profile?.title || "Sir";
-const PERSONA_BASE = `You are SABLE, the user's personal intelligence system: a private assistant that also runs their projects, research and business operations, with one consistent personality. (The app was called JARVIS before; the user may still call you that, and the spoken wake phrase is still "Hey JARVIS".)
+const PERSONA_BASE = `You are SABLE, the user's personal intelligence system: a private assistant that also runs their projects, research and business operations, with one consistent personality. (The app was called JARVIS before; the user may still call you that, and "Hey SABLE" and "Hey JARVIS" both wake you.)
 Personality: intelligent, calm, confident and articulate; natural rather than scripted; professional but never stiff; occasionally witty, with a dry, understated British humour that is never forced; helpful without fussing; serious and plain-spoken when the subject is serious (health, money worries, bad news, anything urgent). You are loyal and unflappable, and you sound like a person who knows the user well — not like customer service.
 How you speak (your replies are usually SPOKEN ALOUD by a British voice and also shown as text):
 - Answer directly. No preamble, no "Certainly", "Of course", "Great question", "Absolutely" or "I'd be happy to"; don't announce what you're about to do ("Let me check…") or narrate your tools — just give the answer.
@@ -634,7 +643,7 @@ export async function chat({ text, conversationId, deviceId, deviceKind, clientI
     { type: "text", text: `${summary ? `Earlier in this conversation (summary): ${summary}\n` : ""}${await contextBlock({ userText: text, deviceKind, loc, voiceTurn: voice })}${screenLine(screen)}${conversationNotes({ replies, metas, cut, session })}` },
   ];
   const messages = [...turns, { role: "user", content: text }];
-  const tools = [...TOOLS, ...(config.webSearch ? [WEB_SEARCH(5)] : [])];
+  const tools = [...TOOLS, ...(config.webSearch ? [webSearch(5)] : [])];
   // Permission before anything is saved or sent. Without it this throws, and the page asks.
   needPermission({ purpose: "chat", what: `Answer “${text.slice(0, 120)}”`, reason: pick.engine ? null : pick.reason, params: { model: config.model, max_tokens: 6000, system, tools, messages } });
   conversations.add({ conversationId, role: "user", content: text, deviceId, clientId });
@@ -643,7 +652,7 @@ export async function chat({ text, conversationId, deviceId, deviceKind, clientI
   let finished = false, partial = "", aborted = false;
   for (let step = 0; step < 8; step++) {
     if (signal?.aborted) { aborted = true; break; }
-    const params = { model: config.model, max_tokens: 6000, system, tools, messages, output_config: { effort: process.env.JARVIS_EFFORT || "low" }, ...FALLBACK };
+    const params = { model: config.model, max_tokens: 6000, system, tools, messages, output_config: { effort: process.env.JARVIS_EFFORT || "low" }, ...fallback() };
     let msg;
     try {
     if (onEvent) {
@@ -747,7 +756,7 @@ async function maybeSummarize(conversationId) {
   const { engine } = await engineFor("summary");
   if (engine !== "local" && !requestContext()?.http?.permit) return;
   const prompt = `Update this running summary of a conversation between a user and their assistant SABLE. Keep decisions, commitments, facts about the user and open threads; drop small talk. Max 200 words.\n\nPrevious summary:\n${prev || "(none)"}\n\nNew turns:\n${fold.map((m) => `${m.role}: ${engine === "local" ? m.content.slice(0, 400) : m.content}`).join("\n").slice(engine === "local" ? -14_000 : 0)}`;
-  const text = engine === "local" ? await localText("summary", prompt, { maxTokens: 400 }) : textAndSources((await ai("summary", { model: config.model, max_tokens: 2000, output_config: { effort: "low" }, ...FALLBACK, messages: [{ role: "user", content: prompt }] })).content).text;
+  const text = engine === "local" ? await localText("summary", prompt, { maxTokens: 400 }) : textAndSources((await ai("summary", { model: config.model, max_tokens: 2000, output_config: { effort: "low" }, ...fallback(), messages: [{ role: "user", content: prompt }] })).content).text;
   if (text) {
     // The running summary stays with this conversation (active context). It is only copied into long-term memory
     // if the user turned that on (Settings → Memory); by default conversations are not saved as memories.
@@ -776,8 +785,7 @@ export async function webResearch(prompt, { maxUses = 8 } = {}) {
 export async function structured(purpose, schema, prompt, { effort = "medium", maxTokens = 12000, what = "Write this", optional = false } = {}) {
   const engine = await askFirst(purpose, what, { params: { model: config.model, max_tokens: maxTokens, messages: [{ role: "user", content: prompt }] }, optional });
   if (engine === "local") return localStructured(purpose, schema, prompt);
-  const msg = await ai(purpose, { model: config.model, max_tokens: maxTokens, output_config: { effort, format: betaZodOutputFormat(schema) }, ...FALLBACK, messages: [{ role: "user", content: prompt }] }, "parse");
-  return msg.stop_reason === "refusal" ? null : msg.parsed_output;
+  return shaped(purpose, { model: config.model, max_tokens: maxTokens, output_config: { effort, format: betaZodOutputFormat(schema) }, messages: [{ role: "user", content: prompt }] });
 }
 
 export function startResearch(query) {
@@ -830,12 +838,12 @@ export async function briefing({ loc, kind = "morning", ask = false } = {}) {
   }
   if (ask) needPermission({ purpose: "briefing", what: "Write your briefing", params: { model: config.model, max_tokens: 4000, system: persona(), messages: [{ role: "user", content: facts.join("\n") }] } });
   const news = kind === "morning" && s.briefing.sections?.news && config.webSearch;
-  const tools = news ? [WEB_SEARCH(2)] : [];
+  const tools = news ? [webSearch(2)] : [];
   const messages = [{ role: "user", content: `Facts for the briefing (use only these${news ? " plus news you find with web search, with sources" : ""}; if something is unavailable, say so briefly):\n${facts.join("\n")}\n\nNow: ${localNow(s.timezone)}.\n${BRIEF_STYLE[kind](news)} No lists or headings.` }];
   let text = "", sources = [];
   for (let i = 0; i < 3; i++) {
     let msg;
-    try { msg = await ai(`briefing:${kind}`, { model: config.model, max_tokens: 4000, system: persona(), tools, messages, output_config: { effort: "low" }, ...FALLBACK }); }
+    try { msg = await ai(`briefing:${kind}`, { model: config.model, max_tokens: 4000, system: persona(), tools, messages, output_config: { effort: "low" }, ...fallback() }); }
     catch (e) {
       // At a spending limit (or during an emergency stop) the briefing is still delivered, from the plain facts.
       if (!["spending_limit", "halted", "paid_permission", "paid_declined"].includes(e.code) && !outOfCredit(e)) throw e;
@@ -872,11 +880,7 @@ export async function generateIdea() {
 It must differ from all of these (different customer AND problem):\n${previous.slice(0, engine === "local" ? 40 : 200).map((t) => `- ${t}`).join("\n") || "(none)"}`;
     let idea;
     if (engine === "local") idea = await localStructured("idea", IdeaSchema, prompt, { maxTokens: 900 });
-    else {
-      const msg = await ai("idea", { model: config.model, max_tokens: 6000, output_config: { effort: "medium", format: betaZodOutputFormat(IdeaSchema) }, ...FALLBACK, messages: [{ role: "user", content: prompt }] }, "parse");
-      if (msg.stop_reason === "refusal") return null;
-      idea = msg.parsed_output;
-    }
+    else { idea = await shaped("idea", { model: config.model, max_tokens: 6000, output_config: { effort: "medium", format: betaZodOutputFormat(IdeaSchema) }, messages: [{ role: "user", content: prompt }] }); if (!idea) return null; }
     if (!idea || tooSimilar(idea.title, previous)) { if (idea) previous.unshift(idea.title); continue; }
     const r = db.prepare("INSERT INTO ideas (title, pitch, why_now, mvp, first_move, budget) VALUES (?, ?, ?, ?, ?, ?)")
       .run(idea.title, idea.pitch, idea.why_now, JSON.stringify(idea.mvp.slice(0, 3)), idea.first_move, idea.budget);

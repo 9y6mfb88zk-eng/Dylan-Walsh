@@ -7,7 +7,7 @@ const TABS = [["assistant", "Assistant"], ["spending", "Spending"], ["where", "W
 let tab = "assistant", CTX = null;
 export async function render(root, ctx, params = {}) {
   CTX = ctx; if (TABS.some((t) => t[0] === params.tab)) tab = params.tab;
-  root.innerHTML = `<div class="page-head"><div><h2 class="title">AI & costs</h2><p>Everyday conversation runs on this computer for free. Claude is optional, and SABLE asks before using it.</p></div></div><div class="tabs" role="tablist" aria-label="AI & costs">${TABS.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}" class="${k === tab ? "active" : ""}">${l}</button>`).join("")}</div><div id="uz"></div>`;
+  root.innerHTML = `<div class="page-head"><div><h2 class="title">AI & costs</h2><p>Choose who answers you, and how much SABLE may spend. Local AI is free. SABLE asks before spending anything you haven't agreed to.</p></div></div><div class="tabs" role="tablist" aria-label="AI & costs">${TABS.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${k === tab}" class="${k === tab ? "active" : ""}">${l}</button>`).join("")}</div><div id="uz"></div>`;
   $$("[data-tab]", root).forEach((b) => b.onclick = () => { tab = b.dataset.tab; $$("[data-tab]", root).forEach((x) => { x.classList.toggle("active", x === b); x.setAttribute("aria-selected", String(x === b)); }); load(); });
   await load();
 }
@@ -26,7 +26,7 @@ const save = (body, done = "Saved.") => api("/api/ai/settings", { method: "PATCH
 const WHO = [
   ["local", "Local AI", "Free. Runs on this computer and keeps your words here. Claude is only used when you ask for it and agree to the price."],
   ["hybrid", "Automatic hybrid", "Local AI answers everything it can. When a question looks hard, SABLE offers Claude as a button. It never switches by itself."],
-  ["claude", "Claude API", "Claude answers, and each question costs money. SABLE asks every time unless you set an amount under Spending."],
+  ["claude", "Claude API", "Claude is your main assistant. Each answer costs money. SABLE asks first, unless you set a daily amount for conversation below."],
 ];
 const LEVEL = { good: ["ok", "check"], fair: ["wait", "warn"], bad: ["bad", "warn"] };
 const secs = (ms) => (ms == null ? "not measured" : `${(ms / 1000).toFixed(1)} s`);
@@ -35,8 +35,12 @@ function assistant(el, a) {
   el.innerHTML = `<article class="panel sect"><div class="spread wrap"><h3 class="h3">Who answers you</h3><span class="st ${a.active === "none" ? "wait" : "ok"}">${icon(a.active === "none" ? "warn" : "check")}${esc(active)}</span></div>
       <div class="who3" role="radiogroup" aria-label="Who answers you">${WHO.map(([k, l, d]) => `<label class="whoc ${a.provider === k ? "on" : ""} ${k === "claude" && !a.claudeReady ? "off" : ""}"><input type="radio" name="prov" value="${k}" ${a.provider === k ? "checked" : ""} ${k === "claude" && !a.claudeReady ? "disabled" : ""}><b>${l}</b><span>${d}${k === "claude" && !a.claudeReady ? " It isn't set up: add an Anthropic key in API keys if you want it." : ""}</span></label>`).join("")}</div>
       ${a.active === "none" ? `<p class="note amber" style="margin-top:12px">${esc(a.localProblem || "")} ${a.claudeReady ? "Until it is ready, SABLE offers Claude for each message and waits for your answer." : ""} Tasks, reminders, alarms and records work without any AI.</p>` : ""}${a.noCredit ? `<p class="note amber" style="margin-top:12px">Claude's account has no credit left. SABLE never buys credit. You can add some at console.anthropic.com if you want to.</p>` : ""}</article>
+    ${claudePanel(a)}
     <article class="panel sect" id="loc"><div class="spread wrap"><h3 class="h3">Local AI on this computer</h3>${a.engine.running ? `<span class="muted">Ollama ${esc(a.engine.version || "")} is running</span>` : ""}</div>${a.hosting === "server" ? `<p class="note">SABLE is running on a server, so "this computer" means that server. Most small servers can't run a useful model.</p>` : ""}${engine(a)}</article>`;
   $$('[name="prov"]', el).forEach((r) => r.onchange = () => save({ provider: r.value }, { local: "Local AI answers from now on.", hybrid: "Local AI answers, and SABLE may offer Claude.", claude: "Claude answers from now on, and SABLE asks first." }[r.value]));
+  $$("[data-cm]", el).forEach((x) => x.onchange = () => save({ [x.dataset.cm]: x.value }, "Changed. The next answer uses it."));
+  $("[data-addkey]", el)?.addEventListener("click", () => CTX.desktop.openKeys());
+  $("#talk", el)?.addEventListener("submit", (e) => { e.preventDefault(); const n = toPence(new FormData(e.target).get("talk")); document.activeElement?.blur(); save({ chatDailyPence: n }, n ? `Claude may use up to ${gbp(n)} a day on conversation without asking.` : "SABLE asks before every answer from Claude."); });
   const on = (s, fn) => $$(s, el).forEach((b) => b.onclick = () => act(b, () => fn(b), toast));
   on("[data-check]", async () => { await api("/api/ai/hardware", { method: "POST", body: {} }); load(); });
   on("[data-start]", async () => { await api("/api/ai/start", { method: "POST", body: {} }); toast("The local AI is running."); load(); });
@@ -48,6 +52,18 @@ function assistant(el, a) {
   on("[data-rid]", async (b) => { if (!(await confirmDialog(`Remove ${b.dataset.rid}?`, "This frees its disk space. You can download it again.", { ok: "Remove", danger: true }))) return; await api(`/api/ai/models/${encodeURIComponent(b.dataset.rid)}`, { method: "DELETE" }); load(); });
   $("#ready", el)?.addEventListener("change", (e) => save({ keepReady: e.target.checked }));
   $("#ctxt", el)?.addEventListener("change", (e) => save({ contextTokens: Number(e.target.value) }));
+}
+/** Claude: which model answers, and how much conversation may cost before SABLE has to ask. */
+function claudePanel(a) {
+  const c = a.claude, s = a.settings;
+  if (!c.ready) return `<article class="panel sect"><h3 class="h3">Claude</h3><p style="max-width:78ch;margin:0 0 8px">To talk to Claude, SABLE needs an API key from Anthropic. You pay Anthropic for what you use; there is no SABLE subscription.</p><p class="note" style="max-width:78ch;margin:0 0 12px">A Claude Pro or Max subscription doesn't include API use. SABLE can't sign in with your Claude account, because Anthropic asks apps to use an API key.</p><div class="row wrap"><a class="btn" href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">${icon("external")}Get a key from Anthropic</a>${CTX.desktop?.openKeys ? '<button class="btn" data-addkey>Add the key</button>' : '<span class="note">Then add it in the Windows app, under API keys.</span>'}</div></article>`;
+  const now = (id) => c.models.find((m) => m.id === id);
+  const pick = (k, id, label, hint) => `<label class="field"><span>${label}</span><select class="inp" data-cm="${k}">${now(id) ? "" : `<option selected disabled>${esc(id)}</option>`}${c.models.map((m) => `<option value="${m.id}" ${m.id === id ? "selected" : ""}>${esc(m.name)}</option>`).join("")}</select><span class="hint">${esc(now(id)?.about || "")} ${esc(hint)}</span></label>`;
+  const set = s.chatDailyPence || 0, on = a.provider === "claude";
+  return `<article class="panel sect"><div class="spread wrap"><h3 class="h3">Claude</h3><span class="muted">Your key is set</span></div>
+    <div class="grid cols-2" style="align-items:start">${pick("claudeModel", c.model, "For conversation", "")}${pick("claudeWorkModel", c.researchModel, "For research and agents", "Each task has its own spending limit.")}</div>
+    <form class="stack" id="talk" style="margin-top:14px;gap:8px"><label class="field" style="max-width:420px"><span>Talk to Claude without being asked each time, up to (£ a day)</span><span class="row" style="gap:8px"><input class="inp" name="talk" type="number" min="0" max="20" step="0.10" value="${pounds(set)}" required style="max-width:130px"><button class="btn">Save</button></span></label>
+      <p class="note" style="margin:0;max-width:78ch">${!on ? "This applies once you choose Claude API above. " : ""}${set ? `Used today: ${esc(cost(c.talkedPence))} of ${gbp(set)}. When it runs out, SABLE asks again.` : "£0.00 means SABLE asks before every answer, which interrupts a spoken conversation."} It covers conversation only. Research, agents and files still ask. Your daily and monthly budgets under Spending always apply.</p></form></article>`;
 }
 function engine(a) {
   const h = a.hardware, dl = a.download && !a.download.finished ? a.download : null, best = a.models.find((m) => m.recommended);
@@ -76,7 +92,7 @@ function model(m, a, busy) {
 const NAME = (n) => (n.startsWith("agent:") ? `${words(n.slice(6))} agent` : words(n));
 const rows = (list, name = (x) => x) => `<div class="scroll-x"><table class="tbl"><thead><tr><th>Used for</th><th class="amt">Requests</th><th class="amt">Tokens in</th><th class="amt">Tokens out</th><th class="amt">Cost</th></tr></thead><tbody>${list.map((r) => `<tr><td>${esc(name(r.name))}</td><td class="amt">${r.calls.toLocaleString("en-GB")}</td><td class="amt">${(r.input ?? 0).toLocaleString("en-GB")}</td><td class="amt">${(r.output ?? 0).toLocaleString("en-GB")}</td><td class="amt">${esc(cost(r.pence))}</td></tr>`).join("") || '<tr><td colspan="5" class="muted">Nothing used yet.</td></tr>'}</tbody></table></div>`;
 const meter = (used, cap) => { const p = cap ? Math.min(100, (used / cap) * 100) : 100; return `<div class="bar ${p >= 100 ? "bad" : p >= 80 ? "warn" : ""}" role="progressbar" aria-valuenow="${Math.round(p)}" aria-valuemin="0" aria-valuemax="100" style="margin-top:8px"><i style="width:${p}%"></i></div>`; };
-const DECIDED = { person: "You agreed", rule: "Allowed by your rule", task: "Part of a task you agreed to" }, STATUS = { pending: "Waiting", declined: "You said no", expired: "Not answered", approved: "Agreed, not used", used: "Agreed" };
+const DECIDED = { talk: "Inside your daily conversation amount", person: "You agreed", rule: "Allowed by your rule", task: "Part of a task you agreed to" }, STATUS = { pending: "Waiting", declined: "You said no", expired: "Not answered", approved: "Agreed, not used", used: "Agreed" };
 function spending(el, u, s) {
   const days = new Map(u.daily.map((d) => [d.day, d])), last = Array.from({ length: 30 }, (_, i) => new Date(Date.now() - (29 - i) * 864e5).toISOString().slice(0, 10));
   el.innerHTML = `<div class="figs"><div class="fig lead"><b>${esc(cost(u.month.pence))}</b><span>of ${gbp(u.month.capPence)} this month</span>${meter(u.month.pence, u.month.capPence)}</div><div class="fig"><b>${esc(cost(u.today.pence))}</b><span>of ${gbp(u.today.capPence)} today</span>${meter(u.today.pence, u.today.capPence)}</div>${fig(u.localAnswers.toLocaleString("en-GB"), "Free local answers this month", "Cost nothing")}${fig(esc(cost(u.month.projectedPence)), "This month at the current pace", "A projection, not a bill")}</div>

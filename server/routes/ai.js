@@ -1,7 +1,7 @@
 // AI & costs: which engine answers, the local model, and permission to spend. Signed-in people only, like every /api
 // route; agents have no tool that reaches any of this.
 import express from "express";
-import { config } from "../config.js";
+import { config, CLAUDE_MODELS } from "../config.js";
 import { db, getSettings, updateSettings } from "../db.js";
 import { rateLimit } from "../security/ratelimit.js";
 import { auditFromReq } from "../security/audit.js";
@@ -9,6 +9,7 @@ import { changed } from "../realtime.js";
 import { localAsrAvailable } from "../local-asr.js";
 import { localTtsAvailable } from "../local-tts.js";
 import { speechProvider } from "../voice.js";
+import * as usage from "../sable/usage.js";
 import * as policy from "../ai/policy.js";
 import * as ollama from "../ai/ollama.js";
 import * as hw from "../ai/hardware.js";
@@ -45,7 +46,7 @@ router.get("/api/ai", wrap(async (_req, res) => {
     engine: { running: L.running, installed: L.running || !!hw.installedEngine(), version: L.version, problem: L.error, loaded: L.loaded, address: ollama.BASE },
     installed: L.models, hardware: h, speed: ollama.lastSpeed(), testing: hw.benchmarking(), download: ollama.pulling(),
     models: hw.MODELS.map((m) => ({ ...m, installed: ollama.has(m.name), fit: h ? hw.fits(m, h) : null, test: b[m.name] || null, recommended: h?.choice?.model === m.name })), otherTests: Object.values(b).filter((x) => !hw.modelInfo(x.model)),
-    smaller: s.model && b[s.model]?.verdict?.level === "bad" ? hw.smallerThan(s.model) : null, claude: { ready: policy.claudeReady(), model: config.model, researchModel: config.researchModel, noCreditSince: policy.noCredit() },
+    smaller: s.model && b[s.model]?.verdict?.level === "bad" ? hw.smallerThan(s.model) : null, claude: { ready: policy.claudeReady(), model: config.model, researchModel: config.researchModel, models: CLAUDE_MODELS.map((m) => { const p = usage.priceOf(m.id); return { ...m, inUsd: p.in, outUsd: p.out }; }), talkedPence: +usage.microsToPence(usage.chatToday()).toFixed(2), noCreditSince: policy.noCredit() },
     places: places(), answers: Object.fromEntries(db.prepare("SELECT provider, COUNT(*) AS n FROM api_calls WHERE provider IN ('local','anthropic') AND purpose LIKE 'chat%' AND ok = 1 AND at >= date('now','start of month') GROUP BY provider").all().map((r) => [r.provider, r.n])),
   });
 }));

@@ -4,10 +4,10 @@
 import { db, getSettings, kvGet, kvSet } from "../db.js";
 import { randomId, sha256 } from "../security/crypto.js";
 import { audit } from "../security/audit.js";
-import { config } from "../config.js";
+import { config, CLAUDE_MODELS, applyModels, startModel } from "../config.js";
 import { changed } from "../realtime.js";
 import * as ollama from "./ollama.js";
-import { microsToPence, penceToMicros, requestContext, spentByPermit, worstCase, priceOf } from "../sable/usage.js";
+import { microsToPence, penceToMicros, requestContext, spentByPermit, chatToday, worstCase, priceOf } from "../sable/usage.js";
 
 export const PROVIDERS = { local: "Local AI", claude: "Claude API", hybrid: "Automatic hybrid" };
 export const aiSettings = () => getSettings().ai;
@@ -86,6 +86,9 @@ function claim(http) {
 /** The amount below which the user has said not to ask. Only applies when they chose Claude or hybrid. */
 const ruleMicros = () => (aiSettings().provider === "local" ? 0 : penceToMicros(aiSettings().askAbovePence || 0));
 
+/** Conversation the owner said may go ahead without asking, until this much has been spent on it today. Only when they chose Claude. */
+const talkFreely = (purpose, max) => purpose === "chat" && aiSettings().provider === "claude" && chatToday() + max <= penceToMicros(aiSettings().chatDailyPence || 0);
+
 /**
  * Called before work the user asked for on a page. Returns quietly when it may go ahead, otherwise throws an error that
  * carries the question to ask them. Calling it early means they are asked before anything is saved or started.
@@ -99,6 +102,7 @@ export function needPermission({ purpose, what, reason, params, maxPence, model 
   if (http.permitId === "none") throw Object.assign(bad("This needs Claude, and you chose not to use it. Nothing was sent and nothing was spent.", 409), { code: "paid_declined" });
   const seen = typical(purpose, model), estimate = seen ?? guess(params), f = featureOf(purpose);
   if (max <= ruleMicros()) { http.permit = create({ purpose, what, reason: "Under the amount you set", model, estimate, max, http, status: "used", grantedBy: "rule" }).id; return; }
+  if (talkFreely(purpose, max)) { http.permit = create({ purpose, what, reason: "Inside your daily amount for conversation", model, estimate, max, http, status: "used", grantedBy: "talk" }).id; return; }
   const e = paidError(create({ purpose, what, reason: reason || (f.local ? null : f.why), model, estimate, max, http }));
   if (optional) e.request.optional = true;            // the page can carry on without the AI part
   throw e;
@@ -166,6 +170,9 @@ export function saveSettings(b, { deviceId } = {}) {
   const p = {};
   if ("provider" in b) { if (!PROVIDERS[b.provider]) throw bad("Choose Local AI, Claude API or Automatic hybrid."); if (b.provider === "claude" && !claudeReady()) throw bad("The Claude API isn't set up. Add an Anthropic key first."); p.provider = b.provider; }
   if ("askAbovePence" in b) { const n = Math.round(Number(b.askAbovePence)); if (!(n >= 0 && n <= 500)) throw bad("Enter an amount between £0 and £5."); p.askAbovePence = n; }
+  if ("chatDailyPence" in b) { const n = Math.round(Number(b.chatDailyPence)); if (!(n >= 0 && n <= 2000)) throw bad("Enter an amount between £0 and £20."); p.chatDailyPence = n; }
+  for (const k of ["claudeModel", "claudeWorkModel"]) if (k in b) { if (!CLAUDE_MODELS.some((m) => m.id === b[k])) throw bad("Choose one of the listed Claude models."); p[k] = b[k]; p.claudeBase = startModel(); }
+  if (p.claudeBase) { const s = aiSettings(), same = s.claudeBase === p.claudeBase; for (const [k, now] of [["claudeModel", config.model], ["claudeWorkModel", config.researchModel]]) p[k] ??= (same && s[k]) || now; applyModels(p); }
   if ("contextTokens" in b) { const n = Number(b.contextTokens); if (![4096, 8192, 16384].includes(n)) throw bad("Choose one of the listed sizes."); p.contextTokens = n; }
   for (const k of ["scheduledWithoutAsking", "keepReady", "paidVoice", "offers"]) if (k in b) p[k] = b[k] === true;
   if ("model" in b) { const m = b.model == null ? null : String(b.model).slice(0, 120); if (m && ollama.isCloudModel(m)) throw bad("That model runs on Ollama's servers, not on this computer."); if (m && !ollama.has(m)) throw bad("That model isn't on this computer yet. Download it first."); p.model = m; }
