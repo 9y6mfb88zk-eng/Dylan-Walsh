@@ -6,7 +6,7 @@ export const gbp = (p, { sign = false } = {}) => {
   const neg = p < 0, v = Math.abs(Math.round(p));
   return `${neg ? "−" : sign && p > 0 ? "+" : ""}£${Math.floor(v / 100).toLocaleString("en-GB")}.${String(v % 100).padStart(2, "0")}`;
 };
-// Times are shown in the time zone set in SABEL (Settings), not whatever the browser's clock happens to use.
+// Times are shown in the time zone set in SABLE (Settings), not whatever the browser's clock happens to use.
 let TZ;
 export function setDisplayTz(tz) { try { new Intl.DateTimeFormat("en-GB", { timeZone: tz || undefined }); TZ = tz || undefined; } catch { TZ = undefined; } }
 export const fmtTime = (iso, opts = {}) => new Date(iso).toLocaleString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", ...opts });

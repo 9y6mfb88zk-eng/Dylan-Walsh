@@ -1,4 +1,4 @@
-// SABEL's own short spoken lines (the ones said without asking the AI: "Standing by", "I'm here"…), varied so they
+// SABLE's own short spoken lines (the ones said without asking the AI: "Standing by", "I'm here"…), varied so they
 // never come out the same way twice running, and addressing the user by title only as often as the personality
 // setting allows (Settings → Profile & personality → Form of address). Pure apart from a small memory of recent use.
 
@@ -35,6 +35,6 @@ export function phrase(kind, { title = "Sir", frequency = "occasionally", rand =
   }
   return line;
 }
-/** Tell the phrase picker SABEL just used the title in an AI reply (so the next short line doesn't repeat it). */
+/** Tell the phrase picker SABLE just used the title in an AI reply (so the next short line doesn't repeat it). */
 export function noteTitleUsed(text, title = "Sir") { if (new RegExp(`\\b${title}\\b`, "i").test(String(text || ""))) sinceTitle = 0; }
 export const PHRASE_KINDS = Object.keys(BANK);

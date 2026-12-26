@@ -1,4 +1,4 @@
-// SABEL client shell: auth, 30-section navigation, system bar, command palette, notification centre, voice HUD,
+// SABLE client shell: auth, 30-section navigation, system bar, command palette, notification centre, voice HUD,
 // alarm overlay, live sync and the Windows-app bridge.
 import { api, onAuthEvent, outboxSize } from "./api.js";
 import * as sync from "./sync.js";
@@ -32,6 +32,7 @@ export const SECTIONS = [
   { id: "market", label: "Market Intelligence", icon: "globe", load: () => import("./views/market.js") },
   { id: "studio", label: "Creation Studio", icon: "studio", load: () => import("./views/studio.js") },
   { id: "games", label: "Game Studio", icon: "games", load: () => import("./views/games.js") },
+  { id: "content", label: "Content Studio", icon: "media", load: () => import("./views/content.js") },
   { id: "revenue", label: "Revenue Centre", icon: "revenue", load: () => import("./views/revenue.js") },
   { id: "business", label: "Customers & invoices", icon: "business", load: () => import("./views/business.js") },
   { id: "trading", label: "Trading Lab", icon: "trend", load: () => import("./views/trading.js") },
@@ -63,11 +64,11 @@ const ALIASES = { agenda: "calendar", finance: "money", intel: "intelligence", r
 export const NAV = [
   { id: "home", label: "Home", icon: "house", to: ["home"] },
   { id: "core", label: "AI Core", icon: "mark", to: ["talk"], subs: [["Conversation", "talk"], ["Agents", "agents"], ["Approvals", "approvals"], ["Briefings", "briefings"], ["Memory & notes", "memory"]] },
-  { id: "workspaces", label: "Workspaces", icon: "workspaces", to: ["studio"], subs: [["Creation Studio", "studio"], ["Game Studio", "games"], ["Focus", "focus"], ["World", "world"]] },
+  { id: "workspaces", label: "Workspaces", icon: "workspaces", to: ["studio"], subs: [["Creation Studio", "studio"], ["Game Studio", "games"], ["Content Studio", "content"], ["Focus", "focus"], ["World", "world"]] },
   { id: "business", label: "Business", icon: "business", to: ["venture"], subs: [["Business Overview", "venture"], ["Business Projects", "projects", { kind: "business" }], ["Revenue", "revenue"], ["Expenses", "revenue", { view: "expenses" }], ["Opportunities", "opportunities"], ["Business Tasks", "tasks", { cat: "business" }], ["Customers & invoices", "business"]] },
   { id: "projects", label: "Projects", icon: "projects", to: ["projects"] },
-  { id: "ideas", label: "Ideas", icon: "opportunity", to: ["ideas"], subs: [["All Ideas", "ideas"], ["Game Ideas", "games", { view: "ideas" }], ["Business Ideas", "opportunities", { view: "ideas" }], ["Creative Ideas", "projects", { kind: "creative" }], ["Research", "intelligence", { view: "research" }]] },
-  { id: "trading", label: "Trading", icon: "trend", to: ["trading"], subs: [["Trading Overview", "trading"], ["Watchlists", "trading", { view: "watch" }], ["Trading Ideas", "trading", { view: "ideas" }], ["Market Research", "market"], ["Trading Journal", "trading", { view: "journal" }], ["Paper Trading", "trading", { view: "paper" }], ["Backtests", "trading", { view: "test" }], ["Price data", "trading", { view: "data" }]] },
+  { id: "ideas", label: "Ideas", icon: "opportunity", to: ["ideas"], subs: [["All Ideas", "ideas"], ["Game Ideas", "games", { view: "ideas" }], ["Business Ideas", "opportunities", { view: "ideas" }], ["Video Ideas", "content"], ["Creative Ideas", "projects", { kind: "creative" }], ["Research", "intelligence", { view: "research" }]] },
+  { id: "trading", label: "Trading", icon: "trend", to: ["trading"], subs: [["Trading Overview", "trading"], ["Analysis", "trading", { view: "analysis" }], ["Watchlists", "trading", { view: "watch" }], ["Trading Ideas", "trading", { view: "ideas" }], ["Market Research", "market"], ["Trading Journal", "trading", { view: "journal" }], ["Paper Trading", "trading", { view: "paper" }], ["Backtests", "trading", { view: "test" }], ["Price data", "trading", { view: "data" }]] },
   { id: "finance", label: "Finance", icon: "bank", to: ["money"], subs: [["Account Overview", "money"], ["Transactions", "money", { view: "transactions" }], ["Spending", "money", { view: "spending" }], ["Income", "money", { view: "income" }], ["Savings", "money", { view: "savings" }], ["Financial Goals", "money", { view: "goals" }]] },
   { id: "tasks", label: "Tasks", icon: "tasks", to: ["tasks"], subs: [["All tasks", "tasks"], ["Reminders", "tasks", { view: "reminders" }], ["Calendar", "calendar"], ["Alarms", "alarms"], ["Goals & habits", "goals"]] },
   { id: "files", label: "Files", icon: "folder", to: ["documents"] },
@@ -124,21 +125,21 @@ function buildNav() {
     <div class="nav-row">${tabBtn("nav-btn", n.to[0], n.to[1], `${icon(n.icon)}<span>${esc(n.label)}</span><i class="badge" data-badge="${n.id}" hidden></i>`, n.label)}${n.subs ? `<button class="nav-open" data-open="${n.id}" aria-expanded="false" aria-label="${esc(n.label)} sections">${icon("chevron")}</button>` : ""}</div>
     ${n.subs ? `<div class="nav-subs"><div>${n.subs.map(([l, t, p]) => tabBtn("nav-sub", t, p, `<span>${esc(l)}</span>${p ? "" : `<i class="badge" data-badge="${t}" hidden></i>`}`)).join("")}</div></div>` : ""}</div>`).join("");
   $("#tbNav").innerHTML = TOPNAV.map(([l, t, i]) => tabBtn("", t, null, `${icon(i)}<span>${esc(l)}</span>`)).join("");
-  $("#tbLogo").innerHTML = `${icon("mark")}<span>SABEL OS</span>`; $("#tbLogo").onclick = () => go("home");
+  $("#tbLogo").innerHTML = `${icon("mark")}<span>SABLE OS</span>`; $("#tbLogo").onclick = () => go("home");
   $("#mobileNav").innerHTML = MOBILE.map((id) => `<button data-tab="${id}">${icon(VIEWS[id].icon)}<span>${id === "home" ? "Home" : id === "talk" ? "Talk" : VIEWS[id].label.split(" ")[0]}</span><i class="badge" data-badge="${id}" hidden></i></button>`).join("")
     + `<button id="moreBtn">${icon("menu")}<span>More</span><i class="badge" data-badge="more" hidden></i></button>`;
   buildDock();
   $$("[data-tab]").forEach((b) => b.addEventListener("click", () => go(b.dataset.tab, b.dataset.params ? JSON.parse(b.dataset.params) : {})));
   $$("[data-open]").forEach((b) => b.addEventListener("click", () => openSection(b.dataset.open, !b.closest(".nav-sec").classList.contains("open"))));
   const who = ctx.settings.profile || {}, name = who.name || who.preferredName || "";
-  $("#sideUser").innerHTML = `<span class="ava">${icon("mark")}</span><span class="txt"><b>${esc(name || "Your profile")}</b><small>SABEL</small></span>`; $("#sideUser").onclick = () => go("settings", { section: "profile" });
+  $("#sideUser").innerHTML = `<span class="ava">${icon("mark")}</span><span class="txt"><b>${esc(name || "Your profile")}</b><small>SABLE</small></span>`; $("#sideUser").onclick = () => go("settings", { section: "profile" });
   $("#moreBtn").addEventListener("click", () => openPalette({ sectionsOnly: true }));
   $("#collapse").innerHTML = icon("sidebar");
   $("#collapse").onclick = () => { $("#app").classList.toggle("collapsed"); try { localStorage.setItem("jarvis.sidebar", $("#app").classList.contains("collapsed") ? "collapsed" : "expanded"); } catch {} };
   try { if (localStorage.getItem("jarvis.sidebar") === "collapsed") $("#app").classList.add("collapsed"); } catch {}
   const ver = ctx.session?.version || desktop?.version || "";
-  if (ver) $("#sideUser small").textContent = `SABEL ${String(ver).replace(/^(\d+\.\d+)\.0$/, "$1")}`;
-  $("#version").textContent = ver ? `SABEL v${String(ver).replace(/^(\d+\.\d+)\.0$/, "$1")}` : "";
+  if (ver) $("#sideUser small").textContent = `SABLE ${String(ver).replace(/^(\d+\.\d+)\.0$/, "$1")}`;
+  $("#version").textContent = ver ? `SABLE v${String(ver).replace(/^(\d+\.\d+)\.0$/, "$1")}` : "";
 }
 
 /** Unfold one sidebar section (and fold the others, so the sidebar stays short). */
@@ -167,7 +168,7 @@ export async function go(tab, params = {}, { push = true } = {}) {
   markActive(tab, params);
   document.documentElement.dataset.view = tab;                      // the home desktop and the workspace window are laid out differently
   $("#pageTitle").textContent = VIEWS[tab].label;
-  document.title = tab === "home" ? "SABEL" : `${VIEWS[tab].label} · SABEL`;
+  document.title = tab === "home" ? "SABLE" : `${VIEWS[tab].label} · SABLE`;
   if (push) { const u = new URL(location.href); const keep = pick(params); u.search = tab === "home" ? "" : `?${new URLSearchParams({ tab, ...keep })}`; history.pushState({ tab, params: keep }, "", u); }
   const root = $("#view");
   root.innerHTML = '<p class="empty">Loading…</p>'; root.classList.toggle("desk", tab === "home");
@@ -212,7 +213,7 @@ function renderSysbar() {
 }
 $("#sayBtn").addEventListener("click", async () => {
   const on = ctx.settings.voice?.speakReplies === false;
-  try { await api("/api/settings", { method: "PATCH", body: { voice: { speakReplies: on } } }); ctx.settings.voice = { ...(ctx.settings.voice || {}), speakReplies: on }; if (!on && voice.state === "speaking") conversation.interrupt(); renderSysbar(); toast(on ? "SABEL will read its replies aloud." : "SABEL will reply in text only."); } catch (e) { toast(e.message); }
+  try { await api("/api/settings", { method: "PATCH", body: { voice: { speakReplies: on } } }); ctx.settings.voice = { ...(ctx.settings.voice || {}), speakReplies: on }; if (!on && voice.state === "speaking") conversation.interrupt(); renderSysbar(); toast(on ? "SABLE will read its replies aloud." : "SABLE will reply in text only."); } catch (e) { toast(e.message); }
 });
 // This device's own battery, where the browser reports one. A desktop computer has none, so nothing is shown.
 navigator.getBattery?.().then((b) => {
@@ -226,7 +227,7 @@ function buildDock() {
     ["apps", "Applications", () => openPalette({ sectionsOnly: true })],
     ["search", "Search", () => openPalette()],
     ["folder", "Files", () => go("documents")],
-    ["mark", "SABEL Core", async () => { if (current !== "home") await go("home"); startListening("tap"); }],
+    ["mark", "SABLE Core", async () => { if (current !== "home") await go("home"); startListening("tap"); }],
     ["globe", desktop ? "Browser" : "Web research", async () => { if (!desktop) return go("intelligence", { view: "research" }); try { const r = await api("/api/computer", { method: "POST", body: { action: "open_app", args: { app: "chrome" } } }); toast(r.ok ? "Opening Chrome." : r.error || "The laptop couldn't open Chrome."); } catch (e) { toast(e.message); } }],
     ["media", "Sound", () => go("home", { open: "pMedia" })],
     ["terminal", "Command line", () => openPalette({ command: true })],
@@ -271,7 +272,7 @@ function renderPlatform() {
   h.innerHTML = `${icon("halt")}<span class="txt">${p.halted ? "Stopped" : "Stop agents"}</span>`;
   h.setAttribute("aria-label", p.halted ? "Agents are stopped. Resume them" : "Emergency stop"); h.setAttribute("aria-pressed", String(!!p.halted));
   const bar = $("#haltBar"); bar.hidden = !p.halted;
-  if (p.halted) { bar.innerHTML = `<div><b>Agents are stopped.</b> <span class="muted">No background AI work is running or being charged. Nothing was deleted, and you can still talk to SABEL.</span></div><button class="btn small" id="haltRelease">Resume agents…</button>`; $("#haltRelease").onclick = resumeAgents; }
+  if (p.halted) { bar.innerHTML = `<div><b>Agents are stopped.</b> <span class="muted">No background AI work is running or being charged. Nothing was deleted, and you can still talk to SABLE.</span></div><button class="btn small" id="haltRelease">Resume agents…</button>`; $("#haltRelease").onclick = resumeAgents; }
   badges.approvals = p.approvals; paintBadges();
   core.platform({ phase: p.halted ? null : p.phase, approvals: p.approvals });
 }
@@ -351,19 +352,19 @@ const ACTIONS = [
   { label: "Record spending", icon: "money", run: () => go("money", { record: "1" }) },
   { label: "New note", icon: "memory", run: () => go("memory", { note: "1" }) },
   { label: "Session history", icon: "memory", run: () => go("memory", { history: "1" }) },
-  { label: "Set up SABEL on my iPhone", icon: "mic", run: () => (isIOS() && !desktop ? showInstallGuide({ force: true }) : go("settings", { section: "devices" })) },
-  { label: "Personal profile (what SABEL knows about you)", icon: "memory", run: () => go("memory") },
+  { label: "Set up SABLE on my iPhone", icon: "mic", run: () => (isIOS() && !desktop ? showInstallGuide({ force: true }) : go("settings", { section: "devices" })) },
+  { label: "Personal profile (what SABLE knows about you)", icon: "memory", run: () => go("memory") },
   { label: "Run diagnostics", icon: "diagnostics", run: () => go("diagnostics") },
   { label: "Run full system diagnostics (spoken)", icon: "diagnostics", run: () => ctx.handleUi({ kind: "diagnostics", level: "full" }, { speak: shouldSpeakTyped() }) },
   { label: "Mission Control", icon: "cpu", run: () => ctx.handleUi({ kind: "mission", on: !mission.open }, { speak: shouldSpeakTyped() }) },
-  { label: "Talk to SABEL", icon: "mic", run: () => startListening("palette") },
+  { label: "Talk to SABLE", icon: "mic", run: () => startListening("palette") },
   { label: "Stop speaking", icon: "stop", run: () => { conversation.interrupt(); conversation.endSession(); } },
 ];
 let palItems = [], palSel = 0, palSectionsOnly = false, palCommand = false;
 function openPalette({ sectionsOnly = false, command = false } = {}) {
   palSectionsOnly = sectionsOnly; palCommand = command; palSel = 0;
   $("#palette").classList.toggle("apps", sectionsOnly); $("#palette").classList.toggle("command", command);
-  $("#palInput").placeholder = command ? "Type a command, or ask SABEL to do something…" : sectionsOnly ? "Find an application…" : "Search SABEL or type a command…";
+  $("#palInput").placeholder = command ? "Type a command, or ask SABLE to do something…" : sectionsOnly ? "Find an application…" : "Search SABLE or type a command…";
   $("#palInput").value = "";
   drawPalette([]);
   $("#palette").showModal();
@@ -375,7 +376,7 @@ function drawPalette(remote) {
   const acts = palSectionsOnly && !q ? [] : ACTIONS.filter((a) => !q || a.label.toLowerCase().includes(q)).map((a) => ({ ...a, k: "Action" }));
   const found = remote.map((r) => ({ label: r.title, icon: { task: "tasks", note: "memory", project: "projects", client: "business", event: "calendar", memory: "memory", research: "intel", alarm: "alarm" }[r.type] || "search", k: r.sub, run: () => go(r.tab, { focus: r.id }) }));
   palItems = [...(q ? found : []), ...sec, ...acts];
-  if (q.length > 1) palItems.push({ label: `Ask SABEL: “${$("#palInput").value.trim()}”`, icon: "talk", k: "Enter", run: () => { go("home"); ctx.converse($("#palInput").value.trim()); } });
+  if (q.length > 1) palItems.push({ label: `Ask SABLE: “${$("#palInput").value.trim()}”`, icon: "talk", k: "Enter", run: () => { go("home"); ctx.converse($("#palInput").value.trim()); } });
   palSel = Math.min(palSel, Math.max(0, palItems.length - 1));
   $("#palList").innerHTML = palItems.map((it, i) => `<li role="option" class="${i === palSel ? "sel" : ""}" data-i="${i}">${icon(it.icon)}<span>${esc(it.label)}</span><span class="k">${esc(it.k || "")}</span></li>`).join("") || '<li class="empty">Nothing found.</li>';
   $$("#palList [data-i]").forEach((li) => li.onclick = () => runPal(Number(li.dataset.i)));
@@ -393,7 +394,7 @@ $("#palInput").addEventListener("keydown", (e) => {
   if (e.key === "Enter") { e.preventDefault(); runPal(palSel); }
 });
 $("#searchBtn").addEventListener("click", () => openPalette());
-// Mission Control button (also: "SABEL, activate Mission Control").
+// Mission Control button (also: "SABLE, activate Mission Control").
 $("#mcBtn").innerHTML = `${icon("cpu")}<span class="hide-m">Mission Control</span>`;
 // A click while Mission Control is closing reopens it once the close finishes (never needs a second click).
 $("#mcBtn").addEventListener("click", () => { if (mission.phase === "activating") return; ctx.handleUi({ kind: "mission", on: mission.phase === "deactivating" ? true : !mission.open }, { speak: shouldSpeakTyped() }); });
@@ -514,7 +515,7 @@ addEventListener("pointermove", (e) => {
     if (t) { const r = t.getBoundingClientRect(); t.style.setProperty("--ry", (((lastPtr.clientX - r.left) / r.width - 0.5) * 5).toFixed(2)); t.style.setProperty("--rx", ((0.5 - (lastPtr.clientY - r.top) / r.height) * 5).toFixed(2)); }
   });
 }, { passive: true });
-// Idle mode: after 15 s without input (or 3 s after switching to another window) while SABEL is idle, decorative
+// Idle mode: after 15 s without input (or 3 s after switching to another window) while SABLE is idle, decorative
 // animations pause — every animated frame re-composites all the blurred glass panels. Any activity resumes them.
 let idleTimer = 0;
 function wake() {
@@ -541,7 +542,7 @@ function wireDesktop() {
   desktop.onStatus((s) => { ctx.agent = s; sync.sendWs({ type: "agent.status", status: s }); renderSysbar(); });
   // Wake word heard. If the laptop is already recording the command (it always is in newer versions), just show it.
   desktop.onWake((w) => {
-    // "Wait"/"Hold on" heard while SABEL talks: ignore it if SABEL itself was just saying a similar word (its own
+    // "Wait"/"Hold on" heard while SABLE talks: ignore it if SABLE itself was just saying a similar word (its own
     // voice coming back through the speakers), otherwise stop at once and listen.
     if (w?.interruptWord && /\b(wait|weight|await|hold)/i.test(`${voice.lastSpoken || ""} ${voice.currentText}`)) { ignoreWakeAudio = true; return; }
     if (current !== "talk") go("home");
@@ -587,7 +588,7 @@ let authMode = "login", authCore = null;
 function showAuth(mode, { pairCode } = {}) {
   authMode = mode;
   $("#app").hidden = true; $("#hud").hidden = true; $("#auth").hidden = false;
-  const titles = { setup: ["Welcome, Sir", "First-time setup. Enter the setup code shown in the server log, then choose a password."], login: ["SABEL", "Sign in to continue."], recover: ["Reset your password", "Enter one of the recovery codes you saved. Each code works once, and using one signs out every other device."], pair: ["Pair this device", "Scan the QR code on a signed-in device, or type its pairing code."] };
+  const titles = { setup: ["Welcome, Sir", "First-time setup. Enter the setup code shown in the server log, then choose a password."], login: ["SABLE", "Sign in to continue."], recover: ["Reset your password", "Enter one of the recovery codes you saved. Each code works once, and using one signs out every other device."], pair: ["Pair this device", "Scan the QR code on a signed-in device, or type its pairing code."] };
   $("#authTitle").textContent = titles[mode][0];
   $("#authLead").textContent = titles[mode][1];
   $("#codeField").hidden = mode !== "setup";
@@ -602,7 +603,7 @@ function showAuth(mode, { pairCode } = {}) {
   $("#authPairToggle").textContent = mode === "pair" || mode === "recover" ? "Sign in with password instead" : "Pair with a code instead";
   if (desktop && !$("#authDevice").value) $("#authDevice").value = "Windows laptop";
   if (mode === "setup" && desktop?.mode === "local") {
-    desktop.setupCode().then((c) => { if (c) { $("#authCode").value = c; $("#codeField").hidden = true; $("#authLead").textContent = "SABEL runs on this laptop. Choose a password to protect it (you'll use it if you ever sign in from a browser)."; } });
+    desktop.setupCode().then((c) => { if (c) { $("#authCode").value = c; $("#codeField").hidden = true; $("#authLead").textContent = "SABLE runs on this laptop. Choose a password to protect it (you'll use it if you ever sign in from a browser)."; } });
   }
   if (pairCode) $("#authPair").dataset.full = pairCode;
   if (!authCore) authCore = mountCore($("#authCore"));
@@ -690,27 +691,26 @@ async function coreReady() {
   const c = await warmCore(ctx.settings);
   return { kind: c.kind, tier: c.tier || "2d", ...(await c.firstFrame) };
 }
-/** Entering SABEL: wake the core, say hello, and surface problems the start-up found. */
+/** Entering SABLE: wake the core, say hello, and surface problems the start-up found. */
 function afterStartup(r) {
   const c = document.querySelector("#core")?.__core;
   c?.pulse?.(1.4);
-  const t = ctx.settings.profile?.title || "Sir";
-  const issues = r?.problems?.length || 0;
-  ctx.caption(r?.summary === "SYSTEM OPERATIONAL" ? `All available systems are online, ${t}.` : `${r?.summary ? r.summary.charAt(0) + r.summary.slice(1).toLowerCase() : "Started"} — ${issues} item${issues === 1 ? "" : "s"} listed in Diagnostics.`);
-  if (r && r.summary !== "SYSTEM OPERATIONAL" && (ctx.settings.startup?.screen === "off")) {
-    const b = $("#banner");
-    b.innerHTML = `${esc(r.summary)} — ${esc(r.problems.map((p) => p.label).join(", "))}. <button class="btn tiny" id="bannerDiag">Diagnostics</button> <button class="x" id="bannerX" aria-label="Dismiss">×</button>`;
-    b.hidden = false;
-    $("#bannerDiag").onclick = () => { b.hidden = true; go("diagnostics"); };
-    $("#bannerX").onclick = () => { b.hidden = true; };
-  }
+  // Slower services may still be connecting: say how it went once they have answered.
+  r?.finished?.then((v) => {
+    const t = ctx.settings.profile?.title || "Sir", n = v.problems.length;
+    ctx.caption(n ? `${v.summary}. ${n} item${n === 1 ? "" : "s"} listed in Diagnostics, ${t}.` : `All available systems are online, ${t}.`);
+    loadDiag();
+    if (!v.problems.some((p) => p.critical) && ctx.settings.startup?.screen !== "off" || !n) return;
+    const b = $("#banner"); b.innerHTML = `${esc(v.summary)}: ${esc(v.problems.map((p) => p.label).join(", "))}. <button class="btn tiny" id="bannerDiag">Diagnostics</button> <button class="x" id="bannerX" aria-label="Dismiss">×</button>`; b.hidden = false;
+    $("#bannerDiag").onclick = () => { b.hidden = true; go("diagnostics"); }; $("#bannerX").onclick = () => { b.hidden = true; };
+  }).catch(() => {});
 }
 function partOfDayLocal() { const h = Number(new Date().toLocaleString("en-GB", { timeZone: ctx.settings.timezone, hour: "2-digit", hour12: false })); return h < 12 ? "morning" : h < 18 ? "afternoon" : "evening"; }
 
 async function boot() {
   let s;
   try { s = await api("/api/session"); }
-  catch (e) { document.body.insertAdjacentHTML("beforeend", `<p class="error" style="position:fixed;top:20px;left:20px;z-index:99">Can't reach SABEL: ${esc(e.message)}</p>`); return; }
+  catch (e) { document.body.insertAdjacentHTML("beforeend", `<p class="error" style="position:fixed;top:20px;left:20px;z-index:99">Can't reach SABLE: ${esc(e.message)}</p>`); return; }
   ctx.session = s;
   if (location.pathname === "/pair" && location.hash.length > 10 && !s.signedIn) {
     showAuth("pair", { pairCode: location.hash.slice(1) });

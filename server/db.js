@@ -70,17 +70,17 @@ export const DEFAULT_SETTINGS = {
   awareness: { integrationAlerts: true, headsUp: true },   // proactive notices: integration failures, upcoming events     // ask = ask before remembering things you mention; auto; off = memory disabled
   computer: { enabled: true },
   timezone: config.timezone,
-  // How SABEL talks and listens. continuous: after "Hey JARVIS", follow-up questions need no wake word until
+  // How SABLE talks and listens. continuous: after "Hey JARVIS", follow-up questions need no wake word until
   // `timeoutSec` of silence; "Stay with me" extends that to `stayWithMeSec`.
   voice: { continuous: true, timeoutSec: 8, stayWithMeSec: 120, bargeIn: true, rate: 1, voiceName: "", speakReplies: true, speakBriefings: true, speakNotifications: true, chime: true, provider: "auto", speed: 1, volume: 1, pronunciations: [], interruptWords: true },
   personality: { style: "jarvis", humour: "dry", verbosity: "brief", sir: "occasionally" },
   appearance: { animation: "full", quality: "auto", reduceMotion: false, accent: "cyan", sidebar: "expanded", particles: 1, bloom: 1, updates: "normal", mapQuality: "auto" },
   interface: { transitions: true, transitionSpeed: "normal", sound: true, soundVolume: 0.5, silent: false, reducedSound: false, reducedEffects: false, mapAutoResize: true, mapAnimate: true, activation: "full" },
-  startup: { screen: "cinematic", skipAnimation: false, sound: true, volume: 0.6, silent: false, reducedAudio: false, autoOpen: false, fullDiagnostics: true },
+  startup: { screen: "cinematic", skipAnimation: false, sound: true, volume: 0.6, silent: false, reducedAudio: false, autoOpen: true, fullDiagnostics: false },
   alarms: { defaultSound: "chime", defaultVolume: 80, gradual: true, snoozeMinutes: 10, speak: true, wakeComputer: true },
   notifications: { sentinel: true, alarm: true, reminder: true, event: true, task: true, automation: true, project: true, system: true, research: true, idea: true, focus: true, habit: true, briefing: true, finance: true, agent: true, approval: true },
   focus: { workMinutes: 25, breakMinutes: 5 },
-  // SABEL platform. Money in pence. usdToGbp converts Anthropic's dollar prices for display and limits: check it now and then.
+  // SABLE platform. Money in pence. usdToGbp converts Anthropic's dollar prices for display and limits: check it now and then.
   sable: {
     usdToGbp: 0.8, monthlyCapPence: 3000, dailyBackgroundCapPence: 500, runCapPence: 200, concurrency: 2, approvalHours: 24,
     targetProfitPence: 200000, cashPence: null, cashDate: null, vatRegistered: false,

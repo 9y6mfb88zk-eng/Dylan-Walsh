@@ -24,7 +24,7 @@ const srv = await startServer(mock, { JARVIS_DEMO_FINANCE: "true" }, 3980 + PART
 const base = srv.base.replace("127.0.0.1", "localhost");
 const results = [];
 const check = (name, ok, detail = "") => { results.push({ name, ok: !!ok, detail }); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? ` — ${detail}` : ""}`); };
-const SECTIONS = ["home", "talk", "briefings", "notifications", "agents", "approvals", "usage", "opportunities", "market", "studio", "games", "ideas", "venture", "revenue", "trading", "alarms", "calendar", "tasks", "focus", "goals", "projects", "business", "money", "intelligence", "documents", "memory", "world", "automations", "computer", "smarthome", "diagnostics", "settings"];
+const SECTIONS = ["home", "talk", "briefings", "notifications", "agents", "approvals", "usage", "opportunities", "market", "studio", "games", "content", "ideas", "venture", "revenue", "trading", "alarms", "calendar", "tasks", "focus", "goals", "projects", "business", "money", "intelligence", "documents", "memory", "world", "automations", "computer", "smarthome", "diagnostics", "settings"];
 
 /** Open a section from the sidebar the way a person does: unfold its group first if the entry is inside one. */
 async function openNav(page, tab) {
@@ -56,14 +56,13 @@ async function desktopChecks(L) {
 const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"] });
 const errors = [];
 const watch = (page, tag) => { page.on("pageerror", (e) => errors.push(`${tag}: ${e.message}`)); page.on("console", (m) => m.type() === "error" && !/Failed to load resource|WebGL|GPU stall|GL Driver/.test(m.text()) && errors.push(`${tag}: ${m.text()}`)); };
-/** New windows start with the initialisation screen: wait for its real checks, then tap anywhere to enter. */
+/** New windows start with the start-up sequence: it opens by itself, and the slower checks finish behind it. */
 async function enterJarvis(page) {
-  const shown = await page.waitForSelector(".boot2", { timeout: 25000 }).then(() => true, () => false);
+  // (with no animation it can come and go between two looks, so its own record counts as well)
+  const shown = await page.waitForFunction(() => document.querySelector(".boot2") || window.__jarvisBoot, null, { timeout: 25000 }).then(() => true, () => false);
   if (!shown) return false;
+  await page.waitForSelector(".boot2", { state: "detached", timeout: 60000 });
   await page.waitForFunction(() => window.__jarvisBootReady, null, { timeout: 120000 });
-  await page.waitForSelector(".boot2.ready", { timeout: 10000 });
-  await page.locator(".boot2").click({ position: { x: 20, y: 20 } });
-  await page.waitForSelector(".boot2", { state: "detached", timeout: 10000 });
   return true;
 }
 const post = (page, p, data) => page.request.post(`${base}${p}`, { headers: { "x-jarvis": "1" }, data });
@@ -88,7 +87,7 @@ try {
   await L.waitForSelector(".wx-days", { state: "attached" });
   check("greeting addresses the user as Sir", /^Good (morning|afternoon|evening), Sir\.$/.test(await L.textContent("#greet")));
   await L.waitForFunction(() => !/Checking systems/.test(document.querySelector("#subline")?.textContent || ""), null, { timeout: 15000 }).catch(() => {});
-  check("status line comes from real diagnostics", /^SABEL is online\. (All available systems are ready\.|\d+ items? needs? attention\.)$/.test(await L.textContent("#subline")), await L.textContent("#subline"));
+  check("status line comes from real diagnostics", /^SABLE is online\. (All available systems are ready\.|\d+ items? needs? attention\.)$/.test(await L.textContent("#subline")), await L.textContent("#subline"));
   await L.waitForFunction(() => document.querySelector("#core")?.dataset.core, null, { timeout: 10000 }).catch(() => {});
   const coreKind = await L.getAttribute("#core", "data-core");
   check("Command Centre core is the 3D (WebGL) core", coreKind === "3d", `core ${coreKind}`);
@@ -241,7 +240,7 @@ try {
   await L.evaluate(() => { window.__mcTimeline = []; });
   await L.fill("#say", "JARVIS, activate Mission Control"); await L.press("#say", "Enter");
   check("Stage 1: dims the interface and shows “ACTIVATING MISSION CONTROL”", await L.waitForFunction(() => document.documentElement.classList.contains("mc-activating") && /ACTIVATING MISSION CONTROL/.test(document.querySelector(".mc-banner")?.textContent || ""), null, { timeout: 8000, polling: 30 }).then(() => true, () => false));
-  check("the activation sequence takes over the screen and Core 808 assembles in the centre", await L.waitForFunction(() => !!document.querySelector(".mcb.s2 .mcb-core-slot canvas#core") && /SABEL/.test(document.querySelector(".mcb-ident")?.textContent || ""), null, { timeout: 20000, polling: 50 }).then(() => true, () => false));
+  check("the activation sequence takes over the screen and Core 808 assembles in the centre", await L.waitForFunction(() => !!document.querySelector(".mcb.s2 .mcb-core-slot canvas#core") && /SABLE/.test(document.querySelector(".mcb-ident")?.textContent || ""), null, { timeout: 20000, polling: 50 }).then(() => true, () => false));
   check("each real check appears in the sequence with its actual result", await L.waitForFunction(() => document.querySelectorAll(".mcb-checks li[data-state]").length >= 6 && [...document.querySelectorAll(".mcb-checks li[data-state]")].every((li) => /^(ONLINE|DEGRADED|UNAVAILABLE)$/.test(li.querySelector(".mcb-ck-tag").textContent) && li.querySelector("small").textContent.length > 3), null, { timeout: 20000, polling: 50 }).then(() => true, () => false));
   const confirmText = await L.waitForFunction(() => document.querySelector(".mcb.confirm-on .mcb-confirm")?.textContent || null, null, { timeout: 20000, polling: 50 }).then((h) => h.jsonValue(), () => "");
   const seqStates = await L.evaluate(() => [...document.querySelectorAll(".mcb-checks li")].map((li) => li.dataset.state || "pending"));
@@ -493,7 +492,7 @@ try {
   // Reduced motion: the same stages and checks, without the movement.
   const rm = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce", storageState: await lap.storageState() });
   const R = await rm.newPage(); watch(R, "reduced-motion");
-  await R.goto(base); await R.waitForSelector("#core");
+  await R.goto(base);
   check("reduced motion: start-up runs its checks with no animation", await enterJarvis(R) && await R.evaluate(() => window.__jarvisBoot.lines.length >= 20));
   await R.evaluate(() => { window.__mcTimeline = []; });
   await R.click("#mcBtn");
@@ -514,7 +513,7 @@ try {
   const F = await fresh.newPage(); watch(F, "startup");
   await F.goto(base);
   check("launch opens the initialisation screen, not the Command Centre", await F.waitForSelector(".boot2", { timeout: 25000 }).then(() => true, () => false));
-  check("Stage 1: SABEL branding and the first step", /SABEL/.test(await F.textContent(".b2-title")) && await F.waitForFunction(() => /Starting/.test(document.querySelector(".b2-log")?.textContent || ""), null, { timeout: 8000 }).then(() => true, () => false));
+  check("the start screen shows the name and the five steps, and no percentage", /SABLE/.test(await F.textContent(".b2-title")) && /Personal Intelligence System/.test(await F.textContent(".b2-sub")) && (await F.locator(".b2-steps li").count()) === 5 && !/%|progressbar/.test(await F.locator(".boot2").innerText()), JSON.stringify([await F.locator(".b2-steps li").count().catch(() => "?"), await F.locator(".boot2").innerText().catch(() => "gone")]));
   await F.waitForFunction(() => window.__jarvisBootReady, null, { timeout: 120000 });
   const boot = await F.evaluate(() => window.__jarvisBoot);
   const want = ["Application runtime", "Operating system", "Hardware", "Database", "Local storage", "AI provider", "Voice input", "Speech synthesis", "Microphone", "Background scheduler", "Notification service", "Weather integration", "Calendar integration", "World Explorer", "3D rendering", "Neural core rendering"];
@@ -528,27 +527,40 @@ try {
   const initLabels = ["Initialise AI engine", "Load application configuration", "Load persistent memory", "Restore saved preferences", "Restore pending tasks and reminders", "Initialise voice interface", "Initialise neural energy core", "Prepare the Command Centre"];
   check("Stage 3: AI initialisation restores real state", initLabels.every((w) => boot.lines.some((l) => l.label === w)) && /\d+ facts restored/.test(boot.lines.find((l) => l.label === "Load persistent memory").detail));
   const crit = boot.lines.filter((l) => l.critical && ["failed", "offline"].includes(l.status)).length, bad = boot.lines.filter((l) => !l.critical && ["failed", "offline"].includes(l.status)).length, lim = boot.lines.filter((l) => ["degraded", "permission_required", "initialising"].includes(l.status)).length;
-  const expected = crit ? "SABEL couldn't start fully" : bad ? "Ready, with problems to look at" : lim ? "Ready, with some services limited" : "Ready";
-  check("Stage 4: the summary matches the actual results", boot.summary === expected && (await F.textContent(".b2-summary")) === expected, `${boot.summary} (expected ${expected})`);
-  check("problems are listed in plain language with a diagnostics action", bad + lim + crit === 0 || ((await F.locator(".b2-problems li").count()) > 0 && await F.isVisible("#b2Diag")));
-  check("Stage 5: greeting uses the real time of day and asks for a tap", /All available systems are ready\./.test(await F.textContent(".b2-enter")) && /Good (morning|afternoon|evening), Sir\./.test(await F.textContent(".b2-greet")) && /Tap anywhere to continue/.test(await F.textContent(".b2-tap")));
-  check("sound is reported honestly (played only with a measured signal)", ["playing", "blocked", "no signal", "unavailable", "off", "deferred"].includes(boot.sound) && (boot.sound !== "playing" || boot.soundLevel > 0), `${boot.sound} · level ${boot.soundLevel}`);
+  const expected = crit ? "SABLE couldn't start fully" : bad ? "Ready, with problems to look at" : lim ? "Ready, with some services limited" : "Ready";
+  check("Stage 4: the summary matches the actual results", boot.summary === expected, `${boot.summary} (expected ${expected})`);
+  check("the five steps each report what their checks found", Object.keys(boot.steps).length === 5 && boot.steps.ai === "Claude connected" && /of 6 ready/.test(boot.steps.services) && /running|working|waiting/i.test(boot.steps.agents), JSON.stringify(boot.steps));
+  check("sound is reported honestly (played only with a measured signal)", ["playing", "blocked", "no signal", "unavailable", "off", "deferred", "played after tap"].includes(boot.sound) && (boot.sound !== "playing" || boot.soundLevel > 0), `${boot.sound} · level ${boot.soundLevel}`);
+  check("it opens by itself, without reloading, as soon as what it needs is ready", await F.waitForSelector(".boot2", { state: "detached", timeout: 30000 }).then(() => true, () => false) && await F.evaluate(() => performance.getEntriesByType("navigation").length) === 1 && await F.evaluate(() => !!document.querySelector("#view canvas#core")?.__core));
   await F.screenshot({ path: path.join(out, "laptop-startup.png") });
-  const navBefore = await F.evaluate(() => performance.getEntriesByType("navigation").length);
-  await F.locator(".boot2").click({ position: { x: 30, y: 30 } });
-  check("tap enters the Command Centre without reloading", await F.waitForSelector(".boot2", { state: "detached", timeout: 8000 }).then(() => true, () => false) && navBefore === await F.evaluate(() => performance.getEntriesByType("navigation").length) && await F.evaluate(() => !!document.querySelector("#view canvas#core")?.__core));
-  check("the Command Centre agrees with the start-up result", /SABEL is online\./.test(await F.textContent("#subline")) && (boot.problems.length === 0) === /All available systems are ready/.test(await F.textContent("#subline")), await F.textContent("#subline"));
+  check("the Command Centre agrees with the start-up result", /SABLE is online\./.test(await F.textContent("#subline")) && (boot.problems.length === 0) === /All available systems are ready/.test(await F.textContent("#subline")), await F.textContent("#subline"));
   await F.click('[data-tab="diagnostics"]');
   check("Diagnostics shows the last start-up report", await F.waitForSelector("text=Last startup", { timeout: 8000 }).then(() => true, () => false));
   await fresh.close();
+  // A slow optional service never holds the door shut, and Skip works at any moment.
+  const slowly = await browser.newContext({ viewport: { width: 1280, height: 800 }, storageState: await lap.storageState() });
+  const W = await slowly.newPage(); watch(W, "startup-slow-service");
+  await W.route("**/api/boot/check/weather", async (r) => { await new Promise((ok) => setTimeout(ok, 9000)); await r.continue().catch(() => {}); });
+  await W.goto(base); await W.click("#b2Skip");
+  check("Skip opens SABLE while a slow service is still connecting", await W.waitForSelector(".boot2", { state: "detached", timeout: 8000 }).then(() => true, () => false) && await W.evaluate(() => !window.__jarvisBootReady && !document.querySelector(".boot2")));
+  await slowly.close();
+  // With automatic opening off, it waits and says how things stand.
+  await L.request.patch(`${base}/api/settings`, { headers: { "x-jarvis": "1" }, data: { startup: { autoOpen: false } } });
+  const waits = await browser.newContext({ viewport: { width: 1280, height: 800 }, storageState: await lap.storageState() });
+  const H = await waits.newPage(); watch(H, "startup-waits"); await H.goto(base);
+  await H.waitForSelector("#b2Go", { timeout: 60000 }); await H.waitForFunction(() => window.__jarvisBootReady, null, { timeout: 60000 }); await H.waitForFunction(() => document.querySelector(".b2-summary")?.textContent === window.__jarvisBoot.summary);
+  check("waiting start screen: greeting, real summary, and problems with a way to diagnostics", /Good (morning|afternoon|evening), Sir\./.test(await H.textContent(".b2-greet")) && (await H.evaluate(() => window.__jarvisBoot.problems.length) === 0 || (await H.locator(".b2-problems li").count() > 0 && await H.isVisible("#b2Diag"))));
+  await H.screenshot({ path: path.join(out, "laptop-startup-waiting.png") });
+  await H.click("#b2Go"); check("and opens when asked", await H.waitForSelector(".boot2", { state: "detached", timeout: 8000 }).then(() => true, () => false));
+  await waits.close();
   // Settings → Startup: skip animation + open automatically still runs every check.
   await L.request.patch(`${base}/api/settings`, { headers: { "x-jarvis": "1" }, data: { startup: { skipAnimation: true, autoOpen: true } } });
   const fresh2 = await browser.newContext({ viewport: { width: 1280, height: 800 }, storageState: await lap.storageState() });
   const F2 = await fresh2.newPage(); watch(F2, "startup-skip");
   await F2.goto(base);
-  check("skip animation + auto-open: enters by itself after the real checks", await F2.waitForSelector(".boot2", { timeout: 8000 }).then(() => true, () => false) && await F2.waitForSelector(".boot2", { state: "detached", timeout: 120000 }).then(() => true, () => false) && await F2.evaluate(() => window.__jarvisBoot.lines.length >= 24));
+  check("skip animation + auto-open: enters by itself after the real checks", await F2.waitForSelector(".boot2", { timeout: 8000 }).then(() => true, () => false) && await F2.waitForSelector(".boot2", { state: "detached", timeout: 120000 }).then(() => true, () => false) && await F2.waitForFunction(() => window.__jarvisBootReady, null, { timeout: 120000 }) && await F2.evaluate(() => window.__jarvisBoot.lines.length >= 24));
   await fresh2.close();
-  await L.request.patch(`${base}/api/settings`, { headers: { "x-jarvis": "1" }, data: { startup: { skipAnimation: false, autoOpen: false } } });
+  await L.request.patch(`${base}/api/settings`, { headers: { "x-jarvis": "1" }, data: { startup: { skipAnimation: false, autoOpen: true } } });
   await openNav(L, "settings");
   await L.click('[data-s="startup"]');
   check("Settings has a Startup section with every option", await L.waitForSelector("#stScreen", { timeout: 5000 }).then(() => true, () => false) && (await Promise.all(["#stSkip", "#stFull", "#stAuto", "#stSound", "#stSilent", "#stReduced", "#stVol", "#stTest"].map((x) => L.$(x)))).every(Boolean));

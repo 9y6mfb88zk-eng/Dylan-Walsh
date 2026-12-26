@@ -19,6 +19,6 @@
 - Creative ideas are ordinary projects of the kind "creative"; there is no separate list.
 - Home card positions are kept per device and don't follow you to another one. On phones the cards are a fixed list.
 - Dragging cards needs a mouse or pen.
-- In the dock, Browser opens Chrome through the Windows app; in an ordinary browser it opens web research instead. The terminal button opens a command line for SABEL itself, not a system shell.
+- In the dock, Browser opens Chrome through the Windows app; in an ordinary browser it opens web research instead. The terminal button opens a command line for SABLE itself, not a system shell.
 - Names starting `JARVIS_`, the data folder and the wake word "Hey JARVIS" are unchanged, because renaming them would break existing installs.
 - Monzo returns only the last 90 days once a connection is five minutes old.

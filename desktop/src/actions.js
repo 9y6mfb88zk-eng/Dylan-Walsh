@@ -20,7 +20,7 @@ export function createActions(deps) {
     return FOLDERS.some((f) => { const root = path.resolve(deps.paths[f]); return real === root || real.startsWith(root + path.sep); });
   }
   function safeFile(p) {
-    if (BLOCKED_EXT.has(path.extname(p).toLowerCase())) throw new Error("For your safety SABEL doesn't open programs or scripts.");
+    if (BLOCKED_EXT.has(path.extname(p).toLowerCase())) throw new Error("For your safety SABLE doesn't open programs or scripts.");
   }
 
   const handlers = {
@@ -39,7 +39,7 @@ export function createActions(deps) {
       const bms = deps.settings().bookmarks || {};
       const key = Object.keys(bms).find((k) => k.toLowerCase() === name.toLowerCase())
         || Object.keys(bms).find((k) => k.toLowerCase().includes(name.toLowerCase()) || name.toLowerCase().includes(k.toLowerCase()));
-      if (!key) throw new Error(`No shortcut called "${name}". Add one in SABEL → Settings → Voice & laptop.`);
+      if (!key) throw new Error(`No shortcut called "${name}". Add one in SABLE → Settings → Voice & laptop.`);
       const target = bms[key];
       if (/^https:\/\//i.test(target)) { await deps.openExternal(target); return { opened: key }; }
       if (!fs.existsSync(target)) throw new Error(`The shortcut "${key}" points to a location that no longer exists.`);
@@ -50,7 +50,7 @@ export function createActions(deps) {
     },
     async open_url({ url }) { await deps.openExternal(url); return { opened: new URL(url).hostname }; },
     async create_document({ title, format, content }) {
-      const dir = path.join(deps.paths.documents, "JARVIS");
+      const dir = path.join(deps.paths.documents, "SABLE");
       fs.mkdirSync(dir, { recursive: true });
       let file = path.join(dir, `${title}.${format}`);
       for (let i = 2; fs.existsSync(file); i++) file = path.join(dir, `${title} (${i}).${format}`);   // never overwrite
@@ -92,7 +92,7 @@ export function createActions(deps) {
     async screenshot() {
       if (!deps.screenshot) throw new Error("Screenshots aren't available on this system.");
       const png = await deps.screenshot();
-      const dir = path.join(deps.paths.pictures, "JARVIS Screenshots");
+      const dir = path.join(deps.paths.pictures, "SABLE Screenshots");
       fs.mkdirSync(dir, { recursive: true });
       const file = path.join(dir, `Screenshot ${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.png`);
       fs.writeFileSync(file, png, { flag: "wx" });
@@ -106,7 +106,7 @@ export function createActions(deps) {
     async minimize_window({ target }) { if (!deps.windows) throw new Error("Window control isn't available on this system."); return deps.windows.minimize(target); },
     async close_window({ target }) {
       if (!deps.windows) throw new Error("Window control isn't available on this system.");
-      if (/jarvis/i.test(target)) throw new Error("SABEL won't close itself that way. Use the tray icon → Exit SABEL.");
+      if (/jarvis|sable/i.test(target)) throw new Error("SABLE won't close itself that way. Use the tray icon → Exit SABLE.");
       return deps.windows.close(target);
     },
     async clipboard_read() { if (!deps.clipboard) throw new Error("Clipboard isn't available."); const text = deps.clipboard.readText() || ""; return { text: text.slice(0, 20_000), truncated: text.length > 20_000 }; },
@@ -115,7 +115,7 @@ export function createActions(deps) {
     async system_status() { return deps.systemStatus ? deps.systemStatus() : {}; },
     async open_file({ path: p }) {
       const real = path.resolve(p);
-      if (!recent.has(real) && !inRoots(real)) throw new Error("SABEL only opens files inside your personal folders.");
+      if (!recent.has(real) && !inRoots(real)) throw new Error("SABLE only opens files inside your personal folders.");
       if (!fs.existsSync(real)) throw new Error("That file no longer exists.");
       safeFile(real);
       const err = await deps.openPath(real);
@@ -125,7 +125,7 @@ export function createActions(deps) {
   };
 
   return async function run(action, args) {
-    if (deps.settings().computerEnabled === false) throw new Error("Computer control is switched off in the SABEL desktop settings.");
+    if (deps.settings().computerEnabled === false) throw new Error("Computer control is switched off in the SABLE desktop settings.");
     const clean = validateAction(action, args);
     try {
       const result = await handlers[action](clean);

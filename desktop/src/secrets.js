@@ -1,4 +1,4 @@
-// API keys and server secrets for the laptop-hosted SABEL, encrypted with Windows DPAPI via Electron safeStorage.
+// API keys and server secrets for the laptop-hosted SABLE, encrypted with Windows DPAPI via Electron safeStorage.
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";

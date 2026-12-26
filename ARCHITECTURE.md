@@ -1,6 +1,6 @@
 # Architecture
 
-SABEL is one program: a Node server with a web interface. The Windows app starts that server on the laptop; the iPhone opens
+SABLE is one program: a Node server with a web interface. The Windows app starts that server on the laptop; the iPhone opens
 the same interface. There is one owner and one database, so every device shows the same data.
 
 ```
@@ -31,7 +31,7 @@ the same interface. There is one owner and one database, so every device shows t
 - `public/js/views/*.js`: one module per section, loaded when first opened. A view renders into the element it is given and returns a clean-up function.
 - `public/js/widgets.js`: the movable Home cards. Order, folded and hidden cards are kept per device in the browser (`sabel.desk`).
 - `public/js/core.js` + `neural.js`: the AI core. `corestate.js` turns real events (listening, thinking, speaking, running a tool, waiting for approval, error, offline) into one state; nothing else can move the core.
-- `public/sabel.css`: the glass theme. Every rule is limited to `html:not(.mc-mode)`, because Mission Control keeps its own dark look (`goc.css`).
+- `public/sable-glass.css`: the glass theme. Every rule is limited to `html:not(.mc-mode)`, because Mission Control keeps its own dark look (`goc.css`).
 - `public/sw.js`: offline copy of the interface. **Change the cache name whenever a listed file changes.**
 - Live updates arrive over one WebSocket; the interface reloads only the affected card.
 

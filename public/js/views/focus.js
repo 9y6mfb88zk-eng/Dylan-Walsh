@@ -6,7 +6,7 @@ let st = null, timer = null;
 
 export async function render(root, ctx) {
   const f = ctx.settings.focus || { workMinutes: 25, breakMinutes: 5 };
-  root.innerHTML = `<div class="page-head"><div><h2 class="title">Focus</h2><p>SABEL announces the end of each session on your laptop and phone.</p></div></div>
+  root.innerHTML = `<div class="page-head"><div><h2 class="title">Focus</h2><p>SABLE announces the end of each session on your laptop and phone.</p></div></div>
     <div class="grid cols-2">
       <article class="panel" style="display:grid;gap:16px;justify-items:center;padding:28px">
         <div class="focus-ring" id="ring"><div><b id="left">--:--</b><div class="label" id="what" style="margin-top:8px">Ready</div></div></div>

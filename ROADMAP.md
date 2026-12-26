@@ -10,7 +10,7 @@
 
 ## Later
 
-- Wake word "Hey SABEL" (needs a newly trained model).
+- Wake word "Hey SABLE" (needs a newly trained model).
 - Card arrangement shared between devices.
 - Two-factor sign-in.
 - Emailing invoices, with approval each time (needs an email service).

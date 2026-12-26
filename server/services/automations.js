@@ -15,11 +15,11 @@ export const ACTION_TYPES = {
   focus: "Start a focus session",
   computer: "Run an allowlisted computer action (open an app, folder or website)",
   smarthome: "Control an allowed smart-home device",
-  ui: "Change SABEL on the device that ran it: open a section, Mission Control, or a voice mode",
+  ui: "Change SABLE on the device that ran it: open a section, Mission Control, or a voice mode",
   diagnostics: "Run a quick systems check and report the result",
   agent_task: "Give a background agent a task (uses paid AI each time)",
 };
-// Steps that change something outside SABEL need a spoken "yes" when a macro is started by voice.
+// Steps that change something outside SABLE need a spoken "yes" when a macro is started by voice.
 const SAFE_COMPUTER = ["open_app", "open_url", "open_folder", "open_website"];
 export const isConsequential = (step) => step.type === "smarthome" || (step.type === "computer" && !SAFE_COMPUTER.includes(step.action));
 /** Agents that may repeat on their own. Software work and anything needing choices along the way is started by hand. */
@@ -96,7 +96,7 @@ export const routines = {
   runs(id, limit = 30) { return db.prepare("SELECT * FROM routine_runs WHERE routine_id = ? ORDER BY id DESC LIMIT ?").all(Number(id), limit); },
   allRuns(limit = 50) { return db.prepare("SELECT rr.*, r.name FROM routine_runs rr JOIN routines r ON r.id = rr.routine_id ORDER BY rr.id DESC LIMIT ?").all(limit); },
   find(q) { return db.prepare("SELECT * FROM routines WHERE name LIKE ? OR builtin = ? LIMIT 1").get(`%${String(q).slice(0, 60)}%`, String(q).toLowerCase()); },
-  /** A macro whose trigger phrase (or name) is what was said: "start my working session", "SABEL, prepare my morning". */
+  /** A macro whose trigger phrase (or name) is what was said: "start my working session", "SABLE, prepare my morning". */
   matchPhrase(text) {
     const norm = (t) => String(t || "").toLowerCase().replace(/^(hey |ok |okay )?jarvis[, ]*/, "").replace(/\b(please|now|for me)\b/g, "").replace(/[^a-z0-9' ]+/g, " ").replace(/\s+/g, " ").trim();
     const said = norm(text);
@@ -220,7 +220,7 @@ const running = new Set();
 export async function runRoutine(id, { trigger = "manual", deviceId = null, confirmed = false } = {}) {
   const r = routines.get(id);
   if (!r) throw Object.assign(new Error("No such routine"), { status: 404, expose: true });
-  // Started by voice and it would change something outside SABEL? Ask first — speech can be misheard.
+  // Started by voice and it would change something outside SABLE? Ask first — speech can be misheard.
   const risky = r.actions.filter(isConsequential);
   if (trigger === "voice" && risky.length && !confirmed) return { status: "needs_confirmation", name: r.name, steps: risky.map((x) => `${x.type}: ${x.action || x.service || ""} ${x.entity_id || x.args?.app || ""}`.trim()) };
   if (running.has(r.id)) return { status: "already_running" };
@@ -255,7 +255,7 @@ export async function tickRoutines(now = new Date()) {
     db.prepare("UPDATE routines SET next_run_at = ? WHERE id = ?").run(computeNext({ ...r, enabled: true }, new Date(Math.max(now.getTime(), Date.parse(r.next_run_at)) + 1000)), r.id);
     if (late > CATCH_UP_MS) {
       db.prepare("INSERT INTO routine_runs (routine_id, trigger, finished_at, status, output) VALUES (?, 'schedule', ?, 'skipped', ?)")
-        .run(r.id, now.toISOString(), `Missed: SABEL wasn't running at ${describeLocal(r.next_run_at)}`);
+        .run(r.id, now.toISOString(), `Missed: SABLE wasn't running at ${describeLocal(r.next_run_at)}`);
       changed("routines");
       continue;
     }

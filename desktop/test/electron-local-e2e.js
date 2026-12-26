@@ -35,7 +35,7 @@ const app = await pw._electron.launch({
 let localUrl = null, port = null;
 try {
   const main = await until(async () => app.windows().find((w) => /^http:\/\/localhost:\d+/.test(w.url())), 40000);
-  check("the app starts its own JARVIS server and opens it (no cloud)", !!main, main?.url());
+  check("the app starts its own SABLE server and opens it (no cloud)", !!main, main?.url());
   const info = await main.evaluate(() => window.jarvisDesktop.local());
   localUrl = info.url; port = info.port;
   check("server runs from the bundled Node 22 inside the installer layout", info.server === "running", `port ${port}`);
@@ -82,7 +82,7 @@ try {
   // Exit stops the server too
   const exited = new Promise((res) => app.process().once("exit", () => res(true)));
   await app.evaluate(({ ipcMain }) => ipcMain.emit("jarvis:quit"));
-  check("Exit JARVIS closes the app", await Promise.race([exited, sleep(10000).then(() => false)]));
+  check("Exit SABLE closes the app", await Promise.race([exited, sleep(10000).then(() => false)]));
   check("…and the local server stops with it (nothing left running)", !(await until(async () => !(await portOpen("127.0.0.1", port)) || null, 8000) === null) && !(await portOpen("127.0.0.1", port)));
 } catch (e) {
   check("local-mode run completed", false, e.stack?.split("\n").slice(0, 3).join(" | "));

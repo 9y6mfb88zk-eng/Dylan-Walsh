@@ -1,5 +1,5 @@
-// Bridge between the SABEL web app (served by your backend) and the Windows app.
-// Exposed only when the page comes from the configured SABEL server.
+// Bridge between the SABLE web app (served by your backend) and the Windows app.
+// Exposed only when the page comes from the configured SABLE server.
 const { contextBridge, ipcRenderer } = require("electron");
 
 const arg = (name) => (process.argv.find((a) => a.startsWith(`--${name}=`)) || "").split("=").slice(1).join("=");
@@ -11,7 +11,7 @@ if (origin && location.origin === origin) {
   const on = (channel) => (fn) => { const h = (_e, d) => fn(d); ipcRenderer.on(channel, h); return () => ipcRenderer.removeListener(channel, h); };
   contextBridge.exposeInMainWorld("jarvisDesktop", {
     version, platform: process.platform, mode,
-    // Laptop-hosted SABEL
+    // Laptop-hosted SABLE
     setupCode: () => ipcRenderer.invoke("jarvis:setupCode"),
     local: () => ipcRenderer.invoke("jarvis:local"),
     openKeys: () => ipcRenderer.send("jarvis:openKeys"),

@@ -14,6 +14,8 @@ import * as opp from "./opportunities.js";
 import * as market from "./market.js";
 import * as revenue from "./revenue.js";
 import * as trading from "./trading.js";
+import * as analysis from "./analysis.js";
+import * as media from "./content.js";
 import { TYPES } from "./templates.js";
 import { workspaceOf } from "./agents.js";
 import { sableSettings } from "./usage.js";
@@ -27,6 +29,19 @@ const ws = (ctx) => need(workspaceOf(ctx.run), "This task has no workspace yet. 
 /** Addresses this run really retrieved. Anything else can't be cited. */
 export const knownSources = (runId) => new Map(db.prepare("SELECT url, title, retrieved_at FROM run_sources WHERE run_id = ?").all(runId).map((s) => [norm(s.url), s]));
 export const norm = (u) => String(u || "").trim().replace(/^http:/, "https:").replace(/#.*$/, "").replace(/\/$/, "").toLowerCase();
+
+/** Keep a claim's source only if this run really opened that page. */
+function sourced(evidence, runId, corrected) {
+  const known = knownSources(runId);
+  return evidence.map((e) => {
+    const src = known.get(norm(e.url));
+    if (e.kind === "external" && !src) { corrected.push(`"${e.claim.slice(0, 60)}": its source wasn't retrieved in this task, so it is marked unverified`); return { ...e, kind: "unverified", url: null }; }
+    return { ...e, url: src ? src.url : null, retrieved_at: src?.retrieved_at };
+  });
+}
+const EVIDENCE = z.array(z.strictObject({ claim: S(600), url: S(600).nullable(), kind: z.enum(["external", "estimate", "assumption"]) })).max(30);
+const GAME_DESIGN = z.strictObject(Object.fromEntries(Object.entries({ pitch: "The game in one sentence", audience: "Who plays it, and what else they play", core_loop: "What the player does over and over", controls: "Controls", progression: "Progression and difficulty", art: "Look, sound and assets needed", revenue: "How it could make money", difference: "The closest existing games and what is different" }).map(([k, d]) => [k, S(4000).nullable().describe(d)])));
+const given = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null && v !== ""));
 
 const LABELS = ["verified", "external", "estimate", "assumption", "recommendation", "unverified"];
 export const ResultSchema = z.strictObject({
@@ -50,11 +65,11 @@ export const TOOLS = {
 
   // ---------------------------------------------------------------- Research
   save_opportunity: {
-    level: 1, description: "Save a business opportunity with scores and evidence. SABEL calculates the overall score. Give an id to update one that exists.",
+    level: 1, description: "Save a business opportunity with scores and evidence. SABLE calculates the overall score. Give an id to update one that exists.",
     schema: z.strictObject({
       id: z.number().int().nullable(), title: S(200), summary: S(3000), target_customer: S(1000), problem: S(2000), revenue_model: S(1000),
       scores: z.strictObject(Object.fromEntries(Object.entries(opp.CRITERIA).map(([k, c]) => [k, z.strictObject({ score: z.number().min(0).max(10), why: S(600), basis: z.enum(["evidence", "estimate", "assumption"]), sources: z.array(S(600)).max(6) }).nullable().describe(`${c.label}. 10 = ${c.good}. null when you have no grounds`)]))),
-      evidence: z.array(z.strictObject({ claim: S(600), url: S(600).nullable(), kind: z.enum(["external", "estimate", "assumption"]) })).max(30),
+      evidence: EVIDENCE,
       report: z.strictObject(Object.fromEntries(Object.entries(opp.REPORT_SECTIONS).map(([k, l]) => [k, S(6000).nullable().describe(l)]))),
     }),
     run(d, { run }) {
@@ -64,11 +79,7 @@ export const TOOLS = {
         s.sources = s.sources.filter((u) => known.has(norm(u)));
         if (s.basis === "evidence" && !s.sources.length) { s.basis = "assumption"; corrected.push(`${k}: no retrieved page supports it, so it is recorded as an assumption`); }
       }
-      d.evidence = d.evidence.map((e) => {
-        const src = known.get(norm(e.url));
-        if (e.kind === "external" && !src) { corrected.push(`"${e.claim.slice(0, 60)}": its source wasn't retrieved in this task, so it is marked unverified`); return { ...e, kind: "unverified", url: null }; }
-        return { ...e, url: src ? src.url : null, retrieved_at: src?.retrieved_at };
-      });
+      d.evidence = sourced(d.evidence, run.id, corrected);
       const { id, ...data } = d, o = id ? opp.update(id, data) : opp.create(data, { runId: run.id, origin: "agent" });
       return { saved: true, id: o.id, overall_score: o.overall, share_backed_by_evidence: Math.round(o.evidenced * 100) / 100, corrected };
     },
@@ -92,6 +103,36 @@ export const TOOLS = {
     },
   },
 
+  // ---------------------------------------------------------------- Games
+  save_game_concept: {
+    level: 1, description: "Save a new game idea to the Game Studio, with a workspace and starter files for its platform.",
+    schema: z.strictObject({ title: S(200), platform: z.enum(Object.keys(TYPES).filter((k) => TYPES[k].game)), genre: S(80), summary: S(2000), design: GAME_DESIGN, evidence: EVIDENCE }),
+    run(d, { run }) {
+      if (studio.list({ game: true }).some((g) => g.title.toLowerCase() === d.title.trim().toLowerCase())) throw new Error("There is already a game with that name. Choose another, or update that one in its own task.");
+      const corrected = [], evidence = sourced(d.evidence, run.id, corrected), p = studio.create({ title: d.title, type: d.platform, goal: d.summary, design: { ...given(d.design), genre: d.genre, evidence } });
+      return { saved: true, id: p.id, title: p.title, platform: p.typeLabel, corrected };
+    },
+  },
+  update_game_design: {
+    level: 1, idempotent: true, description: "Fill in this task's game design. Fields left null stay as they are.", schema: z.strictObject({ genre: S(80).nullable(), design: GAME_DESIGN }),
+    run(d, ctx) { const p = studio.get(ws(ctx)); studio.update(p.id, { design: { ...p.design, ...given(d.design), ...given({ genre: d.genre }) } }); return { saved: true, filled_in: Object.keys(given(d.design)) }; },
+  },
+
+  // ---------------------------------------------------------------- Video and content
+  save_content: {
+    level: 1, description: "Save a video or content idea, or add to one. Give an id to update it; fields left null stay as they are.",
+    schema: z.strictObject({ id: z.number().int().nullable(), title: S(200).nullable(), format: z.enum(Object.keys(media.FORMATS)).nullable(), status: z.enum(["idea", "research", "script", "production", "ready"]).nullable(), publish_on: date.nullable(),
+      ...Object.fromEntries(Object.entries(media.PARTS).filter(([k]) => k !== "results").map(([k, l]) => [k, S(["script", "storyboard", "outline", "production"].includes(k) ? 60_000 : 6000).nullable().describe(k === "titles" ? "Title options, one per line" : l)])), evidence: EVIDENCE }),
+    run(d, { run }) {
+      const { id, evidence, ...rest } = d, corrected = [], ev = sourced(evidence, run.id, corrected), data = given(rest), was = id ? need(media.content.get(id), "No such content.") : null;
+      if (!was && !data.title) throw new Error("New content needs a title.");
+      const c = was ? media.content.update(id, data, { runId: run.id, evidence: [...was.evidence, ...ev] }) : media.content.create(data, { runId: run.id, evidence: ev });
+      return { saved: true, id: c.id, script_words: c.measures.words, spoken_minutes: Math.round(c.measures.seconds / 6) / 10, titles_over_60_characters: c.measures.titles.filter((t) => t.long).map((t) => t.text), still_missing: c.measures.missing, corrected };
+    },
+  },
+  list_content: { level: 1, readOnly: true, description: "The content already saved, with status and dates.", schema: z.strictObject({}), run: () => media.content.list().slice(0, 60).map((c) => ({ id: c.id, title: c.title, format: c.format, status: c.status, publish_on: c.publish_on, premise: c.premise.slice(0, 200) })) },
+  read_content: { level: 1, readOnly: true, description: "One piece of content in full.", schema: z.strictObject({ id: z.number().int() }), run: ({ id }) => need(media.content.get(id), "No such content.") },
+
   // ---------------------------------------------------------------- Software
   create_workspace: {
     level: 1, description: "Create a new project with a workspace and starter files, when this task doesn't have one.",
@@ -111,6 +152,7 @@ export const TOOLS = {
     schema: z.strictObject({ files: z.array(z.strictObject({ path: S(160), content: S(400_000) })).min(1).max(30), message: S(200).describe("What changed, in a few words") }),
     run({ files, message }, ctx) {
       if (ctx.run.agent === "qa" && files.some((f) => !/^tests\//.test(studio.cleanPath(f.path)))) throw new Error("Quality assurance can only write files under tests/.");
+      if (ctx.run.agent === "game_design" && files.some((f) => !/^docs\/.+\.md$/.test(studio.cleanPath(f.path)))) throw new Error("Game design can only write Markdown files under docs/.");
       const c = studio.commit(ws(ctx), Object.fromEntries(files.map((f) => [f.path, f.content])), { message, author: ctx.run.agent, runId: ctx.run.id });
       return { saved: files.map((f) => f.path), version: c.id };
     },
@@ -129,8 +171,8 @@ export const TOOLS = {
     async run(_, ctx) { const c = await studio.runChecks(ws(ctx), { runId: ctx.run.id, signal: ctx.signal }); return { all_passed: c.ok, results: c.results, test_output: c.log.slice(0, 15_000) }; },
   },
   publish_site: {
-    level: 2, description: "Publish the current version at an address anyone who can reach this SABEL server can open without signing in.", schema: z.strictObject({ slug: S(50).describe("Last part of the address, such as my-site"), reason: S(500) }),
-    approval: (d, ctx) => { const p = studio.get(ws(ctx)); return { title: `Publish “${p.title}” at /site/${studio.slugOf(d.slug)}/`, payload: { workspace: p.id, version: p.head, slug: studio.slugOf(d.slug) }, consequences: "Anyone who can reach this SABEL server will be able to open the page without signing in. Only this version is published; later changes need a new approval.", costNote: "No charge", reversible: true }; },
+    level: 2, description: "Publish the current version at an address anyone who can reach this SABLE server can open without signing in.", schema: z.strictObject({ slug: S(50).describe("Last part of the address, such as my-site"), reason: S(500) }),
+    approval: (d, ctx) => { const p = studio.get(ws(ctx)); return { title: `Publish “${p.title}” at /site/${studio.slugOf(d.slug)}/`, payload: { workspace: p.id, version: p.head, slug: studio.slugOf(d.slug) }, consequences: "Anyone who can reach this SABLE server will be able to open the page without signing in. Only this version is published; later changes need a new approval.", costNote: "No charge", reversible: true }; },
     run: (_, ctx) => studio.publish(ctx.payload.workspace, { slug: ctx.payload.slug, commitId: ctx.payload.version }),
   },
 
@@ -149,6 +191,9 @@ export const TOOLS = {
   // ---------------------------------------------------------------- Trading research
   list_market_data: { level: 1, readOnly: true, description: "Saved price histories, and the markets that can be fetched.", schema: z.strictObject({}), run: () => ({ saved: trading.allSeries(), can_fetch: { ...trading.CRYPTO, ...trading.FX } }) },
   fetch_market_data: { level: 1, idempotent: true, description: "Download daily history for one listed market.", schema: z.strictObject({ symbol: z.enum([...Object.keys(trading.CRYPTO), ...Object.keys(trading.FX)]), days: z.number().int().min(60).max(2000) }), run: ({ symbol, days }) => trading.fetchSeries(symbol, { days }) },
+  analyse_market: { level: 1, readOnly: true, description: "Work out averages, RSI, volatility, support and resistance, a reading for and against, and what followed similar periods, from stored daily prices. Exact and repeatable.", schema: z.strictObject({ series_id: z.number().int() }), run: ({ series_id }) => analysis.analyse(series_id) },
+  latest_price: { level: 1, readOnly: true, description: "The latest price for one listed market. Says whether it is live. Currencies have one rate a day.", schema: z.strictObject({ symbol: z.enum([...Object.keys(trading.CRYPTO), ...Object.keys(trading.FX)]) }), run: ({ symbol }) => trading.quote(symbol) },
+  assess_risk: { level: 1, readOnly: true, description: "The risk of a hypothetical trade: distance to the stop, reward to risk, size, and how often past prices reached the stop or target first. Nothing is traded.", schema: z.strictObject({ series_id: z.number().int(), side: z.enum(["long", "short"]), entry: z.number().positive().nullable().describe("null for the last close"), stop: z.number().positive(), target: z.number().positive().nullable(), account: z.number().positive().nullable(), risk_pct: z.number().positive().max(100), days: z.number().int().min(1).max(120) }), run: (d) => analysis.tradeRisk({ seriesId: d.series_id, side: d.side, entry: d.entry, stop: d.stop, target: d.target, account: d.account, riskPct: d.risk_pct, days: d.days }) },
   list_strategies: { level: 1, readOnly: true, description: "Strategy types with their settings, and saved strategies.", schema: z.strictObject({}), run: () => ({ types: Object.fromEntries(Object.entries(trading.STRATEGIES).map(([k, s]) => [k, { about: s.about, settings: s.params }])), saved: trading.strategies.list() }) },
   save_strategy: { level: 1, description: "Save a strategy with fixed settings.", schema: z.strictObject({ name: S(120), kind: z.enum(Object.keys(trading.STRATEGIES)), params: z.record(z.string(), z.number()), notes: S(3000) }), run: (d) => trading.strategies.create(d) },
   run_backtest: {
@@ -162,15 +207,15 @@ export const TOOLS = {
   get_workload: { level: 1, readOnly: true, description: "Open tasks, projects, reminders and the next two weeks' calendar.", schema: z.strictObject({}), run: () => ({ timezone: getSettings().timezone, now: new Date().toISOString(), tasks: tasks.list().slice(0, 60).map((t) => ({ id: t.id, title: t.title, due: t.due, priority: t.priority, project_id: t.project_id })), projects: projects.list({ includeDone: false }).slice(0, 30).map((p) => ({ id: p.id, title: p.title, goal: p.goal, progress: p.progress })), reminders: reminders.upcoming().slice(0, 20).map((r) => ({ text: r.text, at: r.due_at })), events: calendar.list(new Date().toISOString(), new Date(Date.now() + 14 * 86400_000).toISOString()).slice(0, 60).map((e) => ({ title: e.title, start: e.start, end: e.end })) }) },
   create_reminder: { level: 1, description: "Set a reminder.", schema: z.strictObject({ text: S(300), at: S(40).describe("ISO 8601 with UTC offset") }), run: ({ text, at }) => { if (!(Date.parse(at) > Date.now())) throw new Error("The time must be in the future."); const r = reminders.add({ text, due_at: new Date(at).toISOString() }); return { created: true, id: r.id }; } },
   create_event: {
-    // With Google Calendar connected, an event leaves SABEL, so it needs approval.
+    // With Google Calendar connected, an event leaves SABLE, so it needs approval.
     level: () => (connections.get("google") ? 2 : 1), description: "Add an event to the calendar.", schema: z.strictObject({ title: S(200), start: S(40).describe("ISO 8601 with UTC offset"), end: S(40), location: S(200), notes: S(2000), reason: S(500) }),
     approval: (d) => ({ title: `Add “${d.title}” to your Google calendar`, payload: { title: d.title, start: d.start, end: d.end, location: d.location, notes: d.notes }, consequences: "The event is added to your connected Google calendar. Nobody is invited.", costNote: "No charge", reversible: true }),
     run: async (d, ctx) => { const { reason, ...ev } = ctx.payload || d; void reason; const e = await calendar.create(ev); return { created: true, id: e.id, start: e.start }; },
   },
   draft_message: { level: 1, description: "Write an email or message for the user to send themselves. It is saved to notes, not sent.", schema: z.strictObject({ to: S(200), subject: S(200), body: S(10_000) }), run: ({ to, subject, body }) => { const n = notes.create({ title: `Draft: ${subject}`, body: `To: ${to}\nSubject: ${subject}\n\n${body}`, tags: "draft, agent" }); return { saved_as_draft: true, sent: false, id: n.id }; } },
   schedule_agent_task: {
-    level: 2, description: "Make an agent task repeat. The user must approve, because it spends money each time.", schema: z.strictObject({ name: S(80), agent: z.enum(["business_research", "market_intelligence", "finance", "operations"]), objective: S(500), time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), days: z.array(z.number().int().min(0).max(6)).min(1).max(7).describe("0 is Sunday"), reason: S(500) }),
-    approval: (d) => { const cap = sableSettings().runCapPence, n = new Set(d.days).size; return { title: `Repeat “${d.name}” ${n === 7 ? "every day" : `${n} day${n === 1 ? "" : "s"} a week`} at ${d.time}`, payload: { name: d.name, agent: d.agent, objective: d.objective, time: d.time, days: [...new Set(d.days)].sort(), budgetPence: cap }, consequences: "SABEL will run this by itself until you switch it off in Automations.", costNote: `Up to ${gbp(cap)} each time, so at most ${gbp(Math.round(cap * n * 52 / 12))} a month`, reversible: true }; },
+    level: 2, description: "Make an agent task repeat. The user must approve, because it spends money each time.", schema: z.strictObject({ name: S(80), agent: z.enum(["business_research", "market_intelligence", "game_design", "content", "trading", "finance", "operations"]), objective: S(500), time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), days: z.array(z.number().int().min(0).max(6)).min(1).max(7).describe("0 is Sunday"), reason: S(500) }),
+    approval: (d) => { const cap = sableSettings().runCapPence, n = new Set(d.days).size; return { title: `Repeat “${d.name}” ${n === 7 ? "every day" : `${n} day${n === 1 ? "" : "s"} a week`} at ${d.time}`, payload: { name: d.name, agent: d.agent, objective: d.objective, time: d.time, days: [...new Set(d.days)].sort(), budgetPence: cap }, consequences: "SABLE will run this by itself until you switch it off in Automations.", costNote: `Up to ${gbp(cap)} each time, so at most ${gbp(Math.round(cap * n * 52 / 12))} a month`, reversible: true }; },
     async run(_, ctx) { const { routines } = await import("../services/automations.js"), p = ctx.payload; const r = routines.create({ name: p.name, description: "Repeating agent task, approved by you", schedule: { type: "custom", time: p.time, days: p.days }, actions: [{ type: "agent_task", agent: p.agent, objective: p.objective, budgetPence: p.budgetPence }] }); return { scheduled: true, id: r.id, next: r.next_local }; },
   },
 };

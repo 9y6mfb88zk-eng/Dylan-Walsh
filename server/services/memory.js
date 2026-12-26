@@ -111,7 +111,7 @@ export const memory = {
   profile(limit = 15) {
     return db.prepare("SELECT id, fact, category FROM memories WHERE status = 'saved' AND category != 'summary' ORDER BY pinned DESC, id DESC LIMIT ?").all(limit);
   },
-  /** The personal profile SABEL always has in mind: pinned facts plus the core categories, grouped, with ids for corrections. */
+  /** The personal profile SABLE always has in mind: pinned facts plus the core categories, grouped, with ids for corrections. */
   profileBlock(maxChars = 5000) {
     const rows = db.prepare(`SELECT id, fact, category, topic FROM memories WHERE status = 'saved' AND (pinned = 1 OR category IN ('profile','career','ambition','interest','hobby','business','creative','date','preference','routine','decision','goal'))
       ORDER BY pinned DESC, COALESCE(updated_at, created_at) DESC LIMIT 120`).all();
@@ -129,25 +129,25 @@ export const memory = {
   },
 };
 
-// ---------------------------------------------------------------- The starting profile (only what the user has told SABEL)
+// ---------------------------------------------------------------- The starting profile (only what the user has told SABLE)
 // Seeded once into an editable profile. Nothing here is inferred, and the user can change or remove any of it.
 export const STARTING_PROFILE = [
   ["profile", "Is from the United Kingdom."],
   ["career", "Serving in the British Army as an infantry soldier (as last shared; may have changed)."],
   ["profile", "Stationed in Cyprus; default location Dhekelia, Cyprus."],
-  ["profile", "Uses a Windows 11 laptop as the main SABEL device."],
+  ["profile", "Uses a Windows 11 laptop as the main SABLE device."],
   ["ambition", "Interested in moving from the Army into the fire service; has expressed interest in Lancashire Fire and Rescue."],
   ["ambition", "Interested in entrepreneurship and building businesses."],
   ["business", "Has been developing an idea for a website design agency that builds professional websites for small businesses."],
   ["interest", "Technology and artificial intelligence."],
-  ["interest", "Building own software and AI systems (including SABEL)."],
+  ["interest", "Building own software and AI systems (including SABLE)."],
   ["interest", "Business development and entrepreneurship."],
   ["hobby", "Gaming, especially Football Manager."],
   ["hobby", "Football and football management."],
   ["hobby", "Creative writing and building fictional worlds."],
   ["creative", "KILL HOUSE — an ongoing fictional series: a gritty British dystopian survival thriller set during a fictional civil war.", "KILL HOUSE"],
   ["preference", "Prefers natural conversation over robotic exchanges, and speaking continuously without repeating the wake word."],
-  ["preference", "Likes a confident, intelligent, occasionally witty assistant with the futuristic SABEL personality and occasional cinematic sci-fi language."],
+  ["preference", "Likes a confident, intelligent, occasionally witty assistant with the futuristic SABLE personality and occasional cinematic sci-fi language."],
   ["preference", "Wants useful, direct answers without unnecessary explanation."],
 ];
 export async function seedProfile({ kvGet, kvSet }) {

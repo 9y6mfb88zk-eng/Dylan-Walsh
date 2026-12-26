@@ -1,7 +1,7 @@
 // Conversation engine: streamed replies spoken sentence by sentence, interruption (barge-in), and continuous
 // conversation — after one "Hey JARVIS", follow-ups need no wake word until you go quiet, say "End conversation",
 // or the timeout passes. Continuous mode only runs after you activated it, and the microphone is only open while
-// SABEL is actually waiting for you (never while idle, never sent anywhere until you speak).
+// SABLE is actually waiting for you (never while idle, never sent anywhere until you speak).
 import { api, send, uid } from "./api.js";
 import { voice } from "./voice.js";
 import { core } from "./corestate.js";
@@ -163,7 +163,7 @@ export const conversation = {
     }
   },
   /**
-   * Barge-in: stop speaking/streaming at once and take the next words as the new request. SABEL is told how much of
+   * Barge-in: stop speaking/streaming at once and take the next words as the new request. SABLE is told how much of
    * its reply the user actually heard, so "explain that again" refers to the right thing.
    */
   interrupt() {

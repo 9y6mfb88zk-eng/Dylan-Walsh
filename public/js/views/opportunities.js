@@ -3,7 +3,8 @@ import { api } from "../api.js";
 import { $, $$, esc, icon, toast, formDialog, confirmDialog, fmtDay, debounce, localDateStr, gbp, toPence } from "../util.js";
 import { claims, md, link, blank, act, words, plural } from "../sable-ui.js";
 import { newRun } from "./agents.js";
-let CTX = null, META = null, sel = null, compare = new Set(), show = "open";
+import { askBar } from "../askbar.js";
+let bar = null, CTX = null, META = null, sel = null, compare = new Set(), show = "open";
 const ST = { new: ["", "New"], shortlisted: ["live", "Shortlisted"], validating: ["wait", "Being tested"], converted: ["ok", "Now a project"], rejected: ["bad", "Rejected"] };
 const VK = [["interview", "Interview"], ["landing_page", "Landing page"], ["survey", "Survey"], ["presale", "Pre-sale"], ["competitor", "Competitor check"], ["experiment", "Experiment"], ["feedback", "Feedback"], ["other", "Other"]];
 const BASIS = [["evidence", "Evidence"], ["estimate", "Estimate"], ["assumption", "Assumption"]];
@@ -13,14 +14,15 @@ const conf = (o) => (o.overall == null ? "" : `${Math.round(o.evidenced * 100)}%
 
 export async function render(root, ctx, params = {}) {
   CTX = ctx; if (params.id) { sel = Number(params.id); show = null; } META = await api("/api/opportunities/meta");
-  root.innerHTML = `<div class="page-head"><div><h2 class="title">${params.view === "ideas" ? "Business Ideas" : "Opportunity Lab"}</h2><p>Business ideas scored the same way every time. 10 is always the good end, and each score says whether it rests on evidence or a guess.</p></div><div class="row wrap"><button class="btn" id="addO">${icon("plus")}Add your own</button><button class="btn primary" id="findO">${icon("intelligence")}Research an idea</button></div></div>
+  root.innerHTML = `<div class="page-head"><div><h2 class="title">${params.view === "ideas" ? "Business Ideas" : "Opportunity Lab"}</h2><p>Business ideas scored the same way every time. 10 is always the good end, and each score says whether it rests on evidence or a guess.</p></div><div class="row wrap"><button class="btn" id="addO">${icon("plus")}Add your own</button><button class="btn primary" id="findO">${icon("intelligence")}Research an idea</button></div></div><div id="ask" style="margin-bottom:18px"></div>
     <div class="split"><div class="stack stick"><div class="spread"><div class="seg">${[["open", "Open"], ["converted", "Projects"], ["rejected", "Rejected"]].map(([k, l]) => `<button data-s="${k}">${l}</button>`).join("")}</div><button class="btn small ghost" id="cmp" hidden></button></div><div class="stack" style="gap:6px" id="oL"></div></div><div id="oD"></div></div>`;
   $("#addO", root).onclick = () => edit(); $("#findO", root).onclick = () => newRun({ agent: "business_research", objective: "" });
   $$("[data-s]", root).forEach((b) => b.onclick = () => { show = b.dataset.s; sel = null; load(); });
+  askBar($("#ask", root), { agent: "business_research", ctx, label: "What kind of opportunity are you looking for?", placeholder: "Find a service small businesses are willing to pay for every month", examples: ["Find five opportunities that could realistically make £3,000 a month in profit", "Find an industry with problems current software doesn't solve well", "Find an opportunity that costs little to start"] }).then((b) => { bar = b; });
   await load(); if (params.new) edit();
 }
 const soon = debounce(() => load(), 250);
-export function refresh(e) { if (e.includes("*") || e.includes("opportunities")) soon(); }
+export function refresh(e) { if (e.includes("*") || e.includes("opportunities")) soon(); if (e.includes("*") || e.includes("runs")) bar?.refresh(); }
 let all = [];
 async function load() {
   const L = $("#oL"); if (!L) return; all = await api("/api/opportunities"); if (!L.isConnected) return;

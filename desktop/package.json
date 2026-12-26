@@ -1,9 +1,9 @@
 {
   "name": "jarvis-desktop",
-  "productName": "JARVIS",
-  "version": "7.1.0",
-  "description": "SABEL for Windows: runs all of SABEL on this laptop — local Hey JARVIS wake word, private server, tray app.",
-  "author": "JARVIS",
+  "productName": "SABLE",
+  "version": "7.2.0",
+  "description": "SABLE for Windows: runs all of SABLE on this laptop — local Hey JARVIS wake word, private server, tray app.",
+  "author": "SABLE",
   "license": "UNLICENSED",
   "private": true,
   "type": "module",
@@ -27,7 +27,7 @@
   },
   "build": {
     "appId": "com.jarvis.desktop",
-    "productName": "JARVIS",
+    "productName": "SABLE",
     "copyright": "Personal use",
     "directories": {
       "output": "dist",
@@ -55,7 +55,7 @@
         }
       ],
       "icon": "build/icon.png",
-      "artifactName": "SABEL-Setup-7.1.exe"
+      "artifactName": "SABLE-Setup-7.2.exe"
     },
     "nsis": {
       "oneClick": false,
@@ -63,8 +63,9 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "JARVIS",
-      "runAfterFinish": true
+      "shortcutName": "SABLE",
+      "runAfterFinish": true,
+      "include": "build/installer.nsh"
     },
     "extraResources": [
       {

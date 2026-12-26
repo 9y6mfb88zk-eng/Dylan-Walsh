@@ -6,6 +6,7 @@
 //  - the network is cut with a separate network namespace where Linux allows it, and otherwise by removing Node's
 //    networking modules before the test starts (weaker: see SECURITY.md).
 import { spawn, execFile } from "node:child_process";
+import nodeModule from "node:module";
 import path from "node:path";
 import fs from "node:fs";
 import { pathToFileURL } from "node:url";
@@ -16,7 +17,8 @@ export function capabilities() {
   caps ||= (async () => {
     const permission = (await run(process.execPath, ["--permission", "-e", "0"])) ? "--permission" : (await run(process.execPath, ["--experimental-permission", "-e", "0"])) ? "--experimental-permission" : null;
     const netns = process.platform === "linux" && (await run("/usr/bin/unshare", ["-rn", "/bin/true"]));
-    return { available: !!permission, permission, network: netns ? "namespace" : "modules" };
+    // The guard below needs module hooks (Node 22.15 or later). Without them the network could not be cut, so nothing is run.
+    return { available: !!permission && typeof nodeModule.registerHooks === "function", permission, network: netns ? "namespace" : "modules" };
   })();
   return caps;
 }
@@ -24,7 +26,7 @@ export function capabilities() {
 const GUARD = `
 import { registerHooks, syncBuiltinESMExports } from "node:module";
 const NET = /^(node:)?(net|dgram|dns|dns\\/promises|tls|http|https|http2|inspector|inspector\\/promises|child_process|worker_threads|cluster|repl|wasi)$/;
-const refuse = () => { throw new Error("Not available in the SABEL test sandbox"); };
+const refuse = () => { throw new Error("Not available in the SABLE test sandbox"); };
 if (registerHooks) registerHooks({ resolve(spec, ctx, next) { if (NET.test(spec)) refuse(); return next(spec, ctx); } });
 const get = process.getBuiltinModule?.bind(process);
 if (get) process.getBuiltinModule = (n) => (NET.test(n) ? refuse() : get(n));
@@ -36,7 +38,7 @@ syncBuiltinESMExports();
 /** Run one file. Resolves { ok, code, ms, output, reason } and never rejects for a failing test. */
 export async function runFile(root, file, { timeoutMs = 20_000, signal } = {}) {
   const c = await capabilities();
-  if (!c.available) return { ok: false, code: null, ms: 0, output: "", reason: "This Node.js version has no permission model, so SABEL won't run generated code." };
+  if (!c.available) return { ok: false, code: null, ms: 0, output: "", reason: "This Node.js version can't lock a program down (22.15 or later is needed), so SABLE won't run generated code." };
   root = fs.realpathSync(root);
   const tmp = path.join(root, ".sandbox");
   fs.mkdirSync(tmp, { recursive: true });

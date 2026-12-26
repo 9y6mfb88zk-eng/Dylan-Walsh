@@ -1,4 +1,4 @@
-// Revenue Centre. Every figure is calculated from records you entered or that SABEL metered; nothing is projected
+// Revenue Centre. Every figure is calculated from records you entered or that SABLE metered; nothing is projected
 // into the actuals. Definitions are returned with the numbers so the interface can explain each one.
 import { db, updateSettings } from "../db.js";
 import { crud } from "../services/crud.js";

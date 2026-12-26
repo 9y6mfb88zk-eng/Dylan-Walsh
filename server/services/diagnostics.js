@@ -89,11 +89,11 @@ async function hardware() {
   const proc = process.memoryUsage();
   return [
     check("cpu", "Processor", "hardware", cpu == null ? "unknown" : cpu > 90 ? "warn" : "ok", cpu == null ? "Could not read CPU usage" : `${cpu}% in use · ${os.cpus().length} cores · ${os.cpus()[0]?.model?.trim() || ""}`, { value: cpu }),
-    check("ram", "Memory (RAM)", "hardware", ramPct > 92 ? "warn" : "ok", `${ramPct}% in use · ${bytes(total - free)} of ${bytes(total)} · SABEL server ${bytes(proc.rss)}`, { value: ramPct }),
+    check("ram", "Memory (RAM)", "hardware", ramPct > 92 ? "warn" : "ok", `${ramPct}% in use · ${bytes(total - free)} of ${bytes(total)} · SABLE server ${bytes(proc.rss)}`, { value: ramPct }),
     check("storage", "Storage", "hardware", diskPct == null ? "unknown" : disk.free < 1e9 ? "error" : disk.free < 5e9 ? "warn" : "ok", disk ? `${bytes(disk.free)} free of ${bytes(disk.total)} (${diskPct}% used)` : "Could not read disk space", { value: diskPct }),
     check("network", "Network", "hardware", internet.ok ? "ok" : ifaces.length ? "warn" : "error",
       internet.ok ? `Online · DNS ${internet.ms} ms · ${ifaces.length} interface(s)${tailscale ? " · Tailscale up" : ""}` : `${ifaces.length ? "Connected to a network but" : "No network and"} the internet can't be reached (${internet.error})`, { tailscale: !!tailscale }),
-    check("uptime", "System uptime", "hardware", "ok", `Computer up ${Math.round(os.uptime() / 3600)} h · SABEL server up ${Math.round(process.uptime() / 60)} min · ${os.platform()} ${os.release()}`),
+    check("uptime", "System uptime", "hardware", "ok", `Computer up ${Math.round(os.uptime() / 3600)} h · SABLE server up ${Math.round(process.uptime() / 60)} min · ${os.platform()} ${os.release()}`),
   ];
 }
 
@@ -142,7 +142,7 @@ function voice() {
     check("stt", "Speech recognition", "voice", asr.available ? "ok" : config.openaiKey ? "ok" : "error",
       asr.available ? `${asr.model}${asr.error ? ` · ${asr.error}` : ""}` : config.openaiKey ? "OpenAI Whisper (cloud)" : `Unavailable${asr.error ? `: ${asr.error}` : " — the on-device model is missing"}`),
     check("mic", "Microphone & wake word", "voice", !agents.length ? "unknown" : st.error ? "error" : st.muted ? "warn" : st.mic === "ok" || st.listening ? "ok" : "warn",
-      !agents.length ? "The Windows app isn't connected, so the microphone can't be checked." : st.error ? `Problem: ${st.error}` : st.muted ? "Muted — say nothing will wake SABEL until you unmute." : `${st.micDevice || "Default microphone"} · wake word ${st.wakeWord || "off"}${st.lastWake ? ` · last wake ${fmtAgo(ago(st.lastWake))}` : ""}`),
+      !agents.length ? "The Windows app isn't connected, so the microphone can't be checked." : st.error ? `Problem: ${st.error}` : st.muted ? "Muted — say nothing will wake SABLE until you unmute." : `${st.micDevice || "Default microphone"} · wake word ${st.wakeWord || "off"}${st.lastWake ? ` · last wake ${fmtAgo(ago(st.lastWake))}` : ""}`),
   ];
 }
 
@@ -156,7 +156,7 @@ function integrations() {
   const g = conns.find((c) => c.provider === "google");
   out.push(check("google", "Google Calendar", "integrations",
     !(config.googleClientId && config.googleClientSecret) ? "off" : !g ? "off" : g.status === "active" ? "ok" : "error",
-    !(config.googleClientId && config.googleClientSecret) ? "Not set up — SABEL's own calendar is in use." : !g ? "Not connected — SABEL's own calendar is in use." : g.status === "active" ? `Connected · synced ${fmtAgo(ago(g.last_sync_at))}` : `${g.status}: ${g.last_error || "reconnect Google"}`));
+    !(config.googleClientId && config.googleClientSecret) ? "Not set up — SABLE's own calendar is in use." : !g ? "Not connected — SABLE's own calendar is in use." : g.status === "active" ? `Connected · synced ${fmtAgo(ago(g.last_sync_at))}` : `${g.status}: ${g.last_error || "reconnect Google"}`));
   const services = healthReport();
   const weather = services.find((x) => x.name === "weather");
   out.push(check("weather", "Weather (Open-Meteo)", "integrations", !weather || weather.state === "waiting" ? "unknown" : weather.state === "ok" ? "ok" : weather.state === "error" ? "error" : "warn",
@@ -279,7 +279,7 @@ export async function testCheck(name, { client } = {}) {
       }
       case "push": {
         const { notifyAll } = await import("../push.js");
-        const n = await notifyAll({ title: "SABEL", body: "Test notification — notifications are working, Sir.", tag: "diag-test", url: "/?tab=diagnostics" });
+        const n = await notifyAll({ title: "SABLE", body: "Test notification — notifications are working, Sir.", tag: "diag-test", url: "/?tab=diagnostics" });
         return done(n > 0, n ? `Delivered to ${n} device(s).` : "No phone is subscribed to notifications.");
       }
       default: return done(false, `There is no test for "${name}".`);

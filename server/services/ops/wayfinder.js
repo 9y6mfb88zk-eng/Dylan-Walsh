@@ -22,7 +22,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const load = (f) => JSON.parse(fs.readFileSync(path.join(here, "..", "..", "data", f), "utf8"));
 const AIRPORTS = load("airports.json"), AIRLINES = load("airlines.json"), COUNTRIES = load("countries.json");
 const C2 = Object.fromEntries(COUNTRIES.filter((c) => c.c2).map((c) => [c.c2, c]));
-const UA = "SABEL-personal-assistant/6.6 (non-commercial; single user)";
+const UA = "SABLE-personal-assistant/6.6 (non-commercial; single user)";
 const URL_ = {
   govuk: () => (process.env.GOVUK_URL || "https://www.gov.uk").replace(/\/$/, ""),
   osrmCar: () => process.env.OSRM_CAR_URL || "https://router.project-osrm.org/route/v1/driving",

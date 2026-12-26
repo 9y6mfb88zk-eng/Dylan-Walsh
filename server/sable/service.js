@@ -24,7 +24,7 @@ export function startRun({ agent, objective, context = "", projectId = null, stu
 
 /** Work started before the job queue existed ran in memory only; say so instead of leaving it "running" for ever. */
 export function closeLostWork() {
-  const why = "SABEL restarted while this was running. Ask for it again.";
+  const why = "SABLE restarted while this was running. Ask for it again.";
   const n = db.prepare("UPDATE research SET status = 'failed', error = ? WHERE status = 'running'").run(why).changes;
   const d = db.prepare("UPDATE op_records SET status = 'failed', data = json_set(data, '$.error', ?) WHERE op = 'blackbox' AND status = 'working'").run(why).changes;
   return n + d;

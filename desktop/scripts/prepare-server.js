@@ -1,5 +1,5 @@
-// Prepares what the installer ships so JARVIS runs entirely on the laptop:
-//   bundle/server-app/  the JARVIS backend (server/, public/, production node_modules)
+// Prepares what the installer ships so SABLE runs entirely on the laptop:
+//   bundle/server-app/  the SABLE backend (server/, public/, production node_modules)
 //   bundle/node/        a pinned Node.js 22 runtime (the backend needs node:sqlite, newer than Electron's Node)
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
@@ -8,7 +8,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const NODE_VERSION = "22.14.0";
+const NODE_VERSION = "22.24.0";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const desktop = path.join(here, "..");
 const repo = path.join(desktop, "..");
@@ -148,4 +148,4 @@ if (TTS.files.every((f) => fs.existsSync(path.join(ttsDir, f))) && fs.existsSync
   fs.writeFileSync(path.join(ttsDir, ".source"), TTS.sha256);
   fs.rmSync(ttmp, { recursive: true, force: true });
 }
-console.log(`Bundled Node ${NODE_VERSION} (${target}), the JARVIS server, the Parakeet speech model and the local voice into desktop/bundle/`);
+console.log(`Bundled Node ${NODE_VERSION} (${target}), the SABLE server, the Parakeet speech model and the local voice into desktop/bundle/`);

@@ -72,7 +72,7 @@ async function writeSSESlow(res, m, delayMs) {
 const result = (o) => ({ summary: "Done.", report: "", statements: [], confidence: "medium", next_steps: [], ...o });
 export function agentTurn(body) {
   const sys = JSON.stringify(body.system), last = body.messages.at(-1), first = body.messages[0].content;
-  const agent = (sys.match(/# (Business research|Market intelligence|Software development|Quality assurance|Financial analysis|Trading research|Operations)/) || [])[1];
+  const agent = (sys.match(/# (Business research|Market intelligence|Game design|Video and content|Software development|Quality assurance|Financial analysis|Trading research|Operations)/) || [])[1];
   const used = body.messages.filter((m) => m.role === "assistant").flatMap((m) => m.content).filter((b) => /tool_use/.test(b.type)).map((b) => b.name);
   const results = Array.isArray(last.content) ? last.content.filter((b) => b.type === "tool_result") : [];
   return { agent, used, results, objective: (String(first).match(/# Objective\n([^\n]*)/) || [])[1] || "", last };
@@ -96,6 +96,17 @@ function defaultAgent(body, h) {
   if (agent === "Market intelligence") {
     if (!has("save_market_findings")) return h.msg([...searchTurn(h, "ExampleGym pricing"), { type: "tool_use", id: h.id(), name: "save_market_findings", input: { subject_id: Number((String(body.messages[0].content).match(/subject_id (\d+)/) || [])[1]) || null, kind: "competitor", name: "ExampleGym", url: "https://example.com", summary: "Gym software for larger clubs, from £49 a month.", prices: [{ item: "Starter", price: "£49 a month", source: PAGES[1].url }, { item: "Invented plan", price: "£1", source: "https://nowhere.example" }], strengths: ["Well known"], weaknesses: ["Expensive for one-site gyms"], developments: [], not_found: ["Customer numbers"] } }], "tool_use");
     return submit({ summary: "ExampleGym starts at £49 a month.", statements: [{ text: "Starter costs £49 a month", label: "external", sources: [PAGES[1].url], tool: "" }] });
+  }
+  if (agent === "Game design") {
+    const d = { pitch: "Guide lost lights home before the tide.", audience: "Players of short puzzle games", core_loop: "Look, plan, move, watch the tide", controls: "Arrow keys or drag", progression: "Faster tides", art: "Simple shapes", revenue: "One-off price", difference: "ExampleGame has no tide" };
+    if (/design document/i.test(agentTurn(body).objective)) { if (!has("write_files")) return use(["update_game_design", { genre: "Puzzle", design: d }], ["write_files", { files: [{ path: "docs/design.md", content: "# Design\n\n## Core loop\n\nLook, plan, move." }], message: "Write the design document" }]); return submit({ summary: "The design document is in docs/design.md." }); }
+    if (!has("save_game_concept")) return h.msg([...searchTurn(h, "puzzle games with tides"), { type: "tool_use", id: h.id(), name: "save_game_concept", input: { title: "Tide Lights", platform: "web_game", genre: "Puzzle", summary: "Guide lights home before the tide.", design: d, evidence: [{ claim: "A made-up statistic", url: "https://invented.example/stat", kind: "external" }] } }], "tool_use");
+    return submit({ summary: "Saved one original game idea." });
+  }
+  if (agent === "Video and content") {
+    const none = Object.fromEntries(["premise", "audience", "originality", "competition", "difficulty", "potential", "titles", "thumbnail", "outline", "script", "storyboard", "production", "description", "tags"].map((k) => [k, null]));
+    if (!has("save_content")) return h.msg([...searchTurn(h, "lighthouse documentaries"), { type: "tool_use", id: h.id(), name: "save_content", input: { id: null, title: "The last lighthouse keepers", format: "documentary", status: "idea", publish_on: null, ...none, premise: "Three people who switched off the lights.", audience: "People who like quiet history", titles: "The last lighthouse keepers\nWhat happened to everyone who ever kept a lighthouse burning by hand in Britain", script: "NARRATOR: [Sea at night] The light went out on a Tuesday.", evidence: [{ claim: "Pages exist", url: PAGES[1].url, kind: "external" }] } }], "tool_use");
+    return submit({ summary: "Saved one documentary idea with an opening." });
   }
   if (agent === "Software development") {
     if (!has("list_files")) return use(["list_files", {}]);

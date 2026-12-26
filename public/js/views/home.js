@@ -40,12 +40,12 @@ export async function render(root, ctx, params = {}) {
     <div class="cc-col cc-left"></div>
     <section class="cc-centre">
       <div class="core-stage"></div>
-      <div class="wordmark" aria-hidden="true"><b>SABEL</b><span>AI CORE</span><i></i></div>
+      <div class="wordmark" aria-hidden="true"><b>SABLE</b><span>AI CORE</span><i></i></div>
       <div class="core-state" id="coreState" role="status">${STATE_LABEL[core.state]}</div>
-      <div class="greetline"><h1 class="greeting" id="greet">${esc(greet(ctx))}</h1> <p class="subline" id="subline">SABEL is online. Checking systems…</p></div>
+      <div class="greetline"><h1 class="greeting" id="greet">${esc(greet(ctx))}</h1> <p class="subline" id="subline">SABLE is online. Checking systems…</p></div>
       <p class="caption" id="caption" aria-live="polite"></p>
       <div class="composer">
-        <form class="pill-input" id="composer" autocomplete="off"><button type="button" class="mic" id="mic" aria-label="Speak to SABEL">${icon("mic")}</button><input id="say" placeholder="${d ? "Ask SABEL anything, or say “Hey JARVIS”" : "Ask SABEL anything…"}" enterkeyhint="send" aria-label="Message SABEL"><button class="send" aria-label="Send">${icon("send")}</button></form>
+        <form class="pill-input" id="composer" autocomplete="off"><button type="button" class="mic" id="mic" aria-label="Speak to SABLE">${icon("mic")}</button><input id="say" placeholder="${d ? "Ask SABLE anything, or say “Hey JARVIS”" : "Ask SABLE anything…"}" enterkeyhint="send" aria-label="Message SABLE"><button class="send" aria-label="Send">${icon("send")}</button></form>
       </div>
       <div class="qa" id="qa" aria-label="Quick actions"></div>
       <div class="voice-ctl">
@@ -114,7 +114,7 @@ export function refresh(entities) {
 }
 
 async function load(root) {
-  try { H = await api("/api/home"); } catch (e) { const s = $("#subline", root); if (s) s.textContent = e.status === 0 ? "Offline — reconnecting to SABEL…" : e.message; return; }
+  try { H = await api("/api/home"); } catch (e) { const s = $("#subline", root); if (s) s.textContent = e.status === 0 ? "Offline — reconnecting to SABLE…" : e.message; return; }
   if (!$("#pWeather", root)) return;
   drawWeather(root); drawSchedule(root); drawAlarms(root); drawTasks(root); drawNotifications(root); drawPriorities(root); drawProjects(root); drawActivity(root); drawDiag(root); drawCountdowns(root);
 }
@@ -167,7 +167,7 @@ async function drawBank(root) {
   const conn = f.connections[0], accts = f.accounts.filter((a) => a.shared !== false && a.shared !== 0 && a.balance != null), main = accts.find((a) => /current/i.test(a.type || "")) || accts[0];
     if (!conn || !main) {
     const waiting = conn?.status === "pending_approval";
-    el.innerHTML = `<div class="bank-top"><div class="who"><i>${icon("bank")}</i><div><b>${conn ? esc(BANK[conn.provider] || conn.provider) : "No bank connected"}</b><span>${waiting ? "Approve access in your Monzo app, then sync" : conn ? "Connected, but no account has a balance yet" : "Read-only. Your bank login never touches SABEL."}</span></div></div></div>
+    el.innerHTML = `<div class="bank-top"><div class="who"><i>${icon("bank")}</i><div><b>${conn ? esc(BANK[conn.provider] || conn.provider) : "No bank connected"}</b><span>${waiting ? "Approve access in your Monzo app, then sync" : conn ? "Connected, but no account has a balance yet" : "Read-only. Your bank login never touches SABLE."}</span></div></div></div>
       <div class="row wrap" style="margin-top:13px"><button class="btn small primary" id="bkGo">${conn ? "Open Finance" : f.monzoConfigured ? "Connect an account" : "Set up a connection"}</button><button class="btn small" id="bkManual">Record spending by hand</button></div>${conn?.last_error ? `<p class="w-note" style="color:var(--warn)">${esc(conn.last_error)}</p>` : ""}`;
     $("#bkGo", el).onclick = () => CTX.go("money"); $("#bkManual", el).onclick = () => CTX.go("money", { record: "1" }); return;
   }
@@ -182,16 +182,16 @@ async function drawBank(root) {
   $("#bkSync", el)?.addEventListener("click", async (e) => { e.target.disabled = true; try { await api("/api/finance/sync", { method: "POST" }); toast("Bank synced."); } catch (x) { toast(x.message, 6000); } drawBank(document); });
 }
 
-// ---------------------------------------------------------------- Sound: what SABEL is saying, and the controls for it
+// ---------------------------------------------------------------- Sound: what SABLE is saying, and the controls for it
 function drawSound(root) {
   const el = $("#pMedia .body", root); if (!el) return;
   const on = voice.state === "speaking", vol = CTX.settings.voice?.volume ?? 1, mute = !!CTX.agent?.muted, d = CTX.desktop, text = on ? voice.currentText || voice.lastSpoken || "" : "";
   sub(root, "pMedia", on ? "speaking" : "");
   if (el.dataset.key === "1" && $(".say", el)) {          // keep the slider under the pointer: update in place
-    $(".say", el).classList.toggle("on", on); $(".say b", el).textContent = on ? "SABEL is speaking" : "Nothing playing"; $(".say p", el).textContent = on ? text : "Briefings and replies play here."; $("#sStop", el).disabled = !on; return;
+    $(".say", el).classList.toggle("on", on); $(".say b", el).textContent = on ? "SABLE is speaking" : "Nothing playing"; $(".say p", el).textContent = on ? text : "Briefings and replies play here."; $("#sStop", el).disabled = !on; return;
   }
   el.dataset.key = "1";
-  el.innerHTML = `<div class="say ${on ? "on" : ""}"><div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="grow"><b>${on ? "SABEL is speaking" : "Nothing playing"}</b><p>${on ? esc(text) : "Briefings and replies play here."}</p></div></div>
+  el.innerHTML = `<div class="say ${on ? "on" : ""}"><div class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="grow"><b>${on ? "SABLE is speaking" : "Nothing playing"}</b><p>${on ? esc(text) : "Briefings and replies play here."}</p></div></div>
     <div class="say-ctl"><button class="play" id="sPlay" title="Play your briefing" aria-label="Play your briefing">${icon("play")}</button><button id="sStop" title="Stop" aria-label="Stop" ${on ? "" : "disabled"}>${icon("stop")}</button>${icon("volume")}<input type="range" id="sVol" min="0" max="1" step="0.05" value="${vol}" aria-label="Voice volume">${d ? `<button id="sMic" title="${mute ? "Turn the microphone on" : "Turn the microphone off"}" aria-label="Microphone">${icon(mute ? "micoff" : "mic")}</button>` : ""}</div>
     ${d ? '<div class="row" style="margin-top:9px"><button class="btn tiny ghost" id="sSpot">Open Spotify on this laptop</button></div>' : ""}`;
   $("#sPlay", el).onclick = () => runBriefing(partOfDay(CTX.settings.timezone) === "evening" ? "evening" : "morning");
@@ -202,7 +202,7 @@ function drawSound(root) {
   $("#sSpot", el)?.addEventListener("click", () => computer("open_app", { app: "spotify" }).catch((e) => toast(e.message)));
 }
 
-// ---------------------------------------------------------------- System: the computer SABEL runs on
+// ---------------------------------------------------------------- System: the computer SABLE runs on
 const arc = (label, c) => {
   const v = c?.value, r = 45, L = 2 * Math.PI * r * 0.78, s = c?.status === "error" ? "bad" : c?.status === "warn" ? "warn" : "";
   return `<div title="${esc(c?.detail || "Not reported yet")}"><div class="arc ${s}"><svg viewBox="0 0 104 104" aria-hidden="true"><g transform="rotate(129.6 52 52)"><circle class="t" cx="52" cy="52" r="${r}" stroke-dasharray="${L} 400" stroke-linecap="round"/>${v == null ? "" : `<circle class="v" cx="52" cy="52" r="${r}" stroke-dasharray="${L} 400" stroke-dashoffset="${(L * (1 - Math.max(0.01, Math.min(1, v / 100)))).toFixed(1)}"/>`}</g></svg><b>${v == null ? "—" : `${Math.round(v)}%`}</b></div><span>${label}</span></div>`;
@@ -215,8 +215,8 @@ function drawDiag(root) {
   // Device-side problems found at start-up (microphone, voice, graphics) count too, so the two never disagree.
   const bootIssues = (window.__jarvisBoot?.problems || []).filter((p) => !issues.some((c) => c.label === p.label));
   const n = issues.length + bootIssues.length, get = (k) => d.checks.find((c) => c.name === k);
-  if (line) line.textContent = !CTX.session?.brain ? "SABEL is online, but the AI isn't set up yet — add an Anthropic key in API keys."
-    : n ? `SABEL is online. ${n} item${n === 1 ? " needs" : "s need"} attention.` : "SABEL is online. All available systems are ready.";
+  if (line) line.textContent = !CTX.session?.brain ? "SABLE is online, but the AI isn't set up yet — add an Anthropic key in API keys."
+    : n ? `SABLE is online. ${n} item${n === 1 ? " needs" : "s need"} attention.` : "SABLE is online. All available systems are ready.";
   sub(root, "pDiag", d.overall === "ok" ? "" : d.overall === "warn" ? "check" : "fault");
   const pick = ["ai", "stt", "mic", "database", "network", "cpu", "ram", "storage"].map(get).filter(Boolean);
   el.innerHTML = `<div class="rings3">${arc("Processor", get("cpu"))}${arc("Memory", get("ram"))}${arc("Storage", get("storage"))}</div>
@@ -296,7 +296,7 @@ function drawPriorities(root) {
 
 function drawProjects(root) {
   const el = $("#pProjects .body", root);
-  el.innerHTML = H.projects.length ? `<div class="stack" style="gap:10px">${H.projects.map((p) => `<div><div class="spread" style="font-size:13.5px"><span class="clip">${esc(p.title)}</span><span class="num faint">${p.progress.percent}%</span></div><div class="bar" style="margin-top:5px"><i style="width:${p.progress.percent}%"></i></div>${p.progress.overdue ? `<div class="faint" style="font-size:11.5px;color:var(--bad)">${p.progress.overdue} overdue</div>` : ""}</div>`).join("")}</div>` : '<p class="muted" style="margin:0">No active projects. Say “I want to start…” and SABEL will plan one.</p>';
+  el.innerHTML = H.projects.length ? `<div class="stack" style="gap:10px">${H.projects.map((p) => `<div><div class="spread" style="font-size:13.5px"><span class="clip">${esc(p.title)}</span><span class="num faint">${p.progress.percent}%</span></div><div class="bar" style="margin-top:5px"><i style="width:${p.progress.percent}%"></i></div>${p.progress.overdue ? `<div class="faint" style="font-size:11.5px;color:var(--bad)">${p.progress.overdue} overdue</div>` : ""}</div>`).join("")}</div>` : '<p class="muted" style="margin:0">No active projects. Say “I want to start…” and SABLE will plan one.</p>';
 }
 
 function drawActivity(root) {

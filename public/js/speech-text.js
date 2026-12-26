@@ -1,4 +1,4 @@
-// Text → what a voice should actually say (SABEL 6.8). Shared by the server voices and the browser voice. Applied to every spoken sentence, whichever voice speaks it.
+// Text → what a voice should actually say (SABLE 6.8). Shared by the server voices and the browser voice. Applied to every spoken sentence, whichever voice speaks it.
 // The AI is already asked to write for speech; this is the safety net for symbols, abbreviations and links that make
 // any synthetic voice sound like it's reading text, plus the user's own pronunciation list (Settings → Voice).
 

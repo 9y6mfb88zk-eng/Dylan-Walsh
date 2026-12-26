@@ -24,7 +24,7 @@ export async function mount(el, A) {
         <input class="goc-in" id="bbSubject" placeholder="Subject — e.g. Airbus A350, Reykjanes eruptions, 4X-EKA, Kourou spaceport" aria-label="Subject" required maxlength="200">
         <input class="goc-in" id="bbQuestion" placeholder="Research question (optional)" aria-label="Research question" maxlength="600">
         <div class="goc-filters"><select class="goc-sel" id="bbCat" aria-label="Category">${Object.entries(meta.blackboxCategories).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join("")}</select><button class="goc-btn">Open dossier</button></div>
-        <p class="goc-muted goc-small">Public information only. People: public figures in their public or professional role — no private individuals, addresses or whereabouts. Research uses SABEL's AI with web search (your Anthropic account) plus free reference sources.</p>
+        <p class="goc-muted goc-small">Public information only. People: public figures in their public or professional role — no private individuals, addresses or whereabouts. Research uses SABLE's AI with web search (your Anthropic account) plus free reference sources.</p>
       </form>
       ${A.selectedAircraft() ? `<button class="goc-btn" id="bbAircraft">Research the selected aircraft (${esc(A.selectedAircraft().callsign || A.selectedAircraft().reg || A.selectedAircraft().hex)})</button>` : ""}
       <div class="goc-filters"><input class="goc-in" id="bbFind" placeholder="Search dossiers, tags" aria-label="Search dossiers">${S.compare.size >= 2 ? `<button class="goc-btn" id="bbCmp">Compare ${S.compare.size}</button>` : `<span class="goc-muted goc-small">Tick two or more to compare</span>`}</div>

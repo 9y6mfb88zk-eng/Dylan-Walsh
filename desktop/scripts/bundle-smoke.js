@@ -1,7 +1,7 @@
 // Smoke test of what the installer ships, run with the BUNDLED Node on the build machine (Windows in CI):
 //  1. local Whisper transcribes a recorded command,
 //  2. the keyword spotter hears "JARVIS" on its own,
-//  3. the bundled JARVIS server starts and answers.
+//  3. the bundled SABLE server starts and answers.
 // Usage: <desktop>/bundle/node/node[.exe] scripts/bundle-smoke.js
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
@@ -53,6 +53,6 @@ const srv = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", pa
 });
 let up = false;
 for (let i = 0; i < 60 && !up; i++) { try { up = (await fetch(`http://127.0.0.1:${port}/api/health/ping`)).ok; } catch {} if (!up) await new Promise((r) => setTimeout(r, 250)); }
-check(`bundled JARVIS server runs on ${os.platform()} (Node ${process.version})`, up);
+check(`bundled SABLE server runs on ${os.platform()} (Node ${process.version})`, up);
 srv.kill();
 process.exit(failed ? 1 : 0);

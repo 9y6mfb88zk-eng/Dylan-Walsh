@@ -24,9 +24,52 @@ async function getJson(url) {
   try { r = await fetch(url, { headers: { accept: "application/json", "user-agent": "personal-research-app" }, signal: AbortSignal.timeout(20_000) }); } catch { throw bad("The data provider couldn't be reached. Try again later, or import a CSV file.", 502); }
   if (r.status === 429) throw bad("The data provider is limiting requests. Try again in a few minutes.", 503);
   if (!r.ok) throw bad(`The data provider answered with an error (${r.status}).`, 502);
-  return r.json();
+  try { return await r.json(); } catch { throw bad("The data provider sent something that isn't price data. Nothing was changed.", 502); }
 }
-export async function fetchSeries(symbol, { days = 1000 } = {}) {
+
+// ---------------------------------------------------------------- Is it up to date?
+const DAY = 86400_000, dayNo = (d) => Date.parse(`${d}T00:00:00Z`) / DAY;
+/** Days the European Central Bank publishes no rates, besides weekends. */
+function ecbClosed(d) {
+  const t = new Date(`${d}T00:00:00Z`), y = t.getUTCFullYear();
+  if ([0, 6].includes(t.getUTCDay()) || ["01-01", "05-01", "12-25", "12-26"].includes(d.slice(5))) return true;
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30, l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const easter = Date.UTC(y, Math.floor((h + l - 7 * m + 114) / 31) - 1, ((h + l - 7 * m + 114) % 31) + 1);
+  return t.getTime() === easter - 2 * DAY || t.getTime() === easter + DAY;
+}
+/** The newest day a source should have by now. Null when there is nothing to compare with. */
+export function expectedDay(source, at = Date.now()) {
+  if (source === "coinbase") return day(at - 2 * 3600_000 - DAY);         // yesterday, once it has had two hours to appear
+  if (source !== "ecb") return null;
+  let t = at - 17 * 3600_000;                                              // today's rates count from 17:00 UTC
+  while (ecbClosed(day(t))) t -= DAY;
+  return day(t);
+}
+export function freshness({ source, to, error = null, checkedAt = null }, at = Date.now()) {
+  if (source === "synthetic") return { state: "synthetic", text: "Made up for testing", error: null, checkedAt };
+  if (source === "csv") return { state: "imported", text: `Imported file, ends ${to}`, error: null, checkedAt };
+  const expected = expectedDay(source, at), behind = Math.max(0, dayNo(expected) - dayNo(to));
+  return { state: behind ? "outdated" : "current", expected, daysBehind: behind, text: behind ? `Outdated: ends ${to}, ${behind} day${behind === 1 ? "" : "s"} behind` : "Up to date", error, checkedAt };
+}
+/** Days that should be in a downloaded history and aren't. */
+export function gaps(bars, source) {
+  if (!["coinbase", "ecb"].includes(source) || !bars.length) return [];
+  const have = new Set(bars.map((b) => b[0])), out = [];
+  for (let n = dayNo(bars[0][0]), end = dayNo(bars.at(-1)[0]); n < end; n++) { const d = day(n * DAY); if (!have.has(d) && !(source === "ecb" && ecbClosed(d))) out.push(d); }
+  return out;
+}
+const busy = new Map();
+/** Download a market's daily history. A failure is recorded and the prices already stored are left alone. */
+export function fetchSeries(symbol, opts = {}) {
+  if (busy.has(symbol)) return busy.get(symbol);
+  const p = download(symbol, opts).catch((e) => {
+    if (db.prepare("UPDATE market_series SET checked_at = ?, error = ? WHERE symbol = ? AND source IN ('coinbase','ecb')").run(now(), String(e.message).slice(0, 300), String(symbol)).changes) changed("trading");
+    throw e;
+  }).finally(() => busy.delete(symbol));
+  busy.set(symbol, p);
+  return p;
+}
+async function download(symbol, { days = 1000 } = {}) {
   days = Math.max(60, Math.min(2000, Math.round(days)));
   const today = day(Date.now());
   let bars, source, currency, name;
@@ -34,21 +77,67 @@ export async function fetchSeries(symbol, { days = 1000 } = {}) {
     const seen = new Map();
     for (let end = Date.now(); end > Date.now() - days * 86400_000; end -= 299 * 86400_000) {
       const start = Math.max(Date.now() - days * 86400_000, end - 299 * 86400_000);
-      for (const [t, low, high, open, close, vol] of await getJson(`${COINBASE}/products/${symbol}/candles?granularity=86400&start=${new Date(start).toISOString()}&end=${new Date(end).toISOString()}`)) seen.set(day(t * 1000), [day(t * 1000), open, high, low, close, vol]);
+      const candles = await getJson(`${COINBASE}/products/${symbol}/candles?granularity=86400&start=${new Date(start).toISOString()}&end=${new Date(end).toISOString()}`);
+      if (!Array.isArray(candles)) throw bad("The data provider sent something that isn't price data. Nothing was changed.", 502);
+      for (const [t, low, high, open, close, vol] of candles) seen.set(day(t * 1000), [day(t * 1000), open, high, low, close, vol]);
     }
     bars = [...seen.values()].filter((b) => b[0] < today); source = "coinbase"; currency = symbol.split("-")[1]; name = CRYPTO[symbol];
   } else if (FX[symbol]) {
     const [base, quote] = symbol.split("/");
     const j = await getJson(`${ECB}/${day(Date.now() - days * 86400_000)}..?base=${base}&symbols=${quote}`);
-    bars = Object.entries(j.rates || {}).map(([d, r]) => [d, r[quote], r[quote], r[quote], r[quote], 0]); source = "ecb"; currency = quote; name = FX[symbol];
+    if (!j?.rates || typeof j.rates !== "object") throw bad("The data provider sent something that isn't price data. Nothing was changed.", 502);
+    bars = Object.entries(j.rates).map(([d, r]) => [d, r?.[quote], r?.[quote], r?.[quote], r?.[quote], 0]); source = "ecb"; currency = quote; name = FX[symbol];
   } else throw bad("Choose one of the listed markets, or import a CSV file.");
-  return save({ symbol, name, source, currency, bars });
+  // Add to what is stored: a short or partial answer never shortens the history.
+  const old = db.prepare("SELECT bars FROM market_series WHERE symbol = ? AND source = ?").get(symbol, source);
+  if (!bars.length) throw bad("The data provider had no prices for those days.", 502);
+  if (old) bars = [...new Map([...JSON.parse(old.bars), ...bars.filter(sane)].map((b) => [b[0], b])).values()];
+  return save({ symbol, name, source, currency, bars, days });
 }
-function save({ symbol, name = "", source, currency = "USD", bars }) {
-  bars = bars.filter((b) => b.slice(1, 5).every((x) => Number.isFinite(x) && x > 0) && b[2] >= b[3]).sort((a, b) => (a[0] < b[0] ? -1 : 1)).filter((b, i, l) => !i || b[0] !== l[i - 1][0]);
+/** Bring stored histories up to date by themselves. Free public data, no AI, and at most one attempt per market every 25 minutes. */
+export async function refreshDue(at = Date.now()) {
+  const done = [];
+  for (const r of db.prepare("SELECT id, symbol, source, checked_at, json_extract(bars, '$[#-1][0]') AS last FROM market_series WHERE source IN ('coinbase','ecb')").all()) {
+    const f = freshness({ source: r.source, to: r.last }, at);
+    if (f.state !== "outdated" || (r.checked_at && at - Date.parse(r.checked_at) < 25 * 60_000)) continue;
+    try { await fetchSeries(r.symbol, { days: f.daysBehind + 60 }); done.push({ symbol: r.symbol, ok: true }); } catch (e) { done.push({ symbol: r.symbol, ok: false, error: e.message }); }
+  }
+  return done;
+}
+let refresher = null;
+export function startMarketRefresh() {
+  if (refresher || process.env.JARVIS_MARKET_REFRESH === "false") return;
+  const go = () => refreshDue().catch((e) => console.error("[markets]", e.message));
+  setTimeout(go, 15_000).unref(); refresher = setInterval(go, 30 * 60_000); refresher.unref();
+}
+
+// ---------------------------------------------------------------- Latest price (never mixed with the daily history)
+const LIVE_MS = 90_000;
+function quoteView(symbol, row, error = null) {
+  const fx = !!FX[symbol], age = row ? Math.max(0, Date.now() - Date.parse(row.quoted_at)) : null, live = !!row && !fx && !error && age <= LIVE_MS;
+  const base = { symbol, name: CRYPTO[symbol] || FX[symbol], currency: row?.currency || symbol.split(/[-/]/)[1], price: row?.price ?? null, quotedAt: row?.quoted_at || null, fetchedAt: row?.fetched_at || null, source: fx ? "European Central Bank reference rate" : "Coinbase Exchange, last trade", live, error };
+  const state = !row ? "unavailable" : live ? "live" : fx ? (freshness({ source: "ecb", to: row.quoted_at.slice(0, 10) }).state === "current" ? "daily" : "outdated") : "outdated";
+  return { ...base, state, text: { live: "Live", daily: "Daily rate, not live", outdated: "Not live: an earlier price", unavailable: "No price available" }[state] };
+}
+export async function quote(symbol, { maxAgeMs = 10_000 } = {}) {
+  if (!CRYPTO[symbol] && !FX[symbol]) throw bad("Choose one of the listed markets.");
+  const stored = db.prepare("SELECT * FROM market_quotes WHERE symbol = ?").get(symbol);
+  if (stored && Date.now() - Date.parse(stored.fetched_at) < (FX[symbol] ? 30 * 60_000 : maxAgeMs)) return quoteView(symbol, stored);
+  try {
+    let px, at, source;
+    if (CRYPTO[symbol]) { const t = await getJson(`${COINBASE}/products/${symbol}/ticker`); px = Number(t?.price); at = t?.time; source = "coinbase"; }
+    else { const [b, q] = symbol.split("/"), j = await getJson(`${ECB}/latest?base=${b}&symbols=${q}`); px = Number(j?.rates?.[q]); at = j?.date && `${j.date}T15:00:00Z`; source = "ecb"; }
+    if (!(px > 0) || !Number.isFinite(px) || Number.isNaN(Date.parse(at))) throw bad("The data provider sent something that isn't a price.", 502);
+    db.prepare("INSERT INTO market_quotes (symbol, price, currency, source, quoted_at, fetched_at) VALUES (?,?,?,?,?,?) ON CONFLICT(symbol) DO UPDATE SET price = excluded.price, quoted_at = excluded.quoted_at, fetched_at = excluded.fetched_at").run(symbol, px, symbol.split(/[-/]/)[1], source, new Date(at).toISOString(), now());
+    return quoteView(symbol, db.prepare("SELECT * FROM market_quotes WHERE symbol = ?").get(symbol));
+  } catch (e) { return quoteView(symbol, stored, e.expose ? e.message : "The latest price couldn't be read."); }
+}
+const sane = (b) => b.slice(1, 5).every((x) => Number.isFinite(x) && x > 0) && b[2] >= b[3];
+function save({ symbol, name = "", source, currency = "USD", bars, days = 1000 }) {
+  bars = bars.filter(sane).sort((a, b) => (a[0] < b[0] ? -1 : 1)).filter((b, i, l) => !i || b[0] !== l[i - 1][0]);
   if (bars.length < 60) throw bad(`Only ${bars.length} usable days of data were found; at least 60 are needed.`);
-  db.prepare(`INSERT INTO market_series (symbol, name, source, currency, bars, fetched_at) VALUES (?,?,?,?,?,?)
-    ON CONFLICT(symbol, source, interval) DO UPDATE SET bars = excluded.bars, fetched_at = excluded.fetched_at, name = excluded.name, currency = excluded.currency`).run(symbol, name, source, currency, JSON.stringify(bars), now());
+  db.prepare(`INSERT INTO market_series (symbol, name, source, currency, bars, fetched_at, checked_at, days) VALUES (?,?,?,?,?,?,?,?)
+    ON CONFLICT(symbol, source, interval) DO UPDATE SET bars = excluded.bars, fetched_at = excluded.fetched_at, checked_at = excluded.checked_at, error = NULL, days = MAX(days, excluded.days), name = excluded.name, currency = excluded.currency`).run(symbol, name, source, currency, JSON.stringify(bars), now(), now(), days);
   changed("trading");
   return series(db.prepare("SELECT id FROM market_series WHERE symbol = ? AND source = ?").get(symbol, source).id);
 }
@@ -69,12 +158,12 @@ export function synthetic({ seed = 1, days = 750, symbol = "TEST" } = {}) {
   for (let i = 0; i < days; i++) { const o = p * (1 + (rnd() - 0.5) * 0.006), c = o * (1 + (rnd() - 0.5) * 0.04 + 0.0004 + 0.004 * Math.sin(i / 45)); bars.push([day(start + i * 86400_000), o, Math.max(o, c) * (1 + rnd() * 0.01), Math.min(o, c) * (1 - rnd() * 0.01), c, Math.round(1000 + rnd() * 9000)].map((x) => (typeof x === "number" ? Math.round(x * 1e4) / 1e4 : x))); p = c; }
   return save({ symbol: `SYNTHETIC-${symbol}`, name: "Synthetic test data", source: "synthetic", currency: "USD", bars });
 }
-const meta = (r) => r && { id: r.id, symbol: r.symbol, name: r.name, source: r.source, sourceLabel: SOURCES[r.source].label, delay: SOURCES[r.source].delay, currency: r.currency, fetchedAt: r.fetched_at };
+const meta = (r) => r && { id: r.id, symbol: r.symbol, name: r.name, source: r.source, sourceLabel: SOURCES[r.source].label, delay: SOURCES[r.source].delay, currency: r.currency, fetchedAt: r.fetched_at, kind: "historical" };
 export function series(id, { bars = false } = {}) {
   const r = db.prepare("SELECT * FROM market_series WHERE id = ?").get(Number(id));
   if (!r) throw bad("No such data set.", 404);
-  const b = JSON.parse(r.bars);
-  return { ...meta(r), count: b.length, from: b[0][0], to: b.at(-1)[0], last: b.at(-1)[4], ...(bars ? { bars: b } : {}) };
+  const b = JSON.parse(r.bars), missing = gaps(b, r.source);
+  return { ...meta(r), count: b.length, from: b[0][0], to: b.at(-1)[0], last: b.at(-1)[4], freshness: freshness({ source: r.source, to: b.at(-1)[0], error: r.error, checkedAt: r.checked_at }), missing: { count: missing.length, days: missing.slice(-10) }, ...(bars ? { bars: b } : {}) };
 }
 export const allSeries = () => db.prepare("SELECT id FROM market_series ORDER BY source = 'synthetic', symbol").all().map((r) => series(r.id));
 export function removeSeries(id) {
@@ -170,7 +259,9 @@ export const strategies = {
 export function runBacktest({ strategyId = null, seriesId, kind, params, costs, split, runId = null }) {
   const st = strategyId ? strategies.get(strategyId) : null, sr = series(seriesId, { bars: true });
   const r = backtest(sr.bars, st?.kind || kind, st?.params || params, costs, split);
-  r.data = { symbol: sr.symbol, source: sr.source, sourceLabel: sr.sourceLabel, from: sr.from, to: sr.to, days: sr.count, currency: sr.currency };
+  r.data = { symbol: sr.symbol, source: sr.source, sourceLabel: sr.sourceLabel, from: sr.from, to: sr.to, days: sr.count, currency: sr.currency, missing: sr.missing.count };
+  if (sr.freshness.state === "outdated") r.warnings.push(`These prices stop on ${sr.to}, ${sr.freshness.daysBehind} days short of the latest available.`);
+  if (sr.missing.count) r.warnings.push(`${sr.missing.count} day${sr.missing.count === 1 ? " is" : "s are"} missing from the source's data. The test treats the days either side as neighbours.`);
   const id = db.prepare("INSERT INTO backtests (strategy_id, series_id, config, result, run_id) VALUES (?,?,?,?,?)").run(st?.id || null, sr.id, JSON.stringify({ kind: r.kind, params: r.params, costs: r.costs, split }), JSON.stringify(r), runId).lastInsertRowid;
   changed("trading");
   return { id: Number(id), ...r };
@@ -207,6 +298,7 @@ export function paperTrade(accountId, { seriesId, side, quantity, note = "" }) {
   const a = account(accountId), s = series(seriesId), q = Number(quantity);
   if (!["buy", "sell"].includes(side)) throw bad("Choose buy or sell.");
   if (!(q > 0) || !Number.isFinite(q)) throw bad("Enter a quantity above zero.");
+  if (s.freshness.state === "outdated") throw bad(`The stored ${s.symbol} price is from ${s.to}, so this trade would use an old price. Refresh the prices first.`, 409);
   if (s.currency !== a.currency) throw bad(`This account is in ${a.currency} and ${s.symbol} is priced in ${s.currency}. Use an account in ${s.currency}.`);
   const slip = (PAPER.spreadBps / 2 + PAPER.slippageBps) / 1e4, price = s.last * (side === "buy" ? 1 + slip : 1 - slip), fee = q * price * PAPER.feeBps / 1e4;
   if (side === "buy" && q * price + fee > a.cash + 1e-6) throw bad(`That would cost ${(q * price + fee).toFixed(2)} ${a.currency}, and the account has ${a.cash.toFixed(2)}.`);

@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>SABEL</title>
+  <title>SABLE</title>
   <meta name="theme-color" content="#4f7fbd">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="SABEL">
+  <meta name="apple-mobile-web-app-title" content="SABLE">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/mission808.css">
   <link rel="stylesheet" href="/sable.css">
-  <link rel="stylesheet" href="/sabel.css">
+  <link rel="stylesheet" href="/sable-glass.css">
 </head>
 <body>
   <div class="bg" aria-hidden="true"><div class="layer stars"></div><div class="layer rings"></div><div class="layer grid"></div><div class="layer scan"></div><div class="layer vignette"></div><div class="scene"></div><div class="mist"></div><div class="mist two"></div><div class="sunlight"></div></div>
@@ -26,7 +26,7 @@
   <section id="auth" class="auth" hidden>
     <div class="panel auth-card">
       <canvas class="auth-core" id="authCore" aria-hidden="true"></canvas>
-      <h1 id="authTitle" class="glowtext">SABEL</h1>
+      <h1 id="authTitle" class="glowtext">SABLE</h1>
       <p class="muted" id="authLead">Secure sign-in</p>
       <form id="authForm" class="stack" autocomplete="on">
         <label class="field" id="codeField" hidden><span>Setup code</span><input id="authCode" autocomplete="one-time-code" placeholder="From the server log or JARVIS_SETUP_TOKEN"></label>
@@ -43,8 +43,8 @@
   </section>
 
   <div id="app" class="app" hidden>
-    <aside class="sidebar" aria-label="SABEL sections">
-      <div class="logo"><span class="logo-mark" aria-hidden="true"></span><span class="logo-text">SABEL<small>Personal Intelligence System</small></span></div>
+    <aside class="sidebar" aria-label="SABLE sections">
+      <div class="logo"><span class="logo-mark" aria-hidden="true"></span><span class="logo-text">SABLE<small>Personal Intelligence System</small></span></div>
       <nav class="nav" id="nav"></nav>
       <button class="side-user" id="sideUser" title="Personal profile"></button>
       <div class="side-foot"><button class="icon-btn" id="collapse" title="Collapse sidebar" aria-label="Collapse sidebar"></button><span class="txt" id="version"></span></div>
@@ -52,7 +52,7 @@
 
     <div class="main">
       <header class="sysbar" id="sysbar">
-        <button class="tb-logo" id="tbLogo" aria-label="SABEL OS, home"></button>
+        <button class="tb-logo" id="tbLogo" aria-label="SABLE OS, home"></button>
         <nav class="tb-nav" id="tbNav" aria-label="Main"></nav>
         <span class="page" id="pageTitle"></span>
         <div class="clock" id="clock" aria-live="off"><b id="clockTime">--:--</b><span id="clockDate"></span></div>
@@ -90,9 +90,9 @@
 
   <!-- Command palette -->
   <dialog id="palette" class="palette" aria-label="Command palette">
-    <input id="palInput" placeholder="Search SABEL or type a command…" autocomplete="off" spellcheck="false">
+    <input id="palInput" placeholder="Search SABLE or type a command…" autocomplete="off" spellcheck="false">
     <ul id="palList" role="listbox"></ul>
-    <div class="foot"><span><span class="kbd">↑↓</span> move</span><span><span class="kbd">Enter</span> open</span><span><span class="kbd">Esc</span> close</span><span style="margin-left:auto">Anything else is sent to SABEL</span></div>
+    <div class="foot"><span><span class="kbd">↑↓</span> move</span><span><span class="kbd">Enter</span> open</span><span><span class="kbd">Esc</span> close</span><span style="margin-left:auto">Anything else is sent to SABLE</span></div>
   </dialog>
 
   <!-- Voice HUD (other screens) -->

@@ -41,7 +41,7 @@ test("folders, documents (never overwritten) and the master switch", async () =>
   assert.equal(path.basename(b.created), "Plan (2).md");
   assert.equal(fs.readFileSync(a.created, "utf8"), "hello");
   const c = await run("create_document", { title: "..\\..\\evil", format: "txt" });
-  assert.ok(c.created.startsWith(path.join(paths.documents, "JARVIS")), "path traversal neutralised");
+  assert.ok(c.created.startsWith(path.join(paths.documents, "SABLE")), "path traversal neutralised");
   settings.computerEnabled = false;
   await assert.rejects(run("open_folder", { folder: "documents" }), /switched off/);
 });
@@ -102,12 +102,12 @@ test("new laptop actions: folders never overwrite, screenshots stay local, clipb
   await assert.rejects(run("create_folder", { name: "../escape", parent: "documents" }), /can't contain/);
   await assert.rejects(run("create_folder", { name: "x", parent: "windows" }), /Parent folder/);
   const s = await run("screenshot", {});
-  assert.ok(s.file.startsWith(path.join(paths.pictures, "JARVIS Screenshots")) && fs.existsSync(s.file));
+  assert.ok(s.file.startsWith(path.join(paths.pictures, "SABLE Screenshots")) && fs.existsSync(s.file));
   await run("clipboard_write", { text: "hello" });
   assert.equal((await run("clipboard_read", {})).text, "hello");
   assert.deepEqual((await run("list_windows", {})).windows, [{ app: "notepad", title: "notes.txt" }]);
   await run("close_window", { target: "notepad" });
   assert.deepEqual(closed, ["notepad"]);
-  await assert.rejects(run("close_window", { target: "JARVIS" }), /won't close itself/);
+  await assert.rejects(run("close_window", { target: "SABLE" }), /won't close itself/);
   assert.equal((await run("system_status", {})).battery, 80);
 });

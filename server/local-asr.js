@@ -86,7 +86,7 @@ export function prepareAudio(samples, rate) {
   energies();
   // 2b. Foreground gate (6.8): audio well below the speaker's own level — a TV or other people talking further away —
   // is turned down, so the recogniser doesn't transcribe it as part of the command. Margins either side of every loud
-  // frame keep the start and end of words intact. Measured in docs/performance.md → "SABEL 6.8".
+  // frame keep the start and end of words intact. Measured in docs/performance.md → "SABLE 6.8".
   const gateDb = GATE_DB;
   if (gateDb < 0 && frames > 10) {
     const level = Array.from(e).sort((p, q) => p - q)[Math.floor(frames * 0.9)] || 0;

@@ -1,14 +1,16 @@
-// SABEL start-up: a dedicated initialisation screen that shows the real start-up of the application.
-//   1 POWER ON · 2 SYSTEM CHECK · 3 AI INITIALISATION · 4 SYSTEM STATUS · 5 ENTER SABEL
-// Every line is the result of a real check (server checks via /api/boot, device checks here). Nothing is shown as
-// working unless it was checked and passed. Its length is the length of the actual work: there is no artificial wait.
-// The Command Centre is built underneath while this runs, so entering is a fade, not a reload.
+// SABLE start-up: darkness, a blue light, the core forming, light trails, the name, then what is really happening, and
+// through glass into the Command Centre.
+// The five lines on screen each stand for real checks (server checks via /api/boot, device checks here) and show their
+// real results; there is no percentage, because nobody knows how long a network answer will take. The Command Centre is
+// built underneath at the same time. It opens as soon as what it needs is ready; anything slower carries on behind it.
 import { api } from "./api.js";
 import * as sync from "./sync.js";
 import { sounds } from "./sounds.js";
 import { esc } from "./util.js";
 
-export const STARTUP_DEFAULTS = { screen: "cinematic", skipAnimation: false, sound: true, volume: 0.6, silent: false, reducedAudio: false, autoOpen: false, fullDiagnostics: true };
+export const STARTUP_DEFAULTS = { screen: "cinematic", skipAnimation: false, sound: true, volume: 0.6, silent: false, reducedAudio: false, autoOpen: true, fullDiagnostics: false };
+/** The sequence, in milliseconds from the first frame. Opening waits for the name to have appeared, and never longer. */
+const INTRO = 2300, GLASS = 750, ESSENTIAL = ["runtime", "database", "storage"];
 const GOOD = ["operational", "connected"], LIMITED = ["degraded", "permission_required", "initialising"], BAD = ["failed", "offline"];
 const WORD = { operational: "Working", connected: "Connected", degraded: "Limited", not_configured: "Not set up", permission_required: "Needs permission", offline: "Offline", failed: "Failed", initialising: "Starting", pending: "Checking" };
 const light = (s) => (GOOD.includes(s) ? "ok" : s === "not_configured" ? "off" : BAD.includes(s) ? "bad" : s === "pending" ? "pending" : "warn");
@@ -43,7 +45,7 @@ async function checkMicrophone(ctx) {
   let perm = "unknown";
   try { perm = (await navigator.permissions.query({ name: "microphone" })).state; } catch {}
   const inputs = (await navigator.mediaDevices.enumerateDevices().catch(() => [])).filter((d) => d.kind === "audioinput");
-  if (!inputs.length && perm !== "granted") return { status: perm === "denied" ? "permission_required" : "offline", detail: perm === "denied" ? "microphone access is blocked for SABEL in this browser" : "no microphone found" };
+  if (!inputs.length && perm !== "granted") return { status: perm === "denied" ? "permission_required" : "offline", detail: perm === "denied" ? "microphone access is blocked for SABLE in this browser" : "no microphone found" };
   if (perm === "granted") return { status: "operational", detail: `${inputs.length} microphone${inputs.length === 1 ? "" : "s"} available · permission granted` };
   if (perm === "denied") return { status: "permission_required", detail: `${inputs.length} microphone${inputs.length === 1 ? "" : "s"} found · access blocked in this browser's settings` };
   return { status: "permission_required", detail: `${inputs.length} microphone${inputs.length === 1 ? "" : "s"} found · permission will be asked the first time you talk` };
@@ -73,72 +75,103 @@ function checkWebGL() {
 // ---------------------------------------------------------------- The screen
 function buildScreen(st) {
   const el = document.createElement("section");
-  el.className = `boot2 ${st.screen === "minimal" ? "minimal" : ""} ${st.skipAnimation ? "still" : ""} ${st.fullDiagnostics ? "" : "brief"}`;
-  el.setAttribute("aria-label", "SABEL start-up");
-  el.innerHTML = `<canvas class="b2-fx" aria-hidden="true"></canvas><div class="b2-scan" aria-hidden="true"></div><div class="b2-pulse" aria-hidden="true"></div>
+  el.className = `boot2 ${st.screen === "minimal" ? "minimal" : ""} ${st.skipAnimation ? "still" : ""}`;
+  el.setAttribute("aria-label", "SABLE is starting");
+  el.innerHTML = `<div class="b2-bg" aria-hidden="true"></div><canvas class="b2-fx" aria-hidden="true"></canvas><div class="b2-glass" aria-hidden="true"></div>
     <div class="b2-inner">
-      <header class="b2-brand"><div class="b2-title">SABEL</div><div class="b2-sub" id="b2Sub">Starting</div></header>
-      <div class="b2-progress" role="progressbar" aria-label="Start-up progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
-      <div class="b2-log" id="b2Log" aria-live="polite"></div>
+      <header class="b2-brand"><h1 class="b2-title">SABLE</h1><div class="b2-sub">Personal Intelligence System</div></header>
+      <ul class="b2-steps" id="b2Steps">${STEPS.map((x) => `<li class="pending" data-k="${x.key}"><span class="b2-dot"></span><span class="b2-name">${x.label}</span><span class="b2-status"></span></li>`).join("")}</ul>
       <div class="b2-final" id="b2Final" hidden></div>
+      <details class="b2-more" ${st.fullDiagnostics ? "open" : ""}><summary>Every check</summary><div class="b2-log" id="b2Log"></div></details>
     </div>
-    <button class="b2-skip" id="b2Skip" type="button">Skip animation</button>`;
+    <button class="b2-skip" id="b2Skip" type="button">Skip</button>`;
   document.body.append(el);
   return el;
 }
+/** The five lines. Each is finished when the checks it stands for are, and says what they found. */
+const count = (rows) => rows.filter((r) => GOOD.includes(r.status)).length;
+const STEPS = [
+  { key: "ai", label: "Initialising intelligence", rows: ["ai", "init-memory"], say: ([ai]) => (GOOD.includes(ai.status) ? "Claude connected" : ai.status === "not_configured" ? "Claude not set up" : `Claude ${WORD[ai.status].toLowerCase()}`) },
+  { key: "services", label: "Connecting to services", rows: ["weather", "calendar", "notifications", "stt", "tts", "world"], say: (r) => { const off = r.filter((x) => x.status === "not_configured").length; return `${count(r)} of ${r.length} ready${off ? `, ${off} not set up` : ""}`; } },
+  { key: "workspace", label: "Restoring workspace", rows: ["database", "storage", "init-tasks", "init-cc"], say: (r) => (count(r) === r.length ? "Restored" : "Partly restored") },
+  { key: "agents", label: "Checking background agents", rows: ["scheduler", "init-agents"], say: ([, a]) => a.short || WORD[a.status] },
+  { key: "personal", label: "Loading personal environment", rows: ["init-config", "init-prefs", "mic", "core"], say: (r) => (count(r) === r.length ? "Loaded" : `Loaded, ${r.filter((x) => !GOOD.includes(x.status)).map((x) => ({ mic: "microphone", core: "3D core" })[x.key] || "settings").join(" and ")} limited`) },
+];
+
 /**
- * Fine lines of light converging through a point, like many inputs becoming one. How many are lit, and how bright the
- * point is, follow the checks that have actually finished; nothing here runs on a timer of its own.
+ * The core and its light. Shapes follow the time since the first frame; how brightly the core burns follows the checks
+ * that have really finished. A slow computer gets fewer trails, then a still picture. It never delays anything.
  */
-function trails(canvas, still) {
-  const g = canvas.getContext("2d"), INK = ["110,160,255", "76,141,255", "232,238,248", "226,169,74", "214,92,84", "70,176,170"];
-  let w = 0, h = 0, raf = 0, last = 0, stopped = false, goal = 0, p = 0, base = null;
-  const dpr = Math.min(devicePixelRatio || 1, 2), rnd = (a, b) => a + Math.random() * (b - a);
-  const T = Array.from({ length: 90 }, (_, i) => ({ l: rnd(-1, 1), r: rnd(-1, 1), k: rnd(1.5, 2.6), c: INK[Math.random() < 0.7 ? i % 3 : 3 + (i % 3)], at: rnd(0, 1), v: rnd(0.05, 0.16), a: rnd(0.05, 0.2) }));
-  const point = (t, u) => { const x = u * 2 - 1, s = x < 0 ? t.l : t.r; return [u * w, h / 2 + s * h * 0.62 * Math.abs(x) ** t.k + t.l * 3]; };
-  const path = (c, t, a, b, n) => { c.beginPath(); for (let i = 0; i <= n; i++) { const q = point(t, a + ((b - a) * i) / n); i ? c.lineTo(...q) : c.moveTo(...q); } c.stroke(); };
-  let drawn = -1;
-  const lit = () => Math.round(T.length * (0.25 + 0.75 * p));
-  // The resting lines are drawn once to their own canvas; each frame only adds the moving light.
-  const rest = () => { base ||= document.createElement("canvas"); base.width = canvas.width; base.height = canvas.height; const c = base.getContext("2d"); c.scale(dpr, dpr); c.lineWidth = 1; T.slice(0, lit()).forEach((t) => { c.strokeStyle = `rgba(${t.c},${t.a})`; path(c, t, 0, 1, 60); }); drawn = lit(); };
-  const paint = () => {
-    if (drawn !== lit()) rest();
-    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); g.drawImage(base, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const R = 50 + 130 * p, glow = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, R); glow.addColorStop(0, `rgba(214,228,255,${0.12 + 0.42 * p})`); glow.addColorStop(0.25, `rgba(110,160,255,${0.06 + 0.16 * p})`); glow.addColorStop(1, "rgba(110,160,255,0)"); g.fillStyle = glow; g.fillRect(w / 2 - R, h / 2 - R, R * 2, R * 2);
-  };
-  const size = () => { w = canvas.clientWidth; h = canvas.clientHeight; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); drawn = -1; if (still) paint(); };
+function scene(canvas, still) {
+  const g = canvas.getContext("2d"); if (!g) return { progress() {}, freeze() {}, leave() {}, stop() {} };
+  const rnd = (a, b) => a + Math.random() * (b - a), ease = (x) => 1 - (1 - Math.min(1, Math.max(0, x))) ** 3, INK = ["255,72,72", "236,243,255", "58,132,255", "84,204,255"];
+  const N = 78, T = Array.from({ length: N }, (_, i) => ({ c: INK[i % 9 < 2 ? 0 : i % 9 < 4 ? 1 : i % 9 < 7 ? 2 : 3], a0: rnd(0, Math.PI * 2), far: rnd(2.6, 6), near: rnd(1.06, 1.5), sweep: rnd(1.5, 3.1), lift: rnd(-0.2, 0.2), w: rnd(0.8, 2.8), at: rnd(0, 1.2), v: rnd(0.16, 0.34), len: rnd(0.26, 0.55) }));
+  let w = 0, h = 0, raf = 0, t0 = 0, last = 0, stopped = false, goal = 0, p = 0, live = N, slow = 0, frames = 0, out = 0; const dpr = Math.min(devicePixelRatio || 1, 1.75), tilt = -0.34, cs = Math.cos(tilt), sn = Math.sin(tilt);
+  const size = () => { w = canvas.clientWidth; h = canvas.clientHeight; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); if (still) paint(9e3, 0); };
+  // A trail falls inwards on a tilted orbit: far away at u = 0, circling the core at u = 1.
+  const at = (x, u, R) => { const r = R * (x.near + (x.far - x.near) * (1 - u) ** 2.2), a = x.a0 + x.sweep * u, px = Math.cos(a) * r, py = Math.sin(a) * r * 0.36 + x.lift * R; return [px * cs - py * sn, px * sn + py * cs, Math.sin(a)]; };
+  function paint(t, dt) {
+    const cx = w / 2, cy = h * (h < 620 ? 0.27 : 0.34), R = Math.min(w * 0.17, h * 0.135, 128) * (1 + out * 0.5), glow = ease(t / 900), form = ease((t - 350) / 1000), flow = ease((t - 700) / 900);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h); g.translate(cx, cy);
+    const light = (r, stops) => { const q = g.createRadialGradient(0, 0, 0, 0, 0, r); stops.forEach(([o, c]) => q.addColorStop(o, c)); g.fillStyle = q; g.fillRect(-r, -r, r * 2, r * 2); };
+    light(R * 5.2, [[0, `rgba(30,98,220,${0.34 * glow})`], [0.35, `rgba(18,60,150,${0.16 * glow})`], [1, "rgba(8,24,66,0)"]]);
+    const draw = (front) => {
+      g.globalCompositeOperation = "lighter"; g.lineCap = "round";
+      for (let i = 0; i < live; i++) {
+        const x = T[i], head = still ? 0.35 + ((i * 0.37) % 0.65) : x.at, from = Math.max(0, head - x.len), to = Math.min(1, head); if (from >= 1) continue;
+        const n = 12; let a = at(x, from, R);
+        for (let k = 1; k <= n; k++) { const b = at(x, from + ((to - from) * k) / n, R); if (b[2] > 0 === front) { g.strokeStyle = `rgba(${x.c},${(0.95 * flow * (k / n) ** 1.6 * (head > 1 ? Math.max(0, 1 - (head - 1) / x.len) : 1)).toFixed(3)})`; g.lineWidth = x.w * (0.45 + (0.55 * k) / n); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); } a = b; }
+      }
+      g.globalCompositeOperation = "source-over";
+    };
+    if (!still) for (const x of T) { x.at += x.v * dt * (0.5 + flow); if (x.at > 1 + x.len) { x.at = 0; x.a0 = rnd(0, Math.PI * 2); } }
+    draw(false);
+    g.globalAlpha = form; const S = R * (0.86 + 0.14 * form);
+    light(S * 1.6, [[0.55, `rgba(70,150,255,${0.3 + 0.3 * p})`], [1, "rgba(40,110,240,0)"]]);
+    g.beginPath(); g.arc(0, 0, S, 0, Math.PI * 2); const body = g.createRadialGradient(-S * 0.25, S * 0.3, S * 0.1, 0, 0, S); body.addColorStop(0, "#02050d"); body.addColorStop(0.72, "#050d20"); body.addColorStop(1, "#123a86"); g.fillStyle = body; g.fill();
+    // The crescent: a bright disc with the dark sphere laid over it, slightly to one side.
+    g.save(); g.beginPath(); g.arc(0, 0, S, 0, Math.PI * 2); g.clip(); const c = g.createRadialGradient(-S * 0.2, S * 0.26, S * 0.86, -S * 0.2, S * 0.26, S * 1.34); c.addColorStop(0, "rgba(60,140,255,0)"); c.addColorStop(0.45, `rgba(84,168,255,${0.45 + 0.3 * p})`); c.addColorStop(1, `rgba(240,248,255,${0.8 + 0.2 * p})`); g.fillStyle = c; g.fillRect(-S, -S, S * 2, S * 2); g.restore();
+    g.globalAlpha = 1; draw(true); g.setTransform(1, 0, 0, 1, 0, 0);
+  }
   size(); addEventListener("resize", size);
   const frame = (t) => {
-    if (stopped) return; raf = requestAnimationFrame(frame);
-    if (t - last < 30) return;
-    const dt = Math.min(0.1, (t - last) / 1000); last = t; p += (goal - p) * Math.min(1, dt * 3);
-    paint(); g.lineWidth = 1.4; g.lineCap = "round";
-    for (const x of T.slice(0, lit())) { x.at = (x.at + x.v * dt) % 1.15; const a = Math.min(1, x.at), b = Math.max(0, x.at - 0.09); if (b >= 1) continue; g.strokeStyle = `rgba(${x.c},.75)`; path(g, x, b, a, 7); }
+    if (stopped || still) return; raf = requestAnimationFrame(frame); t0 ||= t; const gap = last ? t - last : 16; last = t;
+    if (++frames > 6) { slow = slow * 0.85 + gap * 0.15; if (slow > 60 && live > 20) { live = Math.round(live / 2); slow = 30; } else if (slow > 90) { freeze(); return; } }
+    const dt = Math.min(0.05, gap / 1000); p += (goal - p) * Math.min(1, dt * 4); if (out) out = Math.min(1, out + dt * 1.8); paint(t - t0, dt);
   };
-  if (!still) raf = requestAnimationFrame(frame);
-  return { progress(v) { goal = v; if (still) { p = v; paint(); } }, freeze() { cancelAnimationFrame(raf); raf = 0; still = true; p = goal; paint(); }, stop() { stopped = true; cancelAnimationFrame(raf); removeEventListener("resize", size); } };
+  function freeze() { cancelAnimationFrame(raf); still = true; p = goal; paint(9e3, 0); }
+  if (still) paint(9e3, 0); else raf = requestAnimationFrame(frame);
+  return { progress(v) { goal = v; if (still) { p = v; paint(9e3, 0); } }, freeze, leave() { out = 0.01; }, stop() { stopped = true; cancelAnimationFrame(raf); removeEventListener("resize", size); } };
 }
 
 /**
  * Run the start-up. hooks: { view: Promise (Command Centre built), core: () => Promise<{kind, tier, ms}> }.
- * Resolves with the result when the user enters (or immediately after the checks when the screen is off).
+ * Resolves with the result when the Command Centre opens; result.finished resolves once every check is done.
  */
 export async function runStartup(ctx, hooks) {
   const st = { ...STARTUP_DEFAULTS, ...(ctx.settings.startup || {}) };
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("reduce-motion");
   if (reduce) st.skipAnimation = true;
   sounds.configure({ volume: st.volume, reduced: st.reducedAudio, enabled: st.sound && !st.silent });
-  const headless = st.screen === "off";
+  const headless = st.screen === "off", hidden = document.hidden;
   const el = headless ? null : buildScreen(st);
-  const fx = el ? trails(el.querySelector(".b2-fx"), st.skipAnimation) : { progress() {}, freeze() {}, stop() {} };
-  // Skipping the animation skips only the effects — every check still runs.
-  el?.querySelector("#b2Skip").addEventListener("click", (e) => { e.stopPropagation(); st.skipAnimation = true; el.classList.add("still"); e.currentTarget.hidden = true; fx.freeze(); });
+  const fx = el ? scene(el.querySelector(".b2-fx"), st.skipAnimation || st.screen === "minimal") : { progress() {}, freeze() {}, leave() {}, stop() {} };
+  let skipped; const skip = new Promise((r) => { skipped = r; });
+  // Skipping skips the pictures. Every check still runs, and SABLE opens the moment what it needs is ready.
+  el?.querySelector("#b2Skip").addEventListener("click", (e) => { e.stopPropagation(); st.skipAnimation = true; el.classList.add("still"); e.currentTarget.hidden = true; fx.freeze(); skipped(true); });
   const T0 = performance.now();
-  const lines = new Map(), result = { lines: [], sound: "off", startedAt: new Date().toISOString() };
+  const lines = new Map(), result = { lines: [], steps: {}, sound: "off", startedAt: new Date().toISOString() };
   window.__jarvisBoot = result;
   let total = 0, done = 0;
   const log = el?.querySelector("#b2Log");
-  const progress = () => { if (!el) return; const p = total ? Math.round((done / total) * 100) : 0; fx.progress(p / 100); el.querySelector(".b2-progress > i").style.transform = `scaleX(${p / 100})`; el.querySelector(".b2-progress").setAttribute("aria-valuenow", p); };
+  const progress = () => {
+    if (!el) return; fx.progress(total ? done / total : 0);
+    for (const x of STEPS) {
+      const li = el.querySelector(`[data-k="${x.key}"]`), rows = x.rows.map((k) => lines.get(k)); if (!li || rows.some((r) => !r || ["pending", "initialising"].includes(r.status))) continue;
+      const worst = rows.find((r) => BAD.includes(r.status)) || rows.find((r) => LIMITED.includes(r.status)) || (x.key === "ai" && rows[0].status === "not_configured" ? rows[0] : null);
+      li.className = worst ? light(worst.status) : "ok"; li.querySelector(".b2-status").textContent = x.say(rows); result.steps[x.key] = x.say(rows);
+    }
+  };
   const stamp = () => `${((performance.now() - T0) / 1000).toFixed(3).padStart(7, " ")}s`;
   // Text appears progressively (fast, and never slower than the work behind it). Skipped → instant.
   // Each line types itself over at most 220 ms of real time, independently, so text never lags behind the results.
@@ -158,38 +191,36 @@ export async function runStartup(ctx, hooks) {
       row.el = document.createElement("div"); row.el.className = "b2-line pending";
       row.el.innerHTML = `<span class="b2-t">${stamp()}</span><span class="b2-dot"></span><span class="b2-name"></span><span class="b2-status">Checking</span><span class="b2-detail"></span>`;
       log.append(row.el); typeInto(row.el.querySelector(".b2-name"), label);
-      if (el.classList.contains("minimal")) el.querySelector("#b2Sub").textContent = label;
     }
     progress();
     return row;
   };
   const settle = (row, r) => {
     Object.assign(row, { status: r.status, detail: r.detail || "", ms: r.ms ?? Math.round(performance.now() - T0) });
+    if (r.short) row.short = r.short;
     if (row.status !== "initialising") { done++; progress(); }
     if (row.el) {
       row.el.className = `b2-line ${light(row.status)} ${row.status}`;
       row.el.querySelector(".b2-status").textContent = WORD[row.status] || row.status;
       row.el.querySelector(".b2-detail").textContent = row.detail;
       row.el.querySelector(".b2-t").textContent = stamp();
-      if (el.classList.contains("brief") && GOOD.includes(row.status) && row.group === "check") row.el.classList.add("quiet");
-      log.scrollTop = log.scrollHeight;
     }
     const t = tone(row.status); if (t && row.status !== "initialising") sounds.check(t);
   };
 
   // ---- Stage 1 · POWER ON
   heading("Starting");
-  // Launched hidden (Start with Windows → tray): no sound out of nowhere; it plays when you open SABEL and enter.
+  // Launched hidden (Start with Windows → tray): no sound out of nowhere; it plays when you open SABLE and enter.
   const soundState = document.hidden ? "deferred" : await sounds.unlock();
   result.sound = soundState;
   const audioRow = el && document.createElement("div");
   const AUDIO = {
     playing: ["Playing", "ok", (lvl) => `start-up sound playing through the default output device · signal peak ${lvl}`],
     checking: ["Starting", "pending", () => "starting the start-up sound…"],
-    blocked: ["Blocked", "warn", () => "this browser blocks sound until you tap — the activation sound will play when you enter"],
+    blocked: ["Blocked", "warn", () => "this browser blocks sound until you tap or press a key"],
     off: ["Off", "info", () => "start-up sound off in Settings → Startup"],
     unavailable: ["Unavailable", "warn", () => "this device can't play generated sound"],
-    deferred: ["Waiting", "info", () => "SABEL started in the background — sound will play when you open it"],
+    deferred: ["Waiting", "info", () => "SABLE started in the background, so it stayed quiet"],
     "no signal": ["No signal", "warn", () => "the audio system started but no sound signal was measured"],
   };
   const showAudio = (state, lvl) => {
@@ -203,7 +234,7 @@ export async function runStartup(ctx, hooks) {
     audioRow.innerHTML = `<span class="b2-t">${stamp()}</span><span class="b2-dot"></span><span class="b2-name">Sound</span><span class="b2-status"></span><span class="b2-detail"></span>`;
     log.append(audioRow);
   }
-  // The sound is reported as playing only once a real signal is measured leaving SABEL (checked alongside the system checks).
+  // The sound is reported as playing only once a real signal is measured leaving SABLE (checked alongside the system checks).
   if (soundState === "playing") {
     sounds.powerOn(); showAudio("checking");
     sounds.measure(450).then((lvl) => { result.soundLevel = lvl; result.sound = lvl ? "playing" : "no signal"; showAudio(result.sound, lvl); });
@@ -212,12 +243,13 @@ export async function runStartup(ctx, hooks) {
   // ---- Stage 2 · SYSTEM CHECK (all started at once; each line updates as its result arrives)
   heading("System check");
   let list = null;
-  try { list = await timeout(api("/api/boot"), 8000, "The SABEL server"); }
-  catch (e) { list = null; result.serverError = e.status === 0 ? "the SABEL server can't be reached" : e.message; }
+  try { list = await timeout(api("/api/boot"), 8000, "The SABLE server"); }
+  catch (e) { list = null; result.serverError = e.status === 0 ? "the SABLE server can't be reached" : e.message; }
   const serverRows = new Map();
   const ORDER = ["runtime", "os", "hardware", "database", "storage", "ai", "stt", "tts", "mic", "scheduler", "notifications", "weather", "calendar", "world", "webgl", "core"];
   const labels = { tts: "Speech synthesis", mic: "Microphone", world: "World Explorer", webgl: "3D rendering", core: "Neural core rendering" };
   const serverDefs = Object.fromEntries((list?.checks || []).map((c) => [c.name, c]));
+  // Everything that will be checked is listed first, so the five lines know what they are waiting for.
   for (const k of ORDER) {
     if (serverDefs[k] && k !== "tts") serverRows.set(k, line(k, serverDefs[k].label, { critical: serverDefs[k].critical }));
     else if (k === "runtime" && !list) serverRows.set(k, line(k, "Application runtime", { critical: true }));
@@ -228,7 +260,7 @@ export async function runStartup(ctx, hooks) {
     for (let attempt = 0; ; attempt++) {
       let r;
       try { r = await timeout(api(`/api/boot/check/${name}`), name === "ai" || name === "weather" || name === "tts" || name === "calendar" ? 15000 : 10000, row?.label || name); }
-      catch (e) { r = { status: e.status === 0 ? "offline" : "failed", detail: e.status === 0 ? "the SABEL server can't be reached" : e.message }; }
+      catch (e) { r = { status: e.status === 0 ? "offline" : "failed", detail: e.status === 0 ? "the SABLE server can't be reached" : e.message }; }
       if (r.status === "initialising" && performance.now() - t < 45000) { if (row) settle(row, r); await new Promise((res) => setTimeout(res, 1200)); continue; }
       if (r.status === "initialising") r = { status: "degraded", detail: `${r.detail} — still loading after 45 s; it will finish in the background` };
       r.ms = Math.round(performance.now() - t);
@@ -267,18 +299,18 @@ export async function runStartup(ctx, hooks) {
       try {
         const c = await timeout(hooks.core(), 25000, "The neural core");
         settle(row, { status: c.kind === "3d" ? "operational" : "degraded", detail: c.kind === "3d" ? `3D core live · ${c.tier} quality · first frame after ${c.ms ?? "?"} ms` : "WebGL isn't available — the 2D core is running instead", ms: Math.round(performance.now() - t) });
-      } catch (e) { settle(row, { status: "failed", detail: `${e.message} — the rest of SABEL works without it`, ms: Math.round(performance.now() - t) }); }
+      } catch (e) { settle(row, { status: "failed", detail: `${e.message} — the rest of SABLE works without it`, ms: Math.round(performance.now() - t) }); }
     })(),
   ];
-  await Promise.all([serverP, ...clientP]);
+  const checked = Promise.all([serverP, ...clientP]);
 
-  // ---- Stage 3 · AI INITIALISATION (each item restores something real)
+  // ---- Stage 3 · RESTORING (each item restores something real; none waits for a check it doesn't need)
   heading("Loading your workspace");
   if (result.sound === "playing") sounds.rise();
-  const ai = serverResults.ai, s = ctx.settings;
+  const s = ctx.settings, server = (n) => serverResults[n];
   const init = [
-    ["engine", "Initialise AI engine", async () => (!ai ? { status: "failed", detail: "the AI check didn't run" } : ai.status === "connected" ? { status: "operational", detail: ai.detail } : { status: ai.status, detail: ai.detail })],
-    ["config", "Load application configuration", async () => ({ status: ctx.session?.signedIn ? "operational" : "failed", detail: `SABEL ${list?.version || ctx.session?.version || ""} · ${ctx.session?.hosting === "laptop" ? "running on this laptop" : "server"} · ${s.timezone || "time zone not set"}` })],
+    ["engine", "Initialise AI engine", async () => { await serverP; const ai = server("ai"); return !ai ? { status: "failed", detail: "the AI check didn't run" } : ai.status === "connected" ? { status: "operational", detail: ai.detail } : { status: ai.status, detail: ai.detail }; }],
+    ["config", "Load application configuration", async () => ({ status: ctx.session?.signedIn ? "operational" : "failed", detail: `SABLE ${list?.version || ctx.session?.version || ""} · ${ctx.session?.hosting === "laptop" ? "running on this laptop" : "server"} · ${s.timezone || "time zone not set"}` })],
     ["memory", "Load persistent memory", async () => {
       if ((s.memory?.mode || "ask") === "off") return { status: "not_configured", detail: "memory is switched off by you" };
       const p = await timeout(api("/api/memories/profile"), 8000, "Memory"); const n = Object.values(p).flat().length;
@@ -290,63 +322,66 @@ export async function runStartup(ctx, hooks) {
       ctx.homePrefetch = h;
       return { status: "operational", detail: `${h.tasks.total} open task${h.tasks.total === 1 ? "" : "s"} (${h.tasks.overdue.length} overdue) · ${r.upcoming.length} reminder${r.upcoming.length === 1 ? "" : "s"} · ${h.alarms?.next ? `next alarm ${new Date(h.alarms.next.at).toLocaleString("en-GB", { timeZone: s.timezone, weekday: "short", hour: "2-digit", minute: "2-digit" })}` : "no alarm set"}` };
     }],
+    ["agents", "Check background agents", async () => {
+      const r = await timeout(api("/api/sable/overview"), 8000, "Background agents"), n = (...k) => k.reduce((a, x) => a + (r.counts[x] || 0), 0), busy = n("queued", "running"), wait = n("waiting_input", "waiting_approval");
+      if (r.halted) return { status: "degraded", short: "Stopped by you", detail: "all agent work is stopped until you start it again" };
+      const short = wait ? `${wait} waiting for you` : busy ? `${busy} working` : "None running"; return { status: "operational", short, detail: `${busy} working · ${wait} waiting for you · spent ${(r.usage.pence / 100).toFixed(2)} of ${(r.usage.capPence / 100).toFixed(0)} pounds this month` };
+    }],
     ["voice", "Initialise voice interface", async () => {
+      await checked;
       const mic = lines.get("mic"), stt = serverResults.stt;
       if (stt && BAD.includes(stt.status)) return { status: "degraded", detail: `speech recognition unavailable (${stt.detail}) · typing works` };
       if (ctx.desktop) return mic.status === "operational" ? { status: "operational", detail: "“Hey JARVIS”, push-to-talk (Ctrl+Shift+Space) and tap-to-talk ready" } : { status: mic.status === "initialising" ? "degraded" : mic.status, detail: mic.detail };
       return { status: mic.status === "operational" || mic.status === "permission_required" ? "operational" : "degraded", detail: mic.status === "permission_required" ? "tap the core to talk · the browser will ask for the microphone" : mic.detail };
     }],
-    ["neural", "Initialise neural energy core", async () => { const c = lines.get("core"); return { status: c.status, detail: c.detail }; }],
+    ["neural", "Initialise neural energy core", async () => { await checked; const c = lines.get("core"); return { status: c.status, detail: c.detail }; }],
     ["cc", "Prepare the Command Centre", async () => { await timeout(hooks.view, 20000, "The Command Centre"); const n = document.querySelectorAll("#view .panel").length; return { status: n ? "operational" : "degraded", detail: `${n} panels loaded with live data` }; }],
   ];
   const initRows = init.map(([k, label]) => line(`init-${k}`, label, { group: "init" }));
-  await Promise.all(init.map(async ([, , fn], i) => { const t = performance.now(); let r; try { r = await fn(); } catch (e) { r = { status: e.status === 0 ? "offline" : "failed", detail: e.message }; } settle(initRows[i], { ...r, ms: Math.round(performance.now() - t) }); }));
+  progress();
+  const restored = Promise.all(init.map(async ([, , fn], i) => { const t = performance.now(); let r; try { r = await fn(); } catch (e) { r = { status: e.status === 0 ? "offline" : "failed", detail: e.message }; } settle(initRows[i], { ...r, ms: Math.round(performance.now() - t) }); }));
 
-  // ---- Stage 4 · SYSTEM STATUS (from the real results only)
-  const all = result.lines;
-  const criticalDown = all.filter((r) => r.critical && BAD.includes(r.status));
-  const failed = all.filter((r) => BAD.includes(r.status) && !r.critical);
-  const limited = all.filter((r) => LIMITED.includes(r.status));
-  const notSet = all.filter((r) => r.status === "not_configured");
-  const summary = criticalDown.length ? "SABEL couldn't start fully" : failed.length ? "Ready, with problems to look at" : limited.length ? "Ready, with some services limited" : "Ready";
-  Object.assign(result, { summary, durationMs: Math.round(performance.now() - T0), problems: [...criticalDown, ...failed, ...limited].map((r) => ({ label: r.label, status: r.status, detail: r.detail })), notConfigured: notSet.map((r) => r.label) });
-  heading("Result");
-  window.__jarvisBootReady = true;
-  if (headless) { fx.stop(); return result; }
+  // ---- Stage 4 · THE RESULT (from the real results only), whenever the last check comes in
+  const summarise = () => {
+    const all = result.lines, criticalDown = all.filter((r) => r.critical && BAD.includes(r.status)), failed = all.filter((r) => BAD.includes(r.status) && !r.critical), limited = all.filter((r) => LIMITED.includes(r.status)), notSet = all.filter((r) => r.status === "not_configured");
+    const summary = criticalDown.length ? "SABLE couldn't start fully" : failed.length ? "Ready, with problems to look at" : limited.length ? "Ready, with some services limited" : "Ready";
+    Object.assign(result, { summary, tone: criticalDown.length || failed.length ? "bad" : limited.length ? "warn" : "ok", problems: [...criticalDown, ...failed, ...limited].map((r) => ({ label: r.label, status: r.status, detail: r.detail, critical: r.critical })), notConfigured: notSet.map((r) => r.label) });
+    return result;
+  };
+  const finished = Promise.all([checked, restored]).then(() => { result.durationMs = Math.round(performance.now() - T0); summarise(); heading("Result"); window.__jarvisBootReady = true; return result; });
+  if (headless) { const r = await finished; fx.stop(); return { ...r, finished }; }
 
-  const h = Number(new Date().toLocaleString("en-GB", { timeZone: s.timezone, hour: "2-digit", hour12: false }));
-  const greet = `Good ${h < 5 ? "evening" : h < 12 ? "morning" : h < 18 ? "afternoon" : "evening"}, ${s.profile?.title || "Sir"}.`;
-  const fin = el.querySelector("#b2Final");
-  const problemList = [...criticalDown, ...failed, ...limited];
-  fin.innerHTML = `<div class="b2-summary ${criticalDown.length ? "bad" : failed.length ? "bad" : limited.length ? "warn" : "ok"}" role="status">${esc(summary)}</div>
-    ${problemList.length ? `<ul class="b2-problems">${problemList.slice(0, 6).map((r) => `<li><b>${esc(r.label)}</b> — ${esc(WORD[r.status] || r.status)}: ${esc(r.detail)}${r.critical ? " <em>(critical)</em>" : ""}</li>`).join("")}</ul>` : ""}
-    ${notSet.length ? `<div class="b2-note">Not set up (optional): ${esc(notSet.map((r) => r.label).join(", "))}</div>` : ""}
-    <div class="b2-enter"><div>All available systems are ready.</div><div class="b2-greet">${esc(greet)}</div><div class="b2-tap">Tap anywhere to continue<span class="b2-cursor"></span></div></div>
-    ${problemList.length ? '<button class="b2-diag" id="b2Diag" type="button">Open diagnostics</button>' : ""}`;
-  fin.hidden = false;
-  el.classList.add("ready");
-  if (log) log.scrollTop = log.scrollHeight;
-  el.querySelector("#b2Sub").textContent = `${summary} · ${(result.durationMs / 1000).toFixed(1)} s`;
-  el.querySelector("#b2Skip").hidden = true;
+  // What the Command Centre can't work without: the server, its database and storage, and the page itself.
+  const essential = (async () => { if (!list) return false; await timeout(Promise.all([hooks.view, ...ESSENTIAL.map(async (k) => { while (["pending", "initialising"].includes(lines.get(k)?.status)) await new Promise((r) => setTimeout(r, 40)); })]), 20000, "The Command Centre").catch(() => {}); return !ESSENTIAL.some((k) => BAD.includes(lines.get(k)?.status)); })();
+  const shown = st.skipAnimation || hidden ? Promise.resolve() : Promise.race([skip, new Promise((r) => setTimeout(r, Math.max(0, (st.screen === "minimal" ? 600 : INTRO) - (performance.now() - T0))))]);
+  const [ok] = await Promise.all([essential, shown]);
+  result.essentialMs = Math.round(performance.now() - T0);
+  const fin = el.querySelector("#b2Final"), h = Number(new Date().toLocaleString("en-GB", { timeZone: s.timezone, hour: "2-digit", hour12: false }));
+  const show = () => {
+    const P = result.problems || [], waiting = !window.__jarvisBootReady;
+    fin.innerHTML = `<div class="b2-summary ${ok ? result.tone : "bad"}" role="status">${esc(ok ? (waiting ? "Ready. Some services are still connecting" : result.summary) : "SABLE couldn't start fully")}</div>
+      ${P.length && !waiting ? `<ul class="b2-problems">${P.slice(0, 6).map((r) => `<li><b>${esc(r.label)}</b>: ${esc(r.detail)}</li>`).join("")}</ul>` : ""}
+      ${!waiting && result.notConfigured.length ? `<div class="b2-note">Not set up: ${esc(result.notConfigured.join(", "))}</div>` : ""}
+      <div class="b2-greet">Good ${h < 5 ? "evening" : h < 12 ? "morning" : h < 18 ? "afternoon" : "evening"}, ${esc(s.profile?.title || "Sir")}.</div>
+      <div class="b2-row"><button class="b2-go" id="b2Go" type="button">${ok ? "Open SABLE" : "Open anyway"}</button>${ok ? "" : '<button class="b2-diag" id="b2Retry" type="button">Try again</button>'}${P.length && !waiting ? '<button class="b2-diag" id="b2Diag" type="button">Open diagnostics</button>' : ""}</div>`;
+    fin.hidden = false;
+  };
 
-  // ---- Stage 5 · ENTER SABEL
+  // ---- Stage 5 · THROUGH THE GLASS
   return new Promise((resolve) => {
     let entered = false;
     const enter = async (goTo) => {
-      if (entered) return; entered = true;
-      // A tap is a user gesture: sound that was blocked can play now — and only then is it reported as played.
-      const state = await sounds.unlock();
+      if (entered) return; entered = true; removeEventListener("keydown", onKey);
+      result.enteredAt = new Date().toISOString(); result.enteredMs = Math.round(performance.now() - T0);
+      fx.leave(); el.classList.add("leaving"); setTimeout(() => { fx.stop(); el.remove(); }, st.skipAnimation ? 0 : GLASS);
+      resolve({ ...result, goTo, finished });
+      const state = hidden ? "deferred" : await sounds.unlock();
       if (state === "playing") { sounds.activate(); if (result.sound !== "playing") result.sound = "played after tap"; }
-      result.enteredAt = new Date().toISOString();
-      removeEventListener("keydown", onKey);
-      el.classList.add("leaving");
-      setTimeout(() => { fx.stop(); el.remove(); }, st.skipAnimation ? 0 : 700);
-      resolve({ ...result, goTo });
     };
-    const onKey = (e) => { if (["Enter", " ", "Escape"].includes(e.key)) { e.preventDefault(); enter(); } };
-    el.addEventListener("click", (e) => { if (e.target.closest("#b2Diag")) return enter("diagnostics"); enter(); });
-    addEventListener("keydown", onKey);
-    if (st.autoOpen) setTimeout(() => enter(), 1400);
+    const onKey = (e) => { if (["Enter", "Escape"].includes(e.key) && !e.target.closest?.("button, summary")) { e.preventDefault(); enter(); } };
+    if (ok && st.autoOpen) return enter();
+    summarise(); show(); el.classList.add("ready"); el.querySelector("#b2Skip").hidden = true; addEventListener("keydown", onKey); finished.then(() => { if (!entered) show(); });
+    el.addEventListener("click", (e) => { if (e.target.closest("#b2Go")) enter(); else if (e.target.closest("#b2Diag")) enter("diagnostics"); else if (e.target.closest("#b2Retry")) { try { sessionStorage.removeItem("jarvis.booted"); } catch {} location.reload(); } });
   });
 }
 void sync;

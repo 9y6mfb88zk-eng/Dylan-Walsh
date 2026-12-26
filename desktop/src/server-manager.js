@@ -1,5 +1,5 @@
-// Runs the SABEL backend on this laptop as a child process (bundled Node 22 + server code),
-// listening on 127.0.0.1 only. Restarts it if it crashes; stops it when SABEL exits.
+// Runs the SABLE backend on this laptop as a child process (bundled Node 22 + server code),
+// listening on 127.0.0.1 only. Restarts it if it crashes; stops it when SABLE exits.
 import { spawn, execFileSync } from "node:child_process";
 import fs from "node:fs";
 import net from "node:net";
@@ -20,7 +20,7 @@ export async function freePort(preferred = 47823) {
     const ok = await new Promise((res) => { const s = net.createServer(); s.once("error", () => res(false)); s.listen(p, "127.0.0.1", () => s.close(() => res(true))); });
     if (ok) return p;
   }
-  throw new Error("No free local port for the SABEL server");
+  throw new Error("No free local port for the SABLE server");
 }
 
 export class ServerManager {
@@ -64,7 +64,7 @@ export class ServerManager {
       // Crash recovery with a circuit breaker.
       const now = Date.now();
       this.crashes = this.crashes.filter((t) => now - t < 120_000).concat(now);
-      if (this.crashes.length > 5) return this.setState("error", "The SABEL server keeps stopping. See server.log in %APPDATA%\\JARVIS.");
+      if (this.crashes.length > 5) return this.setState("error", "The SABLE server keeps stopping. See server.log in the SABLE data folder.");
       this.setState("restarting");
       setTimeout(() => this.start(this.env, this.port).catch(() => {}), 1000 * this.crashes.length);
     });

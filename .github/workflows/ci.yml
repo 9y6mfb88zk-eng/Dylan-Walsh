@@ -1,11 +1,11 @@
-name: SABEL checks and Windows installer
+name: SABLE checks and Windows installer
 
 on:
   push:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   test:
@@ -43,20 +43,83 @@ jobs:
         working-directory: desktop
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
-        run: npm run dist
-      - name: Smoke-test the bundle on Windows (local Whisper, "JARVIS" keyword, bundled server)
+        shell: bash
+        run: set -o pipefail; npm run dist 2>&1 | tee build.log
+      - name: Smoke-test the bundle on Windows (local speech recognition, wake word, bundled server)
         working-directory: desktop
         run: bundle\node\node.exe scripts\bundle-smoke.js
       - uses: actions/upload-artifact@v4
         with:
-          name: SABEL-Windows-Installer
+          name: SABLE-Windows-Installer
           path: desktop/dist/*.exe
-      # Only the default branch may replace the download people use. Every other branch builds and tests, and stops here.
-      - name: Publish to the "desktop-latest" release
-        if: github.ref_name == github.event.repository.default_branch
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-log
+          path: desktop/build.log
+
+  # The installer itself is installed on a clean Windows computer and used from start to finish. "upgrade" puts it over
+  # version 6.9, the last one called JARVIS, with an account and data in it. Claude is a stand-in; prices are real.
+  windows-installed:
+    needs: windows-installer
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        phase: [fresh, upgrade]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Install the test tools
+        shell: bash
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+        run: npm ci && npm i --no-save --no-audit --no-fund playwright
+      - uses: actions/download-artifact@v4
+        with:
+          name: SABLE-Windows-Installer
+          path: desktop/dist
+      - name: Fetch version 6.9 to update from
+        if: matrix.phase == 'upgrade'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          cd desktop/dist
+          gh release download installer-6.9 -p JARVIS-Setup-6.9.exe || gh release download desktop-latest -p JARVIS-Setup-6.9.exe
+          echo "9973a62098f6d0cb943b2c3fb89bc4b32757b887f5f65ee2534bf257b388d047 *JARVIS-Setup-6.9.exe" | sha256sum -c
+      - name: Install SABLE and use it (${{ matrix.phase }})
+        run: node desktop/test/windows-installed-e2e.js ${{ matrix.phase }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: installed-app-${{ matrix.phase }}
+          path: desktop/dist/installed-${{ matrix.phase }}
+
+  # Only the default branch may replace the download people use, and only after the installed app has passed.
+  publish:
+    needs: windows-installed
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: SABLE-Windows-Installer
+          path: dist
+      - name: Keep version 6.9 for the upgrade test
+        run: |
+          gh release view installer-6.9 >/dev/null 2>&1 && exit 0
+          gh release download desktop-latest -p JARVIS-Setup-6.9.exe
+          gh release create installer-6.9 JARVIS-Setup-6.9.exe --prerelease --title "Version 6.9 (kept for upgrade tests)" --notes "The last version called JARVIS. Use SABLE instead." --target "$GITHUB_SHA"
+      - name: Publish to the "desktop-latest" release
+        run: |
           gh release delete desktop-latest --yes --cleanup-tag || true
-          gh release create desktop-latest desktop/dist/*.exe --title "SABEL for Windows (latest)" --notes "Built from ${GITHUB_SHA::7}. Download SABEL-Setup-*.exe and run it. SABEL runs entirely on your laptop. Windows SmartScreen may warn because the installer isn't code-signed: choose More info → Run anyway." --target "$GITHUB_SHA"
+          gh release create desktop-latest dist/*.exe --title "SABLE for Windows (latest)" --notes "Built from ${GITHUB_SHA::7}. Download SABLE-Setup-*.exe and run it. SABLE runs entirely on your laptop. Windows SmartScreen may warn because the installer isn't code-signed: choose More info → Run anyway." --target "$GITHUB_SHA"

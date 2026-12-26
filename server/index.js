@@ -16,6 +16,7 @@ import { router as globalopsRoutes } from "./routes/globalops.js";
 import { router as opsRoutes } from "./routes/ops.js";
 import { router as sableRoutes, publicRouter as siteRoutes } from "./routes/sable.js";
 import { startWorker, stopWorker } from "./sable/worker.js";
+import { startMarketRefresh } from "./sable/trading.js";
 import { closeLostWork } from "./sable/service.js";
 import { logError } from "./services/diagnostics.js";
 import { startScheduler } from "./scheduler.js";
@@ -74,7 +75,7 @@ app.use((err, req, res, _next) => {
   const status = err.status && err.status >= 400 && err.status < 600 ? err.status : err.type === "entity.too.large" ? 413 : 500;
   if (status >= 500) { console.error("[error]", err); logError("http", err.message, { path: req.path, method: req.method, status }); }
   // Deliberate, user-facing errors (err.expose) always show their message; unexpected ones are hidden in production.
-  res.status(status).json({ error: status >= 500 && isProd && !err.expose ? "Something unexpected went wrong in SABEL. Details are in the server log." : err.message || "Internal error", code: err.code });
+  res.status(status).json({ error: status >= 500 && isProd && !err.expose ? "Something unexpected went wrong in SABLE. Details are in the server log." : err.message || "Internal error", code: err.code });
 });
 
 // ---------------- Static PWA
@@ -91,12 +92,12 @@ attachRealtime(server);
 
 if (isProd && demoAllowed()) console.warn("[config] Demo finance requested but refused in production.");
 server.listen(config.port, config.host, () => {
-  console.log(`SABEL backend listening on http://${config.host === "0.0.0.0" ? "localhost" : config.host}:${config.port} (${config.env}, ${config.hosting})`);
+  console.log(`SABLE backend listening on http://${config.host === "0.0.0.0" ? "localhost" : config.host}:${config.port} (${config.env}, ${config.hosting})`);
   console.log(`  AI: ${brainReady() ? config.model : "OFF — set ANTHROPIC_API_KEY"} · voice: ${speechProvider() || "browser"} · speech: ${localAsrAvailable() ? "local Whisper" : config.openaiKey ? "OpenAI Whisper" : "off"} · Monzo: ${config.monzoClientId ? "configured" : "not configured"} · Google: ${config.googleClientId ? "configured" : "not configured"}`);
   if (!isSetupComplete()) {
     console.log("\n  ┌──────────────────────────────────────────────────────────┐");
     console.log(`  │  FIRST-RUN SETUP CODE: ${setupCode().padEnd(34)}│`);
-    console.log("  │  Open SABEL in your browser and enter this code.        │");
+    console.log("  │  Open SABLE in your browser and enter this code.        │");
     console.log("  └──────────────────────────────────────────────────────────┘\n");
   }
   if (!config.publicUrl && config.hosting !== "laptop") console.log("  PUBLIC_URL not set: OAuth redirects and pairing links will use the request's own address.");
@@ -105,6 +106,7 @@ process.on("unhandledRejection", (e) => { console.error("[unhandledRejection]", 
 const stop = startScheduler();
 closeLostWork();
 startWorker();
+startMarketRefresh();
 preloadLocalAsr();
 // The local voice loads in the background when it is the voice in use, so the first reply isn't delayed.
 if (speechProvider() === "piper") warmLocalTts();

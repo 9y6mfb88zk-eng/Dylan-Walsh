@@ -118,7 +118,7 @@ router.patch("/api/settings", (req, res) => {
   if (patch.personality?.mode && !["standard", "cinematic", "concise", "professional", "focus"].includes(patch.personality.mode)) return res.status(400).json({ error: "Unknown voice mode" });
   for (const k of ["formality", "humour", "cinematic"]) if (patch.personality?.[k] != null && typeof patch.personality[k] === "number") patch.personality[k] = clamp(patch.personality[k], 0, 3, 1);
   if (patch.memory?.mode && !["ask", "auto", "off"].includes(patch.memory.mode)) return res.status(400).json({ error: "Memory mode must be ask, auto or off" });
-  // 6.8: how often SABEL says "Sir"; whether long conversations' summaries are kept as memories; voice delivery.
+  // 6.8: how often SABLE says "Sir"; whether long conversations' summaries are kept as memories; voice delivery.
   if (patch.personality?.sir != null && !["never", "rarely", "occasionally", "often"].includes(patch.personality.sir)) return res.status(400).json({ error: "Form of address must be never, rarely, occasionally or often" });
   if (patch.memory && "saveSummaries" in patch.memory) patch.memory.saveSummaries = patch.memory.saveSummaries === true;
   if (patch.voice) {
@@ -212,7 +212,7 @@ router.post("/api/push/subscribe", (req, res) => {
   res.json({ ok: true });
 });
 router.post("/api/push/unsubscribe", (req, res) => { if (req.body?.endpoint) pushSubs.remove(req.body.endpoint); res.json({ ok: true }); });
-router.post("/api/push/test", wrap(async (req, res) => res.json({ sent: await notifyAll({ title: "SABEL", body: `Notifications are working, ${getSettings().profile?.title || "Sir"}.`, tag: "test", url: "/" }) })));
+router.post("/api/push/test", wrap(async (req, res) => res.json({ sent: await notifyAll({ title: "SABLE", body: `Notifications are working, ${getSettings().profile?.title || "Sir"}.`, tag: "test", url: "/" }) })));
 
 // ---------------- Health
 router.get("/api/health", (req, res) => {

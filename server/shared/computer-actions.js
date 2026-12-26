@@ -1,4 +1,4 @@
-// The complete allowlist of computer actions SABEL may request. Shared by the backend
+// The complete allowlist of computer actions SABLE may request. Shared by the backend
 // (validates before dispatch) and the Windows app (validates again before executing).
 // There is deliberately no shell, no delete, no install and no settings action.
 
@@ -19,13 +19,13 @@ export const FOLDERS = ["downloads", "documents", "desktop", "pictures", "music"
 export const ACTIONS = {
   open_app: { description: "Open an application from the allowlist.", confirm: false },
   open_folder: { description: "Open a standard user folder.", confirm: false },
-  open_bookmark: { description: "Open a folder, file or website the user saved as a named shortcut in the SABEL desktop settings (for example their project folder).", confirm: false },
+  open_bookmark: { description: "Open a folder, file or website the user saved as a named shortcut in the SABLE desktop settings (for example their project folder).", confirm: false },
   open_url: { description: "Open an https web address in the default browser.", confirm: false },
-  create_document: { description: "Create a new text or Markdown document in Documents\\JARVIS and open it.", confirm: false },
+  create_document: { description: "Create a new text or Markdown document in Documents\\SABLE and open it.", confirm: false },
   search_files: { description: "Search file names in the user's standard folders. Returns up to 20 matches, newest first.", confirm: false },
   open_file: { description: "Open a file previously returned by search_files.", confirm: false },
   create_folder: { description: "Create a new folder inside one of the standard folders (never replaces anything).", confirm: false },
-  screenshot: { description: "Save a screenshot of the screen to Pictures\\JARVIS Screenshots (stays on the laptop).", confirm: false },
+  screenshot: { description: "Save a screenshot of the screen to Pictures\\SABLE Screenshots (stays on the laptop).", confirm: false },
   list_windows: { description: "List the apps that have open windows.", confirm: false },
   focus_window: { description: "Bring an open window to the front (by app or window title).", confirm: false },
   minimize_window: { description: "Minimise an open window (by app or window title).", confirm: false },

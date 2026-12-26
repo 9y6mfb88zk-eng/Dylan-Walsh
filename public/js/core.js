@@ -1,4 +1,4 @@
-// The 2D SABEL core (canvas): used for small cores (HUD, sign-in) and as the fallback when WebGL isn't available.
+// The 2D SABLE core (canvas): used for small cores (HUD, sign-in) and as the fallback when WebGL isn't available.
 // Same states and the same real audio levels as the 3D core.
 import { core } from "./corestate.js";
 import { NEURAL } from "./neural.js";

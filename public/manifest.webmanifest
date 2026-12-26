@@ -1,7 +1,7 @@
 {
-  "name": "SABEL",
-  "short_name": "SABEL",
-  "description": "SABEL, your personal intelligence system.",
+  "name": "SABLE",
+  "short_name": "SABLE",
+  "description": "SABLE, your personal intelligence system.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

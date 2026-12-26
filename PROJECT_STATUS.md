@@ -1,6 +1,6 @@
-# SABEL — Project status
+# SABLE — Project status
 
-_Last updated 26 December 2026, version 7.1. SABEL was called JARVIS up to 6.9; the history below keeps the old name._
+_Last updated 26 December 2026, version 7.1. SABLE was called JARVIS up to 6.9; the history below keeps the old name._
 
 | Now | |
 |---|---|

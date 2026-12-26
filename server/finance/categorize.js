@@ -24,7 +24,7 @@ const RULES = [
   ["shopping", /\b(amazon|ebay|argos|currys|john lewis|next|primark|h&m|zara|asos|boots|superdrug|ikea|b&q|apple store)\b/i],
 ];
 
-/** Returns a SABEL category for a normalised transaction. Internal transfers are always "transfers". */
+/** Returns a SABLE category for a normalised transaction. Internal transfers are always "transfers". */
 export function categorize({ description = "", merchant = "", providerCategory = "", amount = 0, internal = false }) {
   if (internal) return "transfers";
   const text = `${merchant} ${description}`;

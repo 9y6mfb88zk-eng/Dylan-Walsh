@@ -12,6 +12,8 @@ export const TYPES = {
   browser_app: { label: "Browser app", kind: "personal", milestones: WEB },
   automation: { label: "Automation tool", kind: "personal", milestones: ["Manual steps written down", "Working script", "Checks passing", "In use"] },
   web_game: { label: "Browser game", kind: "creative", game: true, milestones: ["Design document", "Playable core loop", "Playtested by 5 people", "Polish and balance", "Published"] },
+  pc_game: { label: "PC game", kind: "creative", game: true, milestones: ["Design document", "Playable core loop", "Playtested by 5 people", "Store page and trailer", "Packaged for Windows", "Published"] },
+  mobile_game: { label: "Mobile game", kind: "creative", game: true, milestones: ["Design document", "Playable with one thumb", "Playtested by 5 people", "Polish and balance", "Published"] },
   roblox: { label: "Roblox experience", kind: "creative", game: true, milestones: ["Design document", "Core loop in Roblox Studio", "Playtested by 5 people", "Monetisation reviewed", "Published"] },
 };
 
@@ -42,7 +44,7 @@ ${body}
 </body>
 </html>
 `;
-const readme = (title, goal, how) => `# ${title}\n\n${goal || "Describe what this is for and who it helps."}\n\n## How it works\n\n${how}\n\n## Tests\n\nFiles ending in \`.test.mjs\` run in SABEL's sandbox when you press Run checks. They can read this project's files and nothing else, and have no network access.\n`;
+const readme = (title, goal, how) => `# ${title}\n\n${goal || "Describe what this is for and who it helps."}\n\n## How it works\n\n${how}\n\n## Tests\n\nFiles ending in \`.test.mjs\` run in SABLE's sandbox when you press Run checks. They can read this project's files and nothing else, and have no network access.\n`;
 
 export function starter(type, { title, goal }) {
   if (type === "digital_product") return {
@@ -50,7 +52,7 @@ export function starter(type, { title, goal }) {
     "product.md": `# ${title}\n\n${goal || "One sentence on the result the buyer gets."}\n\n## Who it's for\n\n## What they'll be able to do\n\n## Contents\n\n1. \n2. \n3. \n`,
   };
   if (type === "roblox") return {
-    "README.md": readme(title, goal, "Luau scripts for Roblox Studio. `src/server` goes in ServerScriptService, `src/shared` in ReplicatedStorage and `src/client` in StarterPlayerScripts. SABEL can't run Luau, so test it in Roblox Studio with Play."),
+    "README.md": readme(title, goal, "Luau scripts for Roblox Studio. `src/server` goes in ServerScriptService, `src/shared` in ReplicatedStorage and `src/client` in StarterPlayerScripts. SABLE can't run Luau, so test it in Roblox Studio with Play."),
     "src/shared/Config.luau": "--!strict\n-- Settings used by both the server and the players' devices.\nreturn {\n\tRoundSeconds = 120,\n\tIntermissionSeconds = 15,\n\tCoinsPerPickup = 5,\n}\n",
     "src/server/Leaderstats.server.luau": "--!strict\n-- Gives every player a Coins total. Only the server changes it, so players can't edit their own score.\nlocal Players = game:GetService(\"Players\")\n\nlocal function onJoin(player: Player)\n\tlocal stats = Instance.new(\"Folder\")\n\tstats.Name = \"leaderstats\"\n\tlocal coins = Instance.new(\"IntValue\")\n\tcoins.Name = \"Coins\"\n\tcoins.Parent = stats\n\tstats.Parent = player\nend\n\nPlayers.PlayerAdded:Connect(onJoin)\nfor _, player in Players:GetPlayers() do\n\tonJoin(player)\nend\n",
     "src/client/Hud.client.luau": "--!strict\n-- Shows the player's Coins and keeps the number up to date.\nlocal Players = game:GetService(\"Players\")\nlocal player = Players.LocalPlayer\nlocal coins = player:WaitForChild(\"leaderstats\"):WaitForChild(\"Coins\") :: IntValue\n\nlocal gui = Instance.new(\"ScreenGui\")\ngui.ResetOnSpawn = false\nlocal label = Instance.new(\"TextLabel\")\nlabel.Size = UDim2.fromOffset(180, 40)\nlabel.Position = UDim2.fromOffset(16, 16)\nlabel.Parent = gui\ngui.Parent = player:WaitForChild(\"PlayerGui\")\n\nlocal function update()\n\tlabel.Text = `Coins: {coins.Value}`\nend\ncoins.Changed:Connect(update)\nupdate()\n",
@@ -61,8 +63,8 @@ export function starter(type, { title, goal }) {
     "cli.mjs": "import { readFileSync } from \"node:fs\";\nimport { toRecords } from \"./transform.mjs\";\n\nconst file = process.argv[2];\nif (!file) {\n  console.error(\"Usage: node cli.mjs input.csv\");\n  process.exit(1);\n}\nconsole.log(JSON.stringify(toRecords(readFileSync(file, \"utf8\")), null, 2));\n",
     "tests/transform.test.mjs": "import { test } from \"node:test\";\nimport assert from \"node:assert/strict\";\nimport { toRecords } from \"../transform.mjs\";\n\ntest(\"reads names and values, including quoted commas and quotes\", () => {\n  assert.deepEqual(toRecords('name,note\\nAda,\"Hello, \"\"you\"\"\"\\n'), [{ name: \"Ada\", note: 'Hello, \"you\"' }]);\n});\ntest(\"an empty file gives no records\", () => {\n  assert.deepEqual(toRecords(\"\"), []);\n});\n",
   };
-  if (type === "web_game") return {
-    "README.md": readme(title, goal, "Catch the falling lights. Move with the arrow keys, A and D, or by dragging. `engine.js` holds the rules, `app.js` draws them."),
+  if (["web_game", "pc_game", "mobile_game"].includes(type)) return {
+    "README.md": readme(title, goal, ({ pc_game: "This version runs in a browser window on a PC. Selling it as a Windows program (on Steam, for example) needs a wrapper such as Electron, which SABLE doesn't build.\n\n", mobile_game: "This version runs in a phone's browser and can be added to the Home Screen. An App Store or Google Play release needs a native wrapper and a developer account, which SABLE doesn't provide.\n\n" }[type] || "") + "Catch the falling lights. Move with the arrow keys, A and D, or by dragging. `engine.js` holds the rules, `app.js` draws them."),
     "index.html": page(title, `  <main>\n    <h1>${esc(title)}</h1>\n    <canvas id="game" width="480" height="640" tabindex="0" aria-label="Game area. Move with the arrow keys."></canvas>\n    <p id="status" role="status">Press Space or tap to start.</p>\n  </main>`),
     "styles.css": css + "main { text-align: center; }\ncanvas { width: min(100%, 24rem); height: auto; border: 1px solid var(--line); border-radius: 8px; background: #0b1020; touch-action: none; }\n",
     "engine.js": "// The rules of the game, with no drawing or input, so they can be tested.\nexport const W = 480, H = 640;\n\nexport function newGame() {\n  return { x: W / 2, score: 0, lives: 3, lights: [], wait: 0, over: false };\n}\n\n/** Move the game on by dt seconds. move is -1, 0 or 1; random returns 0–1. */\nexport function step(g, dt, move, random = Math.random) {\n  if (g.over) return g;\n  const speed = 140 + g.score * 6;\n  const x = Math.max(40, Math.min(W - 40, g.x + move * 380 * dt));\n  let { score, lives, wait } = g;\n  let lights = g.lights.map((l) => ({ ...l, y: l.y + speed * dt }));\n  wait -= dt;\n  if (wait <= 0) {\n    lights.push({ x: 30 + random() * (W - 60), y: -10 });\n    wait = Math.max(0.35, 1.1 - score * 0.02);\n  }\n  lights = lights.filter((l) => {\n    if (l.y >= H - 40 && l.y <= H - 10 && Math.abs(l.x - x) < 46) { score++; return false; }\n    if (l.y > H) { lives--; return false; }\n    return true;\n  });\n  return { x, score, lives, wait, lights, over: lives <= 0 };\n}\n",

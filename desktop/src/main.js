@@ -1,4 +1,4 @@
-// SABEL for Windows — main process.
+// SABLE for Windows — main process.
 // Tray app with close-to-tray, start with Windows, an always-on local wake-word service (hidden audio window),
 // push-to-talk and mute shortcuts, crash/sleep recovery, and allowlisted computer actions.
 import { app, BrowserWindow, safeStorage, utilityProcess, Tray, Menu, ipcMain, globalShortcut, shell, nativeImage, Notification, powerMonitor, session, systemPreferences, dialog, powerSaveBlocker, screen, clipboard, desktopCapturer } from "electron";
@@ -22,10 +22,19 @@ app.setAppUserModelId("com.jarvis.desktop");
 app.commandLine.appendSwitch("disable-renderer-backgrounding");
 app.commandLine.appendSwitch("disable-background-timer-throttling");
 
-// ---------------------------------------------------------------- Settings (persisted in %APPDATA%\JARVIS)
+// ---------------------------------------------------------------- Where your data lives
+// The app was called JARVIS until version 7.1. If that data folder exists it stays in use, so an update never starts empty.
+{
+  const old = path.join(app.getPath("appData"), "JARVIS"), fresh = path.join(app.getPath("appData"), "SABLE");
+  const inUse = (d) => fs.existsSync(path.join(d, "data", "jarvis.db")) || fs.existsSync(path.join(d, "settings.json"));
+  const dir = inUse(old) && !inUse(fresh) ? old : fresh;
+  fs.mkdirSync(dir, { recursive: true });
+  app.setPath("userData", dir); app.setPath("sessionData", dir);
+}
+// ---------------------------------------------------------------- Settings
 const SETTINGS_FILE = path.join(app.getPath("userData"), "settings.json");
 const DEFAULTS = {
-  mode: "local",                 // "local" = SABEL server runs on this laptop; "remote" = connect to a cloud server
+  mode: "local",                 // "local" = SABLE server runs on this laptop; "remote" = connect to a cloud server
   serverUrl: process.env.JARVIS_SERVER_URL || "",
   phoneAccess: false, phoneUrl: null,
   wakeEnabled: true, wakeJarvisAlone: true, threshold: 0.5, minFrames: 2, vadThreshold: 0.03, micDeviceId: null,
@@ -66,7 +75,7 @@ const INTERRUPT_WORDS = new Set(["WAIT", "HOLD_ON"]);
 function startKws() {
   try {
     kws = utilityProcess.fork(path.join(here, "kws-worker.cjs"), [], {
-      serviceName: "JARVIS keyword spotter", stdio: "ignore",
+      serviceName: "SABLE keyword spotter", stdio: "ignore",
       env: { ...process.env, JARVIS_SHERPA_PATH: sherpaPath(), JARVIS_KWS_DIR: modelDir("kws") },
     });
   } catch (e) { status.kws = "error"; status.kwsError = e.message; return; }
@@ -74,7 +83,7 @@ function startKws() {
     if (m.type === "ready") { status.kws = "ready"; status.kwsError = null; kws.postMessage({ type: "config", jarvis: settings.wakeJarvisAlone }); pushStatus(); log("keyword spotter ready"); }
     if (m.type === "error") { status.kws = "error"; status.kwsError = m.error; pushStatus(); log("keyword spotter error", m.error); }
     if (m.type === "wake") {
-      // "Wait" / "Hold on" only ever interrupt SABEL while it is speaking in a conversation; they never wake it.
+      // "Wait" / "Hold on" only ever interrupt SABLE while it is speaking in a conversation; they never wake it.
       if (INTERRUPT_WORDS.has(m.keyword)) { if (voiceState === "speaking" && bargeInAllowed() && serverVoice.interruptWords !== false) onWake(`keyword:${m.keyword}`, 1, { interruptWord: m.keyword }); return; }
       onWake(`keyword:${m.keyword}`, 1);
     }
@@ -85,7 +94,7 @@ function startKws() {
   });
 }
 
-// ---------------------------------------------------------------- Local server (SABEL on this laptop)
+// ---------------------------------------------------------------- Local server (SABLE on this laptop)
 let server = null, secretsStore = null;   // secretsStore is created once Electron is ready (needs safeStorage)
 function serverEnv() {
   return { ...secretsStore.env(), ...(settings.phoneAccess && settings.phoneUrl ? { PUBLIC_URL: settings.phoneUrl } : {}), JARVIS_TZ: Intl.DateTimeFormat().resolvedOptions().timeZone, JARVIS_ASR_DIR: modelDir("asr"), JARVIS_TTS_DIR: modelDir("tts"), JARVIS_VERSION: VERSION };
@@ -112,7 +121,7 @@ const log = (...a) => { try { fs.appendFileSync(path.join(app.getPath("userData"
 // ---------------------------------------------------------------- Single instance
 if (!app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
 app.on("second-instance", (_e, argv) => {
-  // Task Scheduler starts "JARVIS.exe --alarm-check" for the next alarm; if SABEL is already running, just check alarms.
+  // Task Scheduler starts "SABLE.exe --alarm-check" for the next alarm; if SABLE is already running, just check alarms.
   if (argv.includes("--alarm-check")) { log("alarm check (second instance)"); agent?.check(); agent?.sync().catch(() => {}); return; }
   showMain();
 });
@@ -122,7 +131,7 @@ function iconPath(name = "icon.png") { return path.join(root, "build", name); }
 
 function createMain() {
   win = new BrowserWindow({
-    width: 1400, height: 900, minWidth: 380, minHeight: 600, show: false, backgroundColor: "#01040a", title: "SABEL",
+    width: 1400, height: 900, minWidth: 380, minHeight: 600, show: false, backgroundColor: "#01040a", title: "SABLE",
     icon: iconPath(), autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(here, "preload.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false,
@@ -132,9 +141,9 @@ function createMain() {
   win.webContents.setUserAgent(`${win.webContents.getUserAgent()} JARVIS-Desktop/${VERSION}`);
   win.loadURL(currentUrl);
   win.once("ready-to-show", () => { if (!startHidden) win.show(); });
-  win.on("close", (e) => { if (!quitting && settings.closeToTray) { e.preventDefault(); win.hide(); notifyOnce("SABEL is still running", "Find me in the system tray. Say “Hey JARVIS” any time."); } });
+  win.on("close", (e) => { if (!quitting && settings.closeToTray) { e.preventDefault(); win.hide(); notifyOnce("SABLE is still running", "Find me in the system tray. Say “Hey JARVIS” any time."); } });
   win.on("closed", () => { win = null; });
-  // Navigation: only the SABEL server and the bank/calendar sign-in pages stay in the app.
+  // Navigation: only the SABLE server and the bank/calendar sign-in pages stay in the app.
   const guard = (e, url) => {
     try {
       const u = new URL(url);
@@ -158,7 +167,7 @@ function createMain() {
 
 function createAudio() {
   audioWin = new BrowserWindow({
-    show: false, width: 300, height: 200, skipTaskbar: true, title: "SABEL audio",
+    show: false, width: 300, height: 200, skipTaskbar: true, title: "SABLE audio",
     webPreferences: { preload: path.join(here, "audio", "preload-audio.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false },
   });
   audioWin.loadFile(path.join(here, "audio", "audio.html"));
@@ -169,7 +178,7 @@ function restartAudio() { try { audioWin?.destroy(); } catch {} createAudio(); }
 const bargeInAllowed = () => sessionActive && serverVoice.bargeIn !== false && voiceState !== "listening";
 function audioConfig() {
   // The microphone runs while the wake word is on, or while you're in a conversation (follow-ups), never when muted.
-  // Wake-word detection is off during a conversation, except to interrupt SABEL while it's talking (barge-in).
+  // Wake-word detection is off during a conversation, except to interrupt SABLE while it's talking (barge-in).
   const micOn = !status.muted && !suspended && (settings.wakeEnabled || sessionActive || !!listenReq);
   return {
     enabled: micOn, paused: false, micOn, muted: status.muted, wakeEnabled: settings.wakeEnabled,
@@ -182,7 +191,7 @@ function sendAudioConfig() { audioWin?.webContents.send("audio:config", audioCon
 
 function createSetup() {
   setupWin = new BrowserWindow({
-    width: 520, height: 560, resizable: false, backgroundColor: "#01040a", title: "Connect SABEL", icon: iconPath(), autoHideMenuBar: true,
+    width: 520, height: 560, resizable: false, backgroundColor: "#01040a", title: "Connect SABLE", icon: iconPath(), autoHideMenuBar: true,
     webPreferences: { preload: path.join(here, "setup-preload.cjs"), contextIsolation: true, sandbox: true },
   });
   setupWin.loadFile(path.join(here, "setup.html"), { query: { url: settings.serverUrl } });
@@ -193,7 +202,7 @@ let keysWin = null;
 function createKeys({ firstRun = false } = {}) {
   if (keysWin) return keysWin.show();
   keysWin = new BrowserWindow({
-    width: 560, height: 760, backgroundColor: "#01040a", title: "SABEL — keys", icon: iconPath(), autoHideMenuBar: true,
+    width: 560, height: 760, backgroundColor: "#01040a", title: "SABLE — keys", icon: iconPath(), autoHideMenuBar: true,
     webPreferences: { preload: path.join(here, "keys-preload.cjs"), contextIsolation: true, sandbox: true },
   });
   keysWin.loadFile(path.join(here, "keys.html"), { query: { firstRun: firstRun ? "1" : "" } });
@@ -219,12 +228,12 @@ function trayLabel() {
 }
 function updateTray() {
   if (!tray) return;
-  tray.setToolTip(`SABEL — ${trayLabel()}`);
+  tray.setToolTip(`SABLE — ${trayLabel()}`);
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: `SABEL ${VERSION}`, enabled: false },
+    { label: `SABLE ${VERSION}`, enabled: false },
     { label: trayLabel(), enabled: false },
     { type: "separator" },
-    { label: "Open SABEL", click: showMain },
+    { label: "Open SABLE", click: showMain },
     { label: "Talk now (push-to-talk)", accelerator: settings.pttShortcut, click: () => pushToTalk() },
     { label: status.muted ? "Unmute microphone" : "Mute microphone", accelerator: settings.muteShortcut, click: () => setMuted(!status.muted) },
     { label: "Listen for “Hey JARVIS”", type: "checkbox", checked: settings.wakeEnabled, click: (m) => saveSettings({ wakeEnabled: m.checked }) },
@@ -232,7 +241,7 @@ function updateTray() {
     { label: agent?.status?.ringing ? "Dismiss the alarm" : `Alarms: ${agent?.status?.scheduled ?? 0} scheduled`, enabled: !!agent?.status?.ringing, click: () => agent?.dismiss() },
     ...(isLocal() ? [{ label: "API keys & AI model…", click: () => createKeys() }] : [{ label: "Change server…", click: () => { win?.hide(); createSetup(); } }]),
     { type: "separator" },
-    { label: "Exit SABEL", click: quitFully },
+    { label: "Exit SABLE", click: quitFully },
   ]));
 }
 let notified = false;
@@ -278,7 +287,7 @@ async function quitFully() {
   for (const w of BrowserWindow.getAllWindows()) w.destroy();
   try { kws?.kill(); } catch {}
   agent?.stop();
-  await server?.stop();          // the local SABEL server stops with the app — nothing keeps running secretly
+  await server?.stop();          // the local SABLE server stops with the app — nothing keeps running secretly
   server = null;
   app.quit();
 }
@@ -368,7 +377,7 @@ ipcMain.on("audio:pcm", (_e, pcm) => { if (kws && !capturing && !status.muted &&
 ipcMain.on("audio:progress", (_e, wav) => win?.webContents.send("jarvis:captureProgress", wav));
 ipcMain.on("audio:level", (_e, l) => win?.webContents.send("jarvis:level", Number(l) || 0));
 let lastWakeAt = 0, capturing = false;
-// The command recorded by the audio service after a wake word: pause wake detection while SABEL thinks and speaks.
+// The command recorded by the audio service after a wake word: pause wake detection while SABLE thinks and speaks.
 ipcMain.on("audio:captured", (_e, wav, id) => {
   capturing = false;
   if (listenReq && id === listenReq.id) {           // a follow-up the conversation asked for
@@ -414,7 +423,7 @@ ipcMain.handle("jarvis:setupCode", () => (isLocal() ? secretsStore.get("JARVIS_S
 ipcMain.handle("jarvis:local", () => ({ local: isLocal(), url: currentUrl, port: server?.port, redirectBase: server ? `http://localhost:${server.port}` : null, phoneAccess: settings.phoneAccess, phoneUrl: settings.phoneUrl, server: status.server, encrypted: secretsStore?.encrypted() }));
 ipcMain.handle("tailscale:status", () => (server ? tailscale.status(server.port) : { installed: false }));
 ipcMain.handle("tailscale:enable", async () => {
-  if (!server) return { ok: false, error: "Only available when SABEL runs on this laptop." };
+  if (!server) return { ok: false, error: "Only available when SABLE runs on this laptop." };
   const r = await tailscale.enable(server.port);
   if (r.ok) { saveSettings({ phoneAccess: true, phoneUrl: r.url }); await server.restart(serverEnv()); win?.webContents.reload(); log("iPhone access on", r.url); }
   return r;
@@ -431,7 +440,7 @@ ipcMain.handle("tailscale:openLink", (_e, url) => { if (/^https:\/\/(login\.)?ta
 ipcMain.handle("setup:test", async (_e, url) => {
   try {
     const u = new URL(url);
-    if (u.protocol !== "https:" && !["localhost", "127.0.0.1"].includes(u.hostname)) return { ok: false, error: "Use the https:// address of your SABEL server." };
+    if (u.protocol !== "https:" && !["localhost", "127.0.0.1"].includes(u.hostname)) return { ok: false, error: "Use the https:// address of your SABLE server." };
     const r = await fetch(new URL("/api/health/ping", u), { signal: AbortSignal.timeout(8000) });
     return r.ok ? { ok: true } : { ok: false, error: `Server answered ${r.status}` };
   } catch (e) { return { ok: false, error: e.message }; }
@@ -471,7 +480,7 @@ function showAlarm(a) {
   const d = screen.getPrimaryDisplay();
   alarmWin = new BrowserWindow({
     x: d.bounds.x, y: d.bounds.y, width: d.bounds.width, height: d.bounds.height, fullscreen: true, frame: false, alwaysOnTop: true, skipTaskbar: false,
-    backgroundColor: "#01040a", title: "SABEL — Alarm", icon: iconPath(), show: true, focusable: true,
+    backgroundColor: "#01040a", title: "SABLE — Alarm", icon: iconPath(), show: true, focusable: true,
     webPreferences: { preload: path.join(here, "alarm", "preload-alarm.cjs"), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, autoplayPolicy: "no-user-gesture-required" },
   });
   alarmWin.setAlwaysOnTop(true, "screen-saver");

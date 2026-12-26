@@ -1,7 +1,7 @@
-// SABEL's AI Core: a glass sphere holding slow folding sheets of light with a fine mesh woven through them, inside a
+// SABLE's AI Core: a glass sphere holding slow folding sheets of light with a fine mesh woven through them, inside a
 // thin instrument ring. What moves has a meaning, set by core.state:
-//   light travelling along the sheets   SABEL is working (the busier the state, the faster it runs)
-//   sheets swelling                     real sound: your voice while listening, SABEL's while speaking
+//   light travelling along the sheets   SABLE is working (the busier the state, the faster it runs)
+//   sheets swelling                     real sound: your voice while listening, SABLE's while speaking
 //   golden light, held still            waiting for your approval
 //   grey and slack                      offline
 // The sheets are ordinary meshes shaped in the vertex shader, so there is no per-frame work on the processor.

@@ -1,5 +1,5 @@
 // Global Operations: the Mission Control operations display.
-//   left    the living SABEL core (the real 3D core, moved here) and live system readings
+//   left    the living SABLE core (the real 3D core, moved here) and live system readings
 //   centre  an interactive world map with selectable layers, public civil flight positions and event markers
 //   right   the Global Events feed (or flight controls / places, depending on the section)
 //   bottom  compact status panels
@@ -63,7 +63,7 @@ async function leaflet() {
 export const preloadMap = () => leaflet().catch(() => null);
 
 /**
- * Mount Global Operations into `el`. coreHost receives the SABEL core panel (moved by Mission Control).
+ * Mount Global Operations into `el`. coreHost receives the SABLE core panel (moved by Mission Control).
  * Returns { setMode, command, ready, coreHost, destroy, info }.
  */
 export async function mountGoc(el, ctx, { mode = "globalops" } = {}) {
@@ -80,7 +80,7 @@ export async function mountGoc(el, ctx, { mode = "globalops" } = {}) {
   const timers = [], offs = [];
   el.innerHTML = `<div class="goc" data-mode="${mode}">
     <header class="goc-strip goc-cmdbar" aria-label="Command bar">
-      <div class="goc-brand"><b>SABEL</b><span>Mission Control · Core 808</span></div>
+      <div class="goc-brand"><b>SABLE</b><span>Mission Control · Core 808</span></div>
       <div class="goc-dtg" title="Date-time group (UTC)"><span>DTG</span><b id="gocDtg">—</b></div>
       <div class="goc-clocks" id="gocClocks"></div>
       <div class="goc-opind" id="gocOpInd" aria-live="polite"></div>
@@ -88,7 +88,7 @@ export async function mountGoc(el, ctx, { mode = "globalops" } = {}) {
       <button class="goc-tb" id="gocSitrep" title="Compile a Global Situation Report from every operation">Situation report</button>
     </header>
     <div class="goc-sitrep" id="gocSitrepPanel" hidden></div>
-    <aside class="goc-left" aria-label="SABEL core, system readiness and mission log">
+    <aside class="goc-left" aria-label="SABLE core, system readiness and mission log">
       <div class="goc-core-host"></div>
       <section class="goc-box goc-ready"><h3>System readiness</h3><dl class="goc-sys" id="gocSys"><div class="goc-muted">Reading live status…</div></dl></section>
       <section class="goc-box goc-log" data-b="ops"><h3>Mission log</h3><div class="goc-cell-body"></div></section>
@@ -262,7 +262,7 @@ export async function mountGoc(el, ctx, { mode = "globalops" } = {}) {
           hits.push({ x, y, r, kind: "cluster", n: c.n });
         }
       } else {
-        // Trails: positions this SABEL actually received, nothing interpolated.
+        // Trails: positions this SABLE actually received, nothing interpolated.
         if (st.layers.trails) {
           g2.lineWidth = 1; g2.strokeStyle = "rgba(122,162,214,.35)";
           for (const a of list) { const h = st.history.get(a.hex); if (!h || h.length < 2) continue; g2.beginPath(); h.forEach((q, i) => { const p = map.latLngToContainerPoint([q[0], q[1]]); if (i) g2.lineTo(p.x, p.y); else g2.moveTo(p.x, p.y); }); g2.stroke(); }
@@ -410,7 +410,7 @@ export async function mountGoc(el, ctx, { mode = "globalops" } = {}) {
         ${row("Last observed", age != null ? `${age} s ago <span class="goc-tag ${fresh}">${fresh}</span>` : null)}${row("Position source", d?.positionSource ? esc(d.positionSource) : null)}
         ${row("Data source", esc((s.attribution || st.flights?.attribution)?.name || "—"))}${x.squawk && EMERGENCY.has(x.squawk) ? row("Squawk", `<span class="goc-alert">${esc(x.squawk)} (emergency code)</span>`) : ""}
       </dl>
-      <p class="goc-muted goc-small">${s.trail?.length > 1 ? `Trail: ${s.trail.length} positions observed by SABEL in the last hour.` : "No track history yet — SABEL draws the trail from positions it receives."}${s.note ? ` ${esc(s.note)}` : ""}</p>
+      <p class="goc-muted goc-small">${s.trail?.length > 1 ? `Trail: ${s.trail.length} positions observed by SABLE in the last hour.` : "No track history yet — SABLE draws the trail from positions it receives."}${s.note ? ` ${esc(s.note)}` : ""}</p>
       <div class="goc-card-actions"><button class="goc-btn" id="gocFollow" aria-pressed="${st.follow}">${st.follow ? "Following" : "Follow"}</button><button class="goc-btn" id="gocZoomTo">Zoom to</button></div>`}`;
     $("#gocCardX", card).onclick = hideCard;
     const fb = $("#gocFollow", card); if (fb) fb.onclick = () => { st.follow = !st.follow; renderCard(); if (st.follow && x.lat != null) map.setView([x.lat, x.lon], Math.max(map.getZoom(), 7)); };
@@ -833,7 +833,7 @@ export async function mountGoc(el, ctx, { mode = "globalops" } = {}) {
   function printHtml(title, html) {
     let area = document.getElementById("printArea");
     if (!area) { area = Object.assign(document.createElement("div"), { id: "printArea" }); document.body.append(area); }
-    area.innerHTML = `<article class="print-doc"><header><b>SABEL</b><span>${esc(title)}</span><span>Printed ${esc(new Date().toLocaleString("en-GB", { timeZone: tz }))}</span></header>${html}</article>`;
+    area.innerHTML = `<article class="print-doc"><header><b>SABLE</b><span>${esc(title)}</span><span>Printed ${esc(new Date().toLocaleString("en-GB", { timeZone: tz }))}</span></header>${html}</article>`;
     document.documentElement.classList.add("printing");
     const done = () => { document.documentElement.classList.remove("printing"); removeEventListener("afterprint", done); };
     addEventListener("afterprint", done);

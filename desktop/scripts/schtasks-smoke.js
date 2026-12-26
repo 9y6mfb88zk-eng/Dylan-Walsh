@@ -1,4 +1,4 @@
-// Windows-only smoke test (run in CI): registers the exact "wake the laptop for the next alarm" task JARVIS creates,
+// Windows-only smoke test (run in CI): registers the exact "wake the laptop for the next alarm" task SABLE creates,
 // reads it back from Task Scheduler to confirm WakeToRun is set and the trigger time is right, then deletes it.
 import fs from "node:fs";
 import os from "node:os";
@@ -14,7 +14,7 @@ const when = new Date(Date.now() + 3 * 86400_000); when.setSeconds(0, 0);
 const xml = agent.taskXml(when);
 const file = path.join(dataDir, "task.xml");
 fs.writeFileSync(file, Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(xml, "utf16le")]));
-const name = "JARVIS CI Smoke";
+const name = "SABLE CI Smoke";
 let ok = false;
 try {
   execFileSync("schtasks.exe", ["/Create", "/TN", name, "/XML", file, "/F"], { stdio: "pipe" });

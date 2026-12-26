@@ -50,7 +50,7 @@ test("startup and performance settings are validated and saved", async () => {
   await d.call("/api/settings", { method: "PATCH", body: { startup: { screen: "minimal", volume: 7, sound: 0, evil: 1 }, appearance: { quality: "medium", particles: 9, bloom: -1, updates: "reduced", mapQuality: "low" } } });
   const s = (await d.call("/api/settings")).data;
   assert.equal(s.startup.screen, "minimal"); assert.equal(s.startup.volume, 1, "volume clamped"); assert.equal(s.startup.sound, false); assert.equal(s.startup.evil, undefined);
-  assert.equal(s.startup.fullDiagnostics, true, "unchanged defaults kept");
+  assert.equal(s.startup.autoOpen, true, "unchanged defaults kept");
   assert.equal(s.appearance.quality, "medium"); assert.equal(s.appearance.particles, 1.5); assert.equal(s.appearance.bloom, 0); assert.equal(s.appearance.updates, "reduced"); assert.equal(s.appearance.mapQuality, "low");
 });
 

@@ -23,7 +23,7 @@
 
 ## Generated code
 
-Studio projects run in their own sandboxed origin: their scripts cannot read SABEL's cookies, data or API. Their tests run in a restricted Node process with no keys, no other programs, and limits on time and memory. On Linux the network is cut by the system where allowed. **On Windows it is cut by removing Node's networking modules, which is weaker**; don't run tests for code you have reason to distrust.
+Studio projects run in their own sandboxed origin: their scripts cannot read SABLE's cookies, data or API. Their tests run in a restricted Node process with no keys, no other programs, and limits on time and memory. On Linux the network is cut by the system where allowed. **On Windows it is cut by removing Node's networking modules, which is weaker**; don't run tests for code you have reason to distrust.
 
 ## Dependencies (checked 26 December 2026)
 

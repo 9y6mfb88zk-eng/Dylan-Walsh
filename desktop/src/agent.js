@@ -1,5 +1,5 @@
-// The SABEL background agent (runs in the Electron main process, no window needed).
-// - Keeps its own live connection to the SABEL server using this laptop's signed-in session.
+// The SABLE background agent (runs in the Electron main process, no window needed).
+// - Keeps its own live connection to the SABLE server using this laptop's signed-in session.
 // - Runs allowlisted computer actions the server asks for (the renderer no longer has to be open).
 // - Rings alarms locally from a cached schedule: works with the window closed, rings on wake/startup if an alarm
 //   came due in the last 15 minutes, and asks Windows Task Scheduler to wake the laptop for the next alarm.
@@ -10,7 +10,7 @@ import { execFile } from "node:child_process";
 import WebSocket from "ws";
 
 const LATE_MS = 15 * 60_000;
-const TASK_NAME = "JARVIS NextAlarm";
+const TASK_NAME = "SABLE NextAlarm", OLD_TASK_NAME = "JARVIS NextAlarm";   // the old name was used until 7.1
 
 export function createAgent({ getBase, getCookie, userAgent, runAction, onRing, onStopRing, onStatus, onSettings, log, dataDir, exePath, platform = process.platform }) {
   fs.mkdirSync(path.join(dataDir, "alarm-sounds"), { recursive: true });
@@ -155,7 +155,7 @@ export function createAgent({ getBase, getCookie, userAgent, runAction, onRing, 
   function taskXml(when) {
     return `<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
-  <RegistrationInfo><Description>Wakes the laptop and starts SABEL for your next alarm.</Description></RegistrationInfo>
+  <RegistrationInfo><Description>Wakes the laptop and starts SABLE for your next alarm.</Description></RegistrationInfo>
   <Triggers><TimeTrigger><StartBoundary>${localIso(when)}</StartBoundary><Enabled>true</Enabled></TimeTrigger></Triggers>
   <Principals><Principal id="Author"><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>
   <Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
@@ -166,16 +166,17 @@ export function createAgent({ getBase, getCookie, userAgent, runAction, onRing, 
 </Task>`;
   }
   const schtasks = (args) => new Promise((resolve) => execFile("schtasks.exe", args, { windowsHide: true, timeout: 15_000 }, (err, stdout, stderr) => resolve({ ok: !err, out: String(stdout || ""), err: String(stderr || err?.message || "") })));
-  let lastWakePlanned = null;
+  let lastWakePlanned = null, oldTaskGone = false;
   async function scheduleWake() {
     if (platform !== "win32") return status({ wakeTask: "unsupported" });
+    if (!oldTaskGone) { oldTaskGone = true; await schtasks(["/Delete", "/TN", OLD_TASK_NAME, "/F"]); }   // it would start the version before the rename
     const enabled = serverSettings.alarms?.wakeComputer !== false;
     const next = cache.upcoming.map((a) => Date.parse(a.at)).filter((t) => t > Date.now() + 60_000).sort((a, b) => a - b)[0];
     if (!enabled || !next) {
       if (lastWakePlanned !== "none") { await schtasks(["/Delete", "/TN", TASK_NAME, "/F"]); lastWakePlanned = "none"; }
       return status({ wakeTask: enabled ? "none" : "off", wakeAt: null, wakeError: null });
     }
-    const when = new Date(next - 90_000);              // start a minute and a half early so SABEL is up in time
+    const when = new Date(next - 90_000);              // start a minute and a half early so SABLE is up in time
     if (lastWakePlanned === when.toISOString()) return;
     const file = path.join(os.tmpdir(), `jarvis-wake-${process.pid}.xml`);
     // schtasks expects UTF-16 for an XML that declares it

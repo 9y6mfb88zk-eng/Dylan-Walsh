@@ -1,24 +1,15 @@
-// SABEL engines, tested directly against a fresh database: money, queue rules, approvals, limits, scoring, trading, workspaces.
+// SABLE engines, tested directly against a fresh database: money, queue rules, approvals, limits, scoring, trading, workspaces.
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import http from "node:http";
+import { startPrices } from "./price-stand-in.js";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sable-unit-"));
 Object.assign(process.env, { JARVIS_DATA_DIR: dir, ANTHROPIC_API_KEY: "test", IDEAS_ENABLED: "false" });
-// Stand-ins for the two public price sources, answering in the documented shapes of the real ones.
-const prices = { mode: "ok", hits: [] };
-const feed = http.createServer((req, res) => {
-  prices.hits.push(req.url); const u = new URL(req.url, "http://x"), send = (v, s = 200) => { res.writeHead(s, { "content-type": "application/json" }); res.end(JSON.stringify(v)); };
-  if (prices.mode === "limited") return send({ message: "slow down" }, 429);
-  if (u.pathname.endsWith("/candles")) { const out = [], a = Date.parse(u.searchParams.get("start")), b = Date.parse(u.searchParams.get("end")); for (let t = Math.floor(b / 864e5) * 864e5; t >= a; t -= 864e5) out.push([t / 1000, 90, 120, 100, 110, 5]); return send(out.slice(0, 300)); }
-  const from = Date.parse(u.pathname.split("/").pop().replace("..", "")), rates = {}; for (let t = from; t < Date.now(); t += 864e5) if (![0, 6].includes(new Date(t).getUTCDay())) rates[new Date(t).toISOString().slice(0, 10)] = { [u.searchParams.get("symbols")]: 1.25 };
-  send({ base: u.searchParams.get("base"), rates });
-});
-await new Promise((r) => feed.listen(0, "127.0.0.1", r));
-Object.assign(process.env, { COINBASE_URL: `http://127.0.0.1:${feed.address().port}`, FRANKFURTER_URL: `http://127.0.0.1:${feed.address().port}/v1` });
+const prices = await startPrices({ latestDay: () => trading.expectedDay("ecb") });
+Object.assign(process.env, prices.env);
 const { db, migrate, updateSettings, getSettings } = await import("../server/db.js");
 migrate();
 const { clients, invoices, expenses } = await import("../server/services/records.js");
@@ -29,12 +20,14 @@ const revenue = await import("../server/sable/revenue.js");
 const opp = await import("../server/sable/opportunities.js");
 const market = await import("../server/sable/market.js");
 const trading = await import("../server/sable/trading.js");
+const analysis = await import("../server/sable/analysis.js");
+const media = await import("../server/sable/content.js");
 const studio = await import("../server/sable/studio.js");
 const { TOOLS, calc, definitions, levelOf } = await import("../server/sable/tools.js");
 const { AGENTS, COMMON_TOOLS } = await import("../server/sable/agents.js");
 const { checkPlan, checkStatements } = await import("../server/sable/worker.js");
 const { localDate, addDays } = await import("../server/services/time.js");
-after(() => { feed.close(); db.close(); fs.rmSync(dir, { recursive: true, force: true }); });
+after(() => { prices.close(); db.close(); fs.rmSync(dir, { recursive: true, force: true }); });
 const today = localDate(), month = today.slice(0, 7);
 const run = (o = {}) => runs.enqueue({ agent: "operations", objective: "Plan the week", ...o });
 
@@ -268,7 +261,7 @@ test("a workspace keeps versions, restores them, and refuses paths outside itsel
   studio.commit(s.id, { "app.js": "const = ;" }); const bad = await studio.runChecks(s.id); assert.equal(bad.ok, false);
   studio.commit(s.id, { "app.js": 'const k = "sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789";' }); assert.equal((await studio.runChecks(s.id)).ok, false, "a leaked key fails the checks");
 });
-test("project tests run sealed off from SABEL's files, network and secrets", async () => {
+test("project tests run sealed off from SABLE's files, network and secrets", async () => {
   const s = studio.create({ title: "Hostile", type: "website", goal: "Test" });
   studio.commit(s.id, { "tests/escape.test.mjs": `import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs";
     test("no files outside", () => assert.throws(() => fs.readFileSync(${JSON.stringify(path.join(dir, "jarvis.db"))})));
@@ -288,5 +281,51 @@ test("price downloads read each source's own column order, page through long his
   const f = await trading.fetchSeries("GBP/USD", { days: 365 }); assert.equal(f.source, "ecb"); assert.equal(f.last, 1.25); assert.match(f.delay, /./);
   prices.mode = "limited"; await assert.rejects(() => trading.fetchSeries("BTC-USD")); prices.mode = "ok";
   await assert.rejects(() => trading.fetchSeries("MADE-UP"), /listed markets/);
+});
+test("prices say whether they are current, and a failed refresh keeps the old ones and says why", async () => {
+  // Sources publish on their own calendars: weekends and bank holidays aren't "missing" for the ECB.
+  const at = (s) => Date.parse(s);
+  assert.equal(trading.expectedDay("ecb", at("2026-12-26T12:00:00Z")), "2026-12-24"); assert.equal(trading.expectedDay("ecb", at("2026-12-21T12:00:00Z")), "2026-12-18"); assert.equal(trading.expectedDay("ecb", at("2026-12-21T18:00:00Z")), "2026-12-21");
+  assert.equal(trading.expectedDay("ecb", at("2026-04-06T20:00:00Z")), "2026-04-02", "Good Friday and Easter Monday"); assert.equal(trading.expectedDay("coinbase", at("2026-12-26T01:00:00Z")), "2026-12-24"); assert.equal(trading.expectedDay("coinbase", at("2026-12-26T03:00:00Z")), "2026-12-25");
+  assert.equal(trading.freshness({ source: "coinbase", to: "2026-12-20" }, at("2026-12-26T03:00:00Z")).daysBehind, 5); assert.equal(trading.freshness({ source: "synthetic", to: "2020-01-01" }).state, "synthetic");
+  prices.mode = "ok"; const s = await trading.fetchSeries("BTC-USD", { days: 700 }); assert.equal(s.freshness.state, "current"); assert.equal(s.kind, "historical"); assert.equal(s.missing.count, 0);
+  // Cut ten days off the end: it is outdated, a pretend trade is refused, and refreshing fills in only what is new.
+  const cut = (n) => { const b = JSON.parse(db.prepare("SELECT bars FROM market_series WHERE id = ?").get(s.id).bars); db.prepare("UPDATE market_series SET bars = ?, checked_at = NULL WHERE id = ?").run(JSON.stringify(b.slice(0, -n)), s.id); };
+  cut(10); const old = trading.series(s.id); assert.equal(old.freshness.state, "outdated"); assert.equal(old.freshness.daysBehind, 10);
+  const acc = trading.createAccount({ cash: 10_000 }); assert.throws(() => trading.paperTrade(acc.id, { seriesId: s.id, side: "buy", quantity: 1 }), /old price/);
+  prices.mode = "limited"; assert.equal((await trading.refreshDue())[0].ok, false); const failed = trading.series(s.id); assert.equal(failed.count, old.count, "nothing lost"); assert.match(failed.freshness.error, /limiting/);
+  prices.mode = "ok"; assert.deepEqual(await trading.refreshDue(), [], "not tried again straight away"); db.prepare("UPDATE market_series SET checked_at = NULL").run();
+  const hits = prices.hits.length; assert.equal((await trading.refreshDue()).find((r) => r.symbol === "BTC-USD").ok, true); const fresh = trading.series(s.id);
+  assert.equal(fresh.count, s.count); assert.equal(fresh.freshness.state, "current"); assert.equal(fresh.freshness.error, null); assert.equal(prices.hits.length - hits, 1, "one small request, not the whole history");
+  assert.equal(trading.paperTrade(acc.id, { seriesId: s.id, side: "buy", quantity: 1 }).positions.length, 1);
+  prices.mode = "junk"; await assert.rejects(() => trading.fetchSeries("BTC-USD"), /isn't price data/); await assert.rejects(() => trading.fetchSeries("GBP/USD"), /isn't price data/); assert.equal(trading.series(s.id).count, s.count); prices.mode = "ok";
+  assert.deepEqual(trading.gaps([["2026-01-01"], ["2026-01-02"], ["2026-01-05"]], "coinbase"), ["2026-01-03", "2026-01-04"]); assert.deepEqual(trading.gaps([["2026-01-02"], ["2026-01-05"]], "ecb"), []);
+});
+test("a latest price is only called live when it is", async () => {
+  prices.mode = "ok"; const q = await trading.quote("BTC-USD"); assert.equal(q.state, "live"); assert.equal(q.price, 110.5);
+  const fx = await trading.quote("GBP/USD"); assert.equal(fx.live, false); assert.equal(fx.state, "daily"); assert.match(fx.text, /not live/);
+  prices.mode = "limited"; const old = await trading.quote("BTC-USD", { maxAgeMs: 0 }); assert.equal(old.live, false); assert.equal(old.state, "outdated"); assert.equal(old.price, 110.5); assert.match(old.error, /limiting/);
+  const none = await trading.quote("SOL-USD"); assert.equal(none.price, null); assert.equal(none.state, "unavailable"); prices.mode = "ok";
+  prices.tickerAt = "2026-01-01T00:00:00Z"; assert.equal((await trading.quote("ETH-USD")).state, "outdated", "a price the exchange gave long ago"); prices.tickerAt = null;
+});
+test("market analysis: figures that can be checked by hand, honest limits, and the risk of a pretend trade", () => {
+  const day = (i) => new Date(Date.UTC(2023, 0, 1) + i * 86400_000).toISOString().slice(0, 10), csv = (f, n) => `Date,Open,High,Low,Close\n${Array.from({ length: n }, (_, i) => { const c = f(i); return `${day(i)},${c},${c * 1.01},${c * 0.99},${c}`; }).join("\n")}`;
+  const up = analysis.analyse(trading.importCsv({ symbol: "UP", text: csv((i) => 100 + i, 400) }).id);
+  assert.equal(up.close, 499); assert.equal(up.indicators.sma20, 489.5); assert.equal(up.indicators.sma200, 399.5); assert.equal(up.indicators.rsi14, 100); assert.equal(up.reading.bias, "bullish"); assert.equal(up.reading.against.length, 0);
+  assert.ok(Math.abs(up.change.week - (499 / 492 - 1)) < 1e-12, "a week is seven days, not five rows"); assert.ok(Math.abs(up.change.year - (499 / 134 - 1)) < 1e-12);
+  assert.ok(up.limits.some((l) => /can't tell you/.test(l)) && up.data.type.includes("not live") && up.confidence !== "high");
+  const down = analysis.analyse(trading.importCsv({ symbol: "DOWN", text: csv((i) => 1000 - i, 400) }).id); assert.equal(down.reading.bias, "bearish");
+  const wave = trading.importCsv({ symbol: "WAVE", text: csv((i) => 100 + 10 * Math.sin((i * Math.PI) / 20), 410) }), w = analysis.analyse(wave.id);
+  assert.ok(w.levels.support.some((l) => Math.abs(l.price / (90 * 0.99) - 1) < 0.01 && l.touches >= 5), JSON.stringify(w.levels)); assert.ok(w.levels.resistance.some((l) => Math.abs(l.price / (110 * 1.01) - 1) < 0.01));
+  const short = analysis.analyse(trading.importCsv({ symbol: "SHORT", text: csv((i) => 100 + i, 80) }).id); assert.equal(short.indicators.sma200, null); assert.equal(short.similar.enough, false); assert.equal(short.confidence, "low");
+  const t = analysis.tradeRisk({ seriesId: wave.id, entry: 100, stop: 95, target: 110, account: 10_000, riskPct: 1 }); assert.ok(Math.abs(t.rewardToRisk - 2) < 1e-9); assert.ok(Math.abs(t.winsNeeded - 1 / 3) < 1e-9); assert.ok(Math.abs(t.quantity - 20) < 1e-9 && Math.abs(t.lossAtStop - 100) < 1e-9); assert.ok(Math.abs(t.history.stopFirst + t.history.targetFirst + t.history.neither - 1) < 1e-9);
+  const s = analysis.tradeRisk({ seriesId: wave.id, side: "short", entry: 100, stop: 105, account: 10_000 }); assert.equal(s.lossAtStop, 100); assert.ok(s.warnings.some((x) => /no upper limit/.test(x)));
+  assert.throws(() => analysis.tradeRisk({ seriesId: wave.id, entry: 100, stop: 105 }), /below/); assert.throws(() => analysis.tradeRisk({ seriesId: wave.id, entry: 100, stop: 95, target: 90 }), /above/);
+});
+test("content: parts, measured scripts, projects and export", () => {
+  const c = media.content.create({ title: "Lighthouses", titles: "1. Short one\n- " + "x".repeat(70), script: "# Opening\nNARRATOR: [Sea] The light went out.\n(pause) It never came back." });
+  assert.equal(c.measures.words, 8); assert.equal(c.measures.titles[0].text, "Short one"); assert.equal(c.measures.titles[1].long, true); assert.ok(c.measures.missing.includes("Thumbnail idea"));
+  assert.throws(() => media.content.create({ title: "" }), /required/); assert.throws(() => media.content.update(c.id, { status: "viral" }), /must be one of/);
+  const p = media.convert(c.id); assert.ok(p.projectId); assert.equal(p.content.project_id, p.projectId); assert.throws(() => media.convert(c.id), /already/); assert.match(media.markdown(c.id).text, /## Script/);
 });
 void getSettings;

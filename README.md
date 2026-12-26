@@ -1,19 +1,19 @@
-# SABEL OS 7.1
+# SABLE OS 7.1
 
-SABEL is your personal AI system. It runs **entirely on your Windows laptop**, with no cloud server and no hosting bill.
+SABLE is your personal AI system. It runs **entirely on your Windows laptop**, with no cloud server and no hosting bill.
 - **On the laptop** it listens for **"Hey JARVIS"** (or just **"JARVIS"**), keeps the conversation going without the wake word, rings alarms even with the window closed, and sits in the system tray.
 - **On your iPhone** you reach it privately through **Tailscale**. Phone and laptop share one account: conversations, alarms, tasks, money, projects and memory.
 
 ![Command Centre](docs/screenshots/laptop-home.png)
 
 ```
-                Windows laptop (SABEL-Setup.exe)
+                Windows laptop (SABLE-Setup.exe)
  ┌───────────────────────────────────────────────────────────────────┐
- │ SABEL app (tray)                                                  │
+ │ SABLE app (tray)                                                  │
  │  ├─ wake word + speech recognition (on the laptop)                 │
  │  ├─ background agent: alarms, laptop actions (works window-closed) │
  │  ├─ Windows Task Scheduler task: wakes the laptop for alarms       │
- │  └─ SABEL server (bundled, 127.0.0.1 only) ── SQLite + backups    │──► Claude, Open-Meteo, Monzo, Google,
+ │  └─ SABLE server (bundled, 127.0.0.1 only) ── SQLite + backups    │──► Claude, Open-Meteo, Monzo, Google,
  └───────────────┬───────────────────────────────────────────────────┘    ElevenLabs, Home Assistant (all optional
                  │ Tailscale (free, private, HTTPS)                         except Claude)
              iPhone home-screen app
@@ -30,7 +30,7 @@ A new bright glass interface, movable Home cards, a bank card on Home, and new p
 
 **The published Windows download is still an older version**; see [`KNOWN_LIMITATIONS.md`](KNOWN_LIMITATIONS.md).
 
-SABEL used to be called JARVIS. The wake word is still "Hey JARVIS", and the data folder and `JARVIS_…` setting names are unchanged, so existing installs keep working.
+SABLE used to be called JARVIS. The wake word is still "Hey JARVIS", and the data folder and `JARVIS_…` setting names are unchanged, so existing installs keep working.
 
 ## Documents
 
@@ -46,25 +46,25 @@ SABEL used to be called JARVIS. The wake word is still "Hey JARVIS", and the dat
 ## The 15 things to know
 
 ### 1. Install or update
-Download **`SABEL-Setup-….exe`** from **[Releases → "JARVIS for Windows (latest)"](https://github.com/9y6mfb88zk-eng/Dylan-Walsh/releases/tag/desktop-latest)** and run it.
+Download **`SABLE-Setup-….exe`** from **[Releases → "JARVIS for Windows (latest)"](https://github.com/9y6mfb88zk-eng/Dylan-Walsh/releases/tag/desktop-latest)** and run it.
 - **Updating from 3.x:** your data, keys and settings are kept.
-  - Before the database is upgraded, SABEL saves a full copy to `%APPDATA%\JARVIS\data\backups\pre-migration-007-….db`.
+  - Before the database is upgraded, SABLE saves a full copy to `%APPDATA%\JARVIS\data\backups\pre-migration-007-….db`.
 - **SmartScreen or Smart App Control** may block the unsigned installer:
   - SmartScreen: choose **More info → Run anyway**.
   - Smart App Control: it has to be turned off in Windows Security → App & browser control.
 
-### 2. Launch SABEL
+### 2. Launch SABLE
 - **First run:** the **keys** window opens. Paste your **Anthropic API key** (console.anthropic.com → API Keys) and choose a password. No setup code is needed.
-- **After that:** SABEL starts with Windows (in the tray), and the Command Centre opens when you click the tray icon.
+- **After that:** SABLE starts with Windows (in the tray), and the Command Centre opens when you click the tray icon.
 - **Microphone:** allow it when asked. If Windows blocks it, go to Settings → Privacy & security → Microphone → **Let desktop apps access your microphone**.
 
 ### 3. Background services (what keeps running)
-- **Closing the window** keeps SABEL running in the tray, along with:
+- **Closing the window** keeps SABLE running in the tray, along with:
   - the server
   - the wake word
   - the background agent (alarms and laptop actions)
   - the scheduler (reminders, routines, briefings, backups, diagnostics)
-- **Tray → Exit SABEL** stops everything except the next-alarm wake-up task in Windows Task Scheduler (see §8).
+- **Tray → Exit SABLE** stops everything except the next-alarm wake-up task in Windows Task Scheduler (see §8).
 - **Start with Windows** is on by default (tray menu checkbox).
 
 ### 4. "Hey JARVIS"
@@ -75,17 +75,17 @@ Download **`SABEL-Setup-….exe`** from **[Releases → "JARVIS for Windows (lat
 - **Tuning:** Settings → **Wake word & laptop** (threshold, microphone, live meter).
 
 ### 5. Continuous conversation
-After the first answer, SABEL keeps listening for a follow-up. No wake word is needed.
+After the first answer, SABLE keeps listening for a follow-up. No wake word is needed.
 - **It returns to standby** after the silence timeout (default 8 s, set in Settings → **Voice & conversation**), or when you say "End conversation", "Stop listening", "Go back to standby" or "That's all".
 - **"Stay with me"** keeps listening for 2 minutes. **"Listen again"** restarts listening.
 - **"Repeat that"** replays the last answer. **"Stop speaking"** (or saying "JARVIS" while it talks) interrupts.
 - **When the microphone is on:** only after a wake word, a key press or a tap. It is never recording while idle. Turn continuous mode off in Settings → Voice & conversation if you prefer single questions.
 
-### 5a. What SABEL knows about you, voice commands and Mission Control
-- **Your personal profile:** **Memory & Notes → Memory → Profile** shows everything SABEL knows about you, grouped by category (career, ambitions, businesses, creative projects, preferences…).
+### 5a. What SABLE knows about you, voice commands and Mission Control
+- **Your personal profile:** **Memory & Notes → Memory → Profile** shows everything SABLE knows about you, grouped by category (career, ambitions, businesses, creative projects, preferences…).
   - It starts with only the facts you gave. Edit, pin, delete or add anything there.
   - **Memory** at the top of that page sets the mode: *Ask before remembering* (default), *Automatic* or *Off*.
-  - SABEL asks "Would you like me to remember that for future conversations, Sir?" before saving anything new.
+  - SABLE asks "Would you like me to remember that for future conversations, Sir?" before saving anything new.
   - Passwords, PINs and bank details are never stored.
 - **Instant commands** (handled on the laptop, no AI round trip):
   - "Activate Mission Control" / "Deactivate Mission Control" (also the **Mission Control** button in the top bar, or Esc to leave). See below.
@@ -102,13 +102,13 @@ After the first answer, SABEL keeps listening for a follow-up. No wake word is n
 - **Session history:** **Memory & Notes → Session history** is one searchable timeline of conversations, commands, completed tasks, diagnostics, errors, automations and decisions.
 
 ### 5b. Mission Control
-Mission Control is a second operating mode of SABEL, not a separate app. Say **"JARVIS, activate Mission Control"** or press the **Mission Control** button in the top bar.
+Mission Control is a second operating mode of SABLE, not a separate app. Say **"JARVIS, activate Mission Control"** or press the **Mission Control** button in the top bar.
 
 **How it switches on:**
 1. **Activating:** the screen dims, the core brightens and turns violet, an energy pulse goes out, and the banner reads "ACTIVATING MISSION CONTROL".
 2. **Transformation:** the panels move away and the sidebar becomes Mission Control navigation. The same living core travels into the centre, the architecture diagram unfolds, diagnostics slide in and the map expands.
 3. **Initialisation:** real checks run and are shown as they finish: system architecture, AI core (a real test call), voice interface, local connections, **public flight data**, **global events** and operational overview. A line only turns green if that check actually passed.
-4. **Active:** SABEL says "Mission Control is online, Sir. Global operations interface ready." — or, if something didn't start, which services need attention.
+4. **Active:** SABLE says "Mission Control is online, Sir. Global operations interface ready." — or, if something didn't start, which services need attention.
 
 **Global Operations (6.5)** is the first screen: the living core on the left with live system readings, a world map in the centre (public civil flights, event markers, satellite/terrain/relief/radar layers, a 3D globe), the Global Events feed on the right, and six status panels below. Everything comes from free public sources — ADSB.lol, OpenSky, GDACS, USGS, GDELT, and ReliefWeb/UCDP once you add their free credentials in **Settings → Global Operations**. Full details, limits and licences: [`docs/global-operations.md`](docs/global-operations.md).
 - **Flight tracking:** search by callsign, ICAO24 or registration; filter by type, altitude and region; select an aircraft for its card (freshness, source, trail); follow it. Coverage is incomplete (volunteer receivers), and aircraft flagged military, LADD or privacy are never shown.
@@ -128,7 +128,7 @@ Mission Control is a second operating mode of SABEL, not a separate app. Say **"
 - **Operational Overview:** all ten areas on one screen.
 - **System Architecture:** a live diagram of every component, with test buttons.
 - **Diagnostics:** every check, plus the spoken diagnostic levels.
-- **Active Processes:** your laptop's programs (Windows app only), SABEL's background services, and what's running right now.
+- **Active Processes:** your laptop's programs (Windows app only), SABLE's background services, and what's running right now.
 - **Intelligence:** research and briefings.
 - **Communications:** notifications, connected devices and the latest conversation.
 - **Projects:** progress and next tasks.
@@ -145,7 +145,7 @@ You can say "show system architecture" (or any section name) while Mission Contr
 With "reduce motion" on (Windows setting or Settings → Appearance), the same stages and checks run without the movement.
 
 ### 5c. Startup (initialisation screen)
-Every time you launch SABEL, it opens on a black initialisation screen that shows its real start-up:
+Every time you launch SABLE, it opens on a black initialisation screen that shows its real start-up:
 
 1. **Power on:** branding, a purple energy pulse and the start-up sound.
 2. **System check:** 16 checks, each shown with a status light as its result arrives:
@@ -161,9 +161,9 @@ Every time you launch SABEL, it opens on a black initialisation screen that show
    - … INITIALISATION FAILED
 
    Any problem is listed in plain words, with an **Open diagnostics** button.
-5. **"Tap anywhere to wake SABEL"** fades straight into the Command Centre, with no reload.
+5. **"Tap anywhere to wake SABLE"** fades straight into the Command Centre, with no reload.
 
-How long it takes depends only on the real work; nothing is padded. The sounds are generated on your laptop, with nothing downloaded or paid for. SABEL says "playing" only when it has measured real sound leaving it; if sound was blocked or silent, it says so.
+How long it takes depends only on the real work; nothing is padded. The sounds are generated on your laptop, with nothing downloaded or paid for. SABLE says "playing" only when it has measured real sound leaving it; if sound was blocked or silent, it says so.
 
 Change any of this in **Settings → Startup**:
 - Cinematic, Minimal or Off
@@ -185,8 +185,8 @@ Change any of this in **Settings → Startup**:
 
 ### 6. Talking and typing
 - **Typing:** use the box under the core, or the **Conversation** section (history follows you between laptop and phone).
-- **Ctrl+K** finds anything or runs an action. Anything else you type there is sent to SABEL.
-- **Things SABEL does for you:** "Wake me at seven on weekdays", "I just spent £12.50 on food", "What time is it in Tokyo?", "Start a 25-minute focus session", "Tick off reading", "Draft an invoice for Sea View Villas", "Take a note: …", "Run my evening review", "Take a screenshot".
+- **Ctrl+K** finds anything or runs an action. Anything else you type there is sent to SABLE.
+- **Things SABLE does for you:** "Wake me at seven on weekdays", "I just spent £12.50 on food", "What time is it in Tokyo?", "Start a 25-minute focus session", "Tick off reading", "Draft an invoice for Sea View Villas", "Take a note: …", "Run my evening review", "Take a screenshot".
 
 ### 7. The Command Centre
 Everything on it is real and live.
@@ -195,16 +195,16 @@ Everything on it is real and live.
 
 ### 8. Alarms: test them
 1. Open **Alarm Centre** and press **Test alarm**.
-   - A full-screen alarm appears and plays sound, and SABEL checks that audio is actually playing.
+   - A full-screen alarm appears and plays sound, and SABLE checks that audio is actually playing.
    - The Reliability panel then shows "Alarm audio verified".
    - If it says it couldn't confirm sound, check the Windows volume and output device.
-2. Set a real alarm 2 minutes ahead, close the SABEL window, and wait. It rings.
+2. Set a real alarm 2 minutes ahead, close the SABLE window, and wait. It rings.
 3. **Sleep test:** set an alarm, put the laptop to sleep (not shut down) and leave it plugged in.
-   - SABEL registers a Windows Task Scheduler task called **"JARVIS NextAlarm"** with "wake the computer to run this task".
+   - SABLE registers a Windows Task Scheduler task called **"JARVIS NextAlarm"** with "wake the computer to run this task".
    - Windows must allow wake timers: Control Panel → Power Options → Change plan settings → Change advanced power settings → **Sleep → Allow wake timers → Enable**. This is on by default when plugged in; turn it on for battery too if you want.
 4. **Limits (honest):**
    - No software alarm can ring if the laptop is **shut down, hibernating or out of battery**. Your phone still gets the alarm notification if it's connected.
-   - If SABEL was off and an alarm is more than 15 minutes late, it is recorded as **missed** instead of ringing late.
+   - If SABLE was off and an alarm is more than 15 minutes late, it is recorded as **missed** instead of ringing late.
    - Unanswered alarms snooze themselves after 10 minutes.
 
 ### 9. Briefings and automations
@@ -217,53 +217,53 @@ Everything on it is real and live.
 2. Set the **OAuth consent screen** to External and add yourself as a test user.
 3. Under **Credentials**, create an OAuth client ID (Web application). Use the redirect URI shown in the keys window (`http://localhost:47823/oauth/google/callback`).
 4. Paste the ID and secret in tray → **API keys & AI model**.
-5. Go to **Calendar → Connect Google Calendar**. Sign-in opens in your normal browser; when it says "connected", go back to SABEL.
+5. Go to **Calendar → Connect Google Calendar**. Sign-in opens in your normal browser; when it says "connected", go back to SABLE.
 
-SABEL always asks before changing or deleting anything in Google Calendar.
+SABLE always asks before changing or deleting anything in Google Calendar.
 
 ### 11. Monzo (read-only, optional): finding your client ID and secret
 1. Go to **developers.monzo.com** and sign in with your Monzo email. Monzo emails you a login link: open it, then **approve the login in the Monzo app**.
 2. Click **Clients → New OAuth Client** and fill in:
-   - **Name:** SABEL
+   - **Name:** SABLE
    - **Logo URL:** leave blank
    - **Redirect URLs:** `http://localhost:47823/oauth/monzo/callback` (the keys window shows the exact address)
    - **Description:** anything
    - **Confidentiality:** **Confidential**
 3. Click **Submit**. The client page shows the **Client ID** (starts with `oauth2client_`) and the **Client secret**.
-4. In SABEL, open tray → **API keys & AI model**, paste both into the Monzo fields and press **Save**.
+4. In SABLE, open tray → **API keys & AI model**, paste both into the Monzo fields and press **Save**.
 5. Go to **Money → Connect Monzo**.
    1. Monzo's sign-in opens in your browser; enter your email and open the link Monzo sends.
-   2. The browser shows "Nearly there". **Approve SABEL in the Monzo app.**
-   3. Back in SABEL, press **Sync now**.
+   2. The browser shows "Nearly there". **Approve SABLE in the Monzo app.**
+   3. Back in SABLE, press **Sync now**.
 
-**What SABEL can and can't do with Monzo.** SABEL never sees your password, PIN or card, and it can never move money.
+**What SABLE can and can't do with Monzo.** SABLE never sees your password, PIN or card, and it can never move money.
 - **"Disconnect"** revokes access and deletes the stored bank data.
 - **Monzo's limit:** after the first 5 minutes of a connection, Monzo only returns the last 90 days of transactions.
 
 ### 12. Smart home (optional, Home Assistant)
 1. In Home Assistant, go to your profile → Security → **Long-lived access tokens** → Create.
 2. Paste the token and the address (e.g. `http://homeassistant.local:8123`) in **API keys**.
-3. Go to **Smart Home → Find devices**, then allow only the devices SABEL may control.
+3. Go to **Smart Home → Find devices**, then allow only the devices SABLE may control.
 
-Locks and doors ask for confirmation every time. SABEL reads each device's state back from Home Assistant before saying it's done.
+Locks and doors ask for confirmation every time. SABLE reads each device's state back from Home Assistant before saying it's done.
 
 ### 13. Your iPhone
-There's no App Store download. Apple only allows downloadable iPhone apps through the App Store, which needs a paid Apple developer account and a Mac to build. Instead, SABEL installs straight from Safari onto your Home Screen. It gets its own icon, opens full-screen like an app, and can send notifications. It's the same SABEL, connected to your laptop, with all your data.
+There's no App Store download. Apple only allows downloadable iPhone apps through the App Store, which needs a paid Apple developer account and a Mac to build. Instead, SABLE installs straight from Safari onto your Home Screen. It gets its own icon, opens full-screen like an app, and can send notifications. It's the same SABLE, connected to your laptop, with all your data.
 
 **One-time setup (about 5 minutes):**
 1. **Laptop:** install **Tailscale** (tailscale.com, free) and sign in.
-2. **Laptop, in SABEL:** **Settings → Devices & pairing → Turn on iPhone access**. You can also press **Ctrl+K** and choose "Set up SABEL on my iPhone".
+2. **Laptop, in SABLE:** **Settings → Devices & pairing → Turn on iPhone access**. You can also press **Ctrl+K** and choose "Set up SABLE on my iPhone".
 3. **iPhone:** install **Tailscale** from the App Store and sign in with the **same account**. Leave it connected.
 4. **Laptop:** press **Show pairing code**.
-5. **iPhone:** point the **Camera** at the code and tap the link. It opens SABEL in Safari, already signed in.
-6. **iPhone:** SABEL shows how to install itself: tap **Share** at the bottom of Safari, then **Add to Home Screen**, then **Add**.
-7. **iPhone:** open **SABEL from the new icon**. It offers to turn on **notifications**; tap **Turn on**. Apple only allows notifications for apps on the Home Screen.
+5. **iPhone:** point the **Camera** at the code and tap the link. It opens SABLE in Safari, already signed in.
+6. **iPhone:** SABLE shows how to install itself: tap **Share** at the bottom of Safari, then **Add to Home Screen**, then **Add**.
+7. **iPhone:** open **SABLE from the new icon**. It offers to turn on **notifications**; tap **Turn on**. Apple only allows notifications for apps on the Home Screen.
 
 **On the iPhone:**
 - **What works:** everything except the wake word. That covers the Command Centre, Mission Control, voice (tap the core or the mic), alarms, reminders, money, projects, memory and every other section.
 - **"Hey JARVIS":** iPhones don't let any app listen in the background, so tap to talk instead.
 - **Speech recognition** runs on your laptop, the same as at the desk.
-- **Speed:** the phone reaches SABEL only while the laptop is **on and awake**. If it isn't, the app opens offline, queues what you type, and sends it when the laptop is back.
+- **Speed:** the phone reaches SABLE only while the laptop is **on and awake**. If it isn't, the app opens offline, queues what you type, and sends it when the laptop is back.
 
 ### 14. Diagnostics and troubleshooting
 - **Diagnostics** shows every check with when it ran. **Test** makes a real request; history and logs (errors, API calls, security audit) are at the bottom. On the laptop you can also test the **microphone** and **speakers**.
@@ -274,10 +274,10 @@ There's no App Store download. Apple only allows downloadable iPhone apps throug
   - A copy is also made before every database upgrade and before any "Delete" in **Settings → Your data**.
 - **Export:** **Settings → Your data → Download my data** (JSON). It never contains passwords or bank tokens.
 - **Restore:**
-  1. Exit SABEL.
+  1. Exit SABLE.
   2. Copy a backup over `%APPDATA%\JARVIS\data\jarvis.db`.
-  3. Start SABEL again.
-- **Updating:** download the newest `SABEL-Setup-<version>.exe` from Releases and run it over the top. Data, keys and settings are kept, and the database upgrades itself (with a backup first).
+  3. Start SABLE again.
+- **Updating:** download the newest `SABLE-Setup-<version>.exe` from Releases and run it over the top. Data, keys and settings are kept, and the database upgrades itself (with a backup first).
 
 ## Credentials
 
@@ -298,7 +298,7 @@ All are entered in the app's keys window (tray → API keys & AI model). They're
   - One owner account (scrypt-hashed password); every device has its own revocable session.
   - Session tokens are stored only as hashes, rotated daily and expire after 30 idle days.
   - CSRF protection, rate limits, a strict CSP and an audit log.
-- **Bank and calendar access.** Tokens are encrypted with AES-256-GCM and never sent to devices. Finance is read-only, and SABEL can't make payments.
+- **Bank and calendar access.** Tokens are encrypted with AES-256-GCM and never sent to devices. Finance is read-only, and SABLE can't make payments.
 - **Laptop actions.**
   - Only a fixed allowlist is possible, validated on the server and again on the laptop.
   - **No shell, no deleting files, no installing, no settings changes.** Closing a window asks first.
@@ -328,7 +328,7 @@ See `PROJECT_STATUS.md` for the latest results and what has and hasn't been veri
 - **Windows-specific behaviour is verified by CI, not on your laptop.** That covers: the installer build, the Task Scheduler wake task being accepted, always-on-top and window control. Real wake-from-sleep depends on your power settings, so **test it once (§8)**.
 - **No software alarm rings when the laptop is off, hibernating or flat.**
 - **The phone needs the laptop awake.** Alarm and reminder notifications reach the phone only while the laptop is online.
-- **Speech recognition:** live transcription uses the on-device model, so partial text appears in steps every 1.5 s rather than word by word. Barge-in uses the wake word ("JARVIS"), not any sound, so SABEL's own voice can't interrupt itself.
+- **Speech recognition:** live transcription uses the on-device model, so partial text appears in steps every 1.5 s rather than word by word. Barge-in uses the wake word ("JARVIS"), not any sound, so SABLE's own voice can't interrupt itself.
 - **Monzo's API** is personal-use and limited to 90 days of history after the first 5 minutes.
 - **Single-user design.** One owner, one SQLite database.
 

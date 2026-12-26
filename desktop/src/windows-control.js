@@ -9,7 +9,7 @@ const ps = (script, env = {}) => new Promise((resolve, reject) => {
   execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script], { windowsHide: true, timeout: 15_000, env: { ...process.env, ...env } }, (err, stdout, stderr) => (err ? reject(new Error((stderr || err.message).trim().slice(0, 200))) : resolve(String(stdout))));
 });
 const USER32 = `Add-Type -Namespace J -Name W -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindowAsync(System.IntPtr h, int n); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr h);';`;
-// Find windows whose process name or title contains the target (case-insensitive), excluding SABEL itself.
+// Find windows whose process name or title contains the target (case-insensitive), excluding SABLE itself.
 const FIND = `$t = $env:JARVIS_TARGET.ToLowerInvariant(); $w = Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.ProcessName -notmatch '^(JARVIS|electron)$' -and ($_.ProcessName.ToLowerInvariant().Contains($t) -or $_.MainWindowTitle.ToLowerInvariant().Contains($t)) };`;
 
 export function windowsControl(platform = process.platform) {
@@ -18,7 +18,7 @@ export function windowsControl(platform = process.platform) {
     async list() {
       const out = await ps("Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle } | Select-Object ProcessName, MainWindowTitle | ConvertTo-Json -Compress");
       const rows = out.trim() ? [].concat(JSON.parse(out)) : [];
-      return rows.filter((r) => !/^(JARVIS|electron)$/i.test(r.ProcessName)).map((r) => ({ app: r.ProcessName, title: r.MainWindowTitle }));
+      return rows.filter((r) => !/^(SABLE|JARVIS|electron)$/i.test(r.ProcessName)).map((r) => ({ app: r.ProcessName, title: r.MainWindowTitle }));
     },
     async focus(target) {
       const out = await ps(`${USER32} ${FIND} if (-not $w) { 'none' } else { $p = $w | Select-Object -First 1; [J.W]::ShowWindowAsync($p.MainWindowHandle, 9) | Out-Null; [J.W]::SetForegroundWindow($p.MainWindowHandle) | Out-Null; $p.ProcessName }`, { JARVIS_TARGET: target });

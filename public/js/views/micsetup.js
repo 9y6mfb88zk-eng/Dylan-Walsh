@@ -34,18 +34,18 @@ export async function renderMicSetup(el, ctx) {
       <div class="row wrap" style="margin-top:12px"><button class="btn small" id="liveBtn">Start live test</button></div>
       <div class="hr"></div>
       <div class="set-row"><div><b>Noise suppression</b><div class="muted">Removes steady background noise (fans, air-con)</div></div><label class="switch"><input type="checkbox" id="ns" ${cfg.noiseSuppression !== false ? "checked" : ""}><span></span></label></div>
-      <div class="set-row"><div><b>Echo cancellation</b><div class="muted">Stops SABEL hearing its own voice from the speakers</div></div><label class="switch"><input type="checkbox" id="ec" ${cfg.echoCancellation !== false ? "checked" : ""}><span></span></label></div>
+      <div class="set-row"><div><b>Echo cancellation</b><div class="muted">Stops SABLE hearing its own voice from the speakers</div></div><label class="switch"><input type="checkbox" id="ec" ${cfg.echoCancellation !== false ? "checked" : ""}><span></span></label></div>
       <div class="set-row"><div><b>Automatic gain</b><div class="muted">Evens out quiet and loud speech</div></div><label class="switch"><input type="checkbox" id="agc" ${cfg.autoGainControl !== false ? "checked" : ""}><span></span></label></div>
     </article>
     <article class="panel"><div class="panel-head"><span class="label">Calibration</span>${cfg.calibratedAt ? `<span class="pill ok">calibrated ${esc(new Date(cfg.calibratedAt).toLocaleDateString("en-GB"))}</span>` : '<span class="pill warn">not calibrated</span>'}</div>
-      <ol class="muted" style="font-size:13.5px;padding-left:18px;margin-top:0"><li>Stay quiet for 3 seconds while SABEL measures the room.</li><li>Read the sentence below in your normal voice.</li><li>Check the result and save.</li></ol>
+      <ol class="muted" style="font-size:13.5px;padding-left:18px;margin-top:0"><li>Stay quiet for 3 seconds while SABLE measures the room.</li><li>Read the sentence below in your normal voice.</li><li>Check the result and save.</li></ol>
       <div class="row wrap"><button class="btn small" id="noiseBtn">1 · Measure background noise</button><span class="faint" id="noiseOut" style="font-size:12.5px"></span></div>
       <div class="banner info" style="margin:12px 0">“${esc(SENTENCE)}”</div>
       <div class="row wrap"><button class="btn small primary" id="speakBtn">2 · Record the sentence</button><span class="faint" id="recOut" style="font-size:12.5px"></span></div>
       <div id="result" style="margin-top:12px"></div>
       <div class="hr"></div>
       <div class="set-row"><div><b>Speech sensitivity</b><div class="muted">Lower = picks up quieter speech; higher = ignores more noise</div></div><input type="range" id="vad" min="0.005" max="0.12" step="0.001" value="${cfg.vadThreshold ?? 0.03}" style="width:150px"><span class="mono" id="vadV" style="width:52px;text-align:right">${(cfg.vadThreshold ?? 0.03).toFixed(3)}</span></div>
-      <div class="set-row"><div><b>Pause before SABEL stops listening</b><div class="muted">Longer if it cuts you off; shorter if it waits too long</div></div><input type="range" id="ep" min="600" max="2500" step="100" value="${cfg.endpointMs ?? 1200}" style="width:150px"><span class="mono" id="epV" style="width:52px;text-align:right">${((cfg.endpointMs ?? 1200) / 1000).toFixed(1)}s</span></div>
+      <div class="set-row"><div><b>Pause before SABLE stops listening</b><div class="muted">Longer if it cuts you off; shorter if it waits too long</div></div><input type="range" id="ep" min="600" max="2500" step="100" value="${cfg.endpointMs ?? 1200}" style="width:150px"><span class="mono" id="epV" style="width:52px;text-align:right">${((cfg.endpointMs ?? 1200) / 1000).toFixed(1)}s</span></div>
       <div class="row wrap end" style="margin-top:10px"><button class="btn small ghost" id="resetBtn">Reset audio settings</button><button class="btn small primary" id="saveBtn">3 · Save</button></div>
       <div class="mic-status" id="micStatus" aria-live="polite"></div>
       <p class="faint" style="font-size:12px;margin-bottom:0">Speech recognition: <b>${esc(engine)}</b> · English. Wake-word sensitivity is under “Wake word &amp; laptop”; continuous conversation under “Voice &amp; conversation”.</p>
@@ -60,7 +60,7 @@ export async function renderMicSetup(el, ctx) {
   // A microphone plugged in or removed shows up straight away.
   devWatch = () => listDevices().then(() => toast("Audio devices changed.")).catch(() => {});
   navigator.mediaDevices?.addEventListener?.("devicechange", devWatch);
-  // Live status: what SABEL is doing with the microphone right now, and how the last recognition went.
+  // Live status: what SABLE is doing with the microphone right now, and how the last recognition went.
   const sttErr = health?.integrations?.voice?.sttLocal?.error;
   const renderStatus = () => {
     const box = $("#micStatus", el); if (!box) return;
@@ -143,10 +143,10 @@ export async function renderMicSetup(el, ctx) {
       const acc = accuracy(SENTENCE, r.text || "");
       $("#recOut", el).textContent = "";
       const suggested = Math.min(Math.max((noiseRms ?? 0.004) * 3, 0.006), Math.max(0.006, speechRms * 0.45));
-      $("#result", el).innerHTML = `<div class="panel flat" style="padding:12px"><div class="label" style="margin-bottom:6px">SABEL heard</div><div style="font-size:15px">“${esc(r.text || "(nothing)")}”</div>
+      $("#result", el).innerHTML = `<div class="panel flat" style="padding:12px"><div class="label" style="margin-bottom:6px">SABLE heard</div><div style="font-size:15px">“${esc(r.text || "(nothing)")}”</div>
         <div class="grid cols-3" style="margin-top:10px"><div class="stat"><b>${acc}%</b><span>words correct</span></div><div class="stat"><b>${r.latencyMs ?? "—"} ms</b><span>recognition time</span></div><div class="stat"><b>${esc(r.confidence?.level || "—")}</b><span>confidence (estimated)</span></div></div>
         ${r.audio ? `<p class="faint" style="font-size:12px;margin:8px 0 0">Peak ${r.audio.peak} · clipping ${(r.audio.clipping * 100).toFixed(1)}% · speech ${r.audio.speechSec}s · gain applied ×${r.audio.gain}${r.confidence?.reasons?.length ? ` · ${esc(r.confidence.reasons.join(", "))}` : ""}</p>` : ""}
-        <p class="muted" style="font-size:13px;margin:8px 0 0">${acc >= 90 ? "Excellent — SABEL understood you." : acc >= 70 ? "Good. If words were missed, move closer or try noise suppression." : "Poor. Try another microphone, move closer, turn noise suppression on, or reduce background noise."} Suggested speech sensitivity: <b>${suggested.toFixed(3)}</b> (applied — press Save to keep it).</p></div>`;
+        <p class="muted" style="font-size:13px;margin:8px 0 0">${acc >= 90 ? "Excellent — SABLE understood you." : acc >= 70 ? "Good. If words were missed, move closer or try noise suppression." : "Poor. Try another microphone, move closer, turn noise suppression on, or reduce background noise."} Suggested speech sensitivity: <b>${suggested.toFixed(3)}</b> (applied — press Save to keep it).</p></div>`;
       $("#vad", el).value = suggested; $("#vadV", el).textContent = suggested.toFixed(3);
       api("/api/diagnostics/report", { method: "POST", body: { check: "mic_calibration", status: acc >= 70 ? "ok" : "warn", detail: `${acc}% words correct, ${r.latencyMs} ms, noise ${noiseRms?.toFixed(4) ?? "?"}` } }).catch(() => {});
     } catch (e) { $("#recOut", el).textContent = e.message; }

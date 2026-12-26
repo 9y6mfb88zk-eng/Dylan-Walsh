@@ -1,4 +1,4 @@
-// SABEL platform API: agents, approvals, spending, opportunities, revenue, studio, market, trading.
+// SABLE platform API: agents, approvals, spending, opportunities, revenue, studio, market, trading.
 import express from "express";
 import { getSettings, updateSettings } from "../db.js";
 import { auditFromReq } from "../security/audit.js";
@@ -16,6 +16,8 @@ import * as revenue from "../sable/revenue.js";
 import * as studio from "../sable/studio.js";
 import * as market from "../sable/market.js";
 import * as trading from "../sable/trading.js";
+import * as analysis from "../sable/analysis.js";
+import * as media from "../sable/content.js";
 import { capabilities } from "../sable/sandbox.js";
 import { TYPES } from "../sable/templates.js";
 import { describeAgents } from "../sable/agents.js";
@@ -32,7 +34,7 @@ const send = (res, v, status = 200) => (v ? res.status(status).json(v) : nf(res)
 
 // ---------------------------------------------------------------- Generated sites
 // These pages contain generated code. The sandbox directive gives them an origin of their own, so their scripts can't
-// read SABEL's cookies, storage or API even though they share its address. Their network access is limited to their own files.
+// read SABLE's cookies, storage or API even though they share its address. Their network access is limited to their own files.
 function serveSite(res, req, file, base) {
   if (!file) return res.status(404).type("text/plain").send("There's nothing at this address.");
   const own = `${req.protocol}://${req.get("host")}${base}`;
@@ -78,7 +80,7 @@ router.get("/api/sable/usage", (_req, res) => res.json({ ...usage.usageSummary()
 const LEVELS = [
   { level: 1, title: "On their own", items: ["Research and analysis", "Writing drafts", "Saving to your private records", "Writing code in an isolated workspace and testing it there"] },
   { level: 2, title: "Only after you approve that exact action", items: ["Publishing a site", "Adding to your Google calendar", "Making a task repeat, since it costs money each time"] },
-  { level: 3, title: "Never: no tool for it exists", items: ["Moving money or making payments", "Placing trades", "Sending email or messages", "Buying or subscribing to anything", "Reading private accounts", "Running commands on your computer", "Changing SABEL's own code or settings"] },
+  { level: 3, title: "Never: no tool for it exists", items: ["Moving money or making payments", "Placing trades", "Sending email or messages", "Buying or subscribing to anything", "Reading private accounts", "Running commands on your computer", "Changing SABLE's own code or settings"] },
 ];
 router.get("/api/agents", (_req, res) => res.json({ agents: describeAgents().map((a) => ({ ...a, tools: a.tools.map((t) => ({ name: t, description: TOOLS[t].description, level: typeof TOOLS[t].level === "function" ? 2 : TOOLS[t].level })) })), levels: LEVELS, settings: { runCapPence: usage.sableSettings().runCapPence }, ...statusLine() }));
 router.get("/api/runs", (req, res) => res.json(runs.list({ status: req.query.status, projectId: req.query.project, limit: Math.min(Number(req.query.limit) || 60, 200) })));
@@ -134,7 +136,7 @@ router.get("/api/studio/:id", wrap((req, res) => { const s = studio.get(req.para
 router.patch("/api/studio/:id", wrap((req, res) => res.json(studio.update(req.params.id, req.body || {}))));
 router.delete("/api/studio/:id", wrap((req, res) => { if (req.body?.confirm !== "DELETE") return res.status(400).json({ error: "Confirmation missing" }); studio.remove(req.params.id); auditFromReq(req, "studio.deleted", { id: req.params.id }); res.json({ ok: true }); }));
 router.get("/api/studio/:id/file", wrap((req, res) => res.json({ path: req.query.path, content: studio.readFile(req.params.id, req.query.path, req.query.version || null) })));
-router.put("/api/studio/:id/files", express.json({ limit: "2mb" }), wrap((req, res) => res.json(studio.commit(req.params.id, req.body?.files || {}, { message: req.body?.message || "Edited in SABEL" }))));
+router.put("/api/studio/:id/files", express.json({ limit: "2mb" }), wrap((req, res) => res.json(studio.commit(req.params.id, req.body?.files || {}, { message: req.body?.message || "Edited in SABLE" }))));
 router.get("/api/studio/:id/history", wrap((req, res) => res.json(studio.history(req.params.id))));
 router.post("/api/studio/:id/restore", wrap((req, res) => res.json(studio.restore(req.params.id, req.body?.version))));
 router.get("/api/studio/:id/checks", wrap((req, res) => res.json(studio.checks(req.params.id))));
@@ -152,7 +154,21 @@ router.post("/api/market/:id/research", rateLimit({ name: "runs", limit: 30, win
   res.status(202).json(startRun({ agent: "market_intelligence", objective: market.brief(s), subjectId: s.id, permissionLevel: 1 }));
 }));
 
+// ---------------------------------------------------------------- Video and Content Studio
+router.get("/api/content/meta", (_req, res) => res.json({ formats: media.FORMATS, statuses: media.STATUSES, parts: media.PARTS }));
+mountCrud(router, "/api/content", media.content, { listFilters: ["status", "format"] });
+router.post("/api/content/:id/convert", wrap((req, res) => res.status(201).json(media.convert(req.params.id))));
+router.get("/api/content/:id/export.md", wrap((req, res) => { const m = media.markdown(req.params.id); res.setHeader("content-disposition", `attachment; filename="${studio.slugOf(m.name)}.md"`); res.type("text/markdown").send(m.text); }));
+
 // ---------------------------------------------------------------- Trading Lab
+router.get("/api/trading/briefing", (_req, res) => res.json(analysis.briefing()));
+router.get("/api/trading/analysis/:id", wrap((req, res) => res.json(analysis.analyse(req.params.id))));
+router.post("/api/trading/risk", wrap((req, res) => res.json(analysis.tradeRisk(req.body || {}))));
+router.get("/api/trading/quote", rateLimit({ name: "quote", limit: 60, windowMs: 60_000 }), wrap(async (req, res) => res.json(await trading.quote(String(req.query.symbol || "")))));
+router.post("/api/trading/refresh", rateLimit({ name: "mdata", limit: 12, windowMs: 60_000 }), wrap(async (req, res) => {
+  const s = trading.series(req.body?.id); if (!["coinbase", "ecb"].includes(s.source)) return res.status(400).json({ error: "Only downloaded prices can be refreshed." });
+  res.json(await trading.fetchSeries(s.symbol, { days: (s.freshness.daysBehind || 0) + 60 }));
+}));
 router.get("/api/trading/meta", (_req, res) => res.json({ strategies: Object.fromEntries(Object.entries(trading.STRATEGIES).map(([k, { signal, ...s }]) => { void signal; return [k, s]; })), markets: { ...trading.CRYPTO, ...trading.FX }, sources: trading.SOURCES }));
 router.get("/api/trading/series", (_req, res) => res.json(trading.allSeries()));
 router.get("/api/trading/series/:id", wrap((req, res) => res.json(trading.series(req.params.id, { bars: true }))));
