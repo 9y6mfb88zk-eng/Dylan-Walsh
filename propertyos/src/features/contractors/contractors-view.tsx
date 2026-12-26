@@ -6,7 +6,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { FilterSelect, SearchInput } from "@/components/ui/form";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { FilterSelect } from "@/components/ui/form";
 import { Modal } from "@/components/ui/modal";
 import { EmptyState, PageHeader, Panel } from "@/components/ui/panel";
 import { ContractorBadge, StatusLabel } from "@/components/ui/status";
@@ -53,16 +54,10 @@ export function ContractorsView() {
           </Button>
         }
       />
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <SearchInput value={query} onChange={setQuery} placeholder="Search name, trade or area" className="w-full sm:w-72" />
-        <FilterSelect label="Trade" all="Any trade" value={trade} options={TRADES} onChange={setTrade} className="grow basis-[45%] sm:grow-0 sm:basis-auto" />
-        <FilterSelect label="Status" all="Any status" value={status} options={CONTRACTOR_STATUSES} onChange={setStatus} className="grow basis-[45%] sm:grow-0 sm:basis-auto" />
-        {query || trade || status ? (
-          <Button variant="ghost" onClick={clear}>
-            Clear
-          </Button>
-        ) : null}
-      </div>
+      <FilterBar query={query} onQuery={setQuery} placeholder="Search name, trade or area" active={[trade, status].filter(Boolean).length} onClear={clear}>
+        <FilterSelect label="Trade" all="Any trade" value={trade} options={TRADES} onChange={setTrade} />
+        <FilterSelect label="Status" all="Any status" value={status} options={CONTRACTOR_STATUSES} onChange={setStatus} />
+      </FilterBar>
 
       <Panel className="overflow-hidden">
         {rows.length ? (

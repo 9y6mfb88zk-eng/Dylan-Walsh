@@ -33,7 +33,7 @@ export function PropertyDetail() {
   if (!p) {
     return (
       <Panel>
-        <EmptyState icon={FileQuestion} title="This property is not in the demo data" body="Properties you add are cleared when the page is refreshed." action={<ButtonLink href="/app/properties">All properties</ButtonLink>} />
+        <EmptyState icon={FileQuestion} title="This property is not in the demo data" body="Properties you add are cleared when the demo is reset." action={<ButtonLink href="/app/properties">All properties</ButtonLink>} />
       </Panel>
     );
   }

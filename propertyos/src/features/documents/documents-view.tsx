@@ -2,28 +2,52 @@
 
 import clsx from "clsx";
 import { FileText, FileX2, UploadCloud } from "lucide-react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { FilterSelect, SearchInput } from "@/components/ui/form";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { FilterSelect } from "@/components/ui/form";
 import { EmptyState, PageHeader, Panel } from "@/components/ui/panel";
 import { DocumentBadge } from "@/components/ui/status";
 import { Table, Tbody, Td, Th } from "@/components/ui/table";
+import { Tabs } from "@/components/ui/tabs";
+import { allCertificates } from "@/lib/certificates";
 import { useDemo } from "@/lib/demo-context";
 import { fileSize, formatDate, plural } from "@/lib/format";
 import { documentStatus, fullAddress, propertyOf } from "@/lib/selectors";
 import { DOCUMENT_CATEGORIES } from "@/lib/types";
+import { CertificateBoard } from "./certificates";
 import { DocumentModal, UploadModal } from "./document-modals";
 
-const STATUSES = ["Current", "Expiring soon", "Expired", "No expiry"] as const;
+const STATUSES = ["Current", "Expiring soon", "Expired", "Replaced", "No expiry"] as const;
 const MAX_MB = 20;
 
 export function DocumentsView() {
   const params = useSearchParams();
-  return <Documents key={params.toString()} params={params} />;
+  const router = useRouter();
+  const s = useDemo();
+  // Links that carry a search or a status are looking for files.
+  const tab = params.get("tab") === "files" || params.has("q") || params.has("status") ? "files" : "certificates";
+  const bad = allCertificates(s).filter((c) => c.state === "Expired" || c.state === "Expiring soon").length;
+  return (
+    <>
+      <PageHeader title="Documents" description={bad ? `${plural(bad, "certificate")} expired or expiring within 60 days.` : "No certificates are close to expiry."} />
+      <Tabs
+        label="Documents"
+        value={tab}
+        options={[
+          { value: "certificates", label: "Certificates" },
+          { value: "files", label: "All files", count: s.documents.length },
+        ]}
+        onChange={(t) => router.replace(t === "files" ? "/app/documents?tab=files" : "/app/documents", { scroll: false })}
+      >
+        {tab === "files" ? <Files key={params.toString()} params={params} /> : <CertificateBoard focus={params.get("certificate") ?? undefined} />}
+      </Tabs>
+    </>
+  );
 }
 
-function Documents({ params }: { params: URLSearchParams }) {
+function Files({ params }: { params: URLSearchParams }) {
   const s = useDemo();
   const [query, setQuery] = useState(params.get("q") ?? "");
   const [category, setCategory] = useState("");
@@ -32,8 +56,7 @@ function Documents({ params }: { params: URLSearchParams }) {
   const [files, setFiles] = useState<File[]>([]);
   const [viewing, setViewing] = useState<string>();
 
-  const all = s.documents.map((d) => ({ d, status: documentStatus(d, s.now) }));
-  const attention = all.filter((x) => x.status === "Expired" || x.status === "Expiring soon").length;
+  const all = s.documents.map((d) => ({ d, status: documentStatus(d, s.now, s.documents) }));
   const rows = all
     .filter(({ d, status: st }) => {
       if (category && d.category !== category) return false;
@@ -53,18 +76,13 @@ function Documents({ params }: { params: URLSearchParams }) {
 
   return (
     <>
-      <PageHeader title="Documents" description={attention ? `${plural(attention, "document")} expired or expiring within 60 days.` : "No documents are close to expiry."} />
       <DropZone onFiles={setFiles} />
-      <div className="mt-5 mb-4 flex flex-wrap items-center gap-2">
-        <SearchInput value={query} onChange={setQuery} placeholder="Search documents" className="w-full sm:w-64" />
-        <FilterSelect label="Category" all="Any category" value={category} options={DOCUMENT_CATEGORIES} onChange={setCategory} className="grow basis-[45%] sm:grow-0 sm:basis-auto" />
-        <FilterSelect label="Status" all="Any status" value={status} options={STATUSES} onChange={setStatus} className="grow basis-[45%] sm:grow-0 sm:basis-auto" />
-        <FilterSelect label="Property" all="Any property" value={propertyId} options={s.properties.map((p) => ({ value: p.id, label: p.address }))} onChange={setPropertyId} className="grow basis-[45%] sm:grow-0 sm:basis-auto" />
-        {query || category || status || propertyId ? (
-          <Button variant="ghost" onClick={clear}>
-            Clear
-          </Button>
-        ) : null}
+      <div className="mt-5">
+        <FilterBar query={query} onQuery={setQuery} placeholder="Search documents" active={[category, status, propertyId].filter(Boolean).length} onClear={clear}>
+          <FilterSelect label="Category" all="Any category" value={category} options={DOCUMENT_CATEGORIES} onChange={setCategory} />
+          <FilterSelect label="Status" all="Any status" value={status} options={STATUSES} onChange={setStatus} />
+          <FilterSelect label="Property" all="Any property" value={propertyId} options={s.properties.map((p) => ({ value: p.id, label: p.address }))} onChange={setPropertyId} />
+        </FilterBar>
       </div>
       <Panel className="overflow-hidden">
         {rows.length ? (
@@ -131,7 +149,7 @@ function Documents({ params }: { params: URLSearchParams }) {
   );
 }
 
-const STATUS_ORDER = { Expired: 0, "Expiring soon": 1, Current: 2, "No expiry": 2 };
+const STATUS_ORDER = { Expired: 0, "Expiring soon": 1, Current: 2, "No expiry": 2, Replaced: 3 };
 
 function DropZone({ onFiles }: { onFiles: (files: File[]) => void }) {
   const [over, setOver] = useState(false);
@@ -164,7 +182,7 @@ function DropZone({ onFiles }: { onFiles: (files: File[]) => void }) {
         <UploadCloud className="size-6 shrink-0 text-accent" strokeWidth={1.5} aria-hidden />
         <div className="min-w-0 flex-1 basis-48">
           <p className="text-sm font-medium text-ink">Drop files here to add them</p>
-          <p className="text-[13px] text-muted">PDF, Word or image, up to {MAX_MB} MB. Demo files stay in this browser tab and are not uploaded anywhere.</p>
+          <p className="text-[13px] text-muted">PDF, Word or image, up to {MAX_MB} MB. Demo files stay in this browser and are not uploaded anywhere.</p>
         </div>
         <Button variant="primary" onClick={() => input.current?.click()}>
           Choose files

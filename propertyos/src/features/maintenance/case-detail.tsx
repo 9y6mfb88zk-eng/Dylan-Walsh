@@ -10,6 +10,7 @@ import { useState, type ReactNode } from "react";
 import { PropertyArt } from "@/components/brand/property-art";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Input, Segmented, Textarea } from "@/components/ui/form";
+import { Modal } from "@/components/ui/modal";
 import { EmptyState, Panel, PanelHeader } from "@/components/ui/panel";
 import { Badge, PaymentBadge, StatusLabel } from "@/components/ui/status";
 import { Questions } from "@/features/coordinator/analysis-result";
@@ -18,7 +19,7 @@ import { useActions, useDemo } from "@/lib/demo-context";
 import { formatDate, formatLong, formatShort, formatTime, money, relativeDay } from "@/lib/format";
 import { caseCost, contractorOf, daysOverdue, describeAvailability, invoicesFor, invoiceStage, paymentStage, propertyOf } from "@/lib/selectors";
 import { analyseReport, draftReply } from "@/lib/triage";
-import { CASE_STATUSES, type CaseEventKind, type Invoice, type MaintenanceCase, type Visit } from "@/lib/types";
+import { CASE_STATUSES, type CaseEventKind, type Invoice, type MaintenanceCase, type Photo, type Visit } from "@/lib/types";
 import { approvedQuote, bookedVisit } from "@/lib/workflow";
 import { ContractorControl, PriorityControl, StatusControl } from "./case-controls";
 import { InvoiceModal, QuoteModal, VisitModal } from "./case-modals";
@@ -37,7 +38,7 @@ export function CaseDetail() {
         <EmptyState
           icon={FileQuestion}
           title="This case is not in the demo data"
-          body="Cases you create are cleared when the page is refreshed."
+          body="Cases you create are cleared when the demo is reset."
           action={<ButtonLink href="/app/maintenance">All cases</ButtonLink>}
         />
       </Panel>
@@ -227,6 +228,7 @@ function NextStep({ item, onOpen }: { item: MaintenanceCase; onOpen: (o: Open) =
 function Report({ item }: { item: MaintenanceCase }) {
   const s = useDemo();
   const [showTriage, setShowTriage] = useState(false);
+  const [photo, setPhoto] = useState<Photo>();
   const finding = item.fromFinding ? propertyOf(s, item.propertyId) : undefined;
   return (
     <Panel>
@@ -259,10 +261,10 @@ function Report({ item }: { item: MaintenanceCase }) {
           <ul className="mt-4 flex flex-wrap gap-2">
             {item.photos.map((p) => (
               <li key={p.id}>
-                <a href={p.url} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-md border border-line">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- local object URL */}
+                <button type="button" onClick={() => setPhoto(p)} className="block cursor-zoom-in overflow-hidden rounded-md border border-line">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- a photo held in the browser */}
                   <img src={p.url} alt={`Photo from the tenant: ${p.name}`} className="h-28 w-36 object-cover" />
-                </a>
+                </button>
               </li>
             ))}
           </ul>
@@ -280,6 +282,12 @@ function Report({ item }: { item: MaintenanceCase }) {
           )}
         </div>
       </div>
+      {photo ? (
+        <Modal title="Photo from the tenant" description={photo.name} size="lg" onClose={() => setPhoto(undefined)}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- a photo held in the browser */}
+          <img src={photo.url} alt={`Larger view of ${photo.name}`} className="mx-auto max-h-[70dvh] rounded-md" />
+        </Modal>
+      ) : null}
     </Panel>
   );
 }

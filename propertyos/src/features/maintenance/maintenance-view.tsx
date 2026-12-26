@@ -6,7 +6,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { FilterSelect, SearchInput, Segmented } from "@/components/ui/form";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { FilterSelect, Segmented } from "@/components/ui/form";
 import { EmptyState, PageHeader, Panel } from "@/components/ui/panel";
 import { PaymentBadge, PriorityIcon, PriorityLabel, StatusIcon, StatusLabel } from "@/components/ui/status";
 import { Table, Tbody, Td, Th } from "@/components/ui/table";
@@ -85,32 +86,19 @@ function Cases({ params }: { params: URLSearchParams }) {
         title="Maintenance"
         description={`${plural(s.cases.filter(isOpen).length, "open case")} across your portfolio.`}
         actions={
-          <Button variant="primary" onClick={() => setCreating(true)}>
+          <Button variant="primary" className="max-md:hidden!" onClick={() => setCreating(true)}>
             <Plus className="size-4" aria-hidden />
             New case
           </Button>
         }
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <SearchInput value={query} onChange={setQuery} placeholder="Search cases" className="w-full sm:w-64" />
-        <FilterSelect label="Status" all="Any status" value={status} options={CASE_STATUSES} onChange={chooseStatus} className="grow basis-[45%] sm:grow-0 sm:basis-auto" />
-        <FilterSelect label="Priority" all="Any priority" value={priority} options={PRIORITIES} onChange={setPriority} className="grow basis-[45%] sm:grow-0 sm:basis-auto" />
-        <FilterSelect label="Category" all="Any category" value={category} options={CATEGORIES} onChange={setCategory} className="grow basis-[45%] sm:grow-0 sm:basis-auto" />
-        <FilterSelect
-          label="Property"
-          all="Any property"
-          value={propertyId}
-          options={s.properties.map((p) => ({ value: p.id, label: p.address }))}
-          onChange={setPropertyId}
-          className="grow basis-[45%] sm:max-w-44 sm:grow-0 sm:basis-auto"
-        />
-        {filtered ? (
-          <Button variant="ghost" onClick={clear}>
-            Clear
-          </Button>
-        ) : null}
-      </div>
+      <FilterBar query={query} onQuery={setQuery} placeholder="Search cases" active={[status, priority, category, propertyId].filter(Boolean).length} onClear={clear}>
+        <FilterSelect label="Status" all="Any status" value={status} options={CASE_STATUSES} onChange={chooseStatus} />
+        <FilterSelect label="Priority" all="Any priority" value={priority} options={PRIORITIES} onChange={setPriority} />
+        <FilterSelect label="Category" all="Any category" value={category} options={CATEGORIES} onChange={setCategory} />
+        <FilterSelect label="Property" all="Any property" value={propertyId} options={s.properties.map((p) => ({ value: p.id, label: p.address }))} onChange={setPropertyId} className="sm:max-w-44" />
+      </FilterBar>
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         {view === "list" ? (
@@ -132,8 +120,8 @@ function Cases({ params }: { params: URLSearchParams }) {
           value={view}
           onChange={setView}
           options={[
-            { value: "list", label: <><List className="size-4" /> List</> },
-            { value: "board", label: <><Columns3 className="size-4" /> Board</> },
+            { value: "list", label: <><List className="size-4" /> <span className="max-sm:sr-only">List</span></> },
+            { value: "board", label: <><Columns3 className="size-4" /> <span className="max-sm:sr-only">Board</span></> },
           ]}
         />
       </div>

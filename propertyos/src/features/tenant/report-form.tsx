@@ -5,12 +5,13 @@ import {
   ArrowLeft, Bath, BedDouble, Camera, CheckCircle2, CookingPot, DoorOpen, Droplets, Flame, Hammer, Home, House, KeyRound, Phone, Plug, Sofa, Trees, Triangle, Wind, X, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Field, Textarea } from "@/components/ui/form";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { AvailabilityPicker, hasTimes, NO_TIMES } from "@/features/maintenance/availability-picker";
 import { useActions } from "@/lib/demo-context";
+import { readPhoto } from "@/lib/photo";
 import { describeAvailability } from "@/lib/selectors";
 import { analyseReport, makeTitle } from "@/lib/triage";
 import type { Area, Availability, Category, Photo } from "@/lib/types";
@@ -79,13 +80,6 @@ export function ReportForm() {
   const [doneId, setDoneId] = useState<string>();
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
-
-  // Free the previews if the tenant leaves without sending. Sent photos live on in the case.
-  const unsent = useRef<Photo[]>([]);
-  useEffect(() => {
-    unsent.current = doneId ? [] : photos;
-  });
-  useEffect(() => () => unsent.current.forEach((p) => URL.revokeObjectURL(p.url)), []);
 
   // Start each step at the top, and tell screen readers where they are.
   useEffect(() => {
@@ -156,9 +150,9 @@ export function ReportForm() {
           </ButtonLink>
         </div>
         <p className="mt-6 text-center text-[13px] text-muted">
-          Demo tip: the report is also in the{" "}
+          Demo tip: see it arrive in the{" "}
           <Link href={`/app/maintenance/${doneId}`} className="font-medium text-accent underline">
-            landlord&apos;s maintenance list
+            landlord&apos;s view
           </Link>
           .
         </p>
@@ -281,14 +275,15 @@ const Answer = ({ label, onEdit, children }: { label: string; onEdit: () => void
   </div>
 );
 
-function Photos({ photos, onChange }: { photos: Photo[]; onChange: (p: Photo[]) => void }) {
+function Photos({ photos, onChange }: { photos: Photo[]; onChange: Dispatch<SetStateAction<Photo[]>> }) {
   const [error, setError] = useState("");
   const file = useRef<HTMLInputElement>(null);
-  const add = (list: FileList | null) => {
+  const add = async (list: FileList | null) => {
     const files = [...(list ?? [])].filter((f) => /^image\/(?!svg)/.test(f.type));
     const room = MAX_PHOTOS - photos.length;
     setError((list?.length ?? 0) > files.length ? "Only photos can be added here." : files.length > room ? `You can add up to ${MAX_PHOTOS} photos.` : "");
-    onChange([...photos, ...files.slice(0, room).map((f, i) => ({ id: `${Date.now()}-${i}-${f.name}`, name: f.name, url: URL.createObjectURL(f) }))]);
+    const added = await Promise.all(files.slice(0, room).map(async (f, i) => ({ id: `${Date.now()}-${i}-${f.name}`, name: f.name, url: await readPhoto(f) })));
+    onChange((now) => [...now, ...added].slice(0, MAX_PHOTOS));
   };
   return (
     <div>
@@ -299,14 +294,13 @@ function Photos({ photos, onChange }: { photos: Photo[]; onChange: (p: Photo[]) 
       <div className="flex flex-wrap gap-2.5">
         {photos.map((p) => (
           <div key={p.id} className="relative">
-            {/* eslint-disable-next-line @next/next/no-img-element -- local object URL */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- a photo held in the browser */}
             <img src={p.url} alt={p.name} className="size-24 rounded-lg border border-line object-cover" />
             <button
               type="button"
               aria-label={`Remove ${p.name}`}
               className="absolute -top-2 -right-2 flex size-8 items-center justify-center rounded-full border border-line bg-surface text-ink shadow-raise"
               onClick={() => {
-                URL.revokeObjectURL(p.url);
                 onChange(photos.filter((x) => x.id !== p.id));
                 setError("");
               }}
@@ -334,8 +328,11 @@ function Photos({ photos, onChange }: { photos: Photo[]; onChange: (p: Photo[]) 
         hidden
         aria-label="Add photos"
         onChange={(e) => {
-          add(e.target.files);
+          // Read the list before clearing the input, which empties it.
+          const chosen = new DataTransfer();
+          for (const f of e.target.files ?? []) chosen.items.add(f);
           e.target.value = "";
+          void add(chosen.files);
         }}
       />
       <p role="alert" className="mt-1.5 text-sm text-danger empty:hidden">

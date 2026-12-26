@@ -7,18 +7,18 @@ import { Field, Input, Select } from "@/components/ui/form";
 import { Modal } from "@/components/ui/modal";
 import { DocumentBadge } from "@/components/ui/status";
 import { useActions, useDemo } from "@/lib/demo-context";
-import { daysBetween, fileSize, formatDate, fromDateInput, plural } from "@/lib/format";
-import { documentStatus, fullAddress, propertyOf } from "@/lib/selectors";
+import { daysBetween, fileSize, formatDate, fromDateInput, isoDate, plural } from "@/lib/format";
+import { documentStatus, fullAddress, propertyOf, shiftMonths } from "@/lib/selectors";
 import { DOCUMENT_CATEGORIES, type DocumentCategory, type PropertyDocument } from "@/lib/types";
 
-export function UploadModal({ file, remaining = 0, propertyId: fixed, onNext }: { file: File; remaining?: number; propertyId?: string; onNext: () => void }) {
+export function UploadModal({ file, remaining = 0, propertyId: fixed, category: fixedCategory, usualMonths, onNext }: { file: File; remaining?: number; propertyId?: string; category?: DocumentCategory; usualMonths?: number; onNext: () => void }) {
   const s = useDemo();
   const actions = useActions();
   const formId = useId();
   const [name, setName] = useState(file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " "));
   const [propertyId, setPropertyId] = useState(fixed ?? "");
-  const [category, setCategory] = useState<DocumentCategory | "">("");
-  const [expires, setExpires] = useState("");
+  const [category, setCategory] = useState<DocumentCategory | "">(fixedCategory ?? "");
+  const [expires, setExpires] = useState(usualMonths ? shiftMonths(isoDate(s.now), usualMonths) : "");
   const [tried, setTried] = useState(false);
   const bad = !name.trim() || !propertyId || !category;
   return (
@@ -81,7 +81,7 @@ export function UploadModal({ file, remaining = 0, propertyId: fixed, onNext }: 
             </Select>
           )}
         </Field>
-        <Field label="Expiry date" optional hint="Leave blank if the document does not expire.">
+        <Field label="Expiry date" optional hint={usualMonths ? "Check this against the date on the record." : "Leave blank if the document does not expire."}>
           {(p) => <Input {...p} type="date" value={expires} onChange={(e) => setExpires(e.target.value)} />}
         </Field>
       </form>
@@ -92,7 +92,7 @@ export function UploadModal({ file, remaining = 0, propertyId: fixed, onNext }: 
 export function DocumentModal({ doc, onClose }: { doc: PropertyDocument; onClose: () => void }) {
   const s = useDemo();
   const actions = useActions();
-  const status = documentStatus(doc, s.now);
+  const status = documentStatus(doc, s.now, s.documents);
   const left = doc.expiresAt ? daysBetween(s.now, doc.expiresAt) : 0;
   const rows = [
     ["Property", fullAddress(propertyOf(s, doc.propertyId))],
@@ -142,7 +142,7 @@ export function DocumentModal({ doc, onClose }: { doc: PropertyDocument; onClose
           </div>
         ))}
       </dl>
-      {!doc.url ? <p className="mt-4 rounded-md bg-canvas px-3 py-2.5 text-[13px]">This is a sample record, so there is no file to open. Files you add yourself can be opened here.</p> : null}
+      {!doc.url ? <p className="mt-4 rounded-md bg-canvas px-3 py-2.5 text-[13px]">There is no file to open. Sample records do not have one, and files you add can only be opened until you refresh the page.</p> : null}
     </Modal>
   );
 }

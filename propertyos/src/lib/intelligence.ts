@@ -1,7 +1,5 @@
 import { addDays, daysBetween, isoDate, money, plural } from "./format";
-import {
-  byPriority, caseCost, contractorOf, documentStatus, daysOverdue, fullAddress, invoiceStage, isOpen, openCases, period, periodBefore, propertyOf, repeatGroups, sum, within,
-} from "./selectors";
+import { byPriority, caseCost, isOpen, period, periodBefore, repeatGroups, sum, within } from "./selectors";
 import type { Area, Category, DemoState, MaintenanceCase, Property } from "./types";
 
 /**
@@ -52,7 +50,7 @@ const ASK: Record<Category, string> = {
 function forProperty(s: DemoState, p: Property): Finding[] {
   const out: Finding[] = [];
   const yearAgo = addDays(s.now, -365);
-  const cases = s.cases.filter((c) => c.propertyId === p.id && !c.fromFinding && c.reportedAt >= yearAgo).sort((a, b) => a.reportedAt.localeCompare(b.reportedAt));
+  const cases = s.cases.filter((c) => c.propertyId === p.id && !c.fromFinding && !c.renews && c.reportedAt >= yearAgo).sort((a, b) => a.reportedAt.localeCompare(b.reportedAt));
   const spent = (list: MaintenanceCase[]) => list.reduce((t, c) => t + (caseCost(s, c) ?? 0), 0);
   const add = (kind: FindingKind, key: string, f: Omit<Finding, "id" | "kind" | "propertyId" | "caseIds"> & { cases: MaintenanceCase[] }) => {
     const { cases: list, ...rest } = f;
@@ -173,80 +171,21 @@ export interface Insight {
   id: string;
   title: string;
   detail: string;
-  action: string;
   href: string;
-  tone: "danger" | "warn" | "accent";
 }
 
-/** Suggested next actions across the portfolio, computed from the current data. */
+/** The strongest unreviewed patterns, one entry per property. */
 export function insights(s: DemoState): Insight[] {
-  const out: Insight[] = [];
-  const place = (id: string) => propertyOf(s, id)?.address ?? "a property";
-
-  for (const c of openCases(s)) {
-    const pending = c.quotes.find((q) => q.status === "Pending");
-    if (!pending) continue;
-    out.push({
-      id: `quote-${c.id}`,
-      tone: c.priority === "Urgent" ? "danger" : "warn",
-      title: `${money(pending.amount)} quotation needs a decision`,
-      detail: `${c.title} at ${place(c.propertyId)} is ${c.priority.toLowerCase()} priority and waiting for your approval.`,
-      action: "Review quotation",
-      href: `/app/maintenance/${c.id}`,
-    });
-  }
-  for (const c of openCases(s).filter((k) => k.status === "New").sort(byPriority)) {
-    const age = daysBetween(c.reportedAt, s.now);
-    if (age < 3 && c.priority !== "Urgent" && c.priority !== "High") continue;
-    out.push({
-      id: `new-${c.id}`,
-      tone: c.priority === "Urgent" ? "danger" : "warn",
-      title: `${c.title} has not been reviewed`,
-      detail: `Reported ${age <= 0 ? "today" : `${plural(age, "day")} ago`} at ${place(c.propertyId)}. ${c.contractorId ? "" : "No contractor is assigned."}`.trim(),
-      action: "Open case",
-      href: `/app/maintenance/${c.id}`,
-    });
-  }
-  for (const p of s.properties) {
+  return s.properties.flatMap((p) => {
     const list = findings(s, p.id).filter((f) => f.strong && !isReviewed(s, f) && !inspectionFor(s, f));
-    if (!list.length) continue;
-    out.push({
+    if (!list.length) return [];
+    return [{
       id: `pattern-${p.id}`,
-      tone: "accent",
-      title: `${plural(list.length, "pattern")} to look at in ${p.address}`,
-      detail: `${list[0].title}. ${contractorNote(s, list[0])}`.trim(),
-      action: "View property intelligence",
+      title: `${list[0].title} at ${p.address}`,
+      detail: `${contractorNote(s, list[0])}${list.length > 1 ? ` ${plural(list.length - 1, "more pattern")} to look at.` : ""}`.trim(),
       href: `/app/properties/${p.id}?tab=intelligence`,
-    });
-  }
-  for (const i of s.invoices) {
-    const stage = invoiceStage(i);
-    const late = daysOverdue(i, s.now);
-    if (stage === "Paid" || (stage === "To pay" && !late)) continue;
-    out.push({
-      id: `invoice-${i.id}`,
-      tone: late ? "danger" : "warn",
-      title: late ? `${money(i.amount)} invoice is ${plural(late, "day")} overdue` : `${money(i.amount)} invoice needs approval`,
-      detail: `${i.description} at ${place(i.propertyId)}, from ${contractorOf(s, i.contractorId)?.company ?? "the contractor"}.`,
-      action: "Open case",
-      href: `/app/maintenance/${i.caseId}`,
-    });
-  }
-  for (const d of s.documents) {
-    const status = documentStatus(d, s.now);
-    const left = d.expiresAt ? daysBetween(s.now, d.expiresAt) : 0;
-    if (status !== "Expired" && !(status === "Expiring soon" && left <= 30)) continue;
-    out.push({
-      id: `doc-${d.id}`,
-      tone: status === "Expired" ? "danger" : "warn",
-      title: status === "Expired" ? `${d.name} has expired` : `${d.name} expires in ${plural(left, "day")}`,
-      detail: `${fullAddress(propertyOf(s, d.propertyId))}. Book a renewal and upload the new record.`,
-      action: "View documents",
-      href: `/app/documents?status=${encodeURIComponent(status)}`,
-    });
-  }
-  const rank = { danger: 0, warn: 1, accent: 2 };
-  return out.sort((a, b) => rank[a.tone] - rank[b.tone]);
+    }];
+  });
 }
 
 const contractorNote = (s: DemoState, f: Finding) => {

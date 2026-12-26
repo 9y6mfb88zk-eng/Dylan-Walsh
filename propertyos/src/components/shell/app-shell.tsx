@@ -3,12 +3,15 @@
 import clsx from "clsx";
 import { useEffect, useState, type ReactNode } from "react";
 import { CommandSearch } from "./command-search";
+import { CaseFormModal } from "@/features/maintenance/case-form";
 import { MobileNav, Sidebar } from "./sidebar";
+import { TabBar } from "./tab-bar";
 import { Topbar } from "./topbar";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
 
   useEffect(() => {
@@ -30,10 +33,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Sidebar collapsed={collapsed} />
       <div className={clsx("transition-[padding] duration-150", collapsed ? "lg:pl-16" : "lg:pl-60")}>
         <Topbar onMenu={() => setNavOpen(true)} onCollapse={() => setCollapsed(!collapsed)} onSearch={() => setSearchOpen(true)} />
-        <main id="main" tabIndex={-1} className="mx-auto max-w-[1320px] px-4 pt-6 pb-16 sm:px-6 lg:px-8">
+        <main id="main" tabIndex={-1} className="mx-auto max-w-[1320px] px-4 pt-6 pb-28 sm:px-6 md:pb-16 lg:px-8">
           {children}
         </main>
       </div>
+      <TabBar onNew={() => setCreating(true)} onMore={() => setNavOpen(true)} />
+      {creating ? <CaseFormModal onClose={() => setCreating(false)} /> : null}
       {navOpen ? <MobileNav onClose={() => setNavOpen(false)} /> : null}
       {searchOpen ? <CommandSearch onClose={() => setSearchOpen(false)} /> : null}
     </div>

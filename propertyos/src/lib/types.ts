@@ -64,6 +64,8 @@ export interface Property {
   /** Date the landlord started recording this property. Lifetime figures count from here. */
   managedSince: string;
   boilerServiceDue?: string;
+  /** Certificates the landlord has said do not apply here, such as gas in an all-electric flat. */
+  notNeeded?: DocumentCategory[];
   /** Dates the landlord has added. Certificates, visits and rent reviews are worked out from other records. */
   dates: PropertyDate[];
 }
@@ -124,6 +126,8 @@ export interface Visit {
   contractorId: string;
   state: VisitState;
   tenantConfirmed?: boolean;
+  /** The tenant cannot make it and has offered other times. */
+  needsNewTime?: boolean;
 }
 
 /** When a tenant can let someone in. */
@@ -157,6 +161,8 @@ export interface MaintenanceCase {
   noCharge?: boolean;
   /** Set when the case was opened to look into a property intelligence finding. Not counted as a new fault. */
   fromFinding?: string;
+  /** Set when the case is for renewing a certificate. Not counted as a fault. */
+  renews?: DocumentCategory;
   availability?: Availability;
   tenantFeedback?: "fixed" | "problem";
   quotes: Quote[];
@@ -184,6 +190,7 @@ export type InvoiceStage = "To approve" | "To pay" | "Paid";
 export const DOCUMENT_CATEGORIES = [
   "Gas safety",
   "Electrical inspection",
+  "Energy certificate",
   "Insurance",
   "Invoices",
   "Warranties",
@@ -191,7 +198,7 @@ export const DOCUMENT_CATEGORIES = [
 ] as const;
 export type DocumentCategory = (typeof DOCUMENT_CATEGORIES)[number];
 
-export type DocumentStatus = "Current" | "Expiring soon" | "Expired" | "No expiry";
+export type DocumentStatus = "Current" | "Expiring soon" | "Expired" | "No expiry" | "Replaced";
 
 export interface PropertyDocument {
   id: string;

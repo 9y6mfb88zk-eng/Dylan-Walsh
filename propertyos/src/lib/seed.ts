@@ -19,13 +19,13 @@ import * as flow from "./workflow";
  */
 
 /** Months of records held for each property, and when its boiler is next due a service. */
-const RECORDS: Record<string, { months: number; boiler?: number; occupants?: number }> = {
+const RECORDS: Record<string, { months: number; boiler?: number; occupants?: number; notNeeded?: Property["notNeeded"] }> = {
   p1: { months: 36, boiler: 74, occupants: 3 },
   p2: { months: 34, boiler: 12, occupants: 3 },
   p3: { months: 30, boiler: 201, occupants: 2 },
   p4: { months: 36, boiler: 38, occupants: 5 },
-  p5: { months: 27, occupants: 2 },
-  p6: { months: 33, occupants: 1 },
+  p5: { months: 27, occupants: 2, notNeeded: ["Gas safety"] },
+  p6: { months: 33, occupants: 1, notNeeded: ["Gas safety"] },
   p7: { months: 28, boiler: 351, occupants: 2 },
   p8: { months: 21, boiler: 118 },
 };
@@ -89,7 +89,7 @@ export function buildSeed(now: string): DemoState {
   const props: Property[] = properties.map((p) => {
     const r = RECORDS[p.id];
     const managedSince = inMonth(r.months, 1);
-    const base = { ...p, managedSince, dates: [], boilerServiceDue: r.boiler ? day(r.boiler, 12) : undefined };
+    const base = { ...p, managedSince, dates: [], notNeeded: r.notNeeded, boilerServiceDue: r.boiler ? day(r.boiler, 12) : undefined };
     if (p.tenancy === "Vacant") return base;
     return {
       ...base,
@@ -309,6 +309,17 @@ export function buildSeed(now: string): DemoState {
     doc(8, "Electrical inspection report", "p8", "Electrical inspection", 58, 1705, 1767),
     doc(9, "Landlord insurance schedule", "p1", "Insurance", 301, 922, 64),
     doc(10, "Landlord insurance schedule", "p4", "Insurance", 118, 934, 247),
+    doc(17, "Electrical inspection report", "p2", "Electrical inspection", 700, 1690, 1125),
+    doc(18, "Electrical inspection report", "p3", "Electrical inspection", 455, 1733, 1370),
+    doc(19, "Electrical inspection report", "p4", "Electrical inspection", 912, 1812, 913),
+    doc(20, "Electrical inspection report", "p7", "Electrical inspection", 1240, 1598, 585),
+    doc(21, "Landlord insurance schedule", "p2", "Insurance", 205, 917, 160),
+    doc(22, "Landlord insurance schedule", "p3", "Insurance", 88, 908, 277),
+    doc(23, "Landlord insurance schedule", "p5", "Insurance", 143, 926, 222),
+    doc(24, "Landlord insurance schedule", "p6", "Insurance", 260, 911, 105),
+    doc(25, "Landlord insurance schedule", "p7", "Insurance", 31, 930, 334),
+    doc(26, "Landlord insurance schedule", "p8", "Insurance", 174, 902, 191),
+    ...["p1", "p2", "p3", "p4", "p5", "p6", "p8"].map((id, i) => doc(27 + i, "Energy performance certificate", id, "Energy certificate", 600 + i * 210, 288 + i * 7, 3050 - i * 210)),
     doc(11, "Chimney flashing invoice", "p4", "Invoices", 170, 156),
     doc(12, "Consumer unit invoice", "p8", "Invoices", 57, 148),
     doc(13, "Oven warranty", "p5", "Warranties", 402, 236, 693),

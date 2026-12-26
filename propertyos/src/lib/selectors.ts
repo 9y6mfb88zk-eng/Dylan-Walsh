@@ -127,7 +127,7 @@ export function taxYears(s: DemoState) {
 export function repeatGroups(s: DemoState) {
   const groups = new Map<string, MaintenanceCase[]>();
   for (const c of [...s.cases].sort((a, b) => a.reportedAt.localeCompare(b.reportedAt))) {
-    if (c.category === "General repairs" || c.fromFinding) continue;
+    if (c.category === "General repairs" || c.fromFinding || c.renews) continue;
     const key = `${c.propertyId}|${c.category}`;
     groups.set(key, [...(groups.get(key) ?? []), c]);
   }
@@ -151,8 +151,10 @@ export function groupSpend(invoices: Invoice[], by: (i: Invoice) => string) {
   return [...totals].map(([key, v]) => ({ key, ...v })).sort((a, b) => b.amount - a.amount);
 }
 
-export function documentStatus(doc: PropertyDocument, now: string): DocumentStatus {
+/** Pass every document to spot one that a newer record has replaced. */
+export function documentStatus(doc: PropertyDocument, now: string, all: PropertyDocument[] = []): DocumentStatus {
   if (!doc.expiresAt) return "No expiry";
+  if (doc.category !== "Warranties" && all.some((d) => d.propertyId === doc.propertyId && d.category === doc.category && (d.expiresAt ?? "") > doc.expiresAt!)) return "Replaced";
   const left = daysBetween(now, doc.expiresAt);
   return left < 0 ? "Expired" : left <= 60 ? "Expiring soon" : "Current";
 }
@@ -188,7 +190,7 @@ export function keyDates(s: DemoState, p: Property): KeyDate[] {
     while (next < isoDate(s.now)) next = shiftMonths(next, 12);
     out.push({ id: "anniversary", label: "Tenancy anniversary", date: `${next}T12:00:00.000Z`, source: "Tenancy" });
   }
-  for (const d of s.documents) if (d.propertyId === p.id && d.expiresAt) out.push({ id: d.id, label: `${d.name} expires`, date: d.expiresAt, source: "Document" });
+  for (const d of s.documents) if (d.propertyId === p.id && d.expiresAt && documentStatus(d, s.now, s.documents) !== "Replaced") out.push({ id: d.id, label: `${d.name} expires`, date: d.expiresAt, source: "Document" });
   for (const { item, visit } of upcomingVisits(s)) {
     if (item.propertyId === p.id) out.push({ id: visit.id, label: `Visit: ${item.title}`, date: visit.date, source: "Visit", href: `/app/maintenance/${item.id}` });
   }

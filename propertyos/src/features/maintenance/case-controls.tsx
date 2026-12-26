@@ -4,8 +4,9 @@ import clsx from "clsx";
 import { ChevronDown } from "lucide-react";
 import { ChoiceMenu } from "@/components/ui/menu";
 import { PriorityLabel, StatusLabel } from "@/components/ui/status";
+import { rankContractors } from "@/lib/contractors";
 import { useActions, useDemo } from "@/lib/demo-context";
-import { TRADE_FOR } from "@/lib/triage";
+import { plural } from "@/lib/format";
 import { CASE_STATUSES, PRIORITIES, type MaintenanceCase } from "@/lib/types";
 
 const inline = "inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 -mx-2 text-sm text-ink hover:bg-sunken aria-expanded:bg-sunken";
@@ -43,23 +44,21 @@ export function PriorityControl({ item }: { item: MaintenanceCase }) {
   );
 }
 
-/** Contractors whose trade fits the case, then everyone else. */
+/** Contractors with the best fit first. See `rankContractors` for how they are ordered. */
 export function useRankedContractors(item: MaintenanceCase) {
-  const { contractors } = useDemo();
-  const trade = TRADE_FOR[item.category];
-  return [...contractors].sort((a, b) => Number(b.trade === trade) - Number(a.trade === trade) || a.company.localeCompare(b.company));
+  return rankContractors(useDemo(), item);
 }
 
 export function ContractorControl({ item }: { item: MaintenanceCase }) {
   const actions = useActions();
-  const contractors = useRankedContractors(item);
-  const current = contractors.find((c) => c.id === item.contractorId);
+  const ranked = useRankedContractors(item);
+  const current = ranked.find((r) => r.contractor.id === item.contractorId)?.contractor;
   return (
     <ChoiceMenu
       label={current ? `Contractor: ${current.company}. Change contractor` : "Assign a contractor"}
       value={item.contractorId ?? ""}
       choices={[
-        ...contractors.map((c) => ({ value: c.id, label: c.company, detail: `${c.trade}, ${c.status.toLowerCase()}` })),
+        ...ranked.map(({ contractor: c, jobsHere }) => ({ value: c.id, label: c.company, detail: `${c.trade}, ${c.status.toLowerCase()}${jobsHere ? `, ${plural(jobsHere, "job")} here` : ""}` })),
         ...(current ? [{ value: "", label: "Remove contractor" }] : []),
       ]}
       onSelect={(id) => actions.assign(item.id, id || undefined)}

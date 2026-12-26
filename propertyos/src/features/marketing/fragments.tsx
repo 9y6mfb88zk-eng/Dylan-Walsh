@@ -1,29 +1,27 @@
-import { FileText, Quote as QuoteIcon, Sparkles } from "lucide-react";
-import { Badge, DocumentBadge, PriorityIcon, PriorityLabel, StatusIcon, StatusLabel } from "@/components/ui/status";
-import type { CaseStatus, DocumentStatus, Priority } from "@/lib/types";
+import { Sparkles } from "lucide-react";
+import { PriorityLabel } from "@/components/ui/status";
+import type { DocumentStatus } from "@/lib/types";
 
 /** Small static pieces of the interface used to illustrate features. Not interactive. */
 
 const card = "rounded-lg border border-line bg-surface shadow-raise";
 
-export function CasesFragment() {
-  const rows: [Priority, string, string, CaseStatus][] = [
-    ["Urgent", "Kitchen ceiling leak", "24 Victoria Road", "Scheduled"],
-    ["Urgent", "Faulty boiler", "8 Park Avenue", "Awaiting quotation"],
-    ["High", "Broken front door lock", "16 Station Road", "In progress"],
-    ["Medium", "Bathroom extractor fan failure", "Kingsway Court", "Approved"],
+export function QueueFragment() {
+  const rows: [string, string, string, string][] = [
+    ["bg-danger-mark", "£485 quotation for faulty boiler", "8 Park Avenue", "Approve £485"],
+    ["bg-warn-mark", "Book a visit for extractor fan failure", "Kingsway Court", "Book visit"],
+    ["bg-warn-mark", "£142 invoice to approve", "42 Willow Close", "Approve £142"],
   ];
   return (
     <ul className={`${card} divide-y divide-line`} aria-hidden>
-      {rows.map(([p, title, place, status]) => (
+      {rows.map(([dot, title, place, action]) => (
         <li key={title} className="flex items-center gap-3 px-4 py-3">
-          <PriorityIcon priority={p} />
+          <span className={`size-2 shrink-0 rounded-full ${dot}`} />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-medium text-ink">{title}</span>
             <span className="block text-[13px] text-muted">{place}</span>
           </span>
-          <StatusIcon status={status} className="sm:hidden" />
-          <StatusLabel status={status} className="hidden! w-40 text-[13px] sm:inline-flex!" />
+          <span className="hidden shrink-0 rounded-md border border-line-strong px-2.5 py-1 text-[13px] font-medium text-ink sm:block">{action}</span>
         </li>
       ))}
     </ul>
@@ -55,33 +53,29 @@ export function TriageFragment() {
 }
 
 export function DocumentsFragment() {
-  const rows: [string, string, DocumentStatus][] = [
-    ["Gas safety record", "42 Willow Close", "Expired"],
-    ["Gas safety record", "8 Park Avenue", "Expiring soon"],
-    ["Electrical inspection report", "24 Victoria Road", "Current"],
+  const rows: [string, DocumentStatus[]][] = [
+    ["24 Victoria Road", ["Current", "Current", "Current"]],
+    ["8 Park Avenue", ["Expiring soon", "Current", "Current"]],
+    ["42 Willow Close", ["Expired", "Current", "Current"]],
   ];
   return (
-    <ul className={`${card} divide-y divide-line`} aria-hidden>
-      {rows.map(([name, place, status]) => (
-        <li key={place} className="flex items-center gap-3 px-4 py-3">
-          <FileText className="size-4.5 shrink-0 text-navy-300" strokeWidth={1.5} />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-medium text-ink">{name}</span>
-            <span className="block text-[13px] text-muted">{place}</span>
-          </span>
-          <DocumentBadge status={status} />
-        </li>
+    <div className={`${card} overflow-hidden text-[13px]`} aria-hidden>
+      <div className="grid grid-cols-[1.4fr_1fr_1fr_1fr] border-b border-line text-xs font-medium text-muted [&>*]:px-3 [&>*]:py-2">
+        <span>Property</span>
+        <span>Gas</span>
+        <span>Electrical</span>
+        <span>Insurance</span>
+      </div>
+      {rows.map(([place, states]) => (
+        <div key={place} className="grid grid-cols-[1.4fr_1fr_1fr_1fr] border-b border-line last:border-0 [&>*]:px-3 [&>*]:py-2.5">
+          <span className="truncate font-medium text-ink">{place}</span>
+          {states.map((st, i) => (
+            <span key={i} className={st === "Expired" ? "bg-danger-tint font-medium text-danger" : st === "Expiring soon" ? "bg-warn-tint font-medium text-warn" : "text-ok"}>
+              {st === "Expired" ? "Expired" : st === "Expiring soon" ? "18 days" : "In date"}
+            </span>
+          ))}
+        </div>
       ))}
-    </ul>
+    </div>
   );
 }
-
-export const QuoteFragment = () => (
-  <div className="flex items-center justify-between gap-2 text-sm">
-    <span className="flex items-center gap-2 font-semibold text-ink">
-      <QuoteIcon className="size-3.5 text-muted" />
-      £310
-    </span>
-    <Badge tone="ok">Approved</Badge>
-  </div>
-);

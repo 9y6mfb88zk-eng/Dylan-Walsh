@@ -1,3 +1,5 @@
+import { CERTIFICATES } from "./certificates";
+import { parse, save, STORAGE_KEY } from "./persist";
 import { buildSeed } from "./seed";
 import {
   LANDLORD,
@@ -7,6 +9,7 @@ import {
   type Category,
   type Contractor,
   type DemoState,
+  type DocumentCategory,
   type MaintenanceCase,
   type Notification,
   type Photo,
@@ -18,10 +21,10 @@ import { addDays, money } from "./format";
 import * as flow from "./workflow";
 
 /**
- * In-memory store for the prototype. Every change the UI makes goes through `actions`,
+ * Local store for the prototype. Every change the UI makes goes through `actions`,
  * so a later phase can replace these functions with API calls one at a time.
  * The rules for moving a case forward live in `workflow.ts`.
- * Nothing is written to disk or sent over the network. Refreshing the page resets it.
+ * Changes are kept in this browser (see `persist.ts`) and never sent over the network.
  */
 
 export interface NewCase {
@@ -36,24 +39,38 @@ export interface NewCase {
   photos?: Photo[];
   estimate?: number;
   fromFinding?: string;
+  renews?: DocumentCategory;
 }
 
 export interface Toast {
   id: number;
   text: string;
+  /** The data before and after the change. Undo is offered only while nothing else has changed. */
+  before?: DemoState;
+  after: DemoState;
 }
 
+/** Actions a landlord can take back from the message that confirms them. */
+const UNDOABLE = [
+  "reset", "removePropertyDate", "toggleFinding", "toggleCertificate", "setStatus", "setPriority", "setCategory", "setEstimate", "assign", "requestQuote", "renewCertificate",
+  "decideQuote", "scheduleVisit", "recordInvoice", "noCharge", "approveInvoice", "payInvoice", "removeDocument",
+] as const;
+
 export function createDemoStore(now: string) {
-  let state = buildSeed(now);
+  const initial = buildSeed(now);
+  let state = initial;
+  let startedAt = now;
+  let checkpoint: DemoState | undefined;
   let toasts: Toast[] = [];
   let counter = 0;
   const listeners = new Set<() => void>();
   const emit = () => listeners.forEach((l) => l());
   const set = (patch: Partial<DemoState>) => {
     state = { ...state, ...patch };
+    save(state, startedAt);
     emit();
   };
-  const uid = (prefix: string) => `${prefix}-${++counter}`;
+  const uid = (prefix: string) => `${prefix}-${Date.now().toString(36)}${++counter}`;
   const stamp = () => new Date().toISOString();
   const me = (): flow.Step => ({ at: stamp(), by: LANDLORD.name });
 
@@ -61,6 +78,8 @@ export function createDemoStore(now: string) {
   const property = (id: string) => state.properties.find((p) => p.id === id);
   const find = (id: string) => state.cases.find((c) => c.id === id);
   const tenant = (c: MaintenanceCase): flow.Step => ({ at: stamp(), by: property(c.propertyId)?.tenantName ?? "Tenant" });
+
+  const nextCaseId = () => `PM-${Math.max(1000, ...state.cases.map((c) => Number(c.id.slice(3)))) + 1}`;
 
   /** Runs a workflow step on one case. Returns false when nothing changed. */
   const update = (id: string, step: (c: MaintenanceCase) => MaintenanceCase) => {
@@ -77,27 +96,28 @@ export function createDemoStore(now: string) {
 
   const toast = (text: string) => {
     const id = ++counter;
-    toasts = [...toasts.slice(-2), { id, text }];
+    const before = checkpoint !== state ? checkpoint : undefined;
+    toasts = [...toasts.slice(-2), { id, text, before, after: state }];
     emit();
     setTimeout(() => {
       toasts = toasts.filter((t) => t.id !== id);
       emit();
-    }, 3600);
+    }, before ? 7000 : 3600);
   };
 
   const actions = {
     toast,
 
     reset() {
-      state = buildSeed(stamp());
-      emit();
+      startedAt = stamp();
+      set(buildSeed(startedAt));
       toast("Demo data reset");
     },
 
     /* Properties */
-    saveProperty(input: Omit<Property, "id" | "managedSince" | "dates">, id?: string) {
+    saveProperty(input: Omit<Property, "id" | "managedSince" | "dates" | "notNeeded">, id?: string) {
       const before = id ? property(id) : undefined;
-      const saved: Property = { ...input, id: id ?? uid("prop"), managedSince: before?.managedSince ?? stamp(), dates: before?.dates ?? [] };
+      const saved: Property = { ...input, id: id ?? uid("prop"), managedSince: before?.managedSince ?? stamp(), dates: before?.dates ?? [], notNeeded: before?.notNeeded };
       set({ properties: before ? state.properties.map((p) => (p.id === id ? saved : p)) : [saved, ...state.properties] });
       toast(before ? "Property updated" : `${input.address} added`);
       return saved.id;
@@ -109,6 +129,11 @@ export function createDemoStore(now: string) {
     removePropertyDate(id: string, dateId: string) {
       set({ properties: state.properties.map((p) => (p.id === id ? { ...p, dates: p.dates.filter((d) => d.id !== dateId) } : p)) });
       toast("Date removed");
+    },
+    toggleCertificate(id: string, kind: DocumentCategory) {
+      const off = property(id)?.notNeeded?.includes(kind);
+      set({ properties: state.properties.map((p) => (p.id === id ? { ...p, notNeeded: off ? p.notNeeded?.filter((k) => k !== kind) : [...(p.notNeeded ?? []), kind] } : p)) });
+      toast(off ? "Marked as needed" : "Marked as not needed");
     },
     toggleFinding(id: string) {
       const done = state.reviewedFindings.includes(id);
@@ -125,7 +150,7 @@ export function createDemoStore(now: string) {
 
     /* Cases */
     addCase(input: NewCase) {
-      const id = `PM-${Math.max(1000, ...state.cases.map((c) => Number(c.id.slice(3)))) + 1}`;
+      const id = nextCaseId();
       const home = property(input.propertyId);
       const author = input.reportedBy === "tenant" ? (home?.tenantName ?? "Tenant") : LANDLORD.name;
       const at = stamp();
@@ -156,6 +181,27 @@ export function createDemoStore(now: string) {
     assign(id: string, contractorId?: string) {
       const chosen = contractor(contractorId);
       if (update(id, (c) => flow.assign(c, me(), chosen))) toast(chosen ? `${chosen.company} assigned` : "Contractor removed");
+    },
+    /** Assigns a contractor and asks them for a price in one step. */
+    requestQuote(id: string, contractorId: string) {
+      const chosen = contractor(contractorId);
+      if (chosen && update(id, (c) => flow.askForQuote(flow.assign(c, me(), chosen), me()))) toast(`Marked as asked: ${chosen.company}`);
+    },
+    renewCertificate(propertyId: string, kind: DocumentCategory, contractorId: string) {
+      const type = CERTIFICATES.find((c) => c.kind === kind);
+      const chosen = contractor(contractorId);
+      if (!type?.work || !chosen) return;
+      const at = stamp();
+      const id = nextCaseId();
+      const created = flow.opened(
+        {
+          id, title: `Renew ${type.noun}`, description: `Arrange a new ${type.noun} and add it to Documents when it arrives.`, propertyId, category: type.work,
+          area: "Whole home", priority: "High", reportedBy: "landlord", reportedAt: at, photos: [], renews: kind,
+        },
+        { at, by: LANDLORD.name },
+      );
+      set({ cases: [...state.cases, flow.askForQuote(flow.assign(created, me(), chosen), me())] });
+      toast(`${id} opened with ${chosen.company}`);
     },
     addNote(id: string, text: string, tenantVisible: boolean, author = LANDLORD.name) {
       update(id, (c) => flow.say(c, { at: stamp(), by: author }, text, tenantVisible));
@@ -222,7 +268,7 @@ export function createDemoStore(now: string) {
     offerTimes(id: string, availability: Availability, summary: string) {
       const item = find(id);
       if (!item) return;
-      update(id, (c) => flow.say({ ...c, availability }, tenant(c), `I can't make that time. ${summary}`, true));
+      update(id, (c) => flow.askForNewTime(c, tenant(c), availability, `I can't make that time. ${summary}`));
       notify("visit", `${tenant(item).by} asked for another time`, item.title, `/app/maintenance/${id}`);
     },
     sendFeedback(id: string, fixed: boolean, text?: string) {
@@ -241,8 +287,6 @@ export function createDemoStore(now: string) {
       toast(`${input.name} added`);
     },
     removeDocument(id: string) {
-      const target = state.documents.find((d) => d.id === id);
-      if (target?.url) URL.revokeObjectURL(target.url);
       set({ documents: state.documents.filter((d) => d.id !== id) });
       toast("Document removed");
     },
@@ -255,7 +299,50 @@ export function createDemoStore(now: string) {
     },
   };
 
+  // Remember the data before each of these, so the toast can offer to put it back.
+  const table = actions as unknown as Record<string, (...args: unknown[]) => unknown>;
+  for (const name of UNDOABLE) {
+    const run = table[name];
+    table[name] = (...args) => {
+      checkpoint = state;
+      try {
+        return run(...args);
+      } finally {
+        checkpoint = undefined;
+      }
+    };
+  }
+
+  const undo = (toastId: number) => {
+    const target = toasts.find((t) => t.id === toastId);
+    if (!target?.before || target.after !== state) return;
+    toasts = toasts.filter((t) => t.id !== toastId);
+    // Restored exactly, so an earlier change that is still showing can be undone next.
+    state = target.before;
+    save(state, startedAt);
+    toast("Change undone");
+  };
+
   return {
+    undo,
+    /** Brings back what was saved in this browser. */
+    restore(saved: DemoState) {
+      state = { ...saved, now: stamp() };
+      emit();
+    },
+    /** Takes on changes made in another window, so a tenant window and a landlord window stay in step. */
+    syncFrom(event: StorageEvent) {
+      if (event.key !== STORAGE_KEY) return;
+      const next = parse(event.newValue);
+      if (!next) return;
+      const latest = next.notifications[0];
+      const isNew = latest && !latest.read && !state.notifications.some((n) => n.id === latest.id);
+      state = next;
+      emit();
+      if (isNew) toast(latest.title);
+    },
+    /** What the server rendered. React compares against this while the page starts up. */
+    getInitial: () => initial,
     getState: () => state,
     getToasts: () => toasts,
     subscribe(listener: () => void) {

@@ -1,5 +1,5 @@
 import { formatShort, isoDate, money } from "./format";
-import { CASE_STATUSES, type CaseEvent, type CaseStatus, type Contractor, type Invoice, type MaintenanceCase, type Visit } from "./types";
+import { CASE_STATUSES, type Availability, type CaseEvent, type CaseStatus, type Contractor, type Invoice, type MaintenanceCase, type Visit } from "./types";
 
 /**
  * Rules for moving a case forward. Each function takes a case and returns the next one with its history.
@@ -92,7 +92,7 @@ export function bookVisit(c: Item, step: Step, contractor: Contractor, date: str
   let next = assign(c, step, contractor);
   const when = `${formatShort(date)}, ${window}`;
   if (current) {
-    next = setVisit(next, current.id, { date, window, contractorId: contractor.id, tenantConfirmed: false });
+    next = setVisit(next, current.id, { date, window, contractorId: contractor.id, tenantConfirmed: false, needsNewTime: false });
     return log(next, step, { kind: "visit", text: `Visit moved to ${when}`, tenantVisible: true });
   }
   const followUp = next.visits.some((v) => v.state === "Attended");
@@ -101,10 +101,16 @@ export function bookVisit(c: Item, step: Step, contractor: Contractor, date: str
   return rank(next.status) < rank("Scheduled") ? move(next, step, "Scheduled") : next;
 }
 
+export function askForNewTime(c: Item, step: Step, availability: Availability, text: string): Item {
+  const visit = bookedVisit(c);
+  const next = visit ? setVisit(c, visit.id, { tenantConfirmed: false, needsNewTime: true }) : c;
+  return say({ ...next, availability }, step, text, true);
+}
+
 export function confirmVisit(c: Item, step: Step): Item {
   const visit = bookedVisit(c);
   if (!visit || visit.tenantConfirmed) return c;
-  return log(setVisit(c, visit.id, { tenantConfirmed: true }), step, { kind: "visit", text: "Visit time confirmed by tenant", tenantVisible: true });
+  return log(setVisit(c, visit.id, { tenantConfirmed: true, needsNewTime: false }), step, { kind: "visit", text: "Visit time confirmed by tenant", tenantVisible: true });
 }
 
 /** The contractor has turned up. A visit booked for a later day is moved to the day work began. */

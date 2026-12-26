@@ -17,7 +17,7 @@ function ContractorSelect({ item, value, onChange, error }: { item: MaintenanceC
       {(p) => (
         <Select {...p} value={value} onChange={(e) => onChange(e.target.value)}>
           <option value="">Choose a contractor</option>
-          {contractors.map((c) => (
+          {contractors.map(({ contractor: c }) => (
             <option key={c.id} value={c.id}>
               {c.company} ({c.trade.toLowerCase()})
             </option>

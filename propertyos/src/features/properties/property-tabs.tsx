@@ -377,7 +377,7 @@ export function DocumentsTab({ p }: { p: Property }) {
                     {d.category}, {d.expiresAt ? `expires ${formatDate(d.expiresAt)}` : `added ${formatDate(d.uploadedAt)}`}
                   </span>
                 </span>
-                <DocumentBadge status={documentStatus(d, s.now)} />
+                <DocumentBadge status={documentStatus(d, s.now, s.documents)} />
               </button>
             </li>
           ))}

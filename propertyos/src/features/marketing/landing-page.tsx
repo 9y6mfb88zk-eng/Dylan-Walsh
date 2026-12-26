@@ -4,13 +4,13 @@ import type { ReactNode } from "react";
 import { Logo } from "@/components/brand/logo";
 import { StreetScene } from "@/components/brand/property-art";
 import { ButtonLink } from "@/components/ui/button";
-import { Badge, PriorityLabel } from "@/components/ui/status";
 import { CostsFragment } from "./costs-fragment";
-import { CasesFragment, DocumentsFragment, QuoteFragment, TriageFragment } from "./fragments";
+import { DocumentsFragment, QueueFragment, TriageFragment } from "./fragments";
 import { Pricing } from "./pricing";
 import { ProductPreview } from "./product-preview";
 import { SECTIONS } from "./sections";
 import { SiteNav } from "./site-nav";
+import { TryRepair } from "./try-repair";
 
 const wrap = "mx-auto max-w-6xl px-5 lg:px-8";
 const h2 = "text-3xl font-semibold tracking-[-0.02em]";
@@ -81,8 +81,8 @@ function Features() {
         <h2 className={`${h2} max-w-xl`}>Everything a repair touches, in one place</h2>
         <p className="mt-3 max-w-xl text-base">The report, the contractor, the quotation, the visit and the invoice all sit on the same case.</p>
         <div className="mt-10 grid gap-4 lg:grid-cols-5">
-          <Feature className="lg:col-span-3" title="Maintenance cases" body="See what is new, what is waiting on a quotation and what is booked. Every case shows its next step.">
-            <CasesFragment />
+          <Feature className="lg:col-span-3" title="One list of what needs you" body="Prices to approve, visits to book, invoices to pay. Decide on the spot. Everything else is with someone, and you can see who.">
+            <QueueFragment />
           </Feature>
           <Feature className="lg:col-span-2" title="AI maintenance coordinator" body="Reads a tenant's message and suggests an urgency, a trade and the questions to ask. You decide what happens.">
             <TriageFragment />
@@ -90,7 +90,7 @@ function Features() {
           <Feature className="lg:col-span-2" title="Costs by property" body="Know which homes cost the most to run, by month, category or UK tax year.">
             <CostsFragment />
           </Feature>
-          <Feature className="lg:col-span-3" title="Certificates and records" body="Keep gas safety records, electrical reports and insurance beside the property, with expiry dates you can see coming.">
+          <Feature className="lg:col-span-3" title="Certificates by property" body="See which homes have their gas, electrical, energy and insurance records in date, and start a renewal from the same screen.">
             <DocumentsFragment />
           </Feature>
         </div>
@@ -111,49 +111,13 @@ function Features() {
   );
 }
 
-const STEPS: { when: string; title: string; body: string; detail: ReactNode }[] = [
-  { when: "Mon 08:12", title: "Tenant reports it", body: "Amelia describes the leak and says when she can be home.", detail: <p className="text-[13px] text-ink">&ldquo;Water is dripping through the kitchen ceiling&rdquo;</p> },
-  {
-    when: "Mon 08:12", title: "Report is sorted", body: "The coordinator suggests an urgency and trade for you to confirm.",
-    detail: (
-      <div className="flex items-center justify-between text-[13px] text-ink">
-        <PriorityLabel priority="Urgent" />
-        Plumber
-      </div>
-    ),
-  },
-  { when: "Mon 11:20", title: "You approve the cost", body: "The plumber's quotation arrives on the case. One click approves it.", detail: <QuoteFragment /> },
-  { when: "Tue 08:00", title: "Visit goes ahead", body: "Everyone sees the same time slot, including the tenant.", detail: <p className="text-[13px] text-ink">Tomorrow, 08:00 to 10:00</p> },
-  {
-    when: "Tue 11:05", title: "Repair completed", body: "The invoice is recorded, checked against the quotation and approved. The cost is filed against the property.",
-    detail: (
-      <div className="flex items-center justify-between text-[13px] text-ink">
-        £310 invoice <Badge>To pay</Badge>
-      </div>
-    ),
-  },
-];
-
 function Journey() {
   return (
     <section id="how-it-works" className="bg-navy-900 py-20 text-navy-200 lg:py-24">
       <div className={wrap}>
-        <h2 className={`${h2} text-white!`}>One leak, from report to receipt</h2>
-        <p className="mt-3 max-w-xl text-base">An example of how a repair moves through PropertyOS at 24 Victoria Road.</p>
-        <ol className="mt-12 grid gap-x-5 lg:grid-cols-5">
-          {STEPS.map((s, i) => (
-            <li key={s.title} className="relative flex flex-col pb-9 pl-7 last:pb-0 lg:pt-8 lg:pb-0 lg:pl-0">
-              <span className="absolute top-1.5 bottom-0 left-[5px] w-px bg-navy-600 lg:top-[5px] lg:right-[-20px] lg:bottom-auto lg:left-0 lg:h-px lg:w-auto" style={i === STEPS.length - 1 ? { background: "transparent" } : undefined} aria-hidden />
-              <span className="absolute top-1.5 left-0 size-[11px] rounded-full border-2 border-navy-900 bg-accent ring-1 ring-navy-300 lg:top-0" aria-hidden />
-              <span className="text-[13px] text-navy-300 tabular-nums">{s.when}</span>
-              <h3 className="mt-1 text-base font-semibold text-white">{s.title}</h3>
-              <p className="mt-1 text-sm leading-relaxed">{s.body}</p>
-              <div className="mt-auto max-w-xs pt-4 lg:max-w-none">
-                <div className="rounded-lg bg-surface px-3.5 py-3 text-body">{s.detail}</div>
-              </div>
-            </li>
-          ))}
-        </ol>
+        <h2 className={`${h2} text-white!`}>Try a repair from both sides</h2>
+        <p className="mt-3 mb-10 max-w-xl text-base">Report a leak as the tenant, then deal with it as the landlord. It takes six taps.</p>
+        <TryRepair />
       </div>
     </section>
   );
@@ -204,7 +168,7 @@ const QUESTIONS = [
   ["Does it decide which repairs are urgent?", "No. It suggests an urgency and explains why. You confirm or change it. It does not give safety advice, and tenants should always call the emergency services or the gas emergency line when there is a risk to life."],
   ["Do tenants need an app?", "No. The tenant portal opens in a phone's browser. They can report a problem, add photos and follow progress."],
   ["Will it keep me compliant?", "It shows when gas safety records, electrical reports and insurance are due to expire. You remain responsible for meeting your legal duties as a landlord."],
-  ["What happens to information I enter in the demo?", "It stays in your browser tab and is cleared when you refresh. Nothing is sent or stored."],
+  ["What happens to information I enter in the demo?", "It is kept in your own browser so you can carry on after a refresh, and it is replaced with fresh sample data after two weeks. It is not sent anywhere. You can clear it with \u201cReset demo data\u201d in the account menu."],
 ];
 
 function Faq() {

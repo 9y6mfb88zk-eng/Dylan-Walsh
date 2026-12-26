@@ -12,7 +12,7 @@ import { Table, Tbody, Td, Th } from "@/components/ui/table";
 import { CaseFormModal, type CaseDraft } from "@/features/maintenance/case-form";
 import { useActions, useDemo } from "@/lib/demo-context";
 import { plural } from "@/lib/format";
-import { insights } from "@/lib/intelligence";
+import { tasks } from "@/lib/tasks";
 import { byNewest, openCases, propertyOf } from "@/lib/selectors";
 import { analyseReport, type TriageResult } from "@/lib/triage";
 import { CATEGORIES } from "@/lib/types";
@@ -63,7 +63,7 @@ export function CoordinatorView() {
     );
 
   const open = openCases(s);
-  const actions = insights(s);
+  const actions = tasks(s).needsYou;
   const byCategory = CATEGORIES.map((c) => ({ key: c, label: c, value: open.filter((x) => x.category === c).length }))
     .filter((c) => c.value)
     .sort((a, b) => b.value - a.value);
@@ -163,9 +163,11 @@ export function CoordinatorView() {
                 <li key={i.id}>
                   <Link href={i.href} className="group block px-4 py-3 hover:bg-canvas focus-visible:-outline-offset-2 sm:px-5">
                     <p className="text-sm font-medium text-ink">{i.title}</p>
-                    <p className="mt-0.5 text-[13px] leading-snug text-muted">{i.detail}</p>
+                    <p className="mt-0.5 text-[13px] leading-snug text-muted">
+                      {i.place}. {i.hint ?? i.detail}
+                    </p>
                     <p className="mt-1.5 flex items-center gap-1 text-[13px] font-medium text-accent group-hover:underline">
-                      {i.action}
+                      {i.buttons[0]?.label ?? "Open"}
                       <ArrowRight className="size-3.5" aria-hidden />
                     </p>
                   </Link>

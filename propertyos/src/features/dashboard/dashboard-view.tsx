@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Plus, Sparkles } from "lucide-react";
+import { Plus, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -17,6 +17,7 @@ import { formatDay, formatLong, formatMonth, money, monthKey, plural, relativeDa
 import { insights } from "@/lib/intelligence";
 import { byNewest, contractorOf, isOpen, lastMonths, openCases, propertyOf, spendIn, upcomingVisits } from "@/lib/selectors";
 import { LANDLORD } from "@/lib/types";
+import { WorkQueue } from "./work-queue";
 
 const ACTIVITY = [
   { key: "reported", label: "Reported", color: "var(--color-series-1)" },
@@ -50,15 +51,17 @@ export function DashboardView() {
     <>
       <PageHeader
         title={`Good to see you, ${LANDLORD.name.split(" ")[0]}`}
-        description={`${formatLong(s.now)}. ${urgent.length ? `${plural(urgent.length, "urgent case")} need${urgent.length === 1 ? "s" : ""} attention.` : "No urgent cases right now."}`}
+        description={`${formatLong(s.now)}. ${urgent.length ? `${plural(urgent.length, "urgent case")} open.` : "No urgent cases right now."}`}
         actions={
-          <Button variant="primary" onClick={() => setCreating(true)}>
+          <Button variant="primary" className="max-md:hidden!" onClick={() => setCreating(true)}>
             <Plus className="size-4" aria-hidden />
             New case
           </Button>
         }
       />
 
+      <div className="flex flex-col gap-5">
+        <WorkQueue />
       <StatStrip className="grid-cols-2 md:grid-cols-3 xl:grid-cols-5 [&>*:last-child]:col-span-2 md:[&>*:last-child]:col-span-2 xl:[&>*:last-child]:col-span-1">
         <Stat label="Properties" value={s.properties.length} detail={`${let_} let, ${s.properties.length - let_} vacant`} href="/app/properties" />
         <Stat label="Active cases" value={open.length} detail={`${open.filter((c) => c.status === "New").length} not yet reviewed`} href="/app/maintenance" />
@@ -76,6 +79,7 @@ export function DashboardView() {
         <Stat label="Contractors assigned" value={assigned.size} detail={`of ${s.contractors.length} in your directory`} href="/app/contractors" />
         <Stat label="Maintenance spend this month" value={money(thisMonth)} detail={`6-month average ${money(average)}`} href="/app/finance" />
       </StatStrip>
+      </div>
 
       <div className="mt-5 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-5">
@@ -169,22 +173,18 @@ function InsightsPanel() {
             <Badge>Simulated</Badge>
           </span>
         }
-        action={<PanelLink href="/app/coordinator">Coordinator</PanelLink>}
+        action={<PanelLink href="/app/intelligence">All patterns</PanelLink>}
       />
       <ul className="divide-y divide-line border-t border-line">
         {list.slice(0, 4).map((i) => (
           <li key={i.id}>
-            <Link href={i.href} className="group block px-4 py-3 hover:bg-canvas focus-visible:-outline-offset-2 sm:px-5">
+            <Link href={i.href} className="block px-4 py-3 hover:bg-canvas focus-visible:-outline-offset-2 sm:px-5">
               <p className="text-sm font-medium text-ink">{i.title}</p>
               <p className="mt-0.5 text-[13px] leading-snug text-muted">{i.detail}</p>
-              <p className="mt-1.5 flex items-center gap-1 text-[13px] font-medium text-accent group-hover:underline">
-                {i.action}
-                <ArrowRight className="size-3.5" aria-hidden />
-              </p>
             </Link>
           </li>
         ))}
-        {!list.length ? <li className="px-5 py-8 text-center text-sm text-muted">Nothing needs your attention.</li> : null}
+        {!list.length ? <li className="px-5 py-8 text-center text-sm text-muted">No strong patterns right now.</li> : null}
       </ul>
     </Panel>
   );

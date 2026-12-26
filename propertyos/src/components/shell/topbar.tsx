@@ -2,8 +2,10 @@
 
 import clsx from "clsx";
 import { Bell, Building2, CalendarDays, ChevronDown, FileText, Home, Menu, PanelLeft, Quote, ReceiptText, RotateCcw, Search, Smartphone, Wrench } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
+import { LogoMark } from "@/components/brand/logo";
 import { Avatar } from "@/components/ui/avatar";
 import { IconButton } from "@/components/ui/button";
 import { Popover } from "@/components/ui/menu";
@@ -138,7 +140,10 @@ function Profile() {
 export function Topbar({ onMenu, onCollapse, onSearch }: { onMenu: () => void; onCollapse: () => void; onSearch: () => void }) {
   return (
     <header className="sticky top-0 z-20 flex h-15 items-center gap-1.5 border-b border-line bg-surface px-3 sm:gap-2 sm:px-5">
-      <IconButton label="Open navigation" className="lg:hidden" onClick={onMenu}>
+      <Link href="/app" aria-label="PropertyOS dashboard" className="mr-1 rounded-sm md:hidden">
+        <LogoMark />
+      </Link>
+      <IconButton label="Open navigation" className="hidden! md:inline-flex! lg:hidden!" onClick={onMenu}>
         <Menu className="size-5" strokeWidth={1.75} />
       </IconButton>
       <IconButton label="Toggle sidebar" className="hidden! lg:inline-flex!" onClick={onCollapse}>
@@ -150,7 +155,7 @@ export function Topbar({ onMenu, onCollapse, onSearch }: { onMenu: () => void; o
         className="flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-md border border-line bg-canvas px-3 text-left text-sm text-muted hover:border-line-strong sm:h-9 sm:max-w-md"
       >
         <Search className="size-4 shrink-0" aria-hidden />
-        <span className="flex-1 truncate">Search</span>
+        <span className="flex-1 truncate">Search or ask a question</span>
         <kbd className="hidden rounded-sm border border-line bg-surface px-1.5 font-sans text-xs leading-5 sm:block">Ctrl K</kbd>
       </button>
       <div className="ml-auto flex items-center gap-0.5 sm:gap-1.5">

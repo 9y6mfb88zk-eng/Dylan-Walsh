@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { PropertyArt } from "@/components/brand/property-art";
 import { Button, IconButton } from "@/components/ui/button";
-import { FilterSelect, SearchInput, Segmented } from "@/components/ui/form";
+import { FilterBar } from "@/components/ui/filter-bar";
+import { FilterSelect, Segmented } from "@/components/ui/form";
 import { EmptyState, PageHeader, Panel } from "@/components/ui/panel";
 import { TenancyBadge } from "@/components/ui/status";
 import { Table, Tbody, Td, Th } from "@/components/ui/table";
@@ -42,7 +43,6 @@ export function PropertiesView() {
     const text = `${p.address} ${p.city} ${p.postcode} ${p.type} ${p.tenantName ?? ""}`.toLowerCase();
     return query.toLowerCase().split(/\s+/).every((w) => text.includes(w));
   });
-  const filtered = Boolean(query || tenancy || type || city || issues);
   const clear = () => {
     setQuery("");
     setTenancy("");
@@ -63,11 +63,28 @@ export function PropertiesView() {
           </Button>
         }
       />
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <SearchInput value={query} onChange={setQuery} placeholder="Search address or tenant" className="w-full sm:w-64" />
-        <FilterSelect label="Tenant status" all="Any tenant status" value={tenancy} options={TENANCY_STATUSES} onChange={setTenancy} className="grow basis-[45%] sm:grow-0 sm:basis-auto" />
-        <FilterSelect label="Property type" all="Any type" value={type} options={PROPERTY_TYPES} onChange={setType} className="grow basis-[45%] sm:grow-0 sm:basis-auto" />
-        <FilterSelect label="City" all="Any city" value={city} options={cities} onChange={setCity} className="grow basis-[45%] sm:grow-0 sm:basis-auto" />
+      <FilterBar
+        query={query}
+        onQuery={setQuery}
+        placeholder="Search address or tenant"
+        active={[tenancy, type, city, issues].filter(Boolean).length}
+        onClear={clear}
+        end={
+        <Segmented
+          label="Layout"
+          className="ml-auto max-sm:hidden"
+          value={view}
+          onChange={setView}
+          options={[
+            { value: "grid", label: <LayoutGrid className="size-4" />, title: "Card layout" },
+            { value: "table", label: <List className="size-4" />, title: "Table layout" },
+          ]}
+        />
+        }
+      >
+        <FilterSelect label="Tenant status" all="Any tenant status" value={tenancy} options={TENANCY_STATUSES} onChange={setTenancy} />
+        <FilterSelect label="Property type" all="Any type" value={type} options={PROPERTY_TYPES} onChange={setType} />
+        <FilterSelect label="City" all="Any city" value={city} options={cities} onChange={setCity} />
         <FilterSelect
           label="Maintenance"
           all="Any maintenance"
@@ -77,24 +94,8 @@ export function PropertiesView() {
             { value: "clear", label: "No open cases" },
           ]}
           onChange={setIssues}
-          className="grow basis-[45%] sm:grow-0 sm:basis-auto"
         />
-        {filtered ? (
-          <Button variant="ghost" onClick={clear}>
-            Clear
-          </Button>
-        ) : null}
-        <Segmented
-          label="Layout"
-          className="ml-auto"
-          value={view}
-          onChange={setView}
-          options={[
-            { value: "grid", label: <LayoutGrid className="size-4" />, title: "Card layout" },
-            { value: "table", label: <List className="size-4" />, title: "Table layout" },
-          ]}
-        />
-      </div>
+      </FilterBar>
 
       {!rows.length ? (
         <Panel>

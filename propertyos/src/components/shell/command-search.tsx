@@ -1,9 +1,10 @@
 "use client";
 
 import clsx from "clsx";
-import { Building2, FileText, HardHat, Search, Wrench, type LucideIcon } from "lucide-react";
+import { Building2, CornerDownRight, FileText, HardHat, MessageCircleQuestion, Search, Wrench, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ask, EXAMPLE_QUESTIONS } from "@/lib/ask";
 import { useDemo } from "@/lib/demo-context";
 import { byNewest, contractorOf, fullAddress, isOpen, propertyOf } from "@/lib/selectors";
 import { NAV } from "./nav";
@@ -16,6 +17,8 @@ interface Hit {
   detail: string;
   href: string;
   text: string;
+  /** Puts this in the search box instead of opening a page. */
+  fill?: string;
 }
 
 export function CommandSearch({ onClose }: { onClose: () => void }) {
@@ -60,18 +63,30 @@ export function CommandSearch({ onClose }: { onClose: () => void }) {
 
   const hits = useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-    if (!words.length) return index.filter((h) => h.group === "Go to");
+    if (!words.length) {
+      return [
+        ...EXAMPLE_QUESTIONS.map((q) => ({ key: q, group: "Try asking", icon: MessageCircleQuestion, title: q, detail: "", href: "", text: "", fill: q })),
+        ...index.filter((h) => h.group === "Go to"),
+      ];
+    }
+    const answer = ask(s, query);
     const seen: Record<string, number> = {};
-    return index.filter((h) => {
+    const found = index.filter((h) => {
       const text = h.text.toLowerCase();
       if (!words.every((w) => text.includes(w))) return false;
       seen[h.group] = (seen[h.group] ?? 0) + 1;
       return seen[h.group] <= 5;
     });
-  }, [index, query]);
+    return answer ? [{ key: "answer", group: "From your records", icon: CornerDownRight, ...answer, text: "" }, ...found] : found;
+  }, [index, query, s]);
 
   const go = (hit?: Hit) => {
     if (!hit) return;
+    if (hit.fill) {
+      setQuery(hit.fill);
+      setCursor(0);
+      return;
+    }
     onClose();
     router.push(hit.href);
   };
@@ -104,8 +119,8 @@ export function CommandSearch({ onClose }: { onClose: () => void }) {
           aria-expanded="true"
           aria-controls="search-results"
           aria-activedescendant={hits[cursor] ? `hit-${cursor}` : undefined}
-          aria-label="Search properties, cases, contractors and documents"
-          placeholder="Search properties, cases, contractors and documents"
+          aria-label="Search properties, cases, contractors and documents, or ask a question"
+          placeholder="Search, or ask a question"
           className="h-13 w-full bg-transparent text-base text-ink outline-none placeholder:text-muted"
           value={query}
           onChange={(e) => {
@@ -138,12 +153,21 @@ export function CommandSearch({ onClose }: { onClose: () => void }) {
               className={clsx("flex min-h-10 cursor-pointer items-center gap-3 rounded-md px-2.5 py-1.5", i === cursor && "bg-accent-tint")}
             >
               <h.icon className="size-4 shrink-0 text-muted" strokeWidth={1.75} aria-hidden />
-              <span className="min-w-0 flex-1 truncate text-sm text-ink">{h.title}</span>
-              <span className="max-w-[50%] truncate text-[13px] text-muted">{h.detail}</span>
+              {h.key === "answer" ? (
+                <span className="min-w-0 flex-1 py-1.5">
+                  <span className="block text-lg leading-6 font-semibold text-ink">{h.title}</span>
+                  <span className="mt-0.5 block text-[13px] text-body">{h.detail}</span>
+                </span>
+              ) : (
+                <>
+                  <span className="min-w-0 flex-1 truncate text-sm text-ink">{h.title}</span>
+                  <span className="max-w-[50%] truncate text-[13px] text-muted">{h.detail}</span>
+                </>
+              )}
             </div>
           </div>
         ))}
-        {!hits.length ? <p className="px-3 py-10 text-center text-sm text-muted">Nothing matches &ldquo;{query}&rdquo;. Try an address, a case number or a trade.</p> : null}
+        {!hits.length ? <p className="px-3 py-10 text-center text-sm text-muted">Nothing matches &ldquo;{query}&rdquo;. Try an address or a trade, or ask what you spent this month.</p> : null}
       </div>
     </dialog>
   );

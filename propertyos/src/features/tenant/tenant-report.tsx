@@ -28,7 +28,7 @@ export function TenantReport() {
   if (!item || !home) {
     return (
       <Panel>
-        <EmptyState icon={FileQuestion} title="We can't find that report" body="It may belong to another demo tenant, or it was cleared when the page was refreshed." action={<ButtonLink href="/tenant">Back to my home</ButtonLink>} />
+        <EmptyState icon={FileQuestion} title="We can't find that report" body="It may belong to another demo tenant, or it was cleared when the demo was reset." action={<ButtonLink href="/tenant">Back to my home</ButtonLink>} />
       </Panel>
     );
   }

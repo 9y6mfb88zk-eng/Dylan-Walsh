@@ -6,11 +6,12 @@ import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { Avatar } from "@/components/ui/avatar";
 import { NAV } from "@/components/shell/nav";
-import { Badge, PriorityIcon, StatusLabel } from "@/components/ui/status";
+import { Badge } from "@/components/ui/status";
 import { useDemo } from "@/lib/demo-context";
-import { formatWeekday, formatDay, money, relativeDay } from "@/lib/format";
+import { formatDay, formatWeekday, money } from "@/lib/format";
 import { insights } from "@/lib/intelligence";
-import { byNewest, contractorOf, lastMonths, openCases, propertyOf, spendIn, upcomingVisits } from "@/lib/selectors";
+import { contractorOf, lastMonths, openCases, spendIn, upcomingVisits } from "@/lib/selectors";
+import { tasks } from "@/lib/tasks";
 import { LANDLORD } from "@/lib/types";
 
 /** A condensed dashboard drawn from the same demo data as the app. The whole window links to the real one. */
@@ -21,6 +22,7 @@ export function ProductPreview() {
   const max = Math.max(...months.map((m) => m.spend), 1);
   const visits = upcomingVisits(s).slice(0, 3);
   const top = insights(s)[0];
+  const { needsYou } = tasks(s);
 
   return (
     <div className="relative overflow-hidden rounded-xl bg-canvas text-left shadow-window ring-1 ring-navy-700">
@@ -63,17 +65,16 @@ export function ProductPreview() {
             </div>
             <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_270px]">
               <div className="overflow-hidden rounded-lg border border-line bg-surface">
-                <p className="border-b border-line px-4 py-2.5 text-[13px] font-semibold text-ink">Recent maintenance requests</p>
+                <p className="border-b border-line px-4 py-2.5 text-[13px] font-semibold text-ink">Needs you</p>
                 <ul className="divide-y divide-line">
-                  {[...open].sort(byNewest).slice(0, 6).map((c, i) => (
-                    <li key={c.id} className={clsx("grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 px-4 py-2.5 sm:grid-cols-[auto_minmax(0,1fr)_150px_80px]", i > 3 && "hidden sm:grid")}>
-                      <PriorityIcon priority={c.priority} />
-                      <span className="min-w-0">
-                        <span className="block truncate text-[13px] font-medium text-ink">{c.title}</span>
-                        <span className="block truncate text-xs text-muted">{propertyOf(s, c.propertyId)?.address}</span>
+                  {needsYou.slice(0, 6).map((t, i) => (
+                    <li key={t.id} className={clsx("flex items-center gap-3 px-4 py-2.5", i > 3 && "hidden sm:flex")}>
+                      <span className={clsx("size-2 shrink-0 rounded-full", t.tone === "danger" ? "bg-danger-mark" : t.tone === "warn" ? "bg-warn-mark" : "bg-navy-300")} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13px] font-medium text-ink">{t.title}</span>
+                        <span className="block truncate text-xs text-muted">{t.place}</span>
                       </span>
-                      <StatusLabel status={c.status} className="hidden! text-[13px] sm:inline-flex!" />
-                      <span className="hidden text-right text-xs text-muted sm:block">{relativeDay(c.reportedAt, s.now)}</span>
+                      <span className="hidden shrink-0 rounded-md border border-line-strong px-2.5 py-1 text-xs font-medium text-ink sm:block">{t.buttons[0]?.label ?? "Open"}</span>
                     </li>
                   ))}
                 </ul>
