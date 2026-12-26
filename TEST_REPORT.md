@@ -16,8 +16,8 @@
 | Packaged app: a recorded question, understood and answered without the cloud (`electron-local-e2e.js`) | Linux | 21 of 21 |
 | Packaged app: "Hey SABLE", and nothing left running after a crash (`electron-hey-sable.js`) | Linux | 7 of 7 |
 | Packaged app: limits around its windows (`electron-security.js`) | Linux | 13 of 13 |
-| **Installer on a clean Windows computer: install, use everything, restart, uninstall** | Windows | Still running |
-| **Installer over version 6.9, keeping its data** | Windows | Still running |
+| **Installer on a clean Windows computer: install, use everything, restart, uninstall** | Windows | 110 of 110 |
+| **Installer over version 6.9, keeping its data** | Windows | 14 of 14 |
 
 The Windows build and its logs: GitHub, Actions, run 52010978700.
 
