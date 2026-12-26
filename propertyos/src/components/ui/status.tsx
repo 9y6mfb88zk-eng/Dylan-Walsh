@@ -1,4 +1,5 @@
 import clsx from "clsx";
+import type { PaymentStage } from "@/lib/selectors";
 import { CASE_STATUSES, type CaseStatus, type ContractorStatus, type DocumentStatus, type Priority, type TenancyStatus } from "@/lib/types";
 
 const STATUS_COLOR: Record<CaseStatus, string> = {
@@ -108,3 +109,11 @@ export const ContractorBadge = ({ status }: { status: ContractorStatus }) => (
 export const DocumentBadge = ({ status }: { status: DocumentStatus }) => (
   <Badge tone={status === "Current" ? "ok" : status === "Expiring soon" ? "warn" : status === "Expired" ? "danger" : "neutral"}>{status}</Badge>
 );
+const PAYMENT_TONE: Record<PaymentStage, Tone> = {
+  "Awaiting invoice": "neutral",
+  "Invoice to approve": "warn",
+  "Invoice to pay": "accent",
+  Paid: "ok",
+  "No charge": "neutral",
+};
+export const PaymentBadge = ({ stage }: { stage: PaymentStage }) => <Badge tone={PAYMENT_TONE[stage]}>{stage}</Badge>;

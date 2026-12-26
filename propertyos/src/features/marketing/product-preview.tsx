@@ -9,7 +9,8 @@ import { NAV } from "@/components/shell/nav";
 import { Badge, PriorityIcon, StatusLabel } from "@/components/ui/status";
 import { useDemo } from "@/lib/demo-context";
 import { formatWeekday, formatDay, money, relativeDay } from "@/lib/format";
-import { byNewest, contractorOf, insights, lastMonths, openCases, propertyOf, spendIn, upcomingVisits } from "@/lib/selectors";
+import { insights } from "@/lib/intelligence";
+import { byNewest, contractorOf, lastMonths, openCases, propertyOf, spendIn, upcomingVisits } from "@/lib/selectors";
 import { LANDLORD } from "@/lib/types";
 
 /** A condensed dashboard drawn from the same demo data as the app. The whole window links to the real one. */
@@ -90,12 +91,12 @@ export function ProductPreview() {
                 <div className="flex-1 rounded-lg border border-line bg-surface px-4 py-3">
                   <p className="text-[13px] font-semibold text-ink">Upcoming visits</p>
                   <ul className="mt-2 space-y-2">
-                    {visits.map((c) => (
-                      <li key={c.id} className="flex items-center gap-2.5 text-xs">
+                    {visits.map(({ visit }) => (
+                      <li key={visit.id} className="flex items-center gap-2.5 text-xs">
                         <CalendarDays className="size-3.5 shrink-0 text-accent" />
-                        <span className="min-w-0 flex-1 truncate text-ink">{contractorOf(s, c.visit!.contractorId)?.company}</span>
+                        <span className="min-w-0 flex-1 truncate text-ink">{contractorOf(s, visit.contractorId)?.company}</span>
                         <span className="text-muted">
-                          {formatWeekday(c.visit!.date)} {formatDay(c.visit!.date)}
+                          {formatWeekday(visit.date)} {formatDay(visit.date)}
                         </span>
                       </li>
                     ))}

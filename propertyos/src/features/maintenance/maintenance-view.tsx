@@ -8,11 +8,11 @@ import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { FilterSelect, SearchInput, Segmented } from "@/components/ui/form";
 import { EmptyState, PageHeader, Panel } from "@/components/ui/panel";
-import { PriorityIcon, PriorityLabel, StatusIcon, StatusLabel } from "@/components/ui/status";
+import { PaymentBadge, PriorityIcon, PriorityLabel, StatusIcon, StatusLabel } from "@/components/ui/status";
 import { Table, Tbody, Td, Th } from "@/components/ui/table";
 import { useActions, useDemo } from "@/lib/demo-context";
 import { formatDate, money, plural, relativeDay } from "@/lib/format";
-import { byNewest, byPriority, contractorOf, fullAddress, isOpen, propertyOf } from "@/lib/selectors";
+import { byNewest, byPriority, caseCost, contractorOf, fullAddress, isOpen, paymentStage, propertyOf } from "@/lib/selectors";
 import { CASE_STATUSES, CATEGORIES, PRIORITIES, type CaseStatus, type MaintenanceCase } from "@/lib/types";
 import { StatusControl } from "./case-controls";
 import { CaseFormModal } from "./case-form";
@@ -63,7 +63,7 @@ function Cases({ params }: { params: URLSearchParams }) {
 
   const rows = useMemo(() => {
     const list = matching.filter((c) => (scope === "all" ? true : scope === "open" ? isOpen(c) : !isOpen(c)));
-    const cost = (c: MaintenanceCase) => c.finalCost ?? c.estimate ?? 0;
+    const cost = (c: MaintenanceCase) => caseCost(s, c) ?? c.estimate ?? 0;
     const compare = {
       priority: byPriority,
       reported: (a: MaintenanceCase, b: MaintenanceCase) => -byNewest(a, b),
@@ -71,7 +71,7 @@ function Cases({ params }: { params: URLSearchParams }) {
       status: (a: MaintenanceCase, b: MaintenanceCase) => CASE_STATUSES.indexOf(a.status) - CASE_STATUSES.indexOf(b.status) || byPriority(a, b),
     }[sort.key];
     return list.sort((a, b) => (sort.desc ? -1 : 1) * compare(a, b));
-  }, [matching, scope, sort]);
+  }, [s, matching, scope, sort]);
 
   const chooseStatus = (v: string) => {
     setStatus(v);
@@ -198,6 +198,8 @@ function CaseTable({ rows, sort, onSort }: { rows: MaintenanceCase[]; sort: { ke
         {rows.map((c) => {
           const p = propertyOf(s, c.propertyId);
           const contractor = contractorOf(s, c.contractorId);
+          const cost = caseCost(s, c);
+          const payment = paymentStage(s, c);
           return (
             <tr key={c.id} className="cursor-pointer hover:bg-canvas" onClick={() => router.push(`/app/maintenance/${c.id}`)}>
               <Td className="w-full md:w-auto">
@@ -214,14 +216,22 @@ function CaseTable({ rows, sort, onSort }: { rows: MaintenanceCase[]; sort: { ke
                       <span className="hidden lg:inline">, {c.category.toLowerCase()}</span>
                     </p>
                     <div className="mt-2 flex items-center justify-between gap-3 text-[13px] md:hidden">
-                      <StatusLabel status={c.status} />
-                      <span className="text-muted">{relativeDay(c.reportedAt, s.now)}</span>
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <StatusLabel status={c.status} />
+                        {payment && payment !== "Paid" ? <PaymentBadge stage={payment} /> : null}
+                      </span>
+                      <span className="shrink-0 text-muted">{relativeDay(c.reportedAt, s.now)}</span>
                     </div>
                   </div>
                 </div>
               </Td>
               <Td className="hidden md:table-cell">
                 <StatusControl item={c} />
+                {payment && payment !== "Paid" ? (
+                  <span className="mt-0.5 block">
+                    <PaymentBadge stage={payment} />
+                  </span>
+                ) : null}
               </Td>
               <Td className="hidden lg:table-cell">
                 <span className="text-ink">{p?.address}</span>
@@ -232,8 +242,11 @@ function CaseTable({ rows, sort, onSort }: { rows: MaintenanceCase[]; sort: { ke
                 <span title={formatDate(c.reportedAt)}>{relativeDay(c.reportedAt, s.now)}</span>
               </Td>
               <Td className="hidden text-right whitespace-nowrap tabular-nums md:table-cell">
-                {c.finalCost !== undefined ? (
-                  <span className="font-medium text-ink">{money(c.finalCost)}</span>
+                {cost !== undefined ? (
+                  <>
+                    <span className="font-medium text-ink">{money(cost)}</span>
+                    <span className="block text-xs text-muted">invoiced</span>
+                  </>
                 ) : c.estimate !== undefined ? (
                   <>
                     <span className="text-ink">{money(c.estimate)}</span>
@@ -310,8 +323,9 @@ function Board({ cases }: { cases: MaintenanceCase[] }) {
                     {c.title}
                   </Link>
                   <p className="mt-0.5 text-[13px] text-muted">{propertyOf(s, c.propertyId)?.address}</p>
-                  <div className="mt-2 border-t border-line pt-1.5">
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-1 border-t border-line pt-1.5">
                     <StatusControl item={c} />
+                    {c.status === "Completed" ? <PaymentBadge stage={paymentStage(s, c)!} /> : null}
                   </div>
                 </article>
               ))}

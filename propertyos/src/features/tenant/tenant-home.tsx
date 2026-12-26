@@ -1,13 +1,14 @@
 "use client";
 
-import { CalendarDays, ChevronRight, Home, Plus } from "lucide-react";
+import { CalendarDays, ChevronRight, CircleHelp, Home, Plus } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import { PropertyArt } from "@/components/brand/property-art";
-import { ButtonLink } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { useDemo } from "@/lib/demo-context";
 import { formatDate, formatLong, plural, relativeDay } from "@/lib/format";
-import { byNewest, contractorOf, isOpen, tenantStage, TENANT_STAGES, upcomingVisits } from "@/lib/selectors";
+import { awaitingFeedback, byNewest, contractorOf, isOpen, tenantStage, TENANT_STAGES, upcomingVisits } from "@/lib/selectors";
 import { LANDLORD, type MaintenanceCase } from "@/lib/types";
 import { StageBar } from "./tenant-progress";
 import { useTenantHome } from "./tenant-shell";
@@ -15,6 +16,7 @@ import { useTenantHome } from "./tenant-shell";
 export function TenantHome() {
   const s = useDemo();
   const home = useTenantHome();
+  const [allDone, setAllDone] = useState(false);
   if (!home) {
     return (
       <Panel>
@@ -25,7 +27,8 @@ export function TenantHome() {
   const mine = s.cases.filter((c) => c.propertyId === home.id && c.reportedBy === "tenant").sort(byNewest);
   const open = mine.filter(isOpen);
   const done = mine.filter((c) => !isOpen(c));
-  const visits = upcomingVisits(s).filter((c) => c.propertyId === home.id);
+  const visits = upcomingVisits(s).filter((v) => v.item.propertyId === home.id);
+  const check = done.filter((c) => awaitingFeedback(c, s.now));
 
   return (
     <div className="space-y-6">
@@ -41,16 +44,28 @@ export function TenantHome() {
         Report a problem
       </ButtonLink>
 
-      {visits.map((c) => (
-        <Link key={c.id} href={`/tenant/reports/${c.id}`} className="flex items-start gap-4 rounded-lg border border-accent-soft bg-accent-tint px-4 py-4 hover:border-accent">
+      {visits.map(({ item: c, visit }) => (
+        <Link key={visit.id} href={`/tenant/reports/${c.id}`} className="flex items-start gap-4 rounded-lg border border-accent-soft bg-accent-tint px-4 py-4 hover:border-accent">
           <CalendarDays className="mt-0.5 size-5 shrink-0 text-accent" strokeWidth={1.75} aria-hidden />
           <span className="min-w-0 flex-1">
             <span className="block font-semibold text-ink">
-              {formatLong(c.visit!.date)}, {c.visit!.window}
+              {formatLong(visit.date)}, {visit.window}
             </span>
             <span className="mt-0.5 block text-sm">
-              {contractorOf(s, c.visit!.contractorId)?.company} is visiting about: {c.title.toLowerCase()}
+              {contractorOf(s, visit.contractorId)?.company} is visiting about: {c.title.toLowerCase()}
             </span>
+            <span className="mt-1.5 block text-sm font-medium text-accent">{visit.tenantConfirmed ? "You have confirmed this time" : "Does this time work for you?"}</span>
+          </span>
+          <ChevronRight className="mt-0.5 size-5 shrink-0 text-muted" aria-hidden />
+        </Link>
+      ))}
+
+      {check.map((c) => (
+        <Link key={c.id} href={`/tenant/reports/${c.id}`} className="flex items-start gap-4 rounded-lg border border-line bg-surface px-4 py-4 shadow-raise hover:border-navy-300">
+          <CircleHelp className="mt-0.5 size-5 shrink-0 text-accent" strokeWidth={1.75} aria-hidden />
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold text-ink">Is it fixed?</span>
+            <span className="mt-0.5 block text-sm">{c.title}. Let your landlord know if it needs another look.</span>
           </span>
           <ChevronRight className="mt-0.5 size-5 shrink-0 text-muted" aria-hidden />
         </Link>
@@ -103,7 +118,12 @@ export function TenantHome() {
       {done.length ? (
         <section>
           <h2 className="mb-2.5 text-base font-semibold">Fixed</h2>
-          <Reports list={done.slice(0, 5)} />
+          <Reports list={allDone ? done : done.slice(0, 4)} />
+          {done.length > 4 ? (
+            <Button className="mt-3 h-11! w-full" onClick={() => setAllDone(!allDone)}>
+              {allDone ? "Show fewer" : `Show all ${done.length}`}
+            </Button>
+          ) : null}
         </section>
       ) : null}
     </div>

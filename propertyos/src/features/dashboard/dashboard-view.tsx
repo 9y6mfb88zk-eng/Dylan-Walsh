@@ -14,7 +14,8 @@ import { Badge, PriorityIcon, StatusLabel, TenancyBadge } from "@/components/ui/
 import { CaseFormModal } from "@/features/maintenance/case-form";
 import { useActions, useDemo } from "@/lib/demo-context";
 import { formatDay, formatLong, formatMonth, money, monthKey, plural, relativeDay } from "@/lib/format";
-import { byNewest, contractorOf, insights, isOpen, lastMonths, openCases, propertyOf, spendIn, upcomingVisits } from "@/lib/selectors";
+import { insights } from "@/lib/intelligence";
+import { byNewest, contractorOf, isOpen, lastMonths, openCases, propertyOf, spendIn, upcomingVisits } from "@/lib/selectors";
 import { LANDLORD } from "@/lib/types";
 
 const ACTIVITY = [
@@ -196,20 +197,20 @@ function Visits() {
     <Panel className="overflow-hidden">
       <PanelHeader title="Upcoming appointments" />
       <ul className="divide-y divide-line border-t border-line">
-        {visits.map((c) => (
-          <li key={c.id}>
+        {visits.map(({ item: c, visit }) => (
+          <li key={visit.id}>
             <Link href={`/app/maintenance/${c.id}`} className="flex items-center gap-3.5 px-4 py-3 hover:bg-canvas focus-visible:-outline-offset-2 sm:px-5">
               <span className="w-10 shrink-0 rounded-md border border-line py-1 text-center leading-none">
-                <span className="block text-[11px] text-muted">{formatMonth(c.visit!.date)}</span>
-                <span className="mt-0.5 block text-[15px] font-semibold text-ink">{formatDay(c.visit!.date)}</span>
+                <span className="block text-[11px] text-muted">{formatMonth(visit.date)}</span>
+                <span className="mt-0.5 block text-[15px] font-semibold text-ink">{formatDay(visit.date)}</span>
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium text-ink">{c.title}</span>
                 <span className="block truncate text-[13px] text-muted">
-                  {propertyOf(s, c.propertyId)?.address}, {contractorOf(s, c.visit!.contractorId)?.company}
+                  {propertyOf(s, c.propertyId)?.address}, {contractorOf(s, visit.contractorId)?.company}
                 </span>
                 <span className="block text-[13px] text-body">
-                  {relativeDay(c.visit!.date, s.now)}, {c.visit!.window}
+                  {relativeDay(visit.date, s.now)}, {visit.window}
                 </span>
               </span>
             </Link>

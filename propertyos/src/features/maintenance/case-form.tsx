@@ -9,7 +9,7 @@ import { Modal } from "@/components/ui/modal";
 import { useActions, useDemo } from "@/lib/demo-context";
 import { fullAddress } from "@/lib/selectors";
 import { analyseReport } from "@/lib/triage";
-import { CATEGORIES, PRIORITIES, type Category, type Priority } from "@/lib/types";
+import { AREAS, CATEGORIES, PRIORITIES, type Area, type Category, type Priority } from "@/lib/types";
 
 export interface CaseDraft {
   title?: string;
@@ -17,6 +17,9 @@ export interface CaseDraft {
   propertyId?: string;
   category?: Category;
   priority?: Priority;
+  area?: Area;
+  /** The property intelligence finding this case will look into. */
+  fromFinding?: string;
 }
 
 export function CaseFormModal({ draft, onClose }: { draft?: CaseDraft; onClose: () => void }) {
@@ -30,6 +33,7 @@ export function CaseFormModal({ draft, onClose }: { draft?: CaseDraft; onClose: 
     propertyId: draft?.propertyId ?? "",
     category: draft?.category ?? ("" as Category | ""),
     priority: draft?.priority ?? ("Medium" as Priority),
+    area: draft?.area ?? ("" as Area | ""),
     estimate: "",
   });
   const [tried, setTried] = useState(false);
@@ -40,6 +44,7 @@ export function CaseFormModal({ draft, onClose }: { draft?: CaseDraft; onClose: 
     title: form.title.trim() ? undefined : "Enter a short title",
     propertyId: form.propertyId ? undefined : "Choose a property",
     category: form.category ? undefined : "Choose a category",
+    area: form.area ? undefined : "Choose an area",
     estimate: form.estimate && !(Number(form.estimate) >= 0) ? "Enter an amount in pounds" : undefined,
   };
   const show = <K extends keyof typeof errors>(k: K) => (tried ? errors[k] : undefined);
@@ -50,7 +55,7 @@ export function CaseFormModal({ draft, onClose }: { draft?: CaseDraft; onClose: 
       setSuggested("There is not enough detail to suggest a category. Add more to the description and try again.");
       return;
     }
-    set({ category: r.category, priority: r.priority, title: form.title.trim() || makeShort(form.description) });
+    set({ category: r.category, priority: r.priority, area: r.area ?? form.area, title: form.title.trim() || makeShort(form.description) });
     setSuggested(`Suggested ${r.category.toLowerCase()}, ${r.priority.toLowerCase()} priority. ${r.priorityReason}`);
   };
 
@@ -82,6 +87,8 @@ export function CaseFormModal({ draft, onClose }: { draft?: CaseDraft; onClose: 
             propertyId: form.propertyId,
             category: form.category as Category,
             priority: form.priority,
+            area: form.area as Area,
+            fromFinding: draft?.fromFinding,
             estimate: form.estimate ? Number(form.estimate) : undefined,
             reportedBy: "landlord",
           });
@@ -110,7 +117,7 @@ export function CaseFormModal({ draft, onClose }: { draft?: CaseDraft; onClose: 
         <div className="flex flex-col items-start gap-2 sm:col-span-2">
           <Button size="sm" onClick={suggest} disabled={!form.title.trim() && !form.description.trim()}>
             <Sparkles className="size-4 text-accent" aria-hidden />
-            Suggest category and priority
+            Suggest category, area and priority
           </Button>
           <p role="status" className="text-[13px] text-muted">
             {suggested}
@@ -121,6 +128,16 @@ export function CaseFormModal({ draft, onClose }: { draft?: CaseDraft; onClose: 
             <Select {...p} value={form.category} onChange={(e) => set({ category: e.target.value as Category })}>
               <option value="">Choose a category</option>
               {CATEGORIES.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </Select>
+          )}
+        </Field>
+        <Field label="Area" error={show("area")}>
+          {(p) => (
+            <Select {...p} value={form.area} onChange={(e) => set({ area: e.target.value as Area })}>
+              <option value="">Choose an area</option>
+              {AREAS.map((c) => (
                 <option key={c}>{c}</option>
               ))}
             </Select>

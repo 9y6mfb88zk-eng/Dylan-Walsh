@@ -1,7 +1,8 @@
 import { buildSeed } from "./seed";
 import {
   LANDLORD,
-  type CaseEvent,
+  type Area,
+  type Availability,
   type CaseStatus,
   type Category,
   type Contractor,
@@ -12,13 +13,14 @@ import {
   type Priority,
   type Property,
   type PropertyDocument,
-  type Visit,
 } from "./types";
-import { formatShort, money } from "./format";
+import { addDays, money } from "./format";
+import * as flow from "./workflow";
 
 /**
  * In-memory store for the prototype. Every change the UI makes goes through `actions`,
  * so a later phase can replace these functions with API calls one at a time.
+ * The rules for moving a case forward live in `workflow.ts`.
  * Nothing is written to disk or sent over the network. Refreshing the page resets it.
  */
 
@@ -27,11 +29,13 @@ export interface NewCase {
   description: string;
   propertyId: string;
   category: Category;
+  area: Area;
   priority: Priority;
   reportedBy: "tenant" | "landlord";
-  access?: string;
+  availability?: Availability;
   photos?: Photo[];
   estimate?: number;
+  fromFinding?: string;
 }
 
 export interface Toast {
@@ -51,24 +55,22 @@ export function createDemoStore(now: string) {
   };
   const uid = (prefix: string) => `${prefix}-${++counter}`;
   const stamp = () => new Date().toISOString();
+  const me = (): flow.Step => ({ at: stamp(), by: LANDLORD.name });
 
   const contractor = (id?: string) => state.contractors.find((c) => c.id === id);
   const property = (id: string) => state.properties.find((p) => p.id === id);
   const find = (id: string) => state.cases.find((c) => c.id === id);
+  const tenant = (c: MaintenanceCase): flow.Step => ({ at: stamp(), by: property(c.propertyId)?.tenantName ?? "Tenant" });
 
-  const log = (kind: CaseEvent["kind"], text: string, author = LANDLORD.name, tenantVisible = false): CaseEvent => ({
-    id: uid("ev"),
-    at: stamp(),
-    kind,
-    text,
-    author,
-    tenantVisible,
-  });
-
-  const patchCase = (id: string, patch: Partial<MaintenanceCase>, ...events: CaseEvent[]) =>
-    set({
-      cases: state.cases.map((c) => (c.id === id ? { ...c, ...patch, events: [...c.events, ...events] } : c)),
-    });
+  /** Runs a workflow step on one case. Returns false when nothing changed. */
+  const update = (id: string, step: (c: MaintenanceCase) => MaintenanceCase) => {
+    const current = find(id);
+    if (!current) return false;
+    const next = step(current);
+    if (next === current) return false;
+    set({ cases: state.cases.map((c) => (c.id === id ? next : c)) });
+    return true;
+  };
 
   const notify = (kind: Notification["kind"], title: string, body: string, href: string) =>
     set({ notifications: [{ id: uid("nt"), kind, title, body, href, at: stamp(), read: false }, ...state.notifications] });
@@ -92,11 +94,26 @@ export function createDemoStore(now: string) {
       toast("Demo data reset");
     },
 
-    saveProperty(input: Omit<Property, "id">, id?: string) {
-      const saved = { ...input, id: id ?? uid("prop") };
-      set({ properties: id ? state.properties.map((p) => (p.id === id ? saved : p)) : [saved, ...state.properties] });
-      toast(id ? "Property updated" : `${input.address} added`);
+    /* Properties */
+    saveProperty(input: Omit<Property, "id" | "managedSince" | "dates">, id?: string) {
+      const before = id ? property(id) : undefined;
+      const saved: Property = { ...input, id: id ?? uid("prop"), managedSince: before?.managedSince ?? stamp(), dates: before?.dates ?? [] };
+      set({ properties: before ? state.properties.map((p) => (p.id === id ? saved : p)) : [saved, ...state.properties] });
+      toast(before ? "Property updated" : `${input.address} added`);
       return saved.id;
+    },
+    addPropertyDate(id: string, label: string, date: string) {
+      set({ properties: state.properties.map((p) => (p.id === id ? { ...p, dates: [...p.dates, { id: uid("date"), label, date }] } : p)) });
+      toast("Date added");
+    },
+    removePropertyDate(id: string, dateId: string) {
+      set({ properties: state.properties.map((p) => (p.id === id ? { ...p, dates: p.dates.filter((d) => d.id !== dateId) } : p)) });
+      toast("Date removed");
+    },
+    toggleFinding(id: string) {
+      const done = state.reviewedFindings.includes(id);
+      set({ reviewedFindings: done ? state.reviewedFindings.filter((f) => f !== id) : [...state.reviewedFindings, id] });
+      toast(done ? "Moved back to review" : "Marked as reviewed");
     },
 
     saveContractor(input: Omit<Contractor, "id">, id?: string) {
@@ -106,20 +123,13 @@ export function createDemoStore(now: string) {
       return saved.id;
     },
 
+    /* Cases */
     addCase(input: NewCase) {
-      const next = Math.max(1000, ...state.cases.map((c) => Number(c.id.slice(3)))) + 1;
-      const id = `PM-${next}`;
+      const id = `PM-${Math.max(1000, ...state.cases.map((c) => Number(c.id.slice(3)))) + 1}`;
       const home = property(input.propertyId);
       const author = input.reportedBy === "tenant" ? (home?.tenantName ?? "Tenant") : LANDLORD.name;
-      const created: MaintenanceCase = {
-        ...input,
-        id,
-        photos: input.photos ?? [],
-        status: "New",
-        reportedAt: stamp(),
-        quotes: [],
-        events: [log("report", input.reportedBy === "tenant" ? "Issue reported" : "Case created", author, true)],
-      };
+      const at = stamp();
+      const created = flow.opened({ ...input, id, photos: input.photos ?? [], reportedAt: at }, { at, by: author });
       set({ cases: [...state.cases, created] });
       if (input.reportedBy === "tenant") {
         notify("case", `New report from ${author}`, `${input.title}, ${home?.address ?? ""}`, `/app/maintenance/${id}`);
@@ -128,137 +138,108 @@ export function createDemoStore(now: string) {
       }
       return id;
     },
-
     setStatus(id: string, status: CaseStatus) {
-      const current = find(id);
-      if (!current || current.status === status) return;
-      patchCase(
-        id,
-        { status, completedAt: status === "Completed" ? stamp() : undefined },
-        log("status", status === "Completed" ? "Work completed" : status === "In progress" ? "Work started" : `Moved to ${status}`, LANDLORD.name, true),
-      );
-      toast(`${id} moved to ${status}`);
+      if (update(id, (c) => flow.changeStatus(c, me(), status, state.contractors))) toast(status === "Completed" ? "Repair completed" : `${id} moved to ${status}`);
     },
-
     setPriority(id: string, priority: Priority) {
-      if (find(id)?.priority === priority) return;
-      patchCase(id, { priority }, log("status", `Priority changed to ${priority}`));
-      toast(`Priority set to ${priority}`);
+      const changed = update(id, (c) => (c.priority === priority ? c : flow.amend(c, me(), { priority }, `Priority changed from ${c.priority} to ${priority}`)));
+      if (changed) toast(`Priority set to ${priority}`);
     },
-
     setCategory(id: string, category: Category) {
-      if (find(id)?.category === category) return;
-      patchCase(id, { category }, log("status", `Category changed to ${category}`));
-      toast(`Category set to ${category}`);
+      const changed = update(id, (c) => (c.category === category ? c : flow.amend(c, me(), { category }, `Category changed from ${c.category} to ${category}`)));
+      if (changed) toast(`Category set to ${category}`);
     },
-
     setEstimate(id: string, estimate?: number) {
-      if (find(id)?.estimate === estimate) return;
-      patchCase(id, { estimate });
-      toast("Estimate updated");
+      const text = estimate === undefined ? "Estimate removed" : `Estimate set to ${money(estimate)}`;
+      if (update(id, (c) => (c.estimate === estimate ? c : flow.amend(c, me(), { estimate }, text)))) toast("Estimate updated");
     },
-
     assign(id: string, contractorId?: string) {
-      const current = find(id);
-      if (!current || current.contractorId === contractorId) return;
-      const company = contractor(contractorId)?.company;
-      patchCase(id, { contractorId }, log("assign", company ? `${company} assigned` : "Contractor removed", LANDLORD.name, Boolean(company)));
-      toast(company ? `${company} assigned` : "Contractor removed");
+      const chosen = contractor(contractorId);
+      if (update(id, (c) => flow.assign(c, me(), chosen))) toast(chosen ? `${chosen.company} assigned` : "Contractor removed");
     },
-
     addNote(id: string, text: string, tenantVisible: boolean, author = LANDLORD.name) {
-      patchCase(id, {}, log(tenantVisible ? "message" : "note", text, author, tenantVisible));
-      if (author !== LANDLORD.name) {
-        notify("case", `Message from ${author}`, find(id)?.title ?? "", `/app/maintenance/${id}`);
-      }
+      update(id, (c) => flow.say(c, { at: stamp(), by: author }, text, tenantVisible));
+      if (author !== LANDLORD.name) notify("case", `Message from ${author}`, find(id)?.title ?? "", `/app/maintenance/${id}`);
     },
-
     addQuote(id: string, contractorId: string, amount: number, notes?: string) {
-      const current = find(id);
-      if (!current) return;
-      const early = current.status === "New" || current.status === "Under review";
-      patchCase(
-        id,
-        {
-          contractorId: current.contractorId ?? contractorId,
-          status: early ? "Awaiting quotation" : current.status,
-          quotes: [...current.quotes, { id: uid("qt"), contractorId, amount, notes, status: "Pending", receivedAt: stamp() }],
-        },
-        log("quote", `Quotation received for ${money(amount)}`, contractor(contractorId)?.company),
-      );
-      toast("Quotation recorded");
+      const from = contractor(contractorId);
+      if (from && update(id, (c) => flow.receiveQuote(c, me(), from, amount, notes))) toast("Quotation recorded");
     },
-
     decideQuote(id: string, quoteId: string, approve: boolean) {
-      const current = find(id);
-      const quote = current?.quotes.find((q) => q.id === quoteId);
-      if (!current || !quote) return;
-      const beforeApproval = ["New", "Under review", "Awaiting quotation"].includes(current.status);
-      patchCase(
-        id,
-        {
-          quotes: current.quotes.map((q) =>
-            q.id === quoteId
-              ? { ...q, status: approve ? "Approved" : "Declined" }
-              : approve && q.status !== "Declined" ? { ...q, status: "Declined" } : q,
-          ),
-          contractorId: approve ? quote.contractorId : current.contractorId,
-          status: approve && beforeApproval ? "Approved" : current.status,
-        },
-        log("quote", `Quotation for ${money(quote.amount)} ${approve ? "approved" : "declined"}`),
-      );
+      const quote = find(id)?.quotes.find((q) => q.id === quoteId);
+      update(id, (c) => (approve ? flow.approveQuote(c, me(), quoteId, contractor(quote?.contractorId)) : flow.declineQuote(c, me(), quoteId)));
       toast(approve ? "Quotation approved" : "Quotation declined");
     },
-
-    scheduleVisit(id: string, visit: Visit) {
-      const current = find(id);
-      if (!current) return;
-      const company = contractor(visit.contractorId)?.company ?? "contractor";
-      const started = ["In progress", "Completed"].includes(current.status);
-      patchCase(
-        id,
-        { visit, contractorId: visit.contractorId, status: started ? current.status : "Scheduled" },
-        log("visit", `Visit booked with ${company} for ${formatShort(visit.date)}, ${visit.window}`, LANDLORD.name, true),
-      );
-      toast("Visit booked");
+    scheduleVisit(id: string, visit: { contractorId: string; date: string; window: string }) {
+      const visitor = contractor(visit.contractorId);
+      if (visitor && update(id, (c) => flow.bookVisit(c, me(), visitor, visit.date, visit.window))) toast("Visit booked");
     },
 
-    completeCase(id: string, cost: number) {
-      const current = find(id);
-      if (!current) return;
+    /* Payment: received, then approved, then paid */
+    recordInvoice(caseId: string, input: { contractorId: string; amount: number; dueInDays: number }) {
+      const item = find(caseId);
+      if (!item) return;
+      const id = `INV-${Math.max(2000, ...state.invoices.map((i) => Number(i.id.slice(4)))) + 1}`;
       const at = stamp();
-      patchCase(
-        id,
-        { status: "Completed", completedAt: current.completedAt ?? at, finalCost: cost },
-        ...(current.status === "Completed" ? [] : [log("status", "Work completed", LANDLORD.name, true)]),
-        log("cost", `Final cost recorded: ${money(cost)}`),
-      );
-      if (cost > 0) {
-        const next = Math.max(2300, ...state.invoices.map((i) => Number(i.id.slice(4)))) + 1;
-        const due = new Date(Date.now() + 30 * 86_400_000).toISOString();
-        set({
-          invoices: [
-            ...state.invoices,
-            {
-              id: `INV-${next}`, caseId: id, propertyId: current.propertyId, contractorId: current.contractorId,
-              category: current.category, description: current.title, amount: cost, issuedAt: at, dueAt: due,
-            },
-          ],
-        });
-      }
-      toast(cost > 0 ? "Case completed and invoice added to Finance" : "Case completed");
+      set({
+        invoices: [
+          ...state.invoices,
+          {
+            id, caseId, propertyId: item.propertyId, contractorId: input.contractorId, category: item.category,
+            description: item.title, amount: input.amount, receivedAt: at, dueAt: addDays(at, input.dueInDays),
+          },
+        ],
+      });
+      update(caseId, (c) => flow.invoiceReceived(c, { at, by: contractor(input.contractorId)?.company ?? LANDLORD.name }, { id, amount: input.amount }));
+      toast(`${id} recorded, ready to approve`);
+    },
+    noCharge(caseId: string) {
+      if (update(caseId, (c) => flow.markNoCharge(c, me()))) toast("Closed with no charge");
+    },
+    approveInvoice(id: string) {
+      const invoice = state.invoices.find((i) => i.id === id);
+      if (!invoice || invoice.approvedAt) return;
+      const step = me();
+      set({ invoices: state.invoices.map((i) => (i.id === id ? { ...i, approvedAt: step.at } : i)) });
+      update(invoice.caseId, (c) => flow.invoiceApproved(c, step, invoice));
+      toast(`${id} approved for payment`);
+    },
+    payInvoice(id: string) {
+      const invoice = state.invoices.find((i) => i.id === id);
+      if (!invoice?.approvedAt || invoice.paidAt) return;
+      const step = me();
+      set({ invoices: state.invoices.map((i) => (i.id === id ? { ...i, paidAt: step.at } : i)) });
+      update(invoice.caseId, (c) => flow.invoicePaid(c, step, invoice));
+      toast(`${id} marked as paid`);
     },
 
-    payInvoice(id: string) {
-      set({ invoices: state.invoices.map((i) => (i.id === id ? { ...i, paidAt: stamp() } : i)) });
-      toast(`${id} marked as paid`);
+    /* Tenant */
+    confirmVisit(id: string) {
+      const item = find(id);
+      if (!item || !update(id, (c) => flow.confirmVisit(c, tenant(c)))) return;
+      notify("visit", `${tenant(item).by} confirmed the visit`, item.title, `/app/maintenance/${id}`);
+    },
+    offerTimes(id: string, availability: Availability, summary: string) {
+      const item = find(id);
+      if (!item) return;
+      update(id, (c) => flow.say({ ...c, availability }, tenant(c), `I can't make that time. ${summary}`, true));
+      notify("visit", `${tenant(item).by} asked for another time`, item.title, `/app/maintenance/${id}`);
+    },
+    sendFeedback(id: string, fixed: boolean, text?: string) {
+      const item = find(id);
+      if (!item) return;
+      update(id, (c) => {
+        let next = flow.feedback(c, tenant(c), fixed ? "fixed" : "problem");
+        if (text) next = flow.say(next, tenant(c), text, true);
+        return fixed ? next : flow.changeStatus(next, tenant(c), "Under review");
+      });
+      notify("case", fixed ? `${tenant(item).by} confirmed a repair` : `${tenant(item).by} says a repair needs another look`, item.title, `/app/maintenance/${id}`);
     },
 
     addDocument(input: Omit<PropertyDocument, "id" | "uploadedAt">) {
       set({ documents: [{ ...input, id: uid("doc"), uploadedAt: stamp() }, ...state.documents] });
       toast(`${input.name} added`);
     },
-
     removeDocument(id: string) {
       const target = state.documents.find((d) => d.id === id);
       if (target?.url) URL.revokeObjectURL(target.url);

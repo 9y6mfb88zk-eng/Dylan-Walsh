@@ -1,24 +1,36 @@
 import { addDays, isoDate } from "./format";
-import type {
-  CaseEvent,
-  Category,
-  Contractor,
-  DemoState,
-  DocumentCategory,
-  Invoice,
-  MaintenanceCase,
-  Notification,
-  Priority,
-  Property,
-  PropertyDocument,
+import { HISTORY } from "./seed-history";
+import {
+  LANDLORD,
+  type Contractor,
+  type DemoState,
+  type DocumentCategory,
+  type Invoice,
+  type MaintenanceCase,
+  type Notification,
+  type Property,
+  type PropertyDocument,
 } from "./types";
+import * as flow from "./workflow";
 
 /**
  * Fictional demonstration data. Phone numbers use the ranges Ofcom reserves for drama,
  * and email addresses use the reserved .example domain.
  */
 
-const properties: Property[] = [
+/** Months of records held for each property, and when its boiler is next due a service. */
+const RECORDS: Record<string, { months: number; boiler?: number; occupants?: number }> = {
+  p1: { months: 36, boiler: 74, occupants: 3 },
+  p2: { months: 34, boiler: 12, occupants: 3 },
+  p3: { months: 30, boiler: 201, occupants: 2 },
+  p4: { months: 36, boiler: 38, occupants: 5 },
+  p5: { months: 27, occupants: 2 },
+  p6: { months: 33, occupants: 1 },
+  p7: { months: 28, boiler: 351, occupants: 2 },
+  p8: { months: 21, boiler: 118 },
+};
+
+const properties: Omit<Property, "managedSince" | "dates">[] = [
   { id: "p1", address: "24 Victoria Road", city: "Manchester", postcode: "M14", type: "Terraced house", bedrooms: 3, bathrooms: 1, rent: 1250, tenancy: "Let", tenantName: "Amelia Hart", tenantEmail: "amelia.hart@mail.example", tenantPhone: "07700 900142" },
   { id: "p2", address: "8 Park Avenue", city: "Leeds", postcode: "LS8", type: "Semi-detached house", bedrooms: 3, bathrooms: 1, rent: 1195, tenancy: "Let", tenantName: "Daniel Okafor", tenantEmail: "d.okafor@mail.example", tenantPhone: "07700 900318" },
   { id: "p3", address: "16 Station Road", city: "Preston", postcode: "PR1", type: "Terraced house", bedrooms: 2, bathrooms: 1, rent: 795, tenancy: "Let", tenantName: "Sofia Marsh", tenantEmail: "sofia.marsh@mail.example", tenantPhone: "07700 900457" },
@@ -41,308 +53,242 @@ const contractors: Contractor[] = [
   { id: "c9", name: "Nathan Osei", company: "Osei Gas & Heating", trade: "Heating engineer", phone: "0161 496 0846", email: "nathan@oseiheating.example", area: "Greater Manchester and Preston", status: "Available" },
 ];
 
-/** Completed work: [months ago, day of month, property, category, title, contractor, cost, days taken, priority] */
-type Past = [number, number, string, Category, string, string, number, number, Priority];
-const history: Past[] = [
-  [11, 6, "p2", "Heating", "Boiler losing pressure", "c3", 185, 3, "High"],
-  [11, 14, "p6", "Plumbing", "Blocked kitchen sink", "c1", 95, 2, "Medium"],
-  [11, 20, "p4", "Electrical", "Outside light not working", "c7", 110, 6, "Low"],
-  [10, 9, "p1", "Damp and ventilation", "Condensation in back bedroom", "c4", 240, 9, "Medium"],
-  [10, 17, "p7", "Plumbing", "Toilet cistern constantly filling", "c8", 88, 3, "Medium"],
-  [9, 4, "p3", "Roofing", "Blocked rear gutter", "c5", 145, 7, "Medium"],
-  [9, 12, "p5", "Electrical", "Hallway lights tripping", "c2", 165, 2, "High"],
-  [9, 21, "p1", "General repairs", "Loose stair handrail", "c4", 85, 5, "Medium"],
-  [8, 7, "p4", "Heating", "Radiator cold in main bedroom", "c9", 120, 4, "Medium"],
-  [8, 15, "p8", "General repairs", "Replace worn hallway carpet", "c4", 460, 10, "Low"],
-  [7, 5, "p6", "Locks and security", "Door entry handset faulty", "c6", 135, 4, "Medium"],
-  [7, 13, "p3", "Plumbing", "Leaking washing machine valve", "c1", 105, 2, "High"],
-  [7, 23, "p7", "General repairs", "Broken garden gate hinge", "c4", 65, 8, "Low"],
-  [6, 8, "p4", "Roofing", "Chimney flashing repair", "c5", 690, 12, "Medium"],
-  [6, 18, "p5", "Plumbing", "Shower tray seal failed", "c8", 175, 5, "Medium"],
-  [5, 6, "p2", "General repairs", "Kitchen worktop joint lifting", "c4", 155, 7, "Low"],
-  [5, 16, "p1", "Electrical", "Smoke alarm replacement", "c2", 98, 1, "High"],
-  [5, 22, "p8", "Plumbing", "Outside tap split", "c1", 90, 6, "Low"],
-  [5, 25, "p3", "General repairs", "Bedroom door not closing", "c4", 55, 2, "Low"],
-  [4, 9, "p2", "Heating", "No hot water in the mornings", "c3", 265, 3, "High"],
-  [4, 13, "p6", "Plumbing", "Slow bathroom drain", "c1", 80, 3, "Medium"],
-  [4, 19, "p4", "General repairs", "Patio door runner replaced", "c4", 210, 9, "Medium"],
-  [4, 23, "p7", "Electrical", "Doorbell not working", "c2", 60, 4, "Low"],
-  [3, 5, "p7", "Roofing", "Slipped slates at rear", "c5", 385, 8, "Medium"],
-  [3, 9, "p1", "Plumbing", "Radiator valve weeping", "c1", 90, 3, "Medium"],
-  [3, 14, "p3", "Damp and ventilation", "Mould around bathroom window", "c4", 180, 10, "Medium"],
-  [3, 21, "p6", "Electrical", "Cooker switch replaced", "c2", 115, 3, "Medium"],
-  [3, 24, "p5", "Locks and security", "Window latch broken", "c6", 70, 3, "Medium"],
-  [2, 8, "p1", "Plumbing", "Bathroom basin waste leaking", "c1", 130, 2, "Medium"],
-  [2, 10, "p7", "General repairs", "Loose bannister rail", "c4", 65, 4, "Medium"],
-  [2, 12, "p2", "Heating", "Boiler shutting down overnight", "c3", 310, 4, "High"],
-  [2, 19, "p5", "General repairs", "Kitchen cupboard doors rehung", "c4", 95, 6, "Low"],
-  [2, 24, "p8", "Electrical", "Consumer unit upgrade", "c7", 540, 5, "Medium"],
-  [2, 25, "p4", "Plumbing", "Garden tap leaking", "c1", 75, 2, "Low"],
-  [1, 6, "p4", "Plumbing", "En suite toilet not flushing", "c1", 125, 2, "High"],
-  [1, 8, "p2", "Electrical", "Landing light not working", "c2", 70, 3, "Low"],
-  [1, 11, "p3", "Heating", "Thermostat not responding", "c9", 160, 4, "Medium"],
-  [1, 14, "p1", "General repairs", "Kitchen drawer runner broken", "c4", 45, 5, "Low"],
-  [1, 18, "p7", "Damp and ventilation", "Kitchen extractor replaced", "c4", 190, 7, "Medium"],
-  [1, 23, "p6", "Plumbing", "Leak beneath bath", "c1", 285, 3, "Urgent"],
-];
+const BUFFER_MINUTES = 20;
 
 export function buildSeed(now: string): DemoState {
   const [year, month, today] = isoDate(now).split("-").map(Number);
 
-  /** A date `monthsAgo` before this month, never later than now. */
-  const inMonth = (monthsAgo: number, day: number, hour = 10) =>
-    new Date(Date.UTC(year, month - 1 - monthsAgo, monthsAgo === 0 ? Math.min(day, today) : day, hour)).toISOString();
+  /** A time on a given day, `monthsAgo` before this month. Days in this month never pass today. */
+  const inMonth = (monthsAgo: number, day: number, hour = 10, minute = 0) =>
+    new Date(Date.UTC(year, month - 1 - monthsAgo, monthsAgo === 0 ? Math.min(day, today) : day, hour, minute)).toISOString();
 
-  /** `n` days from today at a set hour. Visits avoid weekends. */
+  /** `n` days from today at a set time. */
   const day = (n: number, hour = 9, minute = 0) => new Date(Date.UTC(year, month - 1, today + n, hour, minute)).toISOString();
-  const past = (n: number, hour = 9, minute = 0) => {
+
+  /** `n` days ago, but never in the future if the app is opened early in the morning. */
+  const latest = new Date(Date.parse(now) - BUFFER_MINUTES * 60_000).toISOString();
+  const ago = (n: number, hour = 9, minute = 0) => {
     const at = day(-n, hour, minute);
-    return at < now ? at : new Date(Date.parse(now) - 20 * 60_000).toISOString();
+    return at < latest ? at : latest;
   };
   const workday = (n: number) => {
-    let at = day(n, 12);
-    while ([0, 6].includes(new Date(at).getUTCDay())) at = addDays(at, 1);
+    // Counts working days, so two different offsets never land on the same Monday.
+    let at = day(0, 12);
+    for (let left = n; left > 0; ) {
+      at = addDays(at, 1);
+      if (![0, 6].includes(new Date(at).getUTCDay())) left -= 1;
+    }
     return at;
   };
+  const sameDay = (iso: string, hour: number, minute = 0) => {
+    const d = new Date(iso);
+    d.setUTCHours(hour, minute, 0, 0);
+    return d.toISOString();
+  };
 
-  let eventCount = 0;
-  const event = (at: string, kind: CaseEvent["kind"], author: string, text: string, tenantVisible = false): CaseEvent => ({
-    id: `e${++eventCount}`,
-    at,
-    kind,
-    author,
-    text,
-    tenantVisible,
+  const props: Property[] = properties.map((p) => {
+    const r = RECORDS[p.id];
+    const managedSince = inMonth(r.months, 1);
+    const base = { ...p, managedSince, dates: [], boilerServiceDue: r.boiler ? day(r.boiler, 12) : undefined };
+    if (p.tenancy === "Vacant") return base;
+    return {
+      ...base,
+      occupants: r.occupants,
+      deposit: Math.floor((p.rent * 12) / 52) * 5,
+      tenancyStart: managedSince,
+      tenancyEnd: p.tenancy === "Notice given" ? day(24) : undefined,
+    };
   });
+  const tenantOf = (id: string) => props.find((p) => p.id === id)?.tenantName ?? LANDLORD.name;
+  const firm = (id: string) => contractors.find((c) => c.id === id)!;
+  const me = (at: string): flow.Step => ({ at, by: LANDLORD.name });
 
-  const props = properties.map((p, i) =>
-    p.tenancy === "Vacant"
-      ? p
-      : { ...p, tenancyStart: inMonth(13 + ((i * 7) % 22), 1), tenancyEnd: p.tenancy === "Notice given" ? day(24) : undefined },
-  );
-  const byId = new Map(props.map((p) => [p.id, p]));
-  const tenantOf = (id: string) => byId.get(id)?.tenantName ?? "Rebecca Lawson";
-  const companyOf = (id: string) => contractors.find((c) => c.id === id)?.company ?? "";
-
-  let number = 1001;
+  let caseNumber = 1001;
+  let invoiceNumber = 2001;
   const cases: MaintenanceCase[] = [];
   const invoices: Invoice[] = [];
 
-  history.forEach(([monthsAgo, dom, propertyId, category, title, contractorId, cost, taken, priority], i) => {
-    const reportedAt = inMonth(monthsAgo, dom, 8 + (i % 9));
-    // Seeded jobs finish inside their own month, so costs land where they were reported.
-    const completedAt = addDays(reportedAt, Math.min(taken, 28 - dom));
-    const id = `PM-${number++}`;
-    const tenant = tenantOf(propertyId);
-    cases.push({
-      id,
-      title,
-      description: `${title}. Reported and resolved in the usual way.`,
-      propertyId,
-      category,
-      priority,
-      status: "Completed",
-      reportedAt,
-      reportedBy: propertyId === "p8" ? "landlord" : "tenant",
-      completedAt,
-      contractorId,
-      estimate: Math.round(cost / 10) * 10,
-      finalCost: cost,
-      quotes: [],
-      photos: [],
-      events: [
-        event(reportedAt, "report", tenant, "Issue reported", true),
-        event(addDays(reportedAt, Math.min(1, taken)), "assign", "Rebecca Lawson", `${companyOf(contractorId)} assigned`, true),
-        event(completedAt, "status", "Rebecca Lawson", "Work completed", true),
-      ],
-    });
-    const outstanding = i >= history.length - 3;
-    const issuedAt = outstanding ? past([26, 12, 6][i - (history.length - 3)]) : addDays(completedAt, 1);
-    const dueAt = addDays(issuedAt, outstanding ? [14, 30, 30][i - (history.length - 3)] : 30);
-    invoices.push({
-      id: `INV-${2201 + i}`,
-      caseId: id,
-      propertyId,
-      contractorId,
-      category,
-      description: title,
-      amount: cost,
-      issuedAt,
-      dueAt,
-      paidAt: outstanding ? undefined : addDays(issuedAt, 5 + (i % 7)),
-    });
-  });
-
-  const live = (c: Omit<MaintenanceCase, "id" | "photos" | "quotes"> & Partial<Pick<MaintenanceCase, "quotes">>) => {
-    const id = `PM-${number++}`;
-    cases.push({ id, photos: [], quotes: [], ...c });
-    return id;
+  const open = (c: Pick<MaintenanceCase, "title" | "description" | "propertyId" | "category" | "area" | "priority"> & Partial<MaintenanceCase>, at: string) => {
+    const reportedBy = c.reportedBy ?? (tenantOf(c.propertyId) === LANDLORD.name ? "landlord" : "tenant");
+    return flow.opened({ photos: [], ...c, id: `PM-${caseNumber++}`, reportedBy, reportedAt: at }, { at, by: reportedBy === "tenant" ? tenantOf(c.propertyId) : LANDLORD.name });
   };
 
-  // Work completed this month, so the current month has spending of its own.
-  (
-    [
-      [3, "p5", "Plumbing", "Kitchen tap replaced", "c8", 118, "Medium"],
-      [6, "p1", "Locks and security", "Back door handle loose", "c6", 85, "Medium"],
-      [9, "p7", "Heating", "Annual boiler service", "c3", 95, "Low"],
-      [14, "p4", "Electrical", "Bathroom light flickering", "c7", 142, "High"],
-    ] as const
-  ).forEach(([dom, propertyId, category, title, contractorId, cost, priority], i) => {
-    const completedAt = inMonth(0, dom, 7);
-    const reportedAt = addDays(completedAt, -3);
-    const id = live({
-      title,
-      description: `${title}. Reported and resolved in the usual way.`,
-      propertyId,
-      category,
-      priority,
-      status: "Completed",
-      reportedAt,
-      reportedBy: "tenant",
-      completedAt,
-      contractorId,
-      estimate: Math.round(cost / 10) * 10,
-      finalCost: cost,
-      events: [
-        event(reportedAt, "report", tenantOf(propertyId), "Issue reported", true),
-        event(completedAt, "status", "Rebecca Lawson", "Work completed", true),
-      ],
-    });
+  /** Adds the invoice to the ledger and its steps to the case history. */
+  const bill = (c: MaintenanceCase, amount: number, receivedAt: string, approvedAt?: string, paidAt?: string, terms = 30) => {
+    const id = `INV-${invoiceNumber++}`;
     invoices.push({
-      id: `INV-${2301 + i}`,
-      caseId: id,
-      propertyId,
-      contractorId,
-      category,
-      description: title,
-      amount: cost,
-      issuedAt: completedAt,
-      dueAt: addDays(completedAt, 30),
-      paidAt: i < 2 ? completedAt : undefined,
+      id, caseId: c.id, propertyId: c.propertyId, contractorId: c.contractorId, category: c.category, description: c.title, amount,
+      receivedAt, dueAt: addDays(receivedAt, terms), approvedAt, paidAt,
     });
+    let next = flow.invoiceReceived(c, { at: receivedAt, by: firm(c.contractorId!).company }, { id, amount });
+    if (approvedAt) next = flow.invoiceApproved(next, me(approvedAt), { id });
+    if (paidAt) next = flow.invoicePaid(next, me(paidAt), { id });
+    return next;
+  };
+
+  const repair = (job: (typeof HISTORY)[number], reportDay: string, doneDay: string) => {
+    const [, , propertyId, category, area, title, contractorId, cost, , priority] = job;
+    const quoted = cost >= 100;
+    let c = open({ title, description: `${title}. ${area}.`, propertyId, category, area, priority, estimate: Math.round(cost / 10) * 10 }, sameDay(reportDay, 8, 10));
+    c = flow.review(c, me(sameDay(reportDay, 9, 5)));
+    c = flow.assign(c, me(sameDay(reportDay, 9, 20)), firm(contractorId));
+    if (quoted) {
+      c = flow.askForQuote(c, me(sameDay(reportDay, 9, 25)));
+      c = flow.receiveQuote(c, me(sameDay(reportDay, 13)), firm(contractorId), cost);
+      c = flow.approveQuote(c, me(sameDay(reportDay, 14, 30)), c.quotes[0].id);
+    }
+    c = flow.bookVisit(c, me(sameDay(reportDay, 15)), firm(contractorId), sameDay(doneDay, 12), "08:00 to 10:00");
+    c = flow.start(c, me(sameDay(doneDay, 9, 15)));
+    return flow.complete(c, me(sameDay(doneDay, 11, 40)));
+  };
+
+  // Oldest first, so case numbers run in date order.
+  const jobs = HISTORY.toSorted((a, b) => b[0] - a[0] || a[1] - b[1]);
+  jobs.forEach((job, i) => {
+    const [monthsAgo, dom, , , , , , cost, days] = job;
+    const reportDay = inMonth(monthsAgo, dom);
+    // Finished and invoiced inside the month it was reported, so monthly totals are easy to follow.
+    const doneDay = inMonth(monthsAgo, Math.min(dom + days, 27));
+    const received = sameDay(doneDay, 16);
+    const late = job[5] === "Thermostat not responding";
+    const paid = addDays(received, 4 + (i % 5));
+    let c = repair(job, reportDay, doneDay);
+    c = late ? bill(c, cost, received, addDays(received, 1), undefined, 10) : bill(c, cost, received, addDays(received, 1), paid < latest ? paid : latest);
+    cases.push(c);
   });
 
-  live({
+  // The latest finished repairs, one at each stage of payment.
+  const recent: [number, (typeof HISTORY)[number], "paid" | "approved" | "received" | "none"][] = [
+    [3, [0, 0, "p5", "Plumbing", "Kitchen", "Kitchen tap replaced", "c8", 118, 0, "Medium"], "paid"],
+    [6, [0, 0, "p1", "Locks and security", "Kitchen", "Back door handle loose", "c6", 85, 0, "Medium"], "paid"],
+    [9, [0, 0, "p7", "Heating", "Whole home", "Annual boiler service", "c3", 95, 0, "Low"], "approved"],
+    [14, [0, 0, "p4", "Electrical", "Bathroom", "Bathroom light flickering", "c7", 142, 0, "High"], "received"],
+    [20, [0, 0, "p3", "Plumbing", "Kitchen", "Stopcock stiff to turn", "c1", 95, 0, "Medium"], "none"],
+  ];
+  // Early in a month there is nothing finished yet, so these fall in the month before.
+  const base = today > 3 ? 0 : 1;
+  for (const [dom, job, stage] of recent) {
+    const done = inMonth(base, base ? dom : Math.min(dom, today - 1));
+    let c = repair(job, addDays(done, -3), done);
+    const received = sameDay(done, 16);
+    const next = (n: number) => (addDays(received, n) < latest ? addDays(received, n) : latest);
+    if (stage !== "none") c = bill(c, job[7], received, stage === "received" ? undefined : next(1), stage === "paid" ? next(3) : undefined);
+    cases.push(c);
+  }
+
+  /* Open work */
+  let c = open({
     title: "Repaint hallway before re-let",
     description: "Hallway and landing need filling and two coats of paint before viewings start. Keys are in the lockbox.",
-    propertyId: "p8", category: "General repairs", priority: "Low", status: "In progress",
-    reportedAt: past(13, 11), reportedBy: "landlord", contractorId: "c4", estimate: 520,
-    quotes: [{ id: "q1", contractorId: "c4", amount: 495, status: "Approved", receivedAt: past(10, 14) }],
-    visit: { date: day(-2, 12), window: "08:00 to 10:00", contractorId: "c4" },
-    events: [
-      event(past(13, 11), "report", "Rebecca Lawson", "Case created"),
-      event(past(10, 14), "quote", "Lomax Property Care", "Quotation received for £495"),
-      event(past(9, 10), "status", "Rebecca Lawson", "Quotation approved"),
-      event(past(2, 9), "status", "Rebecca Lawson", "Work started"),
-    ],
-  });
-  live({
+    propertyId: "p8", category: "General repairs", area: "Hall and stairs", priority: "Low", estimate: 520,
+  }, ago(13, 11));
+  c = flow.receiveQuote(c, me(ago(10, 14)), firm("c4"), 495);
+  c = flow.approveQuote(c, me(ago(9, 10)), c.quotes[0].id);
+  c = flow.bookVisit(c, me(ago(9, 10, 15)), firm("c4"), day(-2, 12), "08:00 to 10:00");
+  c = flow.start(c, me(ago(2, 9)));
+  cases.push(c);
+
+  c = open({
     title: "Slipped tiles above bay window",
     description: "Two tiles have slipped above the front bay after the high winds. There's no water inside yet but I can see a gap from the pavement.",
-    propertyId: "p7", category: "Roofing", priority: "Medium", status: "Awaiting quotation",
-    reportedAt: past(9, 16), reportedBy: "tenant", contractorId: "c5", estimate: 380, access: "Outside only. Side gate is unlocked.",
-    events: [
-      event(past(9, 16), "report", "Grace Adeyemi", "Issue reported", true),
-      event(past(8, 10), "assign", "Rebecca Lawson", "Reid Ridge Roofing asked to quote", true),
-    ],
-  });
-  live({
+    propertyId: "p7", category: "Roofing", area: "Roof or loft", priority: "Medium", estimate: 380,
+    availability: { anyTime: true, slots: [], note: "Outside only. Side gate is unlocked." },
+  }, ago(9, 16));
+  c = flow.review(c, me(ago(8, 9, 40)));
+  c = flow.assign(c, me(ago(8, 10)), firm("c5"));
+  c = flow.askForQuote(c, me(ago(8, 10, 5)));
+  cases.push(c);
+
+  c = open({
     title: "Fence panel down after wind",
     description: "One panel between us and next door has come down completely. The post looks solid.",
-    propertyId: "p4", category: "General repairs", priority: "Low", status: "Scheduled",
-    reportedAt: past(8, 13), reportedBy: "tenant", contractorId: "c4", estimate: 190, access: "Someone is home most weekdays.",
-    quotes: [{ id: "q2", contractorId: "c4", amount: 175, status: "Approved", receivedAt: past(6, 12) }],
-    visit: { date: workday(5), window: "10:00 to 13:00", contractorId: "c4" },
-    events: [
-      event(past(8, 13), "report", "Callum Bennett", "Issue reported", true),
-      event(past(6, 12), "quote", "Lomax Property Care", "Quotation received for £175"),
-      event(past(5, 9), "status", "Rebecca Lawson", "Quotation approved"),
-      event(past(4, 15), "visit", "Rebecca Lawson", "Visit booked with Lomax Property Care", true),
-    ],
-  });
-  live({
+    propertyId: "p4", category: "General repairs", area: "Outside", priority: "Low", estimate: 190,
+    availability: { anyTime: true, slots: [], note: "Someone is home most weekdays." },
+  }, ago(8, 13));
+  c = flow.review(c, me(ago(7, 9)));
+  c = flow.receiveQuote(c, me(ago(6, 12)), firm("c4"), 175);
+  c = flow.approveQuote(c, me(ago(5, 9)), c.quotes[0].id);
+  c = flow.bookVisit(c, me(ago(4, 15)), firm("c4"), workday(5), "10:00 to 13:00");
+  cases.push(c);
+
+  c = open({
     title: "Bathroom extractor fan failure",
     description: "The extractor fan has stopped working. The bathroom has no window, so it stays steamy for hours after a shower.",
-    propertyId: "p5", category: "Damp and ventilation", priority: "Medium", status: "Approved",
-    reportedAt: past(7, 18), reportedBy: "tenant", contractorId: "c2", estimate: 165, access: "Call first. I work from home on Wednesdays.",
-    quotes: [{ id: "q3", contractorId: "c2", amount: 158, status: "Approved", receivedAt: past(3, 11), notes: "Includes a like-for-like fan and isolator check." }],
-    events: [
-      event(past(7, 18), "report", "Priya Nair", "Issue reported", true),
-      event(past(6, 9), "assign", "Rebecca Lawson", "Brightmoor Electrical assigned", true),
-      event(past(3, 11), "quote", "Brightmoor Electrical", "Quotation received for £158"),
-      event(past(1, 16), "status", "Rebecca Lawson", "Quotation approved"),
-    ],
-  });
-  live({
+    propertyId: "p5", category: "Damp and ventilation", area: "Bathroom", priority: "Medium", estimate: 165,
+    availability: { anyTime: false, slots: [{ date: workday(2), part: "Morning" }, { date: workday(4), part: "Afternoon" }], note: "Call first, please." },
+  }, ago(7, 18));
+  c = flow.review(c, me(ago(6, 8, 50)));
+  c = flow.assign(c, me(ago(6, 9)), firm("c2"));
+  c = flow.askForQuote(c, me(ago(6, 9, 10)));
+  c = flow.receiveQuote(c, me(ago(3, 11)), firm("c2"), 158, "Includes a like-for-like fan and isolator check.");
+  c = flow.approveQuote(c, me(ago(1, 16)), c.quotes[0].id);
+  cases.push(c);
+
+  c = open({
     title: "Dripping kitchen tap",
     description: "Cold tap in the kitchen drips all the time, about one drip a second. Not urgent.",
-    propertyId: "p6", category: "Plumbing", priority: "Low", status: "Under review",
-    reportedAt: past(5, 12), reportedBy: "tenant", estimate: 75, access: "Any time after 5pm.",
-    events: [
-      event(past(5, 12), "report", "Tom Whitlock", "Issue reported", true),
-      event(past(4, 9), "status", "Rebecca Lawson", "Moved to Under review", true),
-      event(past(4, 9, 5), "note", "Rebecca Lawson", "Tenant leaves next month. Could be done with the checkout works."),
-    ],
-  });
-  live({
-    title: "Faulty boiler",
-    description: "Boiler keeps cutting out and we have no hot water again. The display shows a flashing light. We have a baby at home so would appreciate a quick visit.",
-    propertyId: "p2", category: "Heating", priority: "Urgent", status: "Awaiting quotation",
-    reportedAt: past(3, 7, 40), reportedBy: "tenant", contractorId: "c3", estimate: 450, access: "Home all day this week.",
-    quotes: [{ id: "q4", contractorId: "c3", amount: 485, status: "Pending", receivedAt: past(1, 15), notes: "Replace fan assembly and test. Two-hour visit." }],
-    events: [
-      event(past(3, 7, 40), "report", "Daniel Okafor", "Issue reported", true),
-      event(past(3, 8, 15), "assign", "Rebecca Lawson", "Pritchard Heating Works assigned", true),
-      event(past(3, 8, 20), "message", "Rebecca Lawson", "Sorry about this, Daniel. Owen will ring you this morning, and we can drop off two electric heaters today.", true),
-      event(past(1, 15), "quote", "Pritchard Heating Works", "Quotation received for £485"),
-    ],
-  });
-  live({
-    title: "Broken front door lock",
-    description: "The key turns but the front door doesn't lock. We can bolt it from the inside but can't lock it when we go out.",
-    propertyId: "p3", category: "Locks and security", priority: "High", status: "In progress",
-    reportedAt: past(2, 17, 30), reportedBy: "tenant", contractorId: "c6", estimate: 140, access: "Home today until 3pm.",
-    quotes: [{ id: "q5", contractorId: "c6", amount: 135, status: "Approved", receivedAt: past(2, 18) }],
-    visit: { date: day(0, 12), window: "10:00 to 13:00", contractorId: "c6" },
-    events: [
-      event(past(2, 17, 30), "report", "Sofia Marsh", "Issue reported", true),
-      event(past(2, 18), "quote", "Cole Lock & Key", "Quotation received for £135"),
-      event(past(2, 18, 10), "status", "Rebecca Lawson", "Quotation approved"),
-      event(past(1, 9), "visit", "Rebecca Lawson", "Visit booked with Cole Lock & Key", true),
-      event(past(0, 6), "status", "Rebecca Lawson", "Work started", true),
-    ],
-  });
-  live({
-    title: "Kitchen ceiling leak",
-    description: "Water is dripping through the kitchen ceiling, right under the bathroom. It gets worse when the shower runs. I've put a bucket under it and stopped using the shower.",
-    propertyId: "p1", category: "Plumbing", priority: "Urgent", status: "Scheduled",
-    reportedAt: past(1, 8, 12), reportedBy: "tenant", contractorId: "c1", estimate: 320, access: "I can be home any morning. Please ring first.",
-    quotes: [{ id: "q6", contractorId: "c1", amount: 310, status: "Approved", receivedAt: past(1, 11), notes: "Trace and repair. Excludes making good the ceiling." }],
-    visit: { date: day(1, 12), window: "08:00 to 10:00", contractorId: "c1" },
-    events: [
-      event(past(1, 8, 12), "report", "Amelia Hart", "Issue reported", true),
-      event(past(1, 8, 30), "status", "Rebecca Lawson", "Moved to Under review", true),
-      event(past(1, 8, 34), "assign", "Rebecca Lawson", "Halewright Plumbing assigned", true),
-      event(past(1, 11), "quote", "Halewright Plumbing", "Quotation received for £310"),
-      event(past(1, 11, 20), "status", "Rebecca Lawson", "Quotation approved"),
-      event(past(1, 11, 45), "visit", "Rebecca Lawson", "Visit booked with Halewright Plumbing", true),
-      event(past(1, 11, 50), "message", "Rebecca Lawson", "Thanks for acting so quickly, Amelia. Martin will ring before he sets off.", true),
-    ],
-  });
-  live({
+    propertyId: "p6", category: "Plumbing", area: "Kitchen", priority: "Low", estimate: 75,
+    availability: { anyTime: false, slots: [], note: "Any time after 5pm." },
+  }, ago(5, 12));
+  c = flow.review(c, me(ago(4, 9)));
+  c = flow.say(c, me(ago(4, 9, 5)), "Tenant leaves next month. Could be done with the checkout works.", false);
+  cases.push(c);
+
+  c = open({
     title: "Low water pressure in shower",
     description: "Shower pressure has dropped to a trickle over the last week. Taps seem fine.",
-    propertyId: "p7", category: "Plumbing", priority: "Medium", status: "New",
-    reportedAt: past(4, 19), reportedBy: "tenant", estimate: 90,
-    events: [event(past(4, 19), "report", "Grace Adeyemi", "Issue reported", true)],
-  });
-  live({
+    propertyId: "p7", category: "Plumbing", area: "Bathroom", priority: "Medium", estimate: 90,
+    availability: { anyTime: false, slots: [{ date: workday(1), part: "Afternoon" }, { date: workday(3), part: "Afternoon" }] },
+  }, ago(4, 19));
+  cases.push(c);
+
+  c = open({
+    title: "Faulty boiler",
+    description: "Boiler keeps cutting out and we have no hot water again. The display shows a flashing light. We have a baby at home so would appreciate a quick visit.",
+    propertyId: "p2", category: "Heating", area: "Kitchen", priority: "Urgent", estimate: 450,
+    availability: { anyTime: true, slots: [], note: "Home all day this week." },
+  }, ago(3, 7, 40));
+  c = flow.review(c, me(ago(3, 8, 10)));
+  c = flow.assign(c, me(ago(3, 8, 15)), firm("c3"));
+  c = flow.askForQuote(c, me(ago(3, 8, 18)));
+  c = flow.say(c, me(ago(3, 8, 20)), "Sorry about this, Daniel. Owen will ring you this morning, and we can drop off two electric heaters today.", true);
+  c = flow.receiveQuote(c, me(ago(1, 15)), firm("c3"), 485, "Replace fan assembly and test. Two-hour visit.");
+  cases.push(c);
+
+  c = open({
+    title: "Broken front door lock",
+    description: "The key turns but the front door doesn't lock. We can bolt it from the inside but can't lock it when we go out.",
+    propertyId: "p3", category: "Locks and security", area: "Hall and stairs", priority: "High", estimate: 140,
+    availability: { anyTime: false, slots: [{ date: day(0, 12), part: "Morning" }], note: "Home today until 3pm." },
+  }, ago(2, 17, 30));
+  c = flow.receiveQuote(c, me(ago(2, 18)), firm("c6"), 135);
+  c = flow.approveQuote(c, me(ago(2, 18, 10)), c.quotes[0].id);
+  c = flow.bookVisit(c, me(ago(1, 9)), firm("c6"), day(0, 12), "08:00 to 10:00");
+  c = flow.start(c, me(ago(0, 8, 10)));
+  cases.push(c);
+
+  c = open({
+    title: "Kitchen ceiling leak",
+    description: "Water is dripping through the kitchen ceiling, right under the bathroom. It gets worse when the shower runs. I've put a bucket under it and stopped using the shower.",
+    propertyId: "p1", category: "Plumbing", area: "Kitchen", priority: "Urgent", estimate: 320,
+    availability: { anyTime: false, slots: [{ date: day(1, 12), part: "Morning" }, { date: day(2, 12), part: "Morning" }], note: "Please ring first." },
+  }, ago(1, 8, 12));
+  c = flow.review(c, me(ago(1, 8, 30)));
+  c = flow.assign(c, me(ago(1, 8, 34)), firm("c1"));
+  c = flow.askForQuote(c, me(ago(1, 8, 36)));
+  c = flow.receiveQuote(c, me(ago(1, 11)), firm("c1"), 310, "Trace and repair. Excludes making good the ceiling.");
+  c = flow.approveQuote(c, me(ago(1, 11, 20)), c.quotes[0].id);
+  c = flow.bookVisit(c, me(ago(1, 11, 45)), firm("c1"), day(1, 12), "08:00 to 10:00");
+  c = flow.say(c, me(ago(1, 11, 50)), "Thanks for acting so quickly, Amelia. Martin will ring before he sets off.", true);
+  cases.push(c);
+
+  c = open({
     title: "Electrical socket problem",
     description: "The double socket by the dining table has stopped working and the switch feels loose. We've stopped using it.",
-    propertyId: "p4", category: "Electrical", priority: "High", status: "New",
-    reportedAt: past(0, 7, 25), reportedBy: "tenant", estimate: 120, access: "Someone is home most weekdays.",
-    events: [event(past(0, 7, 25), "report", "Callum Bennett", "Issue reported", true)],
-  });
+    propertyId: "p4", category: "Electrical", area: "Kitchen", priority: "High", estimate: 120,
+    availability: { anyTime: false, slots: [{ date: workday(1), part: "Morning" }, { date: workday(2), part: "Morning" }, { date: workday(2), part: "Afternoon" }] },
+  }, ago(0, 7, 25));
+  cases.push(c);
 
   const doc = (
     n: number, name: string, propertyId: string, category: DocumentCategory, uploadedDaysAgo: number, sizeKb: number, expiresIn?: number,
@@ -371,6 +317,13 @@ export function buildSeed(now: string): DemoState {
     doc(16, "Check-in inventory", "p6", "Property documents", 298, 5240),
   ];
 
+  // Filed invoices carry the date the invoice arrived.
+  for (const [id, title] of [["d11", "Chimney flashing repair"], ["d12", "Consumer unit upgrade"]]) {
+    const invoice = invoices.find((i) => i.description === title);
+    const file = documents.find((d) => d.id === id);
+    if (invoice && file) file.uploadedAt = invoice.receivedAt;
+  }
+
   const caseByTitle = (title: string) => cases.find((c) => c.title === title)!.id;
   const note = (
     n: number, kind: Notification["kind"], title: string, body: string, at: string, href: string, read = false,
@@ -378,12 +331,12 @@ export function buildSeed(now: string): DemoState {
 
   const late = invoices.find((i) => !i.paidAt && i.dueAt < now)!;
   const notifications: Notification[] = [
-    note(1, "case", "New report from Callum Bennett", "Electrical socket problem, 42 Willow Close", past(0, 7, 25), `/app/maintenance/${caseByTitle("Electrical socket problem")}`),
-    note(2, "quote", "Quotation received for £485", "Faulty boiler, 8 Park Avenue", past(1, 15), `/app/maintenance/${caseByTitle("Faulty boiler")}`),
-    note(3, "document", "Gas safety record has expired", "42 Willow Close, Liverpool", past(2, 8), "/app/documents?status=Expired"),
-    note(4, "visit", "Visit booked with Halewright Plumbing", "Kitchen ceiling leak, 24 Victoria Road", past(1, 11, 45), `/app/maintenance/${caseByTitle("Kitchen ceiling leak")}`, true),
-    note(5, "invoice", "Invoice is overdue", `${late.description}, £${late.amount}`, past(5, 8), "/app/finance", true),
+    note(1, "case", "New report from Callum Bennett", "Electrical socket problem, 42 Willow Close", ago(0, 7, 25), `/app/maintenance/${caseByTitle("Electrical socket problem")}`),
+    note(2, "quote", "Quotation received for £485", "Faulty boiler, 8 Park Avenue", ago(1, 15), `/app/maintenance/${caseByTitle("Faulty boiler")}`),
+    note(3, "document", "Gas safety record has expired", "42 Willow Close, Liverpool", ago(2, 8), "/app/documents?status=Expired"),
+    note(4, "visit", "Visit booked with Halewright Plumbing", "Kitchen ceiling leak, 24 Victoria Road", ago(1, 11, 45), `/app/maintenance/${caseByTitle("Kitchen ceiling leak")}`, true),
+    note(5, "invoice", "Invoice is overdue", `${late.description}, £${late.amount}`, ago(5, 8), "/app/finance", true),
   ].sort((a, b) => b.at.localeCompare(a.at));
 
-  return { now, properties: props, contractors, cases, invoices, documents, notifications };
+  return { now, properties: props, contractors, cases, invoices, documents, notifications, reviewedFindings: [] };
 }

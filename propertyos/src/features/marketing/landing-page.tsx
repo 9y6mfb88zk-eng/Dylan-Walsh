@@ -5,7 +5,8 @@ import { Logo } from "@/components/brand/logo";
 import { StreetScene } from "@/components/brand/property-art";
 import { ButtonLink } from "@/components/ui/button";
 import { Badge, PriorityLabel } from "@/components/ui/status";
-import { CasesFragment, CostsFragment, DocumentsFragment, QuoteFragment, TriageFragment } from "./fragments";
+import { CostsFragment } from "./costs-fragment";
+import { CasesFragment, DocumentsFragment, QuoteFragment, TriageFragment } from "./fragments";
 import { Pricing } from "./pricing";
 import { ProductPreview } from "./product-preview";
 import { SECTIONS } from "./sections";
@@ -124,7 +125,7 @@ const STEPS: { when: string; title: string; body: string; detail: ReactNode }[] 
   { when: "Mon 11:20", title: "You approve the cost", body: "The plumber's quotation arrives on the case. One click approves it.", detail: <QuoteFragment /> },
   { when: "Tue 08:00", title: "Visit goes ahead", body: "Everyone sees the same time slot, including the tenant.", detail: <p className="text-[13px] text-ink">Tomorrow, 08:00 to 10:00</p> },
   {
-    when: "Tue 11:05", title: "Case is closed", body: "The final cost goes to Finance, filed against the property.",
+    when: "Tue 11:05", title: "Repair completed", body: "The invoice is recorded, checked against the quotation and approved. The cost is filed against the property.",
     detail: (
       <div className="flex items-center justify-between text-[13px] text-ink">
         £310 invoice <Badge>To pay</Badge>

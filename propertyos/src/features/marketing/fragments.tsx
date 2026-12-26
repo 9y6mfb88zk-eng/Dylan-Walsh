@@ -54,29 +54,6 @@ export function TriageFragment() {
   );
 }
 
-export function CostsFragment() {
-  const rows: [string, number][] = [
-    ["42 Willow Close", 1397],
-    ["19 Beech Grove", 1090],
-    ["8 Park Avenue", 915],
-  ];
-  return (
-    <div className={`${card} space-y-3 px-4 py-4`} aria-hidden>
-      {rows.map(([name, v]) => (
-        <div key={name}>
-          <p className="mb-1 flex justify-between text-[13px]">
-            <span className="text-ink">{name}</span>
-            <span className="font-medium text-ink tabular-nums">£{v.toLocaleString("en-GB")}</span>
-          </p>
-          <div className="h-2 rounded-r-[4px] bg-sunken">
-            <div className="h-full rounded-r-[4px] bg-series-1" style={{ width: `${(v / 1397) * 100}%` }} />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 export function DocumentsFragment() {
   const rows: [string, string, DocumentStatus][] = [
     ["Gas safety record", "42 Willow Close", "Expired"],

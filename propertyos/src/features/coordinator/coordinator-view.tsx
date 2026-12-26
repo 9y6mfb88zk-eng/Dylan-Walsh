@@ -12,7 +12,8 @@ import { Table, Tbody, Td, Th } from "@/components/ui/table";
 import { CaseFormModal, type CaseDraft } from "@/features/maintenance/case-form";
 import { useActions, useDemo } from "@/lib/demo-context";
 import { plural } from "@/lib/format";
-import { byNewest, insights, openCases, propertyOf } from "@/lib/selectors";
+import { insights } from "@/lib/intelligence";
+import { byNewest, openCases, propertyOf } from "@/lib/selectors";
 import { analyseReport, type TriageResult } from "@/lib/triage";
 import { CATEGORIES } from "@/lib/types";
 import { AnalysisResult } from "./analysis-result";
@@ -27,6 +28,7 @@ const EXAMPLES = [
 interface Entry {
   id: number;
   text: string;
+  answers: string[];
   result: TriageResult;
 }
 
@@ -46,10 +48,19 @@ export function CoordinatorView() {
     setText("");
     // Short pause so the interaction feels like the real thing will.
     timer.current = setTimeout(() => {
-      setEntries((list) => [{ id: Date.now(), text: report, result: analyseReport(report) }, ...list]);
+      setEntries((list) => [{ id: Date.now(), text: report, answers: [], result: analyseReport(report) }, ...list]);
       setBusy("");
     }, 700);
   };
+
+  const addAnswer = (id: number, answer: string) =>
+    setEntries((list) =>
+      list.map((e) => {
+        if (e.id !== id) return e;
+        const answers = [...e.answers, answer];
+        return { ...e, answers, result: analyseReport([e.text, ...answers].join(". ")) };
+      }),
+    );
 
   const open = openCases(s);
   const actions = insights(s);
@@ -59,11 +70,11 @@ export function CoordinatorView() {
 
   return (
     <>
-      <PageHeader title="AI maintenance coordinator" description="Turns a tenant's message into a category, an urgency, a suggested trade and a draft reply." />
+      <PageHeader title="AI maintenance coordinator" description="Turns a tenant's message into a likely problem, what is missing, what to ask and who to send." />
       <div className="mb-5 flex items-start gap-3 rounded-lg border border-line bg-surface px-4 py-3 text-sm">
         <FlaskConical className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
         <p>
-          <span className="font-semibold text-ink">This is a demonstration, not a live AI.</span> Responses come from keyword rules running in your browser. They are suggestions for a person to check, not safety advice.
+          <span className="font-semibold text-ink">This is a demonstration, not a live AI.</span> Responses come from keyword rules running in your browser. They are suggestions for a person to check. They are not safety advice and do not replace a qualified professional.
         </p>
       </div>
 
@@ -128,8 +139,10 @@ export function CoordinatorView() {
                   <AnalysisResult
                     key={e.id}
                     text={e.text}
+                    answers={e.answers}
                     result={e.result}
-                    onCreate={() => setDraft({ title: e.result.title, description: e.text, category: e.result.category, priority: e.result.priority })}
+                    onAnswer={(answer) => addAnswer(e.id, answer)}
+                    onCreate={() => setDraft({ title: e.result.title, description: [e.text, ...e.answers].join("\n"), category: e.result.category, priority: e.result.priority, area: e.result.area })}
                   />
                 ))}
               </div>
@@ -181,7 +194,7 @@ function Analysed() {
     .filter((c) => c.reportedBy === "tenant")
     .sort(byNewest)
     .slice(0, 6)
-    .map((c) => ({ c, r: analyseReport(`${c.title}. ${c.description}`) }));
+    .map((c) => ({ c, r: analyseReport(`${c.title}. ${c.description}`, { area: c.area, photos: c.photos.length > 0, access: Boolean(c.availability) }) }));
   return (
     <Panel className="overflow-hidden">
       <PanelHeader title="Recent analysed reports" description="Where a suggestion differs from the case, you can apply it." />
@@ -207,6 +220,7 @@ function Analysed() {
                   <PriorityIcon priority={r.priority} />
                   {r.priority}, {r.trade.toLowerCase()}
                 </p>
+                {r.missing.length ? <p className="mt-1 text-[13px] text-muted">Missing: {r.missing.map((m) => m.label.toLowerCase()).join(", ")}</p> : null}
               </Td>
               <Td className="hidden align-top md:table-cell">
                 <PriorityLabel priority={r.priority} className="text-ink" />

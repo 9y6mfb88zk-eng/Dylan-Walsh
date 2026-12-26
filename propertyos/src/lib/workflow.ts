@@ -1,0 +1,175 @@
+import { formatShort, isoDate, money } from "./format";
+import { CASE_STATUSES, type CaseEvent, type CaseStatus, type Contractor, type Invoice, type MaintenanceCase, type Visit } from "./types";
+
+/**
+ * Rules for moving a case forward. Each function takes a case and returns the next one with its history.
+ * The sample data and the app both use these, so a case's status, quotations, visits and history always agree.
+ *
+ * Repair and payment are separate: a case is "Completed" when the work is done.
+ * The invoice is then received, approved and paid as three further steps.
+ */
+
+export interface Step {
+  at: string;
+  by: string;
+}
+
+type Item = MaintenanceCase;
+const rank = (s: CaseStatus) => CASE_STATUSES.indexOf(s);
+
+const log = (c: Item, step: Step, event: Omit<CaseEvent, "id" | "at" | "author">): Item => ({
+  ...c,
+  events: [...c.events, { id: `${c.id}-e${c.events.length + 1}`, at: step.at, author: step.by, ...event }],
+});
+
+export const bookedVisit = (c: Item) => c.visits.find((v) => v.state === "Booked");
+export const latestVisit = (c: Item) => bookedVisit(c) ?? [...c.visits].reverse().find((v) => v.state === "Attended");
+export const approvedQuote = (c: Item) => c.quotes.find((q) => q.status === "Approved");
+export const pendingQuotes = (c: Item) => c.quotes.filter((q) => q.status === "Pending");
+
+const setVisit = (c: Item, id: string, patch: Partial<Visit>): Item => ({ ...c, visits: c.visits.map((v) => (v.id === id ? { ...v, ...patch } : v)) });
+
+const STATUS_TEXT: Partial<Record<CaseStatus, string>> = { "In progress": "Work started", Completed: "Repair completed" };
+
+function move(c: Item, step: Step, to: CaseStatus, text?: string): Item {
+  if (c.status === to) return c;
+  const change = { from: c.status, to };
+  return log({ ...c, status: to }, step, { kind: "status", text: text ?? STATUS_TEXT[to] ?? `Moved to ${to}`, change, tenantVisible: true });
+}
+
+export function opened(c: Omit<Item, "status" | "events" | "quotes" | "visits">, step: Step): Item {
+  return log({ ...c, status: "New", events: [], quotes: [], visits: [] }, step, {
+    kind: "report",
+    text: c.reportedBy === "tenant" ? "Problem reported by tenant" : "Case created",
+    tenantVisible: true,
+  });
+}
+
+export const review = (c: Item, step: Step) => move(c, step, "Under review");
+
+export function assign(c: Item, step: Step, contractor?: Contractor): Item {
+  if (c.contractorId === contractor?.id) return c;
+  return log({ ...c, contractorId: contractor?.id }, step, {
+    kind: "assign",
+    text: contractor ? `${contractor.company} assigned` : "Contractor removed",
+    tenantVisible: Boolean(contractor),
+  });
+}
+
+export const askForQuote = (c: Item, step: Step) => move(c, step, "Awaiting quotation");
+
+export function receiveQuote(c: Item, step: Step, contractor: Contractor, amount: number, notes?: string): Item {
+  let next = c.contractorId ? c : assign(c, step, contractor);
+  if (rank(next.status) < rank("Awaiting quotation")) next = askForQuote(next, step);
+  next = { ...next, quotes: [...next.quotes, { id: `${c.id}-q${c.quotes.length + 1}`, contractorId: contractor.id, amount, notes, status: "Pending", receivedAt: step.at }] };
+  return log(next, { ...step, by: contractor.company }, { kind: "quote", text: `Quotation received for ${money(amount)}`, tenantVisible: false });
+}
+
+export function approveQuote(c: Item, step: Step, quoteId: string, contractor?: Contractor): Item {
+  const quote = c.quotes.find((q) => q.id === quoteId);
+  if (!quote) return c;
+  let next: Item = {
+    ...c,
+    quotes: c.quotes.map((q) => (q.id === quoteId ? { ...q, status: "Approved" } : q.status === "Declined" ? q : { ...q, status: "Declined" })),
+  };
+  next = log(next, step, { kind: "quote", text: `Quotation for ${money(quote.amount)} approved`, tenantVisible: false });
+  if (contractor && contractor.id !== next.contractorId) next = assign(next, step, contractor);
+  return rank(next.status) < rank("Approved") ? move(next, step, "Approved") : next;
+}
+
+export function declineQuote(c: Item, step: Step, quoteId: string): Item {
+  const quote = c.quotes.find((q) => q.id === quoteId);
+  if (!quote) return c;
+  return log({ ...c, quotes: c.quotes.map((q) => (q.id === quoteId ? { ...q, status: "Declined" } : q)) }, step, {
+    kind: "quote",
+    text: `Quotation for ${money(quote.amount)} declined`,
+    tenantVisible: false,
+  });
+}
+
+export function bookVisit(c: Item, step: Step, contractor: Contractor, date: string, window: string): Item {
+  const current = bookedVisit(c);
+  let next = assign(c, step, contractor);
+  const when = `${formatShort(date)}, ${window}`;
+  if (current) {
+    next = setVisit(next, current.id, { date, window, contractorId: contractor.id, tenantConfirmed: false });
+    return log(next, step, { kind: "visit", text: `Visit moved to ${when}`, tenantVisible: true });
+  }
+  const followUp = next.visits.some((v) => v.state === "Attended");
+  next = { ...next, visits: [...next.visits, { id: `${c.id}-v${c.visits.length + 1}`, date, window, contractorId: contractor.id, state: "Booked" }] };
+  next = log(next, step, { kind: "visit", text: `${followUp ? "Follow-up visit" : "Visit"} booked with ${contractor.company} for ${when}`, tenantVisible: true });
+  return rank(next.status) < rank("Scheduled") ? move(next, step, "Scheduled") : next;
+}
+
+export function confirmVisit(c: Item, step: Step): Item {
+  const visit = bookedVisit(c);
+  if (!visit || visit.tenantConfirmed) return c;
+  return log(setVisit(c, visit.id, { tenantConfirmed: true }), step, { kind: "visit", text: "Visit time confirmed by tenant", tenantVisible: true });
+}
+
+/** The contractor has turned up. A visit booked for a later day is moved to the day work began. */
+function attend(c: Item, step: Step): Item {
+  const visit = bookedVisit(c);
+  if (!visit) return c;
+  const early = isoDate(visit.date) > isoDate(step.at);
+  return setVisit(c, visit.id, { state: "Attended", date: early ? step.at : visit.date });
+}
+
+export const start = (c: Item, step: Step) => move(attend(c, step), step, "In progress");
+
+export function complete(c: Item, step: Step): Item {
+  if (c.status === "Completed") return c;
+  let next = c;
+  const visit = bookedVisit(c);
+  if (visit && c.status === "In progress" && isoDate(visit.date) > isoDate(step.at)) {
+    next = log(setVisit(next, visit.id, { state: "Cancelled" }), step, { kind: "visit", text: "Follow-up visit cancelled, no longer needed", tenantVisible: true });
+  } else {
+    next = attend(next, step);
+  }
+  for (const q of pendingQuotes(next)) next = declineQuote(next, step, q.id);
+  return move({ ...next, completedAt: step.at }, step, "Completed");
+}
+
+/** A status chosen by hand. Keeps quotations and visits in line with the new status. */
+export function changeStatus(c: Item, step: Step, to: CaseStatus, contractors: Contractor[] = []): Item {
+  if (c.status === to) return c;
+  if (to === "Completed") return complete(c, step);
+  if (to === "In progress" && c.status !== "Completed") return start(c, step);
+  const pending = pendingQuotes(c).at(-1);
+  if (to === "Approved" && rank(c.status) < rank("Approved") && pending) {
+    return approveQuote(c, step, pending.id, contractors.find((x) => x.id === pending.contractorId));
+  }
+  let next = c;
+  const reopening = c.status === "Completed";
+  if (reopening) next = { ...next, completedAt: undefined, noCharge: undefined, tenantFeedback: undefined };
+  const visit = bookedVisit(next);
+  if (visit && rank(to) < rank("Scheduled")) {
+    next = log(setVisit(next, visit.id, { state: "Cancelled" }), step, { kind: "visit", text: `Visit on ${formatShort(visit.date)} cancelled`, tenantVisible: true });
+  }
+  const approved = approvedQuote(next);
+  if (approved && rank(to) < rank("Approved")) {
+    next = { ...next, quotes: next.quotes.map((q) => (q.id === approved.id ? { ...q, status: "Pending" } : q)) };
+    next = log(next, step, { kind: "quote", text: `Approval of the ${money(approved.amount)} quotation withdrawn`, tenantVisible: false });
+  }
+  return move(next, step, to, reopening ? `Case reopened, moved to ${to}` : undefined);
+}
+
+export const say = (c: Item, step: Step, text: string, tenantVisible: boolean) => log(c, step, { kind: tenantVisible ? "message" : "note", text, tenantVisible });
+
+/** A change to the details of a case. */
+export const amend = (c: Item, step: Step, patch: Partial<Item>, text: string) => log({ ...c, ...patch }, step, { kind: "edit", text, tenantVisible: false });
+
+export const markNoCharge = (c: Item, step: Step) => log({ ...c, noCharge: true }, step, { kind: "invoice", text: "No charge for this repair", tenantVisible: false });
+
+export function feedback(c: Item, step: Step, value: "fixed" | "problem"): Item {
+  return log({ ...c, tenantFeedback: value }, step, {
+    kind: "feedback",
+    text: value === "fixed" ? "Tenant confirmed the problem is fixed" : "Tenant says the problem is not fixed",
+    tenantVisible: true,
+  });
+}
+
+export const invoiceReceived = (c: Item, step: Step, i: Pick<Invoice, "id" | "amount">) =>
+  log(c, step, { kind: "invoice", text: `Invoice ${i.id} received for ${money(i.amount)}`, tenantVisible: false });
+export const invoiceApproved = (c: Item, step: Step, i: Pick<Invoice, "id">) => log(c, step, { kind: "invoice", text: `Invoice ${i.id} approved for payment`, tenantVisible: false });
+export const invoicePaid = (c: Item, step: Step, i: Pick<Invoice, "id">) => log(c, step, { kind: "invoice", text: `Invoice ${i.id} paid`, tenantVisible: false });

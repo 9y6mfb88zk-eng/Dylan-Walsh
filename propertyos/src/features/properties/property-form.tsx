@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Select } from "@/components/ui/form";
 import { Modal } from "@/components/ui/modal";
 import { useActions } from "@/lib/demo-context";
+import { fromDateInput, isoDate } from "@/lib/format";
 import { PROPERTY_TYPES, TENANCY_STATUSES, type Property, type PropertyType, type TenancyStatus } from "@/lib/types";
 
 export function PropertyFormModal({ property, onClose, onSaved }: { property?: Property; onClose: () => void; onSaved?: (id: string) => void }) {
@@ -24,6 +25,9 @@ export function PropertyFormModal({ property, onClose, onSaved }: { property?: P
     tenantName: property?.tenantName ?? "",
     tenantEmail: property?.tenantEmail ?? "",
     tenantPhone: property?.tenantPhone ?? "",
+    tenancyStart: property?.tenancyStart ? isoDate(property.tenancyStart) : "",
+    tenancyEnd: property?.tenancyEnd ? isoDate(property.tenancyEnd) : "",
+    boiler: property?.boilerServiceDue ? isoDate(property.boilerServiceDue) : "",
   });
   const set = (patch: Partial<typeof f>) => setF((x) => ({ ...x, ...patch }));
   const occupied = f.tenancy !== "Vacant";
@@ -61,6 +65,7 @@ export function PropertyFormModal({ property, onClose, onSaved }: { property?: P
           e.preventDefault();
           setTried(true);
           if (Object.values(errors).some(Boolean)) return;
+          const sameTenant = occupied && f.tenantName.trim() === property?.tenantName;
           const id = actions.saveProperty(
             {
               ...property,
@@ -75,8 +80,11 @@ export function PropertyFormModal({ property, onClose, onSaved }: { property?: P
               tenantName: occupied ? f.tenantName.trim() : undefined,
               tenantEmail: occupied ? f.tenantEmail.trim() || undefined : undefined,
               tenantPhone: occupied ? f.tenantPhone.trim() || undefined : undefined,
-              tenancyStart: occupied ? property?.tenancyStart : undefined,
-              tenancyEnd: f.tenancy === "Notice given" ? property?.tenancyEnd : undefined,
+              occupants: sameTenant ? property?.occupants : undefined,
+              deposit: sameTenant ? property?.deposit : undefined,
+              tenancyStart: occupied && f.tenancyStart ? fromDateInput(f.tenancyStart) : undefined,
+              tenancyEnd: f.tenancy === "Notice given" && f.tenancyEnd ? fromDateInput(f.tenancyEnd) : undefined,
+              boilerServiceDue: f.boiler ? fromDateInput(f.boiler) : undefined,
             },
             property?.id,
           );
@@ -132,8 +140,19 @@ export function PropertyFormModal({ property, onClose, onSaved }: { property?: P
             <Field label="Tenant phone" optional className="col-span-2 sm:col-span-1">
               {(p) => <Input {...p} type="tel" value={f.tenantPhone} autoComplete="off" onChange={(e) => set({ tenantPhone: e.target.value })} />}
             </Field>
+            <Field label="Tenancy started" optional className="col-span-2 sm:col-span-1">
+              {(p) => <Input {...p} type="date" value={f.tenancyStart} onChange={(e) => set({ tenancyStart: e.target.value })} />}
+            </Field>
+            {f.tenancy === "Notice given" ? (
+              <Field label="Moving out" optional className="col-span-2 sm:col-span-1">
+                {(p) => <Input {...p} type="date" value={f.tenancyEnd} onChange={(e) => set({ tenancyEnd: e.target.value })} />}
+              </Field>
+            ) : null}
           </>
         ) : null}
+        <Field label="Boiler service due" optional className="col-span-2 sm:col-span-1">
+          {(p) => <Input {...p} type="date" value={f.boiler} onChange={(e) => set({ boiler: e.target.value })} />}
+        </Field>
       </form>
     </Modal>
   );

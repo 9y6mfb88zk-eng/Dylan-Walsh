@@ -22,11 +22,12 @@ Checks: `npm run typecheck` and `npm run lint`.
 | --- | --- |
 | `/` | Marketing site |
 | `/app` | Dashboard |
-| `/app/properties`, `/app/properties/[id]` | Portfolio and property profile |
+| `/app/properties`, `/app/properties/[id]` | Portfolio, and a profile per property with overview, maintenance, costs, visits, documents and intelligence tabs |
 | `/app/maintenance`, `/app/maintenance/[id]` | Case list, board and case view |
 | `/app/coordinator` | Simulated AI coordinator |
+| `/app/intelligence` | Simulated property intelligence: patterns across cases, visits and invoices |
 | `/app/contractors` | Contractor directory |
-| `/app/finance` | Spending, invoices and approved quotations |
+| `/app/finance` | Trends, comparisons, repeat repairs and invoices by payment stage |
 | `/app/documents` | Documents and demo upload |
 | `/tenant`, `/tenant/report`, `/tenant/reports/[id]` | Tenant portal |
 
@@ -39,6 +40,13 @@ src/components   Shared interface pieces: ui, charts, shell, brand.
 src/lib          Data model, sample data, store, calculations, triage rules.
 ```
 
+The files in `src/lib` that hold the rules:
+
+- `workflow.ts`: every step a case can take. The sample data and the store both use it, so status, quotations, visits, invoices and case history stay in step.
+- `selectors.ts`: every figure shown in the product. Spend is the total of invoices, counted on the day each one arrives. Approved quotations with no invoice are shown separately and never counted as spend.
+- `intelligence.ts`: the five pattern checks, as fixed rules with thresholds.
+- `triage.ts`: the keyword rules behind the AI coordinator.
+
 Design tokens (colours, radii, shadows) are in `src/app/globals.css`.
 
 ## Adding a backend later
@@ -46,11 +54,13 @@ Design tokens (colours, radii, shadows) are in `src/app/globals.css`.
 - `src/lib/types.ts` is the data model. An API should return these shapes.
 - Every change goes through `actions` in `src/lib/store.ts`. Replace those functions with API calls one at a time.
 - `analyseReport` in `src/lib/triage.ts` is a keyword matcher. Swap it for a server call that returns the same `TriageResult`.
-- `src/lib/seed.ts` holds the sample data. Dates are relative to the day you open the app.
+- `findings` in `src/lib/intelligence.ts` can be replaced the same way.
+- `src/lib/seed.ts` and `src/lib/seed-history.ts` hold the sample data. Dates are relative to the day you open the app.
 
 ## Known limits
 
 - Refreshing the page resets everything, including uploaded files.
 - The AI coordinator uses keyword rules, so unusual wording can be categorised wrongly.
+- Property intelligence points out patterns in the records. It does not diagnose a building.
 - Property pictures are illustrations, not photographs.
 - The tenant picker stands in for sign-in.

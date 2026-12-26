@@ -25,6 +25,9 @@ export const CATEGORIES = [
 ] as const;
 export type Category = (typeof CATEGORIES)[number];
 
+export const AREAS = ["Kitchen", "Bathroom", "Living room", "Bedroom", "Hall and stairs", "Roof or loft", "Outside", "Whole home"] as const;
+export type Area = (typeof AREAS)[number];
+
 export const TRADES = [
   "Plumber",
   "Heating engineer",
@@ -54,8 +57,21 @@ export interface Property {
   tenantName?: string;
   tenantEmail?: string;
   tenantPhone?: string;
+  occupants?: number;
+  deposit?: number;
   tenancyStart?: string;
   tenancyEnd?: string;
+  /** Date the landlord started recording this property. Lifetime figures count from here. */
+  managedSince: string;
+  boilerServiceDue?: string;
+  /** Dates the landlord has added. Certificates, visits and rent reviews are worked out from other records. */
+  dates: PropertyDate[];
+}
+
+export interface PropertyDate {
+  id: string;
+  label: string;
+  date: string;
 }
 
 export const CONTRACTOR_STATUSES = ["Available", "Busy", "Not taking work"] as const;
@@ -72,7 +88,7 @@ export interface Contractor {
   status: ContractorStatus;
 }
 
-export type CaseEventKind = "report" | "status" | "assign" | "quote" | "visit" | "note" | "message" | "cost";
+export type CaseEventKind = "report" | "status" | "assign" | "quote" | "visit" | "note" | "message" | "edit" | "invoice" | "feedback";
 
 export interface CaseEvent {
   id: string;
@@ -80,6 +96,8 @@ export interface CaseEvent {
   kind: CaseEventKind;
   author: string;
   text: string;
+  /** Set on status events, so the history can show what changed. */
+  change?: { from: CaseStatus; to: CaseStatus };
   /** Shown to the tenant in their portal. */
   tenantVisible: boolean;
 }
@@ -97,10 +115,22 @@ export interface Quote {
 
 export const VISIT_WINDOWS = ["08:00 to 10:00", "10:00 to 13:00", "13:00 to 16:00", "16:00 to 18:00"] as const;
 
+export type VisitState = "Booked" | "Attended" | "Cancelled";
+
 export interface Visit {
+  id: string;
   date: string;
   window: string;
   contractorId: string;
+  state: VisitState;
+  tenantConfirmed?: boolean;
+}
+
+/** When a tenant can let someone in. */
+export interface Availability {
+  anyTime: boolean;
+  slots: { date: string; part: "Morning" | "Afternoon" }[];
+  note?: string;
 }
 
 export interface Photo {
@@ -115,6 +145,7 @@ export interface MaintenanceCase {
   description: string;
   propertyId: string;
   category: Category;
+  area: Area;
   priority: Priority;
   status: CaseStatus;
   reportedAt: string;
@@ -122,10 +153,14 @@ export interface MaintenanceCase {
   completedAt?: string;
   contractorId?: string;
   estimate?: number;
-  finalCost?: number;
-  access?: string;
+  /** Completed with nothing to pay, so no invoice is expected. */
+  noCharge?: boolean;
+  /** Set when the case was opened to look into a property intelligence finding. Not counted as a new fault. */
+  fromFinding?: string;
+  availability?: Availability;
+  tenantFeedback?: "fixed" | "problem";
   quotes: Quote[];
-  visit?: Visit;
+  visits: Visit[];
   photos: Photo[];
   events: CaseEvent[];
 }
@@ -138,10 +173,13 @@ export interface Invoice {
   category: Category;
   description: string;
   amount: number;
-  issuedAt: string;
+  receivedAt: string;
   dueAt: string;
+  approvedAt?: string;
   paidAt?: string;
 }
+
+export type InvoiceStage = "To approve" | "To pay" | "Paid";
 
 export const DOCUMENT_CATEGORIES = [
   "Gas safety",
@@ -187,6 +225,8 @@ export interface DemoState {
   invoices: Invoice[];
   documents: PropertyDocument[];
   notifications: Notification[];
+  /** Property intelligence findings the landlord has marked as reviewed. */
+  reviewedFindings: string[];
 }
 
 export const LANDLORD = { name: "Rebecca Lawson", company: "Lawson Lettings", email: "rebecca@lawsonlettings.example" };

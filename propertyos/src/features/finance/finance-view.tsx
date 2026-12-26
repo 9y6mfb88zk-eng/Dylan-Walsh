@@ -1,44 +1,52 @@
 "use client";
 
-import { Download, ReceiptText } from "lucide-react";
-import Link from "next/link";
+import { Download } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { BarList, ChartPanel } from "@/components/charts/charts";
 import { Button } from "@/components/ui/button";
 import { FilterSelect, Segmented } from "@/components/ui/form";
-import { EmptyState, PageHeader, Panel, PanelHeader, Stat, StatStrip } from "@/components/ui/panel";
-import { Badge, StatusLabel } from "@/components/ui/status";
-import { Table, Tbody, Td, Th } from "@/components/ui/table";
-import { useActions, useDemo } from "@/lib/demo-context";
-import { daysBetween, formatDate, formatShort, isoDate, money, monthKey, plural } from "@/lib/format";
-import { contractorOf, fullAddress, groupSpend, inRange, isOpen, lastMonths, monthsForRange, propertyOf, spendIn, sum, taxYearStart, type Range } from "@/lib/selectors";
+import { PageHeader, Panel, PanelHeader, Stat, StatStrip } from "@/components/ui/panel";
+import { Tabs } from "@/components/ui/tabs";
+import { useDemo } from "@/lib/demo-context";
+import { isoDate, money, plural } from "@/lib/format";
+import { committed, contractorOf, daysOverdue, fullAddress, groupSpend, lastMonths, propertyOf, spendIn, sum, type Range } from "@/lib/selectors";
 import type { DemoState, Invoice } from "@/lib/types";
+import { Change } from "./change";
+import { Compare } from "./compare";
+import { compareInvoices, RANGE_LABEL, trend } from "./finance-data";
+import { Invoices } from "./invoices";
+import { RepeatRepairs } from "./repeat-repairs";
+import { SummaryPanel } from "./summary-panel";
 
-const SPEND = [{ key: "spend", label: "Spend", color: "var(--color-series-1)" }];
-const axisMoney = (n: number) => `£${n.toLocaleString("en-GB")}`;
+const SPEND = { key: "spend", label: "Spend", color: "var(--color-series-1)" };
+const BEFORE = { key: "before", label: "Same month a year earlier", color: "var(--color-series-2)" };
+export const axisMoney = (n: number) => `£${n.toLocaleString("en-GB")}`;
+
+const TABS = [
+  { value: "trends", label: "Trends" },
+  { value: "compare", label: "Compare" },
+  { value: "repeat", label: "Repeat repairs" },
+  { value: "invoices", label: "Invoices" },
+] as const;
+type Tab = (typeof TABS)[number]["value"];
 
 export function FinanceView() {
   const s = useDemo();
+  const router = useRouter();
+  const wanted = useSearchParams().get("tab");
+  const tab: Tab = TABS.find((t) => t.value === wanted)?.value ?? "trends";
   const [range, setRange] = useState<Range>("12m");
   const [propertyId, setPropertyId] = useState("");
 
-  const scoped = s.invoices.filter((i) => !propertyId || i.propertyId === propertyId);
-  const inPeriod = scoped.filter((i) => inRange(i.issuedAt, range, s.now));
-  const outstanding = scoped.filter((i) => !i.paidAt);
-  const overdue = outstanding.filter((i) => daysBetween(s.now, i.dueAt) < 0);
-  const approved = s.cases
-    .filter((c) => isOpen(c) && (!propertyId || c.propertyId === propertyId))
-    .flatMap((c) => c.quotes.filter((q) => q.status === "Approved").map((q) => ({ item: c, quote: q })));
-
+  // Comparisons always cover every property.
+  const scope = tab === "compare" ? "" : propertyId;
+  const scoped = s.invoices.filter((i) => !scope || i.propertyId === scope);
+  const { now: inPeriod, before } = compareInvoices(s, scoped, range);
+  const unpaid = scoped.filter((i) => !i.paidAt);
+  const overdue = unpaid.filter((i) => daysOverdue(i, s.now));
+  const agreed = committed(s).filter((x) => !scope || x.item.propertyId === scope);
   const [previous, current] = lastMonths(2, s.now);
-  const thisMonth = spendIn(scoped, current.key);
-  const lastMonth = spendIn(scoped, previous.key);
-  const taxYear = taxYearStart(s.now);
-  const taxYearTotal = sum(scoped.filter((i) => isoDate(i.issuedAt) >= taxYear));
-
-  const byProperty = groupSpend(inPeriod, (i) => i.propertyId);
-  const byCategory = groupSpend(inPeriod, (i) => i.category);
-  const months = monthsForRange(range, s.now).map((m) => ({ label: m.label, full: m.full, spend: sum(inPeriod.filter((i) => monthKey(i.issuedAt) === m.key)) }));
 
   return (
     <>
@@ -61,40 +69,58 @@ export function FinanceView() {
             { value: "6m", label: "6 months" },
             { value: "12m", label: "12 months" },
             { value: "tax", label: "Tax year" },
+            { value: "all", label: "All" },
           ]}
         />
-        <FilterSelect label="Property" all="All properties" value={propertyId} options={s.properties.map((p) => ({ value: p.id, label: fullAddress(p) }))} onChange={setPropertyId} />
+        {tab === "compare" ? null : (
+          <FilterSelect label="Property" all="All properties" value={propertyId} options={s.properties.map((p) => ({ value: p.id, label: fullAddress(p) }))} onChange={setPropertyId} className="grow sm:grow-0" />
+        )}
       </div>
 
       <StatStrip className="grid-cols-2 lg:grid-cols-4">
-        <Stat label="Spend this month" value={money(thisMonth)} detail={`${money(lastMonth)} last month`} />
-        <Stat label="Tax year to date" value={money(taxYearTotal)} detail={`Since ${formatDate(`${taxYear}T12:00:00Z`)}`} />
+        <Stat label={`Spend, ${RANGE_LABEL[range]}`} value={money(sum(inPeriod))} detail={before ? <Change now={sum(inPeriod)} before={sum(before)} /> : plural(inPeriod.length, "invoice")} />
+        <Stat label="Spend this month" value={money(spendIn(scoped, current.key))} detail={`${money(spendIn(scoped, previous.key))} last month`} />
         <Stat
-          label="Outstanding invoices"
-          value={money(sum(outstanding))}
+          label="Unpaid invoices"
+          value={money(sum(unpaid))}
           detail={
             <>
-              {plural(outstanding.length, "invoice")}
+              {plural(unpaid.length, "invoice")}
               {overdue.length ? <span className="font-medium text-danger">, {overdue.length} overdue</span> : null}
             </>
           }
         />
-        <Stat label="Approved quotations" value={money(approved.reduce((t, a) => t + a.quote.amount, 0))} detail={`${plural(approved.length, "job")} not yet invoiced`} />
+        <Stat label="Agreed, not invoiced" value={money(agreed.reduce((t, a) => t + a.quote.amount, 0))} detail={plural(agreed.length, "approved quotation")} />
       </StatStrip>
 
+      <Tabs className="mt-4" label="Finance sections" value={tab} options={[...TABS]} onChange={(t) => router.replace(`/app/finance${t === "trends" ? "" : `?tab=${t}`}`, { scroll: false })}>
+        {tab === "trends" ? <Trends invoices={scoped} inPeriod={inPeriod} range={range} /> : null}
+        {tab === "compare" ? <Compare range={range} /> : null}
+        {tab === "repeat" ? <RepeatRepairs range={range} propertyId={propertyId} /> : null}
+        {tab === "invoices" ? <Invoices range={range} propertyId={propertyId} /> : null}
+      </Tabs>
+    </>
+  );
+}
+
+function Trends({ invoices, inPeriod, range }: { invoices: Invoice[]; inPeriod: Invoice[]; range: Range }) {
+  const s = useDemo();
+  const byProperty = groupSpend(inPeriod, (i) => i.propertyId);
+  const byCategory = groupSpend(inPeriod, (i) => i.category);
+  return (
+    <div className="space-y-5">
       <ChartPanel
-        className="mt-5"
-        title="Monthly maintenance spend"
-        description={`${money(sum(inPeriod))} in this period`}
-        data={months}
-        series={SPEND}
+        title={range === "all" ? "Maintenance spend by quarter" : "Monthly maintenance spend"}
+        description={`${money(sum(inPeriod))} in ${RANGE_LABEL[range]}`}
+        data={trend(s, invoices, range)}
+        series={range === "all" ? [SPEND] : [SPEND, BEFORE]}
         format={money}
         axisFormat={axisMoney}
+        axisName={range === "all" ? "Quarter" : "Month"}
         height={260}
-        label="Column chart of maintenance spend by month"
+        label={range === "all" ? "Column chart of maintenance spend by quarter" : "Column chart of maintenance spend by month, beside the same month a year earlier"}
       />
-
-      <div className="mt-5 grid gap-5 lg:grid-cols-2">
+      <div className="grid gap-5 lg:grid-cols-2">
         <Panel>
           <PanelHeader title="Cost by property" />
           <div className="px-4 pb-5 sm:px-5">
@@ -103,7 +129,7 @@ export function FinanceView() {
                 format={money}
                 items={byProperty.map((g) => {
                   const p = propertyOf(s, g.key);
-                  return { key: g.key, label: p?.address ?? "Unknown property", detail: plural(g.count, "invoice"), value: g.amount, href: p ? `/app/properties/${p.id}` : undefined };
+                  return { key: g.key, label: p?.address ?? "Unknown property", detail: plural(g.count, "invoice"), value: g.amount, href: p ? `/app/properties/${p.id}?tab=costs` : undefined };
                 })}
               />
             ) : (
@@ -122,131 +148,8 @@ export function FinanceView() {
           </div>
         </Panel>
       </div>
-
-      <Invoices outstanding={outstanding} paid={inPeriod.filter((i) => i.paidAt)} />
-
-      <Panel className="mt-5 overflow-hidden">
-        <PanelHeader title="Approved quotations" description="Agreed costs for work that has not been invoiced." />
-        {approved.length ? (
-          <Table label="Approved quotations">
-            <thead>
-              <tr>
-                <Th>Job</Th>
-                <Th className="hidden md:table-cell">Contractor</Th>
-                <Th className="hidden sm:table-cell">Case status</Th>
-                <Th className="text-right">Amount</Th>
-              </tr>
-            </thead>
-            <Tbody>
-              {approved.map(({ item, quote }) => (
-                <tr key={quote.id}>
-                  <Td>
-                    <Link href={`/app/maintenance/${item.id}`} className="font-medium text-ink hover:text-accent hover:underline">
-                      {item.title}
-                    </Link>
-                    <span className="block text-[13px] text-muted">{propertyOf(s, item.propertyId)?.address}</span>
-                  </Td>
-                  <Td className="hidden md:table-cell">{contractorOf(s, quote.contractorId)?.company}</Td>
-                  <Td className="hidden sm:table-cell">
-                    <StatusLabel status={item.status} />
-                  </Td>
-                  <Td className="text-right font-medium text-ink tabular-nums">{money(quote.amount)}</Td>
-                </tr>
-              ))}
-            </Tbody>
-          </Table>
-        ) : (
-          <p className="px-4 pb-5 text-sm text-muted sm:px-5">No approved quotations are waiting for an invoice.</p>
-        )}
-      </Panel>
-    </>
-  );
-}
-
-function Invoices({ outstanding, paid }: { outstanding: Invoice[]; paid: Invoice[] }) {
-  const s = useDemo();
-  const actions = useActions();
-  const [tab, setTab] = useState<"outstanding" | "paid">("outstanding");
-  const [all, setAll] = useState(false);
-  const list = tab === "outstanding" ? [...outstanding].sort((a, b) => a.dueAt.localeCompare(b.dueAt)) : [...paid].sort((a, b) => b.paidAt!.localeCompare(a.paidAt!));
-  const rows = all ? list : list.slice(0, 8);
-  return (
-    <Panel className="mt-5 overflow-hidden">
-      <PanelHeader
-        title="Invoices"
-        action={
-          <Segmented
-            label="Invoice status"
-            value={tab}
-            onChange={(v) => {
-              setTab(v);
-              setAll(false);
-            }}
-            options={[
-              { value: "outstanding", label: `Outstanding ${outstanding.length}` },
-              { value: "paid", label: `Paid ${paid.length}` },
-            ]}
-          />
-        }
-      />
-      {rows.length ? (
-        <Table label={`${tab} invoices`}>
-          <thead>
-            <tr>
-              <Th>Invoice</Th>
-              <Th className="hidden lg:table-cell">Contractor</Th>
-              <Th className="hidden xl:table-cell">Category</Th>
-              <Th className="hidden sm:table-cell">{tab === "paid" ? "Paid" : "Due"}</Th>
-              <Th className="text-right">Amount</Th>
-              {tab === "outstanding" ? (
-                <Th>
-                  <span className="sr-only">Action</span>
-                </Th>
-              ) : null}
-            </tr>
-          </thead>
-          <Tbody>
-            {rows.map((i) => {
-              const late = -daysBetween(s.now, i.dueAt);
-              const due = late > 0 ? <Badge tone="danger">{plural(late, "day")} overdue</Badge> : <>Due {formatShort(i.dueAt)}</>;
-              return (
-                <tr key={i.id}>
-                  <Td>
-                    <Link href={`/app/maintenance/${i.caseId}`} className="font-medium text-ink hover:text-accent hover:underline">
-                      {i.description}
-                    </Link>
-                    <span className="block text-[13px] text-muted">
-                      <span className="tabular-nums">{i.id}</span>, {propertyOf(s, i.propertyId)?.address}
-                    </span>
-                    <span className="mt-1 block text-[13px] sm:hidden">{tab === "paid" ? `Paid ${formatShort(i.paidAt!)}` : due}</span>
-                  </Td>
-                  <Td className="hidden lg:table-cell">{contractorOf(s, i.contractorId)?.company ?? "Not recorded"}</Td>
-                  <Td className="hidden xl:table-cell">{i.category}</Td>
-                  <Td className="hidden whitespace-nowrap sm:table-cell">{tab === "paid" ? formatDate(i.paidAt!) : due}</Td>
-                  <Td className="text-right font-medium text-ink tabular-nums">{money(i.amount)}</Td>
-                  {tab === "outstanding" ? (
-                    <Td className="w-28 text-right">
-                      <Button size="sm" onClick={() => actions.payInvoice(i.id)} aria-label={`Mark ${i.id} as paid`}>
-                        Mark paid
-                      </Button>
-                    </Td>
-                  ) : null}
-                </tr>
-              );
-            })}
-          </Tbody>
-        </Table>
-      ) : (
-        <EmptyState icon={ReceiptText} title={tab === "outstanding" ? "Nothing outstanding" : "No paid invoices"} body={tab === "outstanding" ? "Every invoice has been marked as paid." : "Invoices you mark as paid in this period appear here."} />
-      )}
-      {list.length > 8 ? (
-        <div className="border-t border-line px-4 py-2 sm:px-5">
-          <Button size="sm" variant="ghost" className="-ml-3" onClick={() => setAll(!all)}>
-            {all ? "Show fewer" : `Show all ${list.length}`}
-          </Button>
-        </div>
-      ) : null}
-    </Panel>
+      <SummaryPanel invoices={invoices} />
+    </div>
   );
 }
 
@@ -257,9 +160,9 @@ function exportCsv(s: DemoState, invoices: Invoice[]) {
     return `"${text.replaceAll('"', '""')}"`;
   };
   const rows = [
-    ["Invoice", "Issued", "Due", "Paid", "Property", "Category", "Description", "Contractor", "Amount (GBP)"],
+    ["Invoice", "Received", "Due", "Approved", "Paid", "Property", "Category", "Description", "Contractor", "Amount (GBP)"],
     ...invoices.map((i) => [
-      i.id, isoDate(i.issuedAt), isoDate(i.dueAt), i.paidAt ? isoDate(i.paidAt) : "", fullAddress(propertyOf(s, i.propertyId)), i.category, i.description,
+      i.id, isoDate(i.receivedAt), isoDate(i.dueAt), i.approvedAt ? isoDate(i.approvedAt) : "", i.paidAt ? isoDate(i.paidAt) : "", fullAddress(propertyOf(s, i.propertyId)), i.category, i.description,
       contractorOf(s, i.contractorId)?.company ?? "", i.amount.toFixed(2),
     ]),
   ];
