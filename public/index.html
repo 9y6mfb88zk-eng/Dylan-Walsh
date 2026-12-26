@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>JARVIS</title>
-  <meta name="theme-color" content="#01040a">
+  <title>SABLE</title>
+  <meta name="theme-color" content="#07090d">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="JARVIS">
+  <meta name="apple-mobile-web-app-title" content="SABLE">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -16,6 +16,7 @@
   <link rel="preload" href="/vendor/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/mission808.css">
+  <link rel="stylesheet" href="/sable.css">
 </head>
 <body>
   <div class="bg" aria-hidden="true"><div class="layer stars"></div><div class="layer rings"></div><div class="layer grid"></div><div class="layer scan"></div><div class="layer vignette"></div></div>
@@ -24,24 +25,25 @@
   <section id="auth" class="auth" hidden>
     <div class="panel auth-card">
       <canvas class="auth-core" id="authCore" aria-hidden="true"></canvas>
-      <h1 id="authTitle" class="glowtext">JARVIS</h1>
+      <h1 id="authTitle" class="glowtext">SABLE</h1>
       <p class="muted" id="authLead">Secure sign-in</p>
       <form id="authForm" class="stack" autocomplete="on">
         <label class="field" id="codeField" hidden><span>Setup code</span><input id="authCode" autocomplete="one-time-code" placeholder="From the server log or JARVIS_SETUP_TOKEN"></label>
         <label class="field" id="pairField" hidden><span>Pairing code</span><input id="authPair" placeholder="ABCD-1234" autocapitalize="characters"></label>
         <label class="field" id="pwField"><span>Password</span><input id="authPw" type="password" autocomplete="current-password" minlength="10"></label>
         <label class="field" id="pw2Field" hidden><span>Confirm password</span><input id="authPw2" type="password" autocomplete="new-password"></label>
-        <label class="field"><span>Name this device</span><input id="authDevice" placeholder="e.g. Dylan's iPhone"></label>
+        <label class="field" id="recField" hidden><span>Recovery code</span><input id="authRec" autocomplete="off" placeholder="XXXX-XXXX-XXXX" autocapitalize="characters"></label>
+        <label class="field" id="devField"><span>Name this device</span><input id="authDevice" placeholder="e.g. My iPhone"></label>
         <button class="btn primary" id="authSubmit">Sign in</button>
         <p class="error" id="authErr" role="alert"></p>
       </form>
-      <div class="auth-switch"><button class="link" id="authPairToggle">Pair with a code instead</button></div>
+      <div class="auth-switch"><button class="link" id="authPairToggle">Pair with a code instead</button><button class="link" id="authRecover" hidden>Forgotten your password?</button></div>
     </div>
   </section>
 
   <div id="app" class="app" hidden>
-    <aside class="sidebar" aria-label="JARVIS sections">
-      <div class="logo"><span class="logo-mark" aria-hidden="true"></span><span class="logo-text">J.A.R.V.I.S<small>Personal AI system</small></span></div>
+    <aside class="sidebar" aria-label="SABLE sections">
+      <div class="logo"><span class="logo-mark" aria-hidden="true"></span><span class="logo-text">SABLE<small>Personal Intelligence System</small></span></div>
       <nav class="nav" id="nav"></nav>
       <div class="side-foot"><button class="icon-btn" id="collapse" title="Collapse sidebar" aria-label="Collapse sidebar"></button><span class="txt" id="version"></span></div>
     </aside>
@@ -52,15 +54,18 @@
         <div class="clock" id="clock" aria-live="off"><b id="clockTime">--:--</b><span id="clockDate"></span></div>
         <div class="right">
           <span class="sys-chip hide-m" id="locChip" title="Location and weather"></span>
+          <button class="sys-chip" id="agentChip" title="Agents and approvals"></button>
+          <button class="sys-chip" id="haltBtn" title="Emergency stop: pause every agent and background AI call"></button>
           <button class="sys-chip hide-m" id="aiChip" title="AI connection"></button>
           <button class="sys-chip" id="sysChip" title="System status — open Diagnostics"></button>
-          <button class="sys-chip mc-chip" id="mcBtn" title="Mission Control — or say “JARVIS, activate Mission Control”" aria-label="Mission Control"></button>
+          <button class="sys-chip mc-chip" id="mcBtn" title="Mission Control — or say “activate Mission Control”" aria-label="Mission Control"></button>
           <button class="icon-btn hide-m" id="searchBtn" title="Command palette (Ctrl+K)" aria-label="Command palette"></button>
           <button class="icon-btn" id="muteBtn" title="Mute microphone" aria-label="Mute microphone" hidden></button>
           <button class="icon-btn" id="bellBtn" title="Notifications" aria-label="Notifications"></button>
           <button class="icon-btn hide-m" id="gearBtn" title="Settings" aria-label="Settings"></button>
         </div>
       </header>
+      <div id="haltBar" class="halt-bar" role="status" hidden></div>
       <div id="banner" class="banner" hidden></div>
       <main id="view" class="view"></main>
     </div>
@@ -78,9 +83,9 @@
 
   <!-- Command palette -->
   <dialog id="palette" class="palette" aria-label="Command palette">
-    <input id="palInput" placeholder="Search JARVIS or type a command…" autocomplete="off" spellcheck="false">
+    <input id="palInput" placeholder="Search SABLE or type a command…" autocomplete="off" spellcheck="false">
     <ul id="palList" role="listbox"></ul>
-    <div class="foot"><span><span class="kbd">↑↓</span> move</span><span><span class="kbd">Enter</span> open</span><span><span class="kbd">Esc</span> close</span><span style="margin-left:auto">Anything else is sent to JARVIS</span></div>
+    <div class="foot"><span><span class="kbd">↑↓</span> move</span><span><span class="kbd">Enter</span> open</span><span><span class="kbd">Esc</span> close</span><span style="margin-left:auto">Anything else is sent to SABLE</span></div>
   </dialog>
 
   <!-- Voice HUD (other screens) -->

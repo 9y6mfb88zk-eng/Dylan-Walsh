@@ -49,7 +49,7 @@ publicRouter.get("/site/:slug/{*path}", rateLimit({ name: "site", limit: 300, wi
 publicRouter.get("/preview/:token/{*path}", rateLimit({ name: "site", limit: 300, windowMs: 60_000 }), wrap((req, res) => serveSite(res, req, studio.previewFile(req.params.token, rest(req)), `/preview/${encodeURIComponent(req.params.token)}/`)));
 
 // ---------------------------------------------------------------- Overview and settings
-export const statusLine = () => ({ counts: runs.counts(), approvals: approvals.pendingCount(), halted: usage.isHalted(), worker: workerStatus(), ai: brainReady() });
+export const statusLine = () => ({ counts: runs.counts(), approvals: approvals.pendingCount(), halted: usage.isHalted(), phase: runs.currentPhase(), worker: workerStatus(), ai: brainReady() });
 router.get("/api/sable/status", (_req, res) => res.json(statusLine()));
 
 const MONEY = { monthlyCapPence: [0, 1_000_000], dailyBackgroundCapPence: [0, 100_000], runCapPence: [1, 20_000], targetProfitPence: [0, 100_000_000] };

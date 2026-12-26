@@ -232,6 +232,11 @@ export function list({ status, projectId, limit = 60, roots = true } = {}) {
     return v;
   });
 }
+/** What the agents are doing right now, for the core on screen. */
+export function currentPhase() {
+  const p = db.prepare("SELECT phase FROM agent_runs WHERE status = 'running' AND lease_owner IS NOT NULL").all().map((r) => r.phase || "thinking");
+  return ["researching", "executing", "thinking"].find((x) => p.includes(x)) || p[0] || null;
+}
 export function counts() {
   const c = Object.fromEntries(db.prepare("SELECT status, COUNT(*) AS n FROM agent_runs GROUP BY status").all().map((r) => [r.status, r.n]));
   return { ...Object.fromEntries(Object.keys(TRANSITIONS).map((s) => [s, 0])), ...c };

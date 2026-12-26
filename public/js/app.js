@@ -1,4 +1,4 @@
-// JARVIS client shell: auth, 21-section navigation, system bar, command palette, notification centre, voice HUD,
+// SABLE client shell: auth, 30-section navigation, system bar, command palette, notification centre, voice HUD,
 // alarm overlay, live sync and the Windows-app bridge.
 import { api, onAuthEvent, outboxSize } from "./api.js";
 import * as sync from "./sync.js";
@@ -10,35 +10,45 @@ import { mission } from "./mission.js";
 import { handleUi, tryMacro } from "./commands.js";
 import { runStartup } from "./startup.js";
 import { showInstallGuide, offerNotifications, isIOS } from "./iphone.js";
-import { $, $$, esc, toast, icon, fmtWhen, debounce, setDisplayTz } from "./util.js";
+import { $, $$, esc, toast, icon, fmtWhen, debounce, setDisplayTz, formDialog } from "./util.js";
 
 const desktop = window.jarvisDesktop || null;           // present only inside the Windows app
 const isPhone = () => matchMedia("(max-width: 900px)").matches;
 
-// ---------------------------------------------------------------- Sections (21)
+// ---------------------------------------------------------------- Sections (30)
 export const SECTIONS = [
-  { group: "Core" },
+  { group: "Assistant" },
   { id: "home", label: "Command Centre", icon: "home", load: () => import("./views/home.js") },
   { id: "talk", label: "Conversation", icon: "talk", load: () => import("./views/talk.js") },
   { id: "briefings", label: "Briefings", icon: "briefing", load: () => import("./views/briefings.js") },
   { id: "notifications", label: "Notifications", icon: "notifications", load: () => import("./views/notifications.js") },
-  { group: "Time" },
-  { id: "alarms", label: "Alarm Centre", icon: "alarm", load: () => import("./views/alarms.js") },
-  { id: "calendar", label: "Calendar", icon: "calendar", load: () => import("./views/calendar.js") },
+  { group: "Agents" },
+  { id: "agents", label: "Agents", icon: "agents", load: () => import("./views/agents.js") },
+  { id: "approvals", label: "Approvals", icon: "approvals", load: () => import("./views/approvals.js") },
+  { id: "automations", label: "Automations", icon: "automations", load: () => import("./views/automations.js") },
+  { id: "usage", label: "Usage & costs", icon: "usage", load: () => import("./views/usage.js") },
+  { group: "Business" },
+  { id: "opportunities", label: "Opportunity Lab", icon: "opportunity", load: () => import("./views/opportunities.js") },
+  { id: "market", label: "Market Intelligence", icon: "globe", load: () => import("./views/market.js") },
+  { id: "studio", label: "Creation Studio", icon: "studio", load: () => import("./views/studio.js") },
+  { id: "games", label: "Game Studio", icon: "games", load: () => import("./views/games.js") },
+  { id: "revenue", label: "Revenue Centre", icon: "revenue", load: () => import("./views/revenue.js") },
+  { id: "business", label: "Customers & invoices", icon: "business", load: () => import("./views/business.js") },
+  { id: "trading", label: "Trading Lab", icon: "trend", load: () => import("./views/trading.js") },
+  { group: "Planning" },
+  { id: "projects", label: "Projects", icon: "projects", load: () => import("./views/projects.js") },
   { id: "tasks", label: "Tasks & Reminders", icon: "tasks", load: () => import("./views/tasks.js") },
+  { id: "calendar", label: "Calendar", icon: "calendar", load: () => import("./views/calendar.js") },
+  { id: "alarms", label: "Alarm Centre", icon: "alarm", load: () => import("./views/alarms.js") },
   { id: "focus", label: "Focus", icon: "focus", load: () => import("./views/focus.js") },
   { id: "goals", label: "Goals & Habits", icon: "goals", load: () => import("./views/goals.js") },
-  { group: "Work" },
-  { id: "projects", label: "Projects", icon: "projects", load: () => import("./views/projects.js") },
-  { id: "business", label: "Business", icon: "business", load: () => import("./views/business.js") },
-  { id: "money", label: "Money", icon: "money", load: () => import("./views/money.js") },
   { group: "Knowledge" },
   { id: "intelligence", label: "Intelligence", icon: "intel", load: () => import("./views/intelligence.js") },
   { id: "documents", label: "Documents", icon: "documents", load: () => import("./views/documents.js") },
   { id: "memory", label: "Memory & Notes", icon: "memory", load: () => import("./views/memory.js") },
   { id: "world", label: "World", icon: "world", load: () => import("./views/world.js") },
-  { group: "Systems" },
-  { id: "automations", label: "Automations", icon: "automations", load: () => import("./views/automations.js") },
+  { id: "money", label: "Personal money", icon: "money", load: () => import("./views/money.js") },
+  { group: "System" },
   { id: "computer", label: "Computer", icon: "computer", load: () => import("./views/computer.js") },
   { id: "smarthome", label: "Smart Home", icon: "smarthome", load: () => import("./views/smarthome.js") },
   { id: "diagnostics", label: "Diagnostics", icon: "diagnostics", load: () => import("./views/diagnostics.js") },
@@ -46,9 +56,10 @@ export const SECTIONS = [
 ];
 const VIEWS = Object.fromEntries(SECTIONS.filter((s) => s.id).map((s) => [s.id, s]));
 const ALIASES = { agenda: "calendar", finance: "money", intel: "intelligence", research: "intelligence", ideas: "intelligence", reminders: "tasks", more: "home" };
-const MOBILE = ["home", "talk", "alarms", "calendar"];
+const MOBILE = ["home", "talk", "agents", "tasks"];
 let current = null, currentMod = null, cleanup = null, homeCache = null, diagCache = null;
-const badges = { notifications: 0, alarms: 0, talk: 0 };
+const badges = { notifications: 0, alarms: 0, talk: 0, approvals: 0 };
+let platform = null;                                   // agents, approvals and the emergency stop, from /api/sable/status
 
 export const ctx = {
   session: null, desktop, agent: null, isPhone, core, conversation, SECTIONS,
@@ -61,6 +72,8 @@ export const ctx = {
   listenOnce: () => startListening("tap"),
   home: () => homeCache,
   diag: () => diagCache,
+  platform: () => platform,
+  stopAgents, resumeAgents,
   loc: () => null,
   current: () => current,
   handleUi: (cmd, opts) => handleUi(cmd, ctx, opts),
@@ -83,17 +96,22 @@ const shouldSpeakTyped = () => (ctx.settings.voice?.speakReplies ?? true) && (!!
 
 // ---------------------------------------------------------------- Navigation
 function buildNav() {
-  $("#nav").innerHTML = SECTIONS.map((s) => s.group ? `<div class="nav-group">${s.group}</div>`
+  $("#nav").innerHTML = SECTIONS.map((s) => s.group ? `<button class="nav-group" data-group="${s.group}" aria-expanded="true">${s.group}${icon("chevron")}</button>`
     : `<button class="nav-btn" data-tab="${s.id}" title="${esc(s.label)}">${icon(s.icon)}<span>${esc(s.label)}</span><i class="badge" data-badge="${s.id}" hidden></i></button>`).join("");
   $("#mobileNav").innerHTML = MOBILE.map((id) => `<button data-tab="${id}">${icon(VIEWS[id].icon)}<span>${id === "home" ? "Home" : id === "talk" ? "Talk" : VIEWS[id].label.split(" ")[0]}</span><i class="badge" data-badge="${id}" hidden></i></button>`).join("")
     + `<button id="moreBtn">${icon("menu")}<span>More</span><i class="badge" data-badge="more" hidden></i></button>`;
   $$("[data-tab]").forEach((b) => b.addEventListener("click", () => go(b.dataset.tab)));
+  // Groups fold away; which ones are folded is remembered on this device.
+  let shut = []; try { shut = JSON.parse(localStorage.getItem("sable.nav") || "[]"); } catch {}
+  const fold = () => { let g = null; for (const el of $("#nav").children) { if (el.dataset.group) { g = el.dataset.group; el.classList.toggle("shut", shut.includes(g)); el.setAttribute("aria-expanded", String(!shut.includes(g))); } else el.classList.toggle("shut", shut.includes(g)); } };
+  $$("[data-group]").forEach((b) => b.addEventListener("click", () => { const g = b.dataset.group; shut = shut.includes(g) ? shut.filter((x) => x !== g) : [...shut, g]; fold(); try { localStorage.setItem("sable.nav", JSON.stringify(shut)); } catch {} }));
+  fold();
   $("#moreBtn").addEventListener("click", () => openPalette({ sectionsOnly: true }));
   $("#collapse").innerHTML = icon("sidebar");
   $("#collapse").onclick = () => { $("#app").classList.toggle("collapsed"); try { localStorage.setItem("jarvis.sidebar", $("#app").classList.contains("collapsed") ? "collapsed" : "expanded"); } catch {} };
   try { if (localStorage.getItem("jarvis.sidebar") === "collapsed") $("#app").classList.add("collapsed"); } catch {}
   const ver = ctx.session?.version || desktop?.version || "";
-  $("#version").textContent = ver ? `JARVIS v${String(ver).replace(/^(\d+\.\d+)\.0$/, "$1")}` : "";
+  $("#version").textContent = ver ? `SABLE v${String(ver).replace(/^(\d+\.\d+)\.0$/, "$1")}` : "";
 }
 
 export async function go(tab, params = {}, { push = true } = {}) {
@@ -104,8 +122,8 @@ export async function go(tab, params = {}, { push = true } = {}) {
   current = tab;
   $$("[data-tab]").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
   $("#pageTitle").textContent = VIEWS[tab].label;
-  document.title = tab === "home" ? "JARVIS" : `${VIEWS[tab].label} · JARVIS`;
-  if (push) { const u = new URL(location.href); u.search = tab === "home" ? "" : `?tab=${tab}`; history.pushState({ tab }, "", u); }
+  document.title = tab === "home" ? "SABLE" : `${VIEWS[tab].label} · SABLE`;
+  if (push) { const u = new URL(location.href); u.search = tab === "home" ? "" : `?tab=${tab}${params.id ? `&id=${encodeURIComponent(params.id)}` : ""}`; history.pushState({ tab, id: params.id }, "", u); }
   const root = $("#view");
   root.innerHTML = '<p class="empty">Loading…</p>';
   root.style.animation = "none"; void root.offsetWidth; root.style.animation = "";
@@ -121,7 +139,7 @@ export async function go(tab, params = {}, { push = true } = {}) {
   updateHud();
   scrollTo({ top: 0 });
 }
-addEventListener("popstate", (e) => { if (!ctx.session?.signedIn) return; const t = e.state?.tab || new URL(location.href).searchParams.get("tab") || "home"; go(t, {}, { push: false }); });
+addEventListener("popstate", (e) => { if (!ctx.session?.signedIn) return; const t = e.state?.tab || new URL(location.href).searchParams.get("tab") || "home"; go(t, e.state?.id ? { id: e.state.id } : {}, { push: false }); });
 
 // ---------------------------------------------------------------- System bar
 function tickClock() {
@@ -167,18 +185,52 @@ function renderMicChip() {
   mb.classList.toggle("muted", !!(desktop && ctx.agent?.muted));
   mb.setAttribute("aria-label", mb.title);
 }
+// ---------------------------------------------------------------- Agents, approvals and the emergency stop
+async function loadPlatform() { try { platform = await api("/api/sable/status"); } catch { return platform; } renderPlatform(); return platform; }
+const platformSoon = debounce(loadPlatform, 120);
+function renderPlatform() {
+  const p = platform; if (!p) return;
+  const busy = p.counts.running + p.counts.queued, ask = p.counts.waiting_input;
+  const chip = $("#agentChip"), waiting = p.approvals || ask;
+  chip.className = `sys-chip ${waiting ? "wait" : busy ? "busy" : ""}`;
+  chip.innerHTML = `${icon(p.approvals ? "approvals" : ask ? "question" : "agents")}<span>${p.approvals ? `${p.approvals}<span class="txt"> to approve</span>` : ask ? `${ask}<span class="txt"> question${ask === 1 ? "" : "s"}</span>` : busy ? `${busy}<span class="txt"> working</span>` : '<span class="txt">Agents idle</span>'}</span>`;
+  chip.setAttribute("aria-label", chip.textContent.trim() || "Agents");
+  const h = $("#haltBtn"); h.className = `sys-chip ${p.halted ? "on" : ""}`;
+  h.innerHTML = `${icon("halt")}<span class="txt">${p.halted ? "Stopped" : "Stop agents"}</span>`;
+  h.setAttribute("aria-label", p.halted ? "Agents are stopped. Resume them" : "Emergency stop"); h.setAttribute("aria-pressed", String(!!p.halted));
+  const bar = $("#haltBar"); bar.hidden = !p.halted;
+  if (p.halted) { bar.innerHTML = `<div><b>Agents are stopped.</b> <span class="muted">No background AI work is running or being charged. Nothing was deleted, and you can still talk to SABLE.</span></div><button class="btn small" id="haltRelease">Resume agents…</button>`; $("#haltRelease").onclick = resumeAgents; }
+  badges.approvals = p.approvals; paintBadges();
+  core.platform({ phase: p.halted ? null : p.phase, approvals: p.approvals });
+}
+async function stopAgents() {
+  try { const r = await api("/api/agents/stop", { method: "POST", body: {} }); toast(`Agents stopped.${r?.paused ? ` ${r.paused} task${r.paused === 1 ? "" : "s"} paused.` : ""}`, 4000); } catch (e) { toast(`Couldn't stop the agents: ${e.message}`, 8000); }
+  loadPlatform();
+}
+async function resumeAgents() {
+  const v = await formDialog("Resume agents", [{ name: "all", label: "Also continue the tasks the stop paused", type: "checkbox", value: true }], { ok: "Resume" });
+  if (!v) return;
+  try { await api("/api/agents/release", { method: "POST", body: { resumeAll: v.all } }); toast("Agents can work again."); } catch (e) { toast(e.message, 6000); }
+  loadPlatform();
+}
+$("#agentChip").addEventListener("click", () => go(platform?.approvals ? "approvals" : "agents"));
+$("#haltBtn").addEventListener("click", () => (platform?.halted ? resumeAgents() : stopAgents()));
+
 async function loadHomeCache() { try { homeCache = await api("/api/home"); renderSysbar(); return homeCache; } catch { return homeCache; } }
 async function loadDiag() { try { diagCache = await api("/api/diagnostics"); renderSysbar(); } catch {} return diagCache; }
 
+function paintBadges() {
+  for (const [k, v] of Object.entries({ ...badges, more: badges.notifications + badges.alarms + badges.approvals })) {
+    $$(`[data-badge="${k}"]`).forEach((b) => { b.hidden = !v; b.textContent = v > 99 ? "99+" : v; b.classList.toggle("amber", k === "approvals"); });
+  }
+}
 export async function refreshBadges() {
   try {
     const n = await api("/api/notifications?limit=40");
     badges.notifications = n.unread;
     renderNotifList(n.items);
   } catch {}
-  for (const [k, v] of Object.entries({ ...badges, more: badges.notifications + badges.alarms })) {
-    $$(`[data-badge="${k}"]`).forEach((b) => { b.hidden = !v; b.textContent = v > 99 ? "99+" : v; });
-  }
+  paintBadges();
   const bell = $("#bellBtn");
   bell.innerHTML = icon("notifications") + (badges.notifications ? `<i class="badge">${badges.notifications > 99 ? "99+" : badges.notifications}</i>` : "");
 }
@@ -212,6 +264,12 @@ $("#notifHistory").addEventListener("click", () => go("notifications"));
 
 // ---------------------------------------------------------------- Command palette (Ctrl+K)
 const ACTIONS = [
+  { label: "Give an agent a task", icon: "agents", run: () => go("agents", { new: "1" }) },
+  { label: "Review approvals", icon: "approvals", run: () => go("approvals") },
+  { label: "Find a business opportunity", icon: "opportunity", run: () => go("agents", { new: "1", agent: "business_research" }) },
+  { label: "New studio project", icon: "studio", run: () => go("studio", { new: "1" }) },
+  { label: "Record income", icon: "revenue", run: () => go("revenue", { new: "income" }) },
+  { label: "Stop all agents (emergency stop)", icon: "halt", run: () => stopAgents() },
   { label: "Morning briefing", icon: "briefing", run: () => go("briefings", { run: "morning" }) },
   { label: "Set an alarm", icon: "alarm", run: () => go("alarms", { new: "1" }) },
   { label: "Test the alarm", icon: "alarm", run: () => api("/api/alarms/test", { method: "POST", body: {} }).then(() => toast("Test alarm sent to your laptop.")) },
@@ -220,12 +278,12 @@ const ACTIONS = [
   { label: "Record spending", icon: "money", run: () => go("money", { record: "1" }) },
   { label: "New note", icon: "memory", run: () => go("memory", { note: "1" }) },
   { label: "Session history", icon: "memory", run: () => go("memory", { history: "1" }) },
-  { label: "Set up JARVIS on my iPhone", icon: "mic", run: () => (isIOS() && !desktop ? showInstallGuide({ force: true }) : go("settings", { section: "devices" })) },
-  { label: "Personal profile (what JARVIS knows about you)", icon: "memory", run: () => go("memory") },
+  { label: "Set up SABLE on my iPhone", icon: "mic", run: () => (isIOS() && !desktop ? showInstallGuide({ force: true }) : go("settings", { section: "devices" })) },
+  { label: "Personal profile (what SABLE knows about you)", icon: "memory", run: () => go("memory") },
   { label: "Run diagnostics", icon: "diagnostics", run: () => go("diagnostics") },
   { label: "Run full system diagnostics (spoken)", icon: "diagnostics", run: () => ctx.handleUi({ kind: "diagnostics", level: "full" }, { speak: shouldSpeakTyped() }) },
   { label: "Mission Control", icon: "cpu", run: () => ctx.handleUi({ kind: "mission", on: !mission.open }, { speak: shouldSpeakTyped() }) },
-  { label: "Talk to JARVIS", icon: "mic", run: () => startListening("palette") },
+  { label: "Talk to SABLE", icon: "mic", run: () => startListening("palette") },
   { label: "Stop speaking", icon: "stop", run: () => { conversation.interrupt(); conversation.endSession(); } },
 ];
 let palItems = [], palSel = 0, palSectionsOnly = false;
@@ -242,7 +300,7 @@ function drawPalette(remote) {
   const acts = palSectionsOnly && !q ? [] : ACTIONS.filter((a) => !q || a.label.toLowerCase().includes(q)).map((a) => ({ ...a, k: "Action" }));
   const found = remote.map((r) => ({ label: r.title, icon: { task: "tasks", note: "memory", project: "projects", client: "business", event: "calendar", memory: "memory", research: "intel", alarm: "alarm" }[r.type] || "search", k: r.sub, run: () => go(r.tab, { focus: r.id }) }));
   palItems = [...(q ? found : []), ...sec, ...acts];
-  if (q.length > 1) palItems.push({ label: `Ask JARVIS: “${$("#palInput").value.trim()}”`, icon: "talk", k: "Enter", run: () => { go("home"); ctx.converse($("#palInput").value.trim()); } });
+  if (q.length > 1) palItems.push({ label: `Ask SABLE: “${$("#palInput").value.trim()}”`, icon: "talk", k: "Enter", run: () => { go("home"); ctx.converse($("#palInput").value.trim()); } });
   palSel = Math.min(palSel, Math.max(0, palItems.length - 1));
   $("#palList").innerHTML = palItems.map((it, i) => `<li role="option" class="${i === palSel ? "sel" : ""}" data-i="${i}">${icon(it.icon)}<span>${esc(it.label)}</span><span class="k">${esc(it.k || "")}</span></li>`).join("") || '<li class="empty">Nothing found.</li>';
   $$("#palList [data-i]").forEach((li) => li.onclick = () => runPal(Number(li.dataset.i)));
@@ -281,7 +339,7 @@ voice.onState((s) => { updateHud(); desktop?.voiceState?.(s); renderMicChip(); }
 core.on((s) => { updateHud(); document.documentElement.dataset.core = s; });
 function updateHud() {
   const hud = $("#hud");
-  const show = (voice.state !== "idle" || core.state === "thinking" || core.state === "executing" || core.state === "researching") && current !== "home" && current !== "talk" && !mission.open && !$("#app").hidden;
+  const show = (voice.state !== "idle" || core.interactive) && current !== "home" && current !== "talk" && !mission.open && !$("#app").hidden;
   hud.hidden = !show;
   if (show && !hudCore) hudCore = mountCore($("#hudCore"), { animation: ctx.settings.appearance?.animation });
   $("#hudState").textContent = STATE_LABEL[core.state] || "";
@@ -322,11 +380,16 @@ sync.on("status", () => { core.set("offline", !sync.status.online); renderSysbar
 sync.on("changed", (m) => {
   currentMod?.refresh?.(m.entities, ctx);
   mission.refresh(m.entities);
+  if (m.entities.some((e) => ["runs", "approvals", "settings"].includes(e))) platformSoon();
   if (m.entities.some((e) => ["notifications", "alarms"].includes(e))) refreshBadges();
   if (m.entities.includes("settings")) reloadSession();
   if (m.entities.includes("health")) loadDiag();
 });
-sync.on("reconnected", () => { currentMod?.refresh?.(["*"], ctx); refreshBadges(); loadDiag(); loadHomeCache(); });
+// Agent progress as it happens. The core shows what the agents are really doing, and briefly acknowledges a finished task.
+sync.on("run", (m) => { platformSoon(); if (m.run.status === "completed" && !m.run.parentId) core.completed(m.run.objective); currentMod?.onRun?.(m.run, ctx); });
+sync.on("approval", platformSoon);
+sync.on("halt", loadPlatform);
+sync.on("reconnected", () => { loadPlatform(); currentMod?.refresh?.(["*"], ctx); refreshBadges(); loadDiag(); loadHomeCache(); });
 sync.on("message", (m) => currentMod?.onMessage?.(m.message, ctx));
 sync.on("pending", (m) => { toast(`Waiting for your confirmation: ${m.action.summary}`, 6000); refreshBadges(); });
 sync.on("notify", (m) => {
@@ -449,25 +512,28 @@ let authMode = "login", authCore = null;
 function showAuth(mode, { pairCode } = {}) {
   authMode = mode;
   $("#app").hidden = true; $("#hud").hidden = true; $("#auth").hidden = false;
-  const titles = { setup: ["Welcome, Sir", "First-time setup. Enter the setup code shown in the server log, then choose a password."], login: ["JARVIS", "Sign in to continue."], pair: ["Pair this device", "Scan the QR code on a signed-in device, or type its pairing code."] };
+  const titles = { setup: ["Welcome, Sir", "First-time setup. Enter the setup code shown in the server log, then choose a password."], login: ["SABLE", "Sign in to continue."], recover: ["Reset your password", "Enter one of the recovery codes you saved. Each code works once, and using one signs out every other device."], pair: ["Pair this device", "Scan the QR code on a signed-in device, or type its pairing code."] };
   $("#authTitle").textContent = titles[mode][0];
   $("#authLead").textContent = titles[mode][1];
   $("#codeField").hidden = mode !== "setup";
   $("#pairField").hidden = mode !== "pair";
   $("#pwField").hidden = mode === "pair";
-  $("#pw2Field").hidden = mode !== "setup";
-  $("#authPw").autocomplete = mode === "setup" ? "new-password" : "current-password";
-  $("#authSubmit").textContent = { setup: "Create account", login: "Sign in", pair: "Pair device" }[mode];
+  $("#recField").hidden = mode !== "recover"; $("#devField").hidden = mode === "recover"; $("#authRecover").hidden = mode !== "login"; $("#authErr").textContent = "";
+  $("#pwField > span").textContent = mode === "recover" ? "New password" : "Password";
+  $("#pw2Field").hidden = mode !== "setup" && mode !== "recover";
+  $("#authPw").autocomplete = mode === "setup" || mode === "recover" ? "new-password" : "current-password";
+  $("#authSubmit").textContent = { setup: "Create account", login: "Sign in", pair: "Pair device", recover: "Set new password" }[mode];
   $("#authPairToggle").hidden = mode === "setup";
-  $("#authPairToggle").textContent = mode === "pair" ? "Sign in with password instead" : "Pair with a code instead";
+  $("#authPairToggle").textContent = mode === "pair" || mode === "recover" ? "Sign in with password instead" : "Pair with a code instead";
   if (desktop && !$("#authDevice").value) $("#authDevice").value = "Windows laptop";
   if (mode === "setup" && desktop?.mode === "local") {
-    desktop.setupCode().then((c) => { if (c) { $("#authCode").value = c; $("#codeField").hidden = true; $("#authLead").textContent = "JARVIS runs on this laptop. Choose a password to protect it (you'll use it if you ever sign in from a browser)."; } });
+    desktop.setupCode().then((c) => { if (c) { $("#authCode").value = c; $("#codeField").hidden = true; $("#authLead").textContent = "SABLE runs on this laptop. Choose a password to protect it (you'll use it if you ever sign in from a browser)."; } });
   }
   if (pairCode) $("#authPair").dataset.full = pairCode;
   if (!authCore) authCore = mountCore($("#authCore"));
 }
-$("#authPairToggle").addEventListener("click", () => showAuth(authMode === "pair" ? "login" : "pair"));
+$("#authPairToggle").addEventListener("click", () => showAuth(authMode === "login" ? "pair" : "login"));
+$("#authRecover").addEventListener("click", () => showAuth("recover"));
 $("#authForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   $("#authErr").textContent = "";
@@ -476,6 +542,10 @@ $("#authForm").addEventListener("submit", async (e) => {
     if (authMode === "setup") {
       if ($("#authPw").value !== $("#authPw2").value) throw new Error("The passwords don't match.");
       await api("/api/setup", { method: "POST", body: { code: $("#authCode").value.trim(), password: $("#authPw").value, deviceName } });
+    } else if (authMode === "recover") {
+      if ($("#authPw").value !== $("#authPw2").value) throw new Error("The passwords don't match.");
+      await api("/api/recover", { method: "POST", body: { code: $("#authRec").value.trim(), password: $("#authPw").value } });
+      $("#authRec").value = "";
     } else if (authMode === "pair") {
       const full = $("#authPair").dataset.full;
       await api("/api/pair/redeem", { method: "POST", body: full ? { code: full, deviceName } : { shortCode: $("#authPair").value, deviceName } });
@@ -518,11 +588,12 @@ async function start() {
   tickClock(); setInterval(tickClock, 1000);
   ensurePushSubscription().catch(() => {});
   loadDiag();
-  loadHomeCache(); refreshBadges();
+  loadHomeCache(); refreshBadges(); loadPlatform();
   // Background refresh of the system bar (Settings → Performance → background updates: reduced halves the rate).
   const slow = ctx.settings.appearance?.updates === "reduced" ? 2 : 1;
   setInterval(loadHomeCache, 10 * 60_000 * slow);
   setInterval(loadDiag, 60_000 * slow);
+  setInterval(loadPlatform, 60_000 * slow);
   const u = new URL(location.href);
   const tab = u.searchParams.get("tab") || "home";
   const params = Object.fromEntries(u.searchParams);
@@ -564,7 +635,7 @@ function partOfDayLocal() { const h = Number(new Date().toLocaleString("en-GB", 
 async function boot() {
   let s;
   try { s = await api("/api/session"); }
-  catch (e) { document.body.insertAdjacentHTML("beforeend", `<p class="error" style="position:fixed;top:20px;left:20px;z-index:99">Can't reach JARVIS: ${esc(e.message)}</p>`); return; }
+  catch (e) { document.body.insertAdjacentHTML("beforeend", `<p class="error" style="position:fixed;top:20px;left:20px;z-index:99">Can't reach SABLE: ${esc(e.message)}</p>`); return; }
   ctx.session = s;
   if (location.pathname === "/pair" && location.hash.length > 10 && !s.signedIn) {
     showAuth("pair", { pairCode: location.hash.slice(1) });

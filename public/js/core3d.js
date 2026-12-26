@@ -1,7 +1,8 @@
-// The JARVIS core in 3D (Three.js, vendored). Every visual state is driven by core.state (real events) and by
+// The SABLE core in 3D (Three.js, vendored): the neural core (neural.js) and Mission Control's Core 808. Every visual state is driven by core.state (real events) and by
 // real audio levels: the microphone while listening, JARVIS's own voice while speaking.
 // Quality adapts to the machine; "reduced" slows everything down and "off" renders a still frame.
 import { core } from "./corestate.js";
+import { buildNeural } from "./neural.js";
 
 const STATES = {
   //            primary     secondary   intensity spin  agit  particles scan sats  spectrum
@@ -14,6 +15,8 @@ const STATES = {
   alarm:       ["#ffffff", "#00e5ff", 1.6, 1.8, 0.6, 1.8, 0, 0, 1.0],
   offline:     ["#60778f", "#3a4c60", 0.35, 0.08, 0.0, 0.1, 0, 0, 0.1],
   error:       ["#e8a46a", "#9a5a3c", 0.8, 0.45, 0.05, 0.5, 0, 0, 0.3],   // a muted amber "fault", never an alarm red
+  approval:    ["#fbbf24", "#b7791f", 0.85, 0.15, 0.0, 0.3, 0, 0, 0.2],
+  completed:   ["#a7f3d0", "#34d399", 1.2, 0.6, 0.1, 0.8, 0, 0, 0.3],
 };
 
 // Mission Control palette: the same states and behaviour, in violet. Alarm and offline keep their warning colours.
@@ -215,7 +218,10 @@ export async function mountCore3D(canvas, { quality = "auto", animation = "full"
   // Status indicators: eight small markers outside the bezel that follow the core's state
   const indMat = keep(new THREE.MeshBasicMaterial({ color: "#7fd6e8", transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
   const indicators = Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2 + Math.PI / 8; const m = new THREE.Mesh(keep(new THREE.PlaneGeometry(0.1, 0.04)), indMat); m.position.set(Math.cos(a) * 3.12, Math.sin(a) * 3.12, 0); m.rotation.z = a; g808.add(m); return m; });
-  const classic = [shell, ringA, ringBPivot, dashes, ticks];
+  // The Command Centre shows the neural core; the older instrument parts now belong to Core 808 and are hidden otherwise.
+  const neural = buildNeural(THREE, { tier, density, keep }); root.add(neural.group);
+  const classic = [shell, ringA, ringBPivot, dashes, ticks], shared = [coreMesh, nucleus, bars, points];
+  for (const o of [...classic, ...shared]) o.visible = false;
   let design = "classic";
   // Assembly: p goes 0 → 1; each element has its own window in the sequence (see assemble()).
   let asm = 1, asmFrom = 0, asmDur = 0, asmResolve = null;
@@ -269,7 +275,7 @@ export async function mountCore3D(canvas, { quality = "auto", animation = "full"
     camera.aspect = W / H;
     camera.position.z = W / H < 1 ? 7.4 / (W / H) ** 0.6 : 7.4;
     camera.updateProjectionMatrix();
-    pUni.uPixel.value = pr * Math.min(W, H) / 520;
+    pUni.uPixel.value = pr * Math.min(W, H) / 520; neural.setPixel(pUni.uPixel.value);
     if (composer) { composer.setPixelRatio(pr); composer.setSize(W, H); bloom?.resolution.set(W * pr / 2, H * pr / 2); }
     if (still && drawable) draw(performance.now());
   }
@@ -439,6 +445,11 @@ export async function mountCore3D(canvas, { quality = "auto", animation = "full"
       if (asm < 1 && asm > 0.86 && !asmWaved) { asmWaved = true; emitWave(1.6); }
     }
 
+    if (design !== "808") {
+      neural.update(dt, t, level, state, boost);
+      arcs.forEach((a) => { a.g.visible = false; }); sats.forEach((x) => { x.g.visible = false; }); for (const w of waves) w.m.material.opacity *= 0.35;
+    }
+
     // Dimensional parallax: the core leans gently towards the pointer.
     root.rotation.y += ((ptrX * 0.22) - root.rotation.y) * 0.04;
     root.rotation.x += ((ptrY * 0.14) - root.rotation.x) * 0.04;
@@ -493,7 +504,8 @@ export async function mountCore3D(canvas, { quality = "auto", animation = "full"
     setDesign(name) {
       design = name === "808" ? "808" : "classic";
       g808.visible = design === "808";
-      classic.forEach((o) => { o.visible = design !== "808"; });
+      neural.group.visible = design !== "808";
+      shared.forEach((o) => { o.visible = design === "808"; });
       if (design !== "808") { asm = 1; asmDur = 0; asmResolve?.(); asmResolve = null; coreMesh.scale.setScalar(1); }
       if (still) draw(performance.now());
     },
