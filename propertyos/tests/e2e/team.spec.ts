@@ -148,3 +148,27 @@ test("sample data is clearly marked and can be removed", async ({ browser }) => 
   expect(await database("select p.address from properties p join organisations o on o.id = p.org_id where o.name = 'Sue Homes'")).toEqual([{ address: "1 Real Road" }]);
   noTrouble(page);
 });
+
+test("a slow or broken connection is explained", async ({ browser }) => {
+  const page = await visitor(browser);
+  await landlord(page, "Slo Line", "Slow Homes");
+  await page.reload({ waitUntil: "networkidle" });
+  // Hold back page data, as a weak phone signal would.
+  await page.route(/\/app\/settings.*_rsc=/, async (route) => {
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
+  await page.getByRole("link", { name: "Settings" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Loading" })).toBeVisible({ timeout: 1400 });
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+
+  await page.unrouteAll({ behavior: "wait" });
+  await page.context().setOffline(true);
+  await page.getByLabel("Name", { exact: true }).fill("New Name");
+  await page.getByRole("button", { name: "Save", exact: false }).first().click();
+  await expect(page.getByText(/You are offline/).first()).toBeVisible();
+  await page.context().setOffline(false);
+  expect(await database("select id from \"user\" where name = 'New Name'")).toEqual([]);
+  await page.getByRole("button", { name: "Save", exact: false }).first().click();
+  await expect(page.getByText("Profile saved")).toBeVisible();
+});
