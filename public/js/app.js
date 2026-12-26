@@ -483,7 +483,7 @@ sync.on("changed", (m) => {
   if (m.entities.includes("health")) loadDiag();
 });
 // Agent progress as it happens. The core shows what the agents are really doing, and briefly acknowledges a finished task.
-sync.on("run", (m) => { platformSoon(); if (m.run.status === "completed" && !m.run.parentId) core.completed(m.run.objective); currentMod?.onRun?.(m.run, ctx); });
+sync.on("run", (m) => { platformSoon(); if (m.run.status === "completed" && !m.run.parentId) core.completed(m.run.objective); if (m.run.status === "failed" && !m.run.parentId) core.fault(m.run.objective); currentMod?.onRun?.(m.run, ctx); });
 sync.on("approval", platformSoon);
 sync.on("halt", loadPlatform);
 sync.on("reconnected", () => { loadPlatform(); currentMod?.refresh?.(["*"], ctx); refreshBadges(); loadDiag(); loadHomeCache(); });
