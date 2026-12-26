@@ -65,6 +65,17 @@ test("contact form", async ({ browser }) => {
   noTrouble(page);
 });
 
+test("the brand typeface loads", async ({ browser }) => {
+  const page = await visitor(browser);
+  await page.goto("/");
+  const loaded = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return [...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family.replaceAll('"', ""));
+  });
+  expect(loaded).toContain("Hanken Grotesk Variable");
+  noTrouble(page);
+});
+
 test("headers and indexing", async ({ request }) => {
   const res = await request.get("/");
   const h = res.headers();
