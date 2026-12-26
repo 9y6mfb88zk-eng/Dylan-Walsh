@@ -296,8 +296,8 @@ export function VisitsTab({ p }: { p: Property }) {
               <Link href={`/app/maintenance/${item.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm hover:bg-canvas focus-visible:-outline-offset-2 sm:px-5">
                 <span className="w-28 shrink-0 text-ink">{formatDate(visit.date)}</span>
                 <span className="min-w-0 flex-1 basis-48">
-                  <span className="block truncate font-medium text-ink">{item.title}</span>
-                  <span className="block truncate text-[13px] text-muted">
+                  <span className="block font-medium text-ink">{item.title}</span>
+                  <span className="block text-[13px] text-muted">
                     {contractorOf(s, visit.contractorId)?.company}, {visit.window}
                   </span>
                 </span>
