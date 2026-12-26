@@ -1,4 +1,17 @@
-# JARVIS — Project status
+# SABEL — Project status
+
+_Last updated 26 December 2026, version 7.1. SABEL was called JARVIS up to 6.9; the history below keeps the old name._
+
+| Now | |
+|---|---|
+| Working and tested | Everything in `CHANGELOG.md` 7.0 and 7.1; results in `TESTING.md` |
+| Not working | Windows installer build (`KNOWN_LIMITATIONS.md`) |
+| Not tested | Real Claude, bank, calendar and voice accounts; Windows app and iPhone with the new interface |
+| Next | `ROADMAP.md` |
+
+---
+
+# History (JARVIS 1 to 6.9)
 
 _Last updated: 2026-11-17 — JARVIS 6.6 (Mission Control operations: Blackbox, Wayfinder, Sentinel, Orbit and the Global Situation Report; includes every earlier upgrade)_
 

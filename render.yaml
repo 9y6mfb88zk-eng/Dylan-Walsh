@@ -1,4 +1,4 @@
-# One-click cloud backend for JARVIS on Render (https://render.com).
+# One-click cloud backend for SABEL on Render (https://render.com).
 # Click "Deploy to Render" in the README, sign in, paste your keys, done.
 services:
   - type: web

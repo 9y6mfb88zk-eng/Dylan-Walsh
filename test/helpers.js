@@ -1,3 +1,4 @@
+import net from "node:net";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -6,8 +7,11 @@ import WebSocket from "ws";
 import { fileURLToPath } from "node:url";
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
+/** A port nothing is using, so test files can run side by side. */
+const freePort = () => new Promise((ok, no) => { const t = net.createServer().once("error", no).listen(0, "127.0.0.1", () => { const { port } = t.address(); t.close(() => ok(port)); }); });
 /** Start the real backend against the mocks, in a fresh data directory. */
-export async function startServer(mock, extraEnv = {}, port = 3900 + Math.floor(Math.random() * 90)) {
+export async function startServer(mock, extraEnv = {}, port = 0) {
+  port ||= await freePort();
   // A server left running on this port by an interrupted run would answer instead of the new one (with its own,
   // already set-up data), so refuse to start rather than test the wrong server.
   try { await fetch(`http://127.0.0.1:${port}/api/health/ping`, { signal: AbortSignal.timeout(1500) }); throw new Error(`port ${port} is already in use by another server (a SABEL left over from an interrupted test run?)`); } catch (e) { if (/already in use/.test(e.message)) throw e; }
