@@ -82,7 +82,7 @@ function buildScreen(st) {
 /** The five lines. Each is finished when the checks it stands for are, and says what they found. */
 const count = (rows) => rows.filter((r) => GOOD.includes(r.status)).length;
 const STEPS = [
-  { key: "ai", label: "Initialising intelligence", rows: ["ai", "init-memory"], say: ([ai]) => (GOOD.includes(ai.status) ? "Claude connected" : ai.status === "not_configured" ? "Claude not set up" : `Claude ${WORD[ai.status].toLowerCase()}`) },
+  { key: "ai", label: "Initialising intelligence", rows: ["ai", "init-memory"], say: ([ai]) => (GOOD.includes(ai.status) ? /local AI/.test(ai.detail || "") ? "Local AI ready" : "Claude ready" : ai.status === "not_configured" ? "Not set up yet" : WORD[ai.status]) },
   { key: "services", label: "Connecting to services", rows: ["weather", "calendar", "notifications", "stt", "tts", "world"], say: (r) => { const off = r.filter((x) => x.status === "not_configured").length; return `${count(r)} of ${r.length} ready${off ? `, ${off} not set up` : ""}`; } },
   { key: "workspace", label: "Restoring workspace", rows: ["database", "storage", "init-tasks", "init-cc"], say: (r) => (count(r) === r.length ? "Restored" : "Partly restored") },
   { key: "agents", label: "Checking background agents", rows: ["scheduler", "init-agents"], say: ([, a]) => a.short || WORD[a.status] },

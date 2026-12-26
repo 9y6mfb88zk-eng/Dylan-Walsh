@@ -24,6 +24,7 @@ import { withUsageContext } from "./sable/usage.js";
 import { permitContext, claudeReady, aiSettings } from "./ai/policy.js";
 import { router as aiRoutes } from "./routes/ai.js";
 import * as ollama from "./ai/ollama.js";
+import { installedEngine, startEngine } from "./ai/hardware.js";
 import { warm } from "./ai/assistant.js";
 import { preloadLocalAsr, localAsrAvailable } from "./local-asr.js";
 import { speechProvider } from "./voice.js";
@@ -115,7 +116,11 @@ closeLostWork();
 startWorker();
 startMarketRefresh();
 // The free AI on this computer: find it, and have it ready before the first question. Looked at again every minute.
-ollama.refresh().then(() => warm());
+ollama.refresh().then(async (s) => {
+  // Installed, wanted, but not running: start it, so the assistant is there when SABLE is.
+  if (!s.running && !process.env.SABLE_LOCAL_AI_URL && ollama.chosen() && aiSettings().provider !== "claude" && installedEngine()) await startEngine().catch((e) => console.warn(`[local ai] ${e.message}`));
+  warm();
+});
 setInterval(() => ollama.refresh(), 60_000).unref();
 preloadLocalAsr();
 // The local voice loads in the background when it is the voice in use, so the first reply isn't delayed.

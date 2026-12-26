@@ -80,6 +80,8 @@ try {
   await L.click("#authSubmit");
   check("first launch shows the initialisation screen", await enterJarvis(L));
   await L.waitForSelector("#core", { timeout: 8000 });
+  // These checks are about the interface with Claude answering, so the owner has chosen that and an amount that needs no question.
+  await L.request.patch(`${base}/api/ai/settings`, { headers: { "x-jarvis": "1" }, data: { provider: "claude", askAbovePence: 500, scheduledWithoutAsking: true, paidVoice: true } });
   // This test machine has no graphics card, so Auto must have chosen the simple drawing. The 3D core is then switched on for the rest.
   const simple = await L.evaluate(() => ({ core: document.querySelector("#core").dataset.core, cls: document.documentElement.classList.contains("simple-graphics"), blur: [...document.querySelectorAll("body *")].filter((e) => (getComputedStyle(e).backdropFilter || "none") !== "none").length }));
   check("without a graphics card SABLE draws simply: the 2D core and no live blur", simple.core === "2d" && simple.cls && simple.blur === 0, JSON.stringify(simple));
@@ -524,11 +526,11 @@ try {
   check("the start screen shows the name and the five steps, and no percentage", /SABLE/.test(await F.textContent(".b2-title")) && /Personal Intelligence System/.test(await F.textContent(".b2-sub")) && (await F.locator(".b2-steps li").count()) === 5 && !/%|progressbar/.test(await F.locator(".boot2").innerText()), JSON.stringify([await F.locator(".b2-steps li").count().catch(() => "?"), await F.locator(".boot2").innerText().catch(() => "gone")]));
   await F.waitForFunction(() => window.__jarvisBootReady, null, { timeout: 120000 });
   const boot = await F.evaluate(() => window.__jarvisBoot);
-  const want = ["Application runtime", "Operating system", "Hardware", "Database", "Local storage", "AI provider", "Voice input", "Speech synthesis", "Microphone", "Background scheduler", "Notification service", "Weather integration", "Calendar integration", "World Explorer", "3D rendering", "Neural core rendering"];
+  const want = ["Application runtime", "Operating system", "Hardware", "Database", "Local storage", "Assistant AI", "Voice input", "Speech synthesis", "Microphone", "Background scheduler", "Notification service", "Weather integration", "Calendar integration", "World Explorer", "3D rendering", "Neural core rendering"];
   check("Stage 2: every required system check ran", want.every((w) => boot.lines.some((l) => l.label.startsWith(w))), boot.lines.map((l) => l.label).join(", "));
   const allowed = ["operational", "connected", "degraded", "not_configured", "permission_required", "offline", "failed", "initialising"];
   check("every check has a real status from the allowed set", boot.lines.every((l) => allowed.includes(l.status) && l.detail));
-  check("the AI is only 'connected' after a real reply", boot.lines.find((l) => l.label === "AI provider")?.status === "connected" && /responded in \d+ ms/.test(boot.lines.find((l) => l.label === "AI provider").detail));
+  check("the AI is only 'connected' after a real reply", boot.lines.find((l) => l.label === "Assistant AI")?.status === "connected" && /responded in \d+ ms/.test(boot.lines.find((l) => l.label === "Assistant AI").detail));
   check("the database check really queried it", /schema \d+/.test(boot.lines.find((l) => l.label === "Database").detail), `${boot.lines.find((l) => l.label === "Database").status}: ${boot.lines.find((l) => l.label === "Database").detail}`);
   check("the microphone line distinguishes devices from permission", /microphone|permission/i.test(boot.lines.find((l) => l.label === "Microphone").detail));
   check("the neural core is 'operational' only after a frame was drawn", /first frame after \d+ ms/.test(boot.lines.find((l) => l.label === "Neural core rendering").detail) || boot.lines.find((l) => l.label === "Neural core rendering").status !== "operational");
@@ -537,7 +539,7 @@ try {
   const crit = boot.lines.filter((l) => l.critical && ["failed", "offline"].includes(l.status)).length, bad = boot.lines.filter((l) => !l.critical && ["failed", "offline"].includes(l.status)).length, lim = boot.lines.filter((l) => ["degraded", "permission_required", "initialising"].includes(l.status)).length;
   const expected = crit ? "SABLE couldn't start fully" : bad ? "Ready, with problems to look at" : lim ? "Ready, with some services limited" : "Ready";
   check("Stage 4: the summary matches the actual results", boot.summary === expected, `${boot.summary} (expected ${expected})`);
-  check("the five steps each report what their checks found", Object.keys(boot.steps).length === 5 && boot.steps.ai === "Claude connected" && /of 6 ready/.test(boot.steps.services) && /running|working|waiting/i.test(boot.steps.agents), JSON.stringify(boot.steps));
+  check("the five steps each report what their checks found", Object.keys(boot.steps).length === 5 && boot.steps.ai === "Claude ready" && /of 6 ready/.test(boot.steps.services) && /running|working|waiting/i.test(boot.steps.agents), JSON.stringify(boot.steps));
   check("sound is reported honestly (played only with a measured signal)", ["playing", "blocked", "no signal", "unavailable", "off", "deferred", "played after tap"].includes(boot.sound) && (boot.sound !== "playing" || boot.soundLevel > 0), `${boot.sound} · level ${boot.soundLevel}`);
   check("it opens by itself, without reloading, as soon as what it needs is ready", await F.waitForSelector(".boot2", { state: "detached", timeout: 30000 }).then(() => true, () => false) && await F.evaluate(() => performance.getEntriesByType("navigation").length) === 1 && await F.evaluate(() => !!document.querySelector("#view canvas#core")?.__core));
   await F.screenshot({ path: path.join(out, "laptop-startup.png") });

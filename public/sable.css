@@ -155,3 +155,9 @@ button.fig { text-align: left; background: none; border: 0; color: inherit; font
 .b2-cursor { display: none; } .b2-inner { background: rgba(7, 9, 13, .78); box-shadow: 0 0 60px 46px rgba(7, 9, 13, .78); } .b2-skip { font-family: var(--body); }
 .head-wrap { align-items: flex-start; gap: 12px 16px; } @media (max-width: 760px) { .head-wrap { flex-direction: column; } }
 @media (min-width: 1100px) { .convo > .spread > .row { flex-wrap: nowrap; } .convo #convSel { max-width: 210px; } }
+
+/* Paid extras offered after a reply, and the question asked before spending */
+.offers { position: fixed; z-index: 60; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 24px); padding: 8px 8px 8px 12px; border-radius: 14px; border: 1px solid var(--edge); background: #0e1826; box-shadow: 0 14px 40px rgba(4, 14, 34, .35); }
+.offers .note { margin: 0; font-size: 12.5px; } .offers .btn { white-space: normal; text-align: left; } @media (max-width: 600px) { .offers .note { display: none; } }
+.dot.paid { background: #e0a03a; } .who .by { margin-left: 8px; opacity: .8; } .modal.paid { max-width: 480px; }
+.offers.inline { position: static; transform: none; justify-self: center; align-self: center; box-shadow: none; }

@@ -42,7 +42,7 @@ router.get("/api/ai", wrap(async (_req, res) => {
   const h = hw.lastAssessment(), b = hw.benchmarks(), s = policy.aiSettings(), L = ollama.last();
   res.json({
     ...aiBrief(), settings: s, hosting: LAPTOP ? "laptop" : "server", platform: process.platform,
-    engine: { running: L.running, version: L.version, problem: L.error, loaded: L.loaded, address: ollama.BASE },
+    engine: { running: L.running, installed: L.running || !!hw.installedEngine(), version: L.version, problem: L.error, loaded: L.loaded, address: ollama.BASE },
     installed: L.models, hardware: h, speed: ollama.lastSpeed(), testing: hw.benchmarking(), download: ollama.pulling(),
     models: hw.MODELS.map((m) => ({ ...m, installed: ollama.has(m.name), fit: h ? hw.fits(m, h) : null, test: b[m.name] || null, recommended: h?.choice?.model === m.name })), otherTests: Object.values(b).filter((x) => !hw.modelInfo(x.model)),
     smaller: s.model && b[s.model]?.verdict?.level === "bad" ? hw.smallerThan(s.model) : null, claude: { ready: policy.claudeReady(), model: config.model, researchModel: config.researchModel, noCreditSince: policy.noCredit() },
@@ -58,6 +58,7 @@ router.patch("/api/ai/settings", wrap(async (req, res) => {
 }));
 const slow = rateLimit({ name: "ai-setup", limit: 30, windowMs: 10 * 60_000 });
 router.post("/api/ai/hardware", slow, wrap(async (_req, res) => { await ollama.refresh(); res.json(await hw.assess()); }));
+router.post("/api/ai/start", slow, wrap(async (_req, res) => { await hw.startEngine(); warm(); res.json({ ok: true }); }));
 router.post("/api/ai/models", slow, wrap(async (req, res) => {
   const m = hw.modelInfo(String(req.body?.model || "")); if (!m) return res.status(400).json({ error: "Choose one of the listed models." });
   const h = hw.lastAssessment() || (await hw.assess()), f = hw.fits(m, h); if (!f.ok && req.body?.anyway !== true) return res.status(409).json({ error: f.why, code: "does_not_fit" });

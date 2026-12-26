@@ -25,6 +25,11 @@
     "detail": ""
   },
   {
+    "name": "the free AI on this computer is the one in use",
+    "ok": true,
+    "detail": "{\"provider\":\"local\",\"model\":\"qwen3:4b\",\"contextTokens\":8192,\"keepReady\":true,\"askAbovePence\":0,\"scheduledWithoutAsking\":false,\"paidVoice\":false,\"offers\":true}"
+  },
+  {
     "name": "AI configured from the app's key store",
     "ok": true,
     "detail": ""
@@ -50,7 +55,17 @@
     "detail": "heard: “What is the weather tomorrow?”"
   },
   {
-    "name": "cheap model by default (Claude Haiku 5.5)",
+    "name": "the spoken question was answered by the free AI, with no request to Claude",
+    "ok": true,
+    "detail": "Here is what I found: {\"ok\":true,\"forecast\":\"Dhekelia, Cyprus (source Open-Meteo, fetched 2026-12-26T1"
+  },
+  {
+    "name": "and the answer was spoken aloud, without a paid voice",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Claude is asked for first, and uses the cheapest model (Claude Haiku 5.5)",
     "ok": true,
     "detail": "claude-haiku-5-5"
   },
@@ -67,7 +82,7 @@
   {
     "name": "pairing QR now points at the private Tailscale address",
     "ok": true,
-    "detail": "https://dylans-laptop.tail1234.ts.net/pair#1C9nuz-RvjOeg4SexXU31EuMZLK8Cz1u"
+    "detail": "https://dylans-laptop.tail1234.ts.net/pair#M0kVtV5o610z2B8NKlq7ZlYaQHgjyv7z"
   },
   {
     "name": "Exit SABLE closes the app",
@@ -78,5 +93,15 @@
     "name": "…and the local server stops with it (nothing left running)",
     "ok": true,
     "detail": ""
+  },
+  {
+    "name": "with no API key at all, SABLE opens without asking for one",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "and the free assistant answers",
+    "ok": true,
+    "detail": "{\"reply\":\"Local answer to: Good evening. It costs nothing.\",\"sources\":[],\"conversationId\":\"931272e1-b999-43d7-b423-3aade900c329\",\"engine\":\"local\",\"model\":\"qwen3"
   }
 ]

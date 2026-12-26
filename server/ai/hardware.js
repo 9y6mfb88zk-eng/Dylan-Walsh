@@ -3,7 +3,7 @@
 import os from "node:os";
 import fs from "node:fs";
 import path from "node:path";
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { kvGet, kvSet, updateSettings } from "../db.js";
 import { changed } from "../realtime.js";
 import { localAsrAvailable } from "../local-asr.js";
@@ -63,6 +63,19 @@ export function recommend(h) {
   const cpu = list.filter((m) => m.fit.ok && m.needsGb <= 4.5 && m.name !== "llama3.2:3b"), weak = h.cpu.threads < 6 || h.memory.totalGb < 11.5, pick = weak ? cpu[0] : cpu.at(-1);
   if (!pick) return { model: null, why: `This computer has ${h.memory.totalGb} GB of memory${h.disk ? ` and ${h.disk.freeGb} GB of free disk` : ""}, which isn't enough to run a useful model alongside Windows. SABLE's tasks, reminders and records work without AI, and Claude can answer when you agree to the cost.` };
   return { model: pick.name, why: weak ? "This is a modest computer for AI, so a small model that answers promptly is better than a clever one you have to wait for." : "It gives the best answers of the models that run at a comfortable speed on a processor." };
+}
+
+// ---------------------------------------------------------------- Starting the engine when it is installed but not running
+const W = process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, "Programs", "Ollama");
+const PLACES = { win32: W ? [[path.join(W, "ollama app.exe"), []], [path.join(W, "ollama.exe"), ["serve"]]] : [], darwin: [["/Applications/Ollama.app/Contents/Resources/ollama", ["serve"]], ["/opt/homebrew/bin/ollama", ["serve"]], ["/usr/local/bin/ollama", ["serve"]]], linux: [["/usr/local/bin/ollama", ["serve"]], ["/usr/bin/ollama", ["serve"]]] };
+/** Only Ollama's own program, only in the places its installer puts it. Nothing is searched for or downloaded. */
+export const installedEngine = () => (PLACES[process.platform] || []).find(([f]) => fs.existsSync(f)) || null;
+export async function startEngine() {
+  if ((await ollama.refresh()).running) return true;
+  const e = installedEngine(); if (!e) throw Object.assign(new Error("Ollama isn't installed on this computer."), { status: 404, expose: true });
+  const p = spawn(e[0], e[1], { detached: true, stdio: "ignore", windowsHide: true }); p.on("error", () => {}); p.unref();
+  for (let i = 0; i < 30; i++) { await new Promise((r) => setTimeout(r, 1000)); if ((await ollama.refresh()).running) return true; }
+  throw ollama.localError("Ollama was started but isn't answering yet. Give it a minute, then try again.");
 }
 
 // ---------------------------------------------------------------- The speed test

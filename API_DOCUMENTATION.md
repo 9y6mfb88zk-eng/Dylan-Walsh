@@ -263,6 +263,7 @@ Every route the server answers, generated from the code on 26 December 2026. All
 |---|---|---|
 | `/api/ai` | GET | Provider, local model, hardware check, speed tests, where each feature runs |
 | `/api/ai/settings` | PATCH | Provider (`local`, `claude`, `hybrid`), model, amount below which SABLE needn't ask, paid voice |
+| `/api/ai/start` | POST | Starts Ollama if it is installed but not running |
 | `/api/ai/hardware` | POST | Looks at this computer and recommends a model |
 | `/api/ai/models` | POST | Downloads one of the listed models |
 | `/api/ai/models/stop` | POST | Stops the download |

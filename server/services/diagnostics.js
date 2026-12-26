@@ -135,14 +135,14 @@ function ai() {
 }
 
 function voice() {
-  const tts = ttsProvider();
+  const tts = cloudVoice();
   const asr = localAsrStatus();
   const agents = desktopAgents().filter((a) => a.online);
   const st = agents[0]?.status || {};
   const lastTts = db.prepare("SELECT * FROM api_calls WHERE provider IN ('elevenlabs','openai-tts') ORDER BY id DESC LIMIT 1").get();
   return [
     check("tts", "Voice output", "voice", tts ? (lastTts && !lastTts.ok ? "error" : lastTts ? "ok" : "unknown") : "ok",
-      tts ? `${tts === "elevenlabs" ? "ElevenLabs" : "OpenAI"} voice${lastTts ? ` · last ${lastTts.ok ? `OK in ${lastTts.latency_ms} ms` : `failed: ${lastTts.error}`} ${fmtAgo(ago(lastTts.at))}` : " · not used yet"}` : "Built-in Windows voice (free, offline). Add an ElevenLabs key for the premium British voice."),
+      tts ? `${tts === "elevenlabs" ? "ElevenLabs" : "OpenAI"} voice${lastTts ? ` · last ${lastTts.ok ? `OK in ${lastTts.latency_ms} ms` : `failed: ${lastTts.error}`} ${fmtAgo(ago(lastTts.at))}` : " · not used yet"}` : "Free voice on this computer."),
     check("stt", "Speech recognition", "voice", asr.available ? "ok" : config.openaiKey ? "ok" : "error",
       asr.available ? `${asr.model}${asr.error ? ` · ${asr.error}` : ""}` : config.openaiKey ? "OpenAI Whisper (cloud)" : `Unavailable${asr.error ? `: ${asr.error}` : " — the on-device model is missing"}`),
     check("mic", "Microphone & wake word", "voice", !agents.length ? "unknown" : st.error ? "error" : st.muted ? "warn" : st.mic === "ok" || st.listening ? "ok" : "warn",
@@ -219,6 +219,9 @@ export function logs(limit = 200) {
   };
 }
 
+/** A paid cloud voice, only when the user allows one. */
+const cloudVoice = () => (getSettings().ai.paidVoice || config.ttsProvider ? ttsProvider() : null);
+
 /** "Test connection" buttons: make a real, cheap request to the service and report exactly what happened. */
 export async function testCheck(name, { client } = {}) {
   const t0 = performance.now();
@@ -255,8 +258,8 @@ export async function testCheck(name, { client } = {}) {
         return done(r.ok, r.ok ? `Home Assistant answered: ${r.message}` : r.error);
       }
       case "tts": {
-        const p = ttsProvider();
-        if (!p) return done(true, "Using the built-in Windows voice; nothing to test on the server.");
+        const p = cloudVoice();
+        if (!p) return done(true, "Using a free voice on this computer; nothing to test.");
         const url = p === "elevenlabs" ? `${config.elevenBaseUrl}/v1/user` : `${config.openaiBaseUrl}/v1/models`;
         const res = await fetch(url, { headers: p === "elevenlabs" ? { "xi-api-key": config.elevenKey } : { authorization: `Bearer ${config.openaiKey}` }, signal: AbortSignal.timeout(8000) });
         recordApiCall({ provider: p === "elevenlabs" ? "elevenlabs" : "openai-tts", purpose: "test", latencyMs: performance.now() - t0, ok: res.ok, error: res.ok ? null : `HTTP ${res.status}` });

@@ -78,7 +78,7 @@ test("ideas, briefings, proposals and text documents are written locally", async
 
 test("Claude is asked for by name, priced first, and only used after a yes", async () => {
   const n = claudeCalls(), body = { text: "Ask Claude what makes a contract valid" }, q = await say(body.text);
-  assert.equal(q.status, 402); assert.match(q.data.request.what, /Ask Claude/); assert.match(q.data.request.text, /can't cost more than/); assert.equal(claudeCalls(), n, "nothing was sent while asking");
+  assert.equal(q.status, 402); assert.match(q.data.request.what, /makes a contract valid/); assert.match(q.data.request.text, /can't cost more than/); assert.equal(claudeCalls(), n, "nothing was sent while asking");
   const [r, id] = await agree("/api/chat", body, q);
   assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.engine, "claude"); assert.equal(claudeCalls(), n + 1);
   // One yes covers one request.

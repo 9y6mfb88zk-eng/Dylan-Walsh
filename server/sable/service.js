@@ -11,7 +11,7 @@ import { isHalted } from "./usage.js";
 
 const bad = (m, status = 400) => Object.assign(new Error(m), { status, expose: true });
 
-export function startRun({ agent, objective, context = "", projectId = null, studioId = null, subjectId = null, opportunityId = null, permissionLevel = 2, budgetPence, origin = "user", idempotencyKey = null } = {}) {
+export function startRun({ agent, objective, context = "", module = null, projectId = null, studioId = null, subjectId = null, opportunityId = null, permissionLevel = 2, budgetPence, origin = "user", idempotencyKey = null } = {}) {
   if (!AGENTS[agent]) throw bad("Choose one of the listed agents.");
   const local = AGENTS[agent].engine === "local";
   if (local && !ollama.chosen()) throw bad("This needs the free AI on this computer, which isn't set up yet. Set it up in AI & costs.", 503);
@@ -22,7 +22,7 @@ export function startRun({ agent, objective, context = "", projectId = null, stu
   else if (projectId && AGENTS[agent].tools.includes("list_files")) studioId = db.prepare("SELECT id FROM studio_projects WHERE project_id = ?").get(Number(projectId))?.id || null;
   if (agent === "qa" && !studioId) throw bad("Choose the project to check.");
   if (subjectId && !market.subjects.get(subjectId)) throw bad("No such subject.", 404);
-  const input = Object.fromEntries(Object.entries({ context: String(context || "").slice(0, 8000), studioId: studioId && Number(studioId), subjectId: subjectId && Number(subjectId), opportunityId: opportunityId && Number(opportunityId) }).filter(([, v]) => v));
+  const input = Object.fromEntries(Object.entries({ module: AGENTS[module] ? module : null, context: String(context || "").slice(0, 8000), studioId: studioId && Number(studioId), subjectId: subjectId && Number(subjectId), opportunityId: opportunityId && Number(opportunityId) }).filter(([, v]) => v));
   const key = idempotencyKey ? `${origin}:${String(idempotencyKey).slice(0, 100)}` : null, prior = key && db.prepare("SELECT * FROM agent_runs WHERE idempotency_key = ?").get(key);
   if (prior) return runs.view(prior);
   if (String(objective || "").trim().length < 3) throw bad("Say what the task should achieve.");

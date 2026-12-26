@@ -634,7 +634,7 @@ export async function chat({ text, conversationId, deviceId, deviceKind, clientI
   const messages = [...turns, { role: "user", content: text }];
   const tools = [...TOOLS, ...(config.webSearch ? [WEB_SEARCH(5)] : [])];
   // Permission before anything is saved or sent. Without it this throws, and the page asks.
-  needPermission({ purpose: "chat", what: `Ask Claude: “${text.slice(0, 120)}”`, reason: pick.engine ? null : pick.reason, params: { model: config.model, max_tokens: 6000, system, tools, messages } });
+  needPermission({ purpose: "chat", what: `Answer “${text.slice(0, 120)}”`, reason: pick.engine ? null : pick.reason, params: { model: config.model, max_tokens: 6000, system, tools, messages } });
   conversations.add({ conversationId, role: "user", content: text, deviceId, clientId });
   const said = [], sources = [], toolsUsed = [];
   let micros = 0;

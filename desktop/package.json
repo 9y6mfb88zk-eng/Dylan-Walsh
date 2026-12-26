@@ -1,7 +1,7 @@
 {
   "name": "jarvis-desktop",
   "productName": "SABLE",
-  "version": "7.2.0",
+  "version": "7.3.0",
   "description": "SABLE for Windows: runs all of SABLE on this laptop — local Hey JARVIS wake word, private server, tray app.",
   "author": "SABLE",
   "license": "UNLICENSED",

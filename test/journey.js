@@ -8,13 +8,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { startMock } from "./mock-upstream.js";
 import { startServer, sleep } from "./helpers.js";
+import { startOllama } from "./mock-ollama.js";
 import { startPrices } from "./price-stand-in.js";
 import { runJourney, PASSWORD } from "./journey-steps.js";
 
 let pw; try { pw = await import("playwright"); } catch { pw = createRequire(execSync("npm root -g").toString().trim() + "/")("playwright"); }
 const out = process.argv[2] ? path.resolve(process.argv[2]) : null; if (out) fs.mkdirSync(out, { recursive: true });
 const PORT = 3979, NEXT = "another long password", mock = await startMock(), prices = await startPrices({ candle: (t) => { const c = 40_000 + 9000 * Math.sin(t / 864e5 / 40); return [c * 0.98, c * 1.02, c, c * 1.004, 5]; } });
-let srv = await startServer(mock, prices.env, PORT); const base = srv.base.replace("127.0.0.1", "localhost");
+const local = await startOllama({ models: [] }); let srv = await startServer(mock, { ...prices.env, ...local.env }, PORT); const base = srv.base.replace("127.0.0.1", "localhost");
 const results = [], errors = [];
 const check = (name, ok, detail = "") => { results.push(!!ok); console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail && !ok ? ` (${String(detail).slice(0, 300)})` : ""}`); };
 const browser = await pw.chromium.launch({ args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"] });
@@ -24,8 +25,8 @@ const P = await context.newPage(); P.setDefaultTimeout(12_000);
 P.on("pageerror", (e) => errors.push(e.message)); P.on("console", (m) => m.type() === "error" && !/Failed to load resource|WebGL|GPU stall|GL Driver|WebSocket/.test(m.text()) && errors.push(m.text()));
 
 
-const J = await runJourney({ page: P, base, mock, check, out, setupCode: "SETUP-1234", restart: async (page, whileGone) => {
-  const dir = srv.dataDir; srv.proc.kill("SIGKILL"); await sleep(400); await whileGone(); srv = await startServer(mock, { ...prices.env, JARVIS_DATA_DIR: dir }, PORT); await page.goto(base); return page;
+const J = await runJourney({ page: P, base, mock, local, check, out, setupCode: "SETUP-1234", restart: async (page, whileGone) => {
+  const dir = srv.dataDir; srv.proc.kill("SIGKILL"); await sleep(400); await whileGone(); srv = await startServer(mock, { ...prices.env, ...local.env, JARVIS_DATA_DIR: dir }, PORT); await page.goto(base); return page;
 } });
 const { go, see, dialog, enter, step, shot } = J;
 await step("11b prices when the source fails", async () => {
@@ -40,4 +41,4 @@ await step("12 account", async () => {
 });
 check("no page errors during the journey", errors.length === 0, errors.join(" | "));
 console.log(`\n${results.filter(Boolean).length}/${results.length} passed`);
-await browser.close(); await srv.stop(); mock.server.close(); prices.close(); process.exit(results.every(Boolean) ? 0 : 1);
+await browser.close(); await srv.stop(); mock.server.close(); prices.close(); await local.close(); process.exit(results.every(Boolean) ? 0 : 1);

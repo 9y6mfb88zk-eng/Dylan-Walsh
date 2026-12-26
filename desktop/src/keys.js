@@ -14,7 +14,6 @@ $("#f").addEventListener("submit", async (e) => {
   e.preventDefault();
   const data = Object.fromEntries(new FormData(e.target));
   const v = await window.keys.get();
-  if (first && !data.ANTHROPIC_API_KEY && !v.set.ANTHROPIC_API_KEY) { $("#err").textContent = "Paste your Anthropic API key — SABLE can't think without it. (Or choose Skip for now.)"; return; }
   if (data.ANTHROPIC_API_KEY && !/^sk-ant-/.test(data.ANTHROPIC_API_KEY.trim())) { $("#err").textContent = "That doesn't look like an Anthropic key (they start with sk-ant-)."; return; }
   $("#save").disabled = true; $("#save").textContent = "Saving…";
   await window.keys.save(data);

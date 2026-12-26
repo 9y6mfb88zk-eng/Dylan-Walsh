@@ -89,7 +89,7 @@ router.get("/api/runs", (req, res) => res.json(runs.list({ status: req.query.sta
 router.get("/api/runs/:id", (req, res) => send(res, runs.view(runs.rawRun(req.params.id), { full: true })));
 router.post("/api/runs", rateLimit({ name: "runs", limit: 30, windowMs: 10 * 60_000 }), wrap((req, res) => {
   const b = req.body || {};
-  const r = startRun({ agent: b.agent, objective: b.objective, context: b.context, projectId: b.projectId, studioId: b.studioId, subjectId: b.subjectId, opportunityId: b.opportunityId, permissionLevel: b.permissionLevel ?? 2, budgetPence: b.budgetPence, idempotencyKey: b.idempotencyKey });
+  const r = startRun({ agent: b.agent, objective: b.objective, context: b.context, module: b.module, projectId: b.projectId, studioId: b.studioId, subjectId: b.subjectId, opportunityId: b.opportunityId, permissionLevel: b.permissionLevel ?? 2, budgetPence: b.budgetPence, idempotencyKey: b.idempotencyKey });
   auditFromReq(req, "agent.started", { run: r.id, agent: r.agent });
   res.status(202).json(r);
 }));

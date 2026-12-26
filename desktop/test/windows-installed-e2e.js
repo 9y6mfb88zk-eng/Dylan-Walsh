@@ -11,6 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { startMock } from "../../test/mock-upstream.js";
+import { startOllama } from "../../test/mock-ollama.js";
 import { Device, sleep } from "../../test/helpers.js";
 import { runJourney, PASSWORD } from "../../test/journey-steps.js";
 
@@ -34,12 +35,12 @@ function install(file) { const t = Date.now(); execFileSync(file, ["/S"], { time
 /** The folder of the installed program, from what Windows itself has recorded about it. */
 const exeOf = (entry, name) => { const icon = String(entry?.DisplayIcon || "").replace(/,\d+$/, "").replace(/"/g, ""), dir = path.dirname(icon || String(entry?.UninstallString || "").replace(/^"|".*$/g, "")); return path.join(dir, name); };
 
-const mock = await startMock(), { NODE_EXTRA_CA_CERTS, OPENAI_API_KEY, ...upstreams } = mock.env;
+const local = await startOllama({ models: [] }), mock = await startMock(), { NODE_EXTRA_CA_CERTS, OPENAI_API_KEY, ...upstreams } = mock.env;
 let app = null, exe = null, DIR = null;
 // Windows stops drawing a window that another one covers, and on a test machine the console may; the first argument keeps it drawn.
 /** Starts the installed program the way Windows would, and returns its window once SABLE's own server has opened in it. */
 async function launch(extra = {}) {
-  app = await pw._electron.launch({ executablePath: exe, args: ["--disable-features=CalculateNativeWinOcclusion", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"], timeout: 90_000, env: { ...process.env, ...upstreams, NODE_EXTRA_CA_CERTS, IDEAS_ENABLED: "false", REMINDER_POLL_SECONDS: "1", ...extra } });
+  app = await pw._electron.launch({ executablePath: exe, args: ["--disable-features=CalculateNativeWinOcclusion", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"], timeout: 90_000, env: { ...process.env, ...upstreams, ...local.env, NODE_EXTRA_CA_CERTS, IDEAS_ENABLED: "false", REMINDER_POLL_SECONDS: "1", ...extra } });
   const page = await until(() => app.windows().find((w) => /^http:\/\/localhost:\d+/.test(w.url())), 90_000); if (!page) throw new Error(`No SABLE window. Windows: ${app.windows().map((w) => w.url()).join(", ")}`);
   page.on("pageerror", (e) => errors.push(e.message)); page.on("console", (m) => m.type() === "error" && !/Failed to load resource|WebGL|GPU|GL Driver|WebSocket/.test(m.text()) && errors.push(m.text())); page.setDefaultTimeout(20_000);
   return page;
@@ -79,7 +80,7 @@ async function fresh() {
   check("2 the database is in your own Windows profile", fs.existsSync(DB) && !fs.existsSync(path.join(process.env.APPDATA, "JARVIS", "data")), DB);
   await P.waitForSelector("#authPw:visible"); check("2 first use asks only for a password", await P.isHidden("#codeField")); await shot(P, "first-use");
 
-  const J = await runJourney({ page: P, base, mock, check, out, onFail: explain, restart: async (_page, whileGone) => { const s = processes(DIR).find((p) => /server[\\/]index\.js/.test(p.CommandLine || "")); process.kill(s.ProcessId); await whileGone(); kill(); await until(() => processes(DIR).length === 0, 10_000); const n = await launch(); await enter(n); return n; } });
+  const J = await runJourney({ page: P, base, mock, local, check, out, onFail: explain, restart: async (_page, whileGone) => { const s = processes(DIR).find((p) => /server[\\/]index\.js/.test(p.CommandLine || "")); process.kill(s.ProcessId); await whileGone(); kill(); await until(() => processes(DIR).length === 0, 10_000); const n = await launch(); await enter(n); return n; } });
   P = J.page; const A = api(P);
   await until(() => P.evaluate(() => Object.keys(window.__jarvisBoot?.steps || {}).length === 5), 45_000);   // the last checks may end after SABLE has opened
   const boot = await P.evaluate(() => ({ s: window.__jarvisBoot?.steps, sum: window.__jarvisBoot?.summary, p: window.__jarvisBoot?.problems, ent: window.__jarvisBoot?.enteredMs })); check("3 the start-up reports what it really found", boot.s?.ai === "Claude connected" && Object.keys(boot.s).length === 5, JSON.stringify(boot));
@@ -114,7 +115,8 @@ async function fresh() {
   const B = api(P), start = async (b) => { const r = await B.send("POST", "/api/runs", b); return { status: r.status(), data: await r.json() }; }, run = async (id) => B.get(`/api/runs/${id}`);
   const calls = () => mock.log.anthropic.length; await B.send("PATCH", "/api/sable/settings", { monthlyCapPence: 0 }); let n = calls(); const r1 = await start({ agent: "operations", objective: "This must not be sent" }), v1 = r1.data.id ? await until(async () => { const v = await run(r1.data.id); return ["paused", "failed"].includes(v.status) && v; }, 15_000) : null;
   check("7 with the month's limit used up, background work stops before anything is sent", calls() === n && (r1.status >= 400 || v1), v1?.statusReason || JSON.stringify(r1.data)); if (r1.data.id) await B.send("POST", `/api/runs/${r1.data.id}/cancel`);
-  n = calls(); const chat = await B.send("POST", "/api/chat", { text: "Hello" }); check("7 and so does the assistant", calls() === n && chat.status() >= 400, `${chat.status()} ${(await chat.text()).slice(0, 160)}`); await B.send("PATCH", "/api/sable/settings", { monthlyCapPence: 3000 });
+  n = calls(); const chat = await B.send("POST", "/api/chat", { text: "Hello" }); check("7 and so does the assistant", calls() === n && chat.status() >= 400, `${chat.status()} ${(await chat.text()).slice(0, 160)}`);
+  await B.send("PATCH", "/api/ai/settings", { provider: "local" }); const free = await (await B.send("POST", "/api/chat", { text: "Hello again" })).json(); check("7 while the free AI on this computer carries on", free.engine === "local" && calls() === n, JSON.stringify(free).slice(0, 200)); await B.send("PATCH", "/api/ai/settings", { provider: "claude" }); await B.send("PATCH", "/api/sable/settings", { monthlyCapPence: 3000 });
   const origin = new URL(P.url()).origin.replace("localhost", "127.0.0.1"), stranger = new Device(origin), refused = []; for (const p of ["/api/runs", "/api/approvals", "/api/revenue", "/api/content", "/api/trading/series", "/api/finance/manual", "/api/conversations", "/api/settings", "/api/export"]) refused.push([p, (await stranger.call(p)).status]);
   check("7 nobody gets in without signing in", refused.every(([, s]) => s === 401), JSON.stringify(refused)); check("7 and other websites can't send commands", (await P.request.fetch(`${origin.replace("127.0.0.1", "localhost")}/api/agents/stop`, { method: "POST", data: {} })).status() === 403);
   const wrong = []; for (let i = 0; i < 12; i++) wrong.push((await stranger.call("/api/login", { method: "POST", body: { password: `guess ${i}` } })).status); check("7 repeated wrong passwords are locked out", wrong[0] === 401 && wrong.includes(429), wrong.join(","));
@@ -123,7 +125,9 @@ async function fresh() {
   check("8 a setting chosen on the page is saved", (await B.get("/api/settings")).startup.screen === "minimal"); await quit(); await sleep(1500);
   P = await launch(); const t0 = Date.now(); await enter(P); check("8 SABLE still opens, signed in, with the saved settings", (await api(P).get("/api/settings")).startup.screen === "minimal", `${Date.now() - t0} ms to the Command Centre`); await shot(P, "final"); await quit(); await until(() => processes(DIR).length === 0, 15_000);
   const un = String(entries[0].QuietUninstallString || entries[0].UninstallString), m = un.match(/^"([^"]+)"\s*(.*)$/); execFileSync(m[1], [...new Set([...m[2].split(/\s+/).filter(Boolean), "/S"])], { timeout: 180_000 }); await until(() => !fs.existsSync(exe), 60_000);
-  check("9 uninstalling removes the program and its shortcuts, and keeps your data", !fs.existsSync(exe) && installed().length === 0 && shortcuts().length === 0 && fs.existsSync(DB));
+  // The uninstaller hands over to a copy of itself and returns at once, so give each part time to go, and name any that doesn't.
+  const left = () => [fs.existsSync(exe) && "the program", installed().length && "its entry in Windows' list of apps", shortcuts().length && `shortcuts: ${shortcuts().join(", ")}`].filter(Boolean); await until(() => !left().length, 60_000);
+  check("9 uninstalling removes the program and its shortcuts, and keeps your data", !left().length && fs.existsSync(DB), left().join("; ") || (fs.existsSync(DB) ? "" : "the database is gone"));
 }
 
 async function upgrade() {
@@ -144,5 +148,5 @@ async function upgrade() {
 
 try { await ({ fresh, upgrade })[phase](); check("no page errors anywhere", errors.length === 0, errors.slice(0, 4).join(" | ")); }
 catch (e) { check("the run finished", false, e.stack?.split("\n").slice(0, 4).join(" | ")); try { const w0 = app?.windows().find((w) => /^http:/.test(w.url())); if (w0) await explain(w0); for (const w of app?.windows() || []) await shot(w, `stopped-${app.windows().indexOf(w)}`); } catch {} }
-finally { try { if (app) kill(); } catch {} mock.server.close(); for (const d of ["SABLE", "JARVIS"]) for (const f of ["server.log", "jarvis.log"]) try { fs.copyFileSync(path.join(process.env.APPDATA, d, f), path.join(out, `${d}-${f}`)); } catch {} }
+finally { try { if (app) kill(); } catch {} mock.server.close(); await local.close(); for (const d of ["SABLE", "JARVIS"]) for (const f of ["server.log", "jarvis.log"]) try { fs.copyFileSync(path.join(process.env.APPDATA, d, f), path.join(out, `${d}-${f}`)); } catch {} }
 console.log(`\n${results.filter((r) => r.ok).length}/${results.length} passed`); save(); process.exit(results.every((r) => r.ok) ? 0 : 1);

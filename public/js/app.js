@@ -5,6 +5,7 @@ import { api, onAuthEvent, outboxSize } from "./api.js";
 import * as sync from "./sync.js";
 import { voice } from "./voice.js";
 import { core, STATE_LABEL } from "./corestate.js";
+import { offerBar } from "./paid.js";
 import { conversation, cleanCommand } from "./conversation.js";
 import { mountCore } from "./core.js";
 import { mission } from "./mission.js";
@@ -27,7 +28,7 @@ export const SECTIONS = [
   { id: "agents", label: "Agents", icon: "agents", load: () => import("./views/agents.js") },
   { id: "approvals", label: "Approvals", icon: "approvals", load: () => import("./views/approvals.js") },
   { id: "automations", label: "Automations", icon: "automations", load: () => import("./views/automations.js") },
-  { id: "usage", label: "Usage & costs", icon: "usage", load: () => import("./views/usage.js") },
+  { id: "usage", label: "AI & costs", icon: "usage", load: () => import("./views/usage.js") },
   { group: "Business" },
   { id: "opportunities", label: "Opportunity Lab", icon: "opportunity", load: () => import("./views/opportunities.js") },
   { id: "market", label: "Market Intelligence", icon: "globe", load: () => import("./views/market.js") },
@@ -75,7 +76,7 @@ export const NAV = [
   { id: "files", label: "Files", icon: "folder", to: ["documents"] },
   { id: "apps", label: "Applications", icon: "apps", to: ["computer"], subs: [["Computer", "computer"], ["Smart home", "smarthome"]] },
   { id: "automation", label: "Automation", icon: "automations", to: ["automations"] },
-  { id: "system", label: "System", icon: "cpu", to: ["diagnostics"], subs: [["Diagnostics", "diagnostics"], ["Usage & costs", "usage"], ["Notifications", "notifications"]] },
+  { id: "system", label: "System", icon: "cpu", to: ["diagnostics"], subs: [["Diagnostics", "diagnostics"], ["AI & costs", "usage"], ["Notifications", "notifications"]] },
   { id: "settings", label: "Settings", icon: "settings", to: ["settings"] },
 ];
 const TOPNAV = [["Home", "home", "house"], ["Workspaces", "studio", "workspaces"], ["AI Core", "talk", "mark"], ["Automations", "automations", "automations"], ["Vault", "documents", "shield"]];
@@ -206,8 +207,9 @@ function renderSysbar() {
   const w = h?.weather;
   $("#locChip").innerHTML = `${icon("world")}<span>${esc((h?.location?.place || ctx.settings.home?.place || "").split(",")[0])}${w ? ` · ${w.current.temp}${w.unitTemp}` : ""}</span>`;
   const ai = d?.checks?.find((c) => c.name === "ai");
-  const aiState = !ctx.session?.brain ? "off" : ai?.status || "unknown";
-  $("#aiChip").innerHTML = `<span class="dot ${aiState === "error" ? "bad" : aiState}"></span>AI ${aiState === "ok" ? "online" : aiState === "off" ? "not set up" : aiState === "error" ? "fault" : aiState === "warn" ? "degraded" : "standby"}`;
+  // Who is answering, always in view: the free AI on this computer, Claude, or nobody.
+  const E = ctx.session?.ai || {}, who = E.active === "local" ? ["ok", "Local AI", `Local AI is answering, free, with ${E.model}`] : E.active === "claude" ? [ai?.status === "error" ? "bad" : "paid", "Claude", "Claude is answering. It costs money, and SABLE asks first"] : ["off", "AI off", `${E.localProblem || "No AI is set up"} Open AI & costs`];
+  $("#aiChip").innerHTML = `<span class="dot ${who[0]}"></span><span class="txt">${who[1]}</span>`; $("#aiChip").title = who[2]; $("#aiChip").setAttribute("aria-label", who[2]);
   const online = sync.status.online;
   const overall = !online ? "error" : d?.overall || "unknown";
   const issues = d ? (d.counts.error || 0) + (d.counts.warn || 0) : 0;
@@ -408,7 +410,16 @@ $("#searchBtn").innerHTML = icon("search");
 $("#gearBtn").innerHTML = icon("settings");
 $("#gearBtn").addEventListener("click", () => go("settings"));
 $("#sysChip").addEventListener("click", () => go("diagnostics"));
-$("#aiChip").addEventListener("click", () => go("diagnostics"));
+$("#aiChip").addEventListener("click", () => go("usage", { tab: "assistant" }));
+ctx.refreshAi = async () => { try { ctx.session = await api("/api/session"); } catch { return; } renderSysbar(); };
+/** Paid extras SABLE could do next. Pressing one leads to the question with its price. */
+conversation.onStream((ev) => {
+  if (ev.type === "start") offerBar(null);
+  if (ev.type === "done" && ev.offers?.length) offerBar(ev.offers, async (o) => {
+    if (o.path) { try { await api(o.path, { method: "POST", body: o.body }); toast("Started. SABLE will tell you when it is ready."); } catch (e) { toast(e.message, 6000); } }
+    else conversation.ask(o.text, { engine: "claude", speak: ctx.settings.voice?.speakReplies !== false });
+  });
+});
 $("#muteBtn").addEventListener("click", () => { if (desktop) desktop.setMuted(!ctx.agent?.muted); else { conversation.interrupt(); conversation.endSession(); renderMicChip(); } });
 addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if (!$("#app").hidden) openPalette(); }
@@ -464,7 +475,7 @@ sync.on("changed", (m) => {
   mission.refresh(m.entities);
   if (m.entities.some((e) => ["runs", "approvals", "settings"].includes(e))) platformSoon();
   if (m.entities.some((e) => ["notifications", "alarms"].includes(e))) refreshBadges();
-  if (m.entities.includes("settings")) reloadSession();
+  if (m.entities.includes("settings")) reloadSession(); else if (m.entities.includes("ai")) ctx.refreshAi();
   if (m.entities.includes("health")) loadDiag();
 });
 // Agent progress as it happens. The core shows what the agents are really doing, and briefly acknowledges a finished task.

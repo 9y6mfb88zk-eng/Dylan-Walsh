@@ -10,6 +10,7 @@ import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { startMock } from "../../test/mock-upstream.js";
+import { startOllama } from "../../test/mock-ollama.js";
 import { Device, sleep } from "../../test/helpers.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -24,13 +25,13 @@ const exe = path.join(here, "..", "dist", "linux-unpacked", "jarvis-desktop");
 if (!fs.existsSync(exe)) { console.error("Build the packaged app first: npm run dist:linux-dir"); process.exit(2); }
 fs.rmSync(path.join(os.tmpdir(), "jarvis-fake-tailscale.json"), { force: true });
 
-const mock = await startMock();
+const mock = await startMock(), local = await startOllama();
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), "jarvis-local-"));
 const { NODE_EXTRA_CA_CERTS, OPENAI_API_KEY, ...upstreams } = mock.env;   // no OpenAI key: voice must be understood on the laptop
 const app = await pw._electron.launch({
   executablePath: exe,
   args: ["--no-sandbox", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${path.join(here, "fixtures", "mic-jarvis-alone.wav")}`],
-  env: { ...process.env, ...upstreams, NODE_EXTRA_CA_CERTS, XDG_CONFIG_HOME: profile, HOME: profile, JARVIS_TAILSCALE_BIN: path.join(here, "fake-tailscale.cjs"), IDEAS_ENABLED: "false", JARVIS_SERVER_URL: "" },
+  env: { ...process.env, ...upstreams, NODE_EXTRA_CA_CERTS, XDG_CONFIG_HOME: profile, HOME: profile, JARVIS_TAILSCALE_BIN: path.join(here, "fake-tailscale.cjs"), IDEAS_ENABLED: "false", JARVIS_SERVER_URL: "", ...local.env },
 });
 let localUrl = null, port = null;
 try {
@@ -51,6 +52,9 @@ try {
 
   const owner = new Device(localUrl.replace("localhost", "127.0.0.1"));
   await owner.call("/api/login", { method: "POST", body: { password: "correct horse battery" } });
+  // The everyday assistant is the free one: spoken question in, spoken answer out, nothing sent to Claude.
+  const set = await owner.call("/api/ai/settings", { method: "PATCH", body: { model: "qwen3:4b" } }); check("the free AI on this computer is the one in use", set.data.provider === "local" && (await owner.call("/api/ai")).data.active === "local", JSON.stringify(set.data));
+  await main.evaluate(() => { new MutationObserver(() => { if (document.documentElement.dataset.core === "speaking") window.__spoke = true; }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-core"] }); });
   const health = (await owner.call("/api/health")).data;
   check("AI configured from the app's key store", health.integrations.ai.configured);
 
@@ -65,7 +69,11 @@ try {
   }, 40000);
   check("voice command answered by the laptop's own server", !!conv);
   check("speech understood by local Whisper (no OpenAI key, nothing uploaded)", !!conv && mock.log.stt === 0 && /weather tomorrow/i.test(conv.find((m) => m.role === "user").content), conv ? `heard: “${conv.find((m) => m.role === "user").content}”` : "");
-  check("cheap model by default (Claude Haiku 5.5)", mock.log.anthropic.some((r) => r.model === "claude-haiku-5-5") && mock.log.anthropic.every((r) => !r.fallbacks), mock.log.anthropic.at(-1)?.model);
+  check("the spoken question was answered by the free AI, with no request to Claude", local.chats.length > 0 && mock.log.anthropic.length === 0 && JSON.parse(conv.find((m) => m.role === "assistant").meta || "{}").engine === "local", conv?.find((m) => m.role === "assistant")?.content);
+  check("and the answer was spoken aloud, without a paid voice", !!(await until(() => main.evaluate(() => window.__spoke === true), 15000)) && mock.log.tts.length === 0);
+  const claudeBody = { text: "Ask Claude to say hello" }, asked = await owner.call("/api/chat", { method: "POST", body: claudeBody }); await owner.call(`/api/ai/permits/${asked.data.request?.id}`, { method: "POST", body: { decision: "approve" } });
+  const paidReply = await owner.call("/api/chat", { method: "POST", body: claudeBody, headers: { "x-sable-permit": asked.data.request?.id } });
+  check("Claude is asked for first, and uses the cheapest model (Claude Haiku 5.5)", asked.status === 402 && paidReply.data.engine === "claude" && mock.log.anthropic.length === 1 && mock.log.anthropic[0].model === "claude-haiku-5-5" && !mock.log.anthropic[0].fallbacks, mock.log.anthropic.at(-1)?.model);
 
   // iPhone access through Tailscale
   await main.click('.sidebar [data-tab="settings"]');
@@ -84,11 +92,21 @@ try {
   await app.evaluate(({ ipcMain }) => ipcMain.emit("jarvis:quit")).catch(() => {});   // the connection closes with the program
   check("Exit SABLE closes the app", await Promise.race([exited, sleep(10000).then(() => false)]));
   check("…and the local server stops with it (nothing left running)", !(await until(async () => !(await portOpen("127.0.0.1", port)) || null, 8000) === null) && !(await portOpen("127.0.0.1", port)));
+
+  // A brand-new computer with no keys of any kind: SABLE opens straight away and the free assistant works.
+  const bare = fs.mkdtempSync(path.join(os.tmpdir(), "sable-nokeys-")), { ANTHROPIC_API_KEY: _a, ELEVENLABS_API_KEY: _e, ...rest } = upstreams;
+  const second = await pw._electron.launch({ executablePath: exe, args: ["--no-sandbox", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"], env: { ...process.env, ...rest, NODE_EXTRA_CA_CERTS, XDG_CONFIG_HOME: bare, HOME: bare, IDEAS_ENABLED: "false", JARVIS_SERVER_URL: "", ...local.env } });
+  try {
+    const w = await until(async () => second.windows().find((x) => /^http:\/\/localhost:\d+/.test(x.url())), 40000); check("with no API key at all, SABLE opens without asking for one", !!w && !second.windows().some((x) => /keys\.html/.test(x.url())));
+    await w.waitForSelector("#authPw"); const me = new Device(w.url().replace("localhost", "127.0.0.1").replace(/\/$/, "").split("?")[0].replace(/\/$/, "")); await w.fill("#authPw", "correct horse battery"); await w.fill("#authPw2", "correct horse battery"); await w.click("#authSubmit"); await w.waitForSelector("#core", { timeout: 20000 });
+    await me.call("/api/login", { method: "POST", body: { password: "correct horse battery" } }); await me.call("/api/ai/settings", { method: "PATCH", body: { model: "qwen3:4b" } });
+    const r = await me.call("/api/chat", { method: "POST", body: { text: "Good evening" } }); check("and the free assistant answers", r.status === 200 && r.data.engine === "local", JSON.stringify(r.data).slice(0, 160));
+  } finally { await second.close().catch(() => {}); }
 } catch (e) {
   check("local-mode run completed", false, e.stack?.split("\n").slice(0, 3).join(" | "));
 } finally {
   try { await app.close(); } catch {}
-  mock.server.close();
+  mock.server.close(); await local.close();
 }
 fs.writeFileSync(path.join(here, "..", "..", "docs", "electron-local-results.json"), JSON.stringify(results, null, 2));
 process.exit(results.every((x) => x.ok) ? 0 : 1);

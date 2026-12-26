@@ -6,10 +6,10 @@ import { sleep } from "./helpers.js";
 export const PASSWORD = "correct horse battery";
 
 /**
- * page, base: the window and the address it shows. mock: the stand-in for Claude. check(name, ok, detail). out: folder for
+ * page, base: the window and the address it shows. mock: the stand-in for Claude. local: the stand-in for the local AI engine, with no model yet. check(name, ok, detail). out: folder for
  * pictures. setupCode: only when the page asks for it. restart(page, whileGone): kill SABLE, start it again, return its page.
  */
-export async function runJourney({ page, base, mock, check, out = null, setupCode = null, restart, onFail = null }) {
+export async function runJourney({ page, base, mock, local, check, out = null, setupCode = null, restart, onFail = null }) {
   let P = page;
   /** Open a section from the sidebar the way a person does: unfold its group first if the entry is inside one. */
   async function openNav(page, tab) {
@@ -40,11 +40,31 @@ export async function runJourney({ page, base, mock, check, out = null, setupCod
     if (setupCode) await P.fill("#authCode", setupCode); await P.fill("#authPw", PASSWORD); await P.fill("#authPw2", PASSWORD); await P.click("#authSubmit"); await enter();
     check("1 sign up opens the Command Centre", await P.isVisible("#core"));
   });
+  /** The question SABLE asks before money is spent. */
+  const paid = async (yes) => { await P.waitForSelector("dialog.paid"); const t = await P.textContent("dialog.paid"); await P.click(`dialog.paid [data-${yes ? "yes" : "no"}]`); await P.waitForSelector("dialog.paid", { state: "detached" }); return t; };
+  const ask = async (text) => { await go("talk"); await P.fill("#t", text); await P.keyboard.press("Enter"); }, lastSaid = () => P.locator(".msg.assistant").last().textContent();
+  const answer = async (re) => { for (let i = 0; i < 80; i++) { const t = await lastSaid().catch(() => ""); if (re.test(t) && !/thinking|answering/.test(t)) return t; await sleep(250); } return lastSaid().catch(() => ""); };
+  await step("1b free assistant", async () => {
+    const calls = () => mock.log.anthropic.length, n = calls();
+    await go("usage"); check("1b a new SABLE has chosen the free AI, and says it isn't set up yet", await see(/No AI is answering yet/, "#uz") && await P.isChecked('[name="prov"][value="local"]'));
+    await ask("Hello there"); const q = await paid(false); check("1b without it SABLE asks before using Claude, and shows the most it can cost", /can't cost more than/.test(q), q); check("1b after a no, nothing is sent", /nothing was spent/i.test(await answer(/nothing was spent/i)) && calls() === n); await shot("ask-before-spending");
+    await go("usage"); await P.click("[data-check]"); check("1b the computer is checked and a model suggested", await see("Suggested for this computer", "#uz")); await P.locator("[data-get]:not([disabled])").first().click();
+    check("1b the model is downloaded, put to use and timed here", await see(/In use/, "#uz") && await see(/Measured here/, "#uz", 30_000)); await shot("local-ai");
+    await ask("Give me a business idea"); const idea = await answer(/Local AI, free/); check("1b everyday conversation is answered by the free AI, and says so", /Local AI, free/.test(idea) && calls() === n, idea);
+    await ask("Remind me to call the garage at 9:15"); check("1b it can set a reminder that is really saved", /I'll remind you/.test(await answer(/remind you/)) && JSON.stringify(await get("/api/reminders")).includes("call the garage"));
+    const u = await get("/api/sable/usage"); check("1b and none of it cost anything", u.month.pence === 0 && u.localAnswers >= 2 && calls() === n, JSON.stringify(u.month));
+  });
   await step("2 agent task", async () => {
     await go("agents"); await P.click("#newRun"); await dialog({ objective: "Find an opportunity with small gyms", agent: "business_research", budget: "1.50" });
+    const q = await paid(true); check("2 a paid task asks first, with its limit", /£1\.50/.test(q), q);
     check("2 a task given in the form finishes and shows its result", await see("One opportunity is worth testing", "#runDetail"));
     const t = await P.textContent("#runDetail"); check("2 claims show their source, and one with no real source is marked unverified", /Unverified/i.test(t) && await P.locator('#runDetail a[href="https://example.com/pricing"]').count() > 0, t);
     check("2 the cost of the task is shown", /\d(\.\d+)?p|£\d/.test(t)); await shot("agent-result");
+  });
+  // From here the owner prefers Claude, and has said SABLE needn't ask below £5. Both are chosen on the page.
+  await step("2b choosing Claude", async () => {
+    await go("usage"); await P.locator(".whoc", { hasText: "Claude API" }).click(); check("2b Claude can be chosen, and the bar at the top says so", await P.waitForFunction(() => /Claude/.test(document.querySelector("#aiChip")?.textContent || "")).then(() => true, () => false));
+    await P.click('[data-tab="spending"]'); check("2b the finished task is listed with what it cost", await see("Find an opportunity with small gyms", "#uz")); await P.fill('#ask [name="above"]', "5.00"); await P.click("#ask .btn.primary"); check("2b the amount is saved", await (async () => { for (let i = 0; i < 40; i++) { if ((await get("/api/ai")).settings.askAbovePence === 500) return true; await sleep(100); } })()); await shot("spending");
   });
   await step("3 opportunity", async () => {
     await go("opportunities"); check("3 the research appears as a scored opportunity", await see("Booking page for independent gyms"));
@@ -108,8 +128,9 @@ export async function runJourney({ page, base, mock, check, out = null, setupCod
     await P.fill("#ask-trading", "Analyse Bitcoin's current market conditions"); await P.click("#ask .btn.primary"); check("8b research can be asked for from the page, and its result opens", await P.locator("#ask [data-run]", { hasText: "Completed" }).waitFor({ timeout: 30_000 }).then(() => true, () => false));
   });
   await step("8c games and content", async () => {
-    await go("games"); await P.fill("#ask-game_design", "Develop a completely original puzzle game"); await P.click("#ask .btn.primary"); check("8c a game idea is thought up and saved", await see("Tide Lights", "#stu", 30_000)); await shot("games");
-    await go("content"); await P.fill("#ask-content", "Give me an original documentary idea"); await P.click("#ask .btn.primary"); check("8c a documentary idea is found and saved", await see("The last lighthouse keepers", "#ctBody", 30_000)); await shot("content");
+    await go("games"); const paidBefore = mock.log.anthropic.length; await P.fill("#ask-game_design", "Give me a business idea for a small game studio"); await P.click("#ask button[value=draft]"); check("8c a free draft is written on this computer, without Claude", await P.locator("#ask .run", { hasText: "small game studio" }).filter({ hasText: "Completed" }).first().waitFor({ timeout: 20_000 }).then(() => true, () => false) && mock.log.anthropic.length === paidBefore);
+    await P.fill("#ask-game_design", "Develop a completely original puzzle game"); await P.click("#ask button[value=game_design]"); check("8c a game idea is thought up and saved", await see("Tide Lights", "#stu", 30_000)); await shot("games");
+    await go("content"); await P.fill("#ask-content", "Give me an original documentary idea"); await P.click("#ask button[value=content]"); check("8c a documentary idea is found and saved", await see("The last lighthouse keepers", "#ctBody", 30_000)); await shot("content");
     await P.locator("[data-c]", { hasText: "lighthouse" }).first().click(); await P.click('[data-p="script"]'); await P.fill('#cf [name="script"]', "NARRATOR: Nobody locked their doors that night."); await P.click("#sv"); check("8c a script is edited and saved", await see(/^Saved$/, "#dt"));
     await P.locator('#cm [name="publish_on"]').fill(new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10)); await P.click("#cm .btn"); await sleep(500); await P.click("#conv"); await P.waitForSelector("#proj"); check("8c it becomes a project with tasks", (await get("/api/projects")).some((p) => /lighthouse/i.test(p.name || p.title)));
     await P.click("#back"); await P.click('#view [data-t="calendar"]'); await P.waitForSelector(".ccal"); if (!(await P.locator(".ccal [data-c]").count())) await P.click("#mf"); check("8c it appears in the content calendar", await see("lighthouse", ".ccal"), await P.textContent(".ccal").catch((e) => e.message)); await shot("content-calendar");

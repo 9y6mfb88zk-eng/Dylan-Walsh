@@ -76,7 +76,7 @@ export const BOOT_CHECKS = {
       const r = await testCheck("stt");
       return r.ok ? { status: "operational", detail: `${localAsrStatus().model} · test decode ${r.latencyMs} ms` } : { status: "failed", detail: r.detail };
     }
-    if (config.openaiKey) return { status: "degraded", detail: `on-device model ${state === "error" ? `failed to load (${localAsrStatus().error})` : "not installed"} · using OpenAI Whisper (cloud)` };
+    if (config.openaiKey && getSettings().ai.paidVoice) return { status: "degraded", detail: `on-device model ${state === "error" ? `failed to load (${localAsrStatus().error})` : "not installed"} · using OpenAI Whisper (cloud)` };
     return { status: "failed", detail: state === "error" ? `the on-device model failed to load: ${localAsrStatus().error}` : "no speech recognition installed" };
   } },
   tts: { label: "Speech synthesis (cloud voice)", async run() {

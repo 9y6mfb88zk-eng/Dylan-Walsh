@@ -3,6 +3,7 @@
 // or the timeout passes. Continuous mode only runs after you activated it, and the microphone is only open while
 // SABLE is actually waiting for you (never while idle, never sent anywhere until you speak).
 import { api, send, uid } from "./api.js";
+import { askPaid } from "./paid.js";
 import { voice } from "./voice.js";
 import { core } from "./corestate.js";
 import { localCommand, isHallucination, cleanCommand, uiCommand } from "./voicecommands.js";
@@ -17,22 +18,22 @@ export const conversation = {
   onStream(fn) { streamListeners.add(fn); return () => streamListeners.delete(fn); },
 
   /** Send one message, stream the reply, speak it as it arrives. Resolves when it has been spoken. */
-  async ask(text, { viaVoice = false, speak = true } = {}) {
+  async ask(text, { viaVoice = false, speak = true, engine = null } = {}) {
     const ctx = this.ctx;
     text = String(text || "").trim();
     if (!text) return null;
     // The same request twice in quick succession (a double tap, an echoed wake) runs once.
     if (this.inflight && this.inflight.text.toLowerCase() === text.toLowerCase() && Date.now() - this.inflight.at < 4000) return null;
     const flight = this.inflight = { text, at: Date.now() };
-    try { return await this.askInner(text, { viaVoice, speak }); } finally { if (this.inflight === flight) this.inflight = null; }
+    try { return await this.askInner(text, { viaVoice, speak, engine }); } finally { if (this.inflight === flight) this.inflight = null; }
   },
-  async askInner(text, { viaVoice, speak }) {
+  async askInner(text, { viaVoice, speak, engine }) {
     const ctx = this.ctx;
     if (voice.state === "speaking" || this.abort) this.interrupt(); else voice.stop();   // a new request cuts the old reply short
     // Interface commands and command macros run here, without an AI round trip.
-    const ui = uiCommand(text, { missionOpen: !!ctx.mission?.open });
+    const ui = !engine && uiCommand(text, { missionOpen: !!ctx.mission?.open });
     const local = ui && ctx.handleUi ? { run: () => ctx.handleUi(ui, { speak, text }) }
-      : ctx.tryMacro && text.split(/\s+/).length <= 8 ? await ctx.tryMacro(text, { speak }).then((m) => (m && !m.needsConfirmation ? { done: m.reply } : null)) : null;
+      : !engine && ctx.tryMacro && text.split(/\s+/).length <= 8 ? await ctx.tryMacro(text, { speak }).then((m) => (m && !m.needsConfirmation ? { done: m.reply } : null)) : null;
     if (local) {
       ctx.caption(`“${text}”`, true);
       streamListeners.forEach((fn) => fn({ type: "start", text }));
@@ -45,7 +46,7 @@ export const conversation = {
     ctx.caption(`“${text}”`, true);
     core.set("thinking", true);
     const speaker = speak ? voice.createSpeaker() : null;
-    let reply = "", sources = [], failed = null, gotFirst = false;
+    let reply = "", sources = [], failed = null, gotFirst = false, info = null, paid = null, permit = null, unsent = false;
     const clientId = uid();
     this.lastClientId = clientId;
     // An interruption of the previous reply travels with this message too (in case the separate report was lost).
@@ -55,10 +56,12 @@ export const conversation = {
     this.abort = () => { interrupted = true; ac.abort(); };
     streamListeners.forEach((fn) => fn({ type: "start", text }));
     try {
+     for (;;) {
+      paid = null;
       const res = await fetch("/api/chat/stream", {
         method: "POST", credentials: "same-origin", signal: ac.signal,
-        headers: { "content-type": "application/json", "x-jarvis": "1" },
-        body: JSON.stringify({ text, clientId, voice: viaVoice, loc: ctx.loc?.() || undefined, screen: ctx.mission?.context?.() || undefined, session: this.session ? { brief: !!this.session.brief } : undefined, interrupted: cut || undefined }),
+        headers: { "content-type": "application/json", "x-jarvis": "1", ...(permit ? { "x-sable-permit": permit } : {}) },
+        body: JSON.stringify({ text, clientId, engine: engine || undefined, voice: viaVoice, loc: ctx.loc?.() || undefined, screen: ctx.mission?.context?.() || undefined, session: this.session ? { brief: !!this.session.brief } : undefined, interrupted: cut || undefined }),
       });
       if (!res.ok || !res.body) { const j = await res.json().catch(() => ({})); throw Object.assign(new Error(j.error || `Request failed (${res.status})`), { status: res.status }); }
       const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = "";
@@ -79,10 +82,22 @@ export const conversation = {
           } else if (ev.type === "tool") {
             core.tool(ev.name, ev.phase);
             if (ev.phase === "start" && !reply) ctx.caption(TOOL_CAPTION[ev.name] || "Working on it…");
-          } else if (ev.type === "done") { reply = ev.reply || reply; sources = ev.sources || []; }
+          } else if (ev.type === "engine") { info = ev; streamListeners.forEach((fn) => fn(ev)); }
+          else if (ev.type === "done") { reply = ev.reply || reply; sources = ev.sources || []; info = ev; }
+          else if (ev.type === "error" && ev.code === "paid_permission" && ev.request && !permit) paid = ev.request;
           else if (ev.type === "error") failed = ev.error;
         }
       }
+      if (!paid) break;
+      // This would use Claude. Say so, show the price, and wait: the choice is made on the screen, never by a word overheard.
+      core.set("thinking", false);
+      const why = `${paid.reason && paid.reason !== paid.what ? `${paid.reason} ` : ""}This would use Claude. ${paid.text}`;
+      ctx.caption(why); speaker?.push(`${why} Please choose on the screen. `);
+      const yes = await askPaid(paid, { signal: ac.signal });
+      if (!yes) { api(`/api/ai/permits/${paid.id}`, { method: "POST", body: { decision: "decline" } }).catch(() => {}); if (!interrupted) { reply = "Nothing was sent to Claude, and nothing was spent."; unsent = true; speaker?.push(reply); } break; }
+      await api(`/api/ai/permits/${paid.id}`, { method: "POST", body: { decision: "approve" } });
+      permit = paid.id; core.set("thinking", true); ctx.caption("Asking Claude…");
+     }
     } catch (e) {
       if (interrupted || e.name === "AbortError") { /* barge-in: the reply was cut short on purpose */ }
       else if (e instanceof TypeError || e.status === 0) {
@@ -104,10 +119,10 @@ export const conversation = {
     this.lastReply = reply;
     noteTitleUsed(reply, title(ctx));
     ctx.caption(reply);
-    streamListeners.forEach((fn) => fn({ type: "done", reply, sources, failed }));
+    streamListeners.forEach((fn) => fn({ type: "done", reply, sources, failed, unsent, engine: info?.engine, model: info?.model, pence: info?.pence, offers: info?.offers || [] }));
     speaker?.finish();
     if (speaker) await speaker.done;
-    return { reply, sources, failed };
+    return { reply, sources, failed, unsent };
   },
 
   /** Begin a voice session. `first` is the command already captured with the wake word, if any. */

@@ -5,9 +5,13 @@ import { core, STATE_LABEL } from "../corestate.js";
 import { mountCore } from "../core.js";
 import { $, $$, esc, icon, fmtWhen, toast, confirmDialog, formDialog, debounce } from "../util.js";
 
-let convId = null, CTX = null;
+import { answeredBy } from "../paid.js";
 
-const msgHtml = (m) => `<div class="msg ${m.role}" data-id="${m.id}"><div class="who">${m.role === "user" ? esc(m.device_name || "You") : "SABLE"} · ${esc(fmtWhen(m.created_at.replace(" ", "T") + (m.created_at.includes("Z") ? "" : "Z")))}</div>${esc(m.content)}${m.sources?.length ? `<div class="sources">${m.sources.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join("")}</div>` : ""}</div>`;
+let convId = null, CTX = null;
+const metaOf = (m) => { try { return typeof m.meta === "string" ? JSON.parse(m.meta) : m.meta || {}; } catch { return {}; } };
+const by = (m) => { const a = m.role === "assistant" && answeredBy(metaOf(m)); return a ? `<span class="by">${esc(a)}</span>` : ""; };
+
+const msgHtml = (m) => `<div class="msg ${m.role}" data-id="${m.id}"><div class="who">${m.role === "user" ? esc(m.device_name || "You") : "SABLE"} · ${esc(fmtWhen(m.created_at.replace(" ", "T") + (m.created_at.includes("Z") ? "" : "Z")))}${by(m)}</div>${esc(m.content)}${m.sources?.length ? `<div class="sources">${m.sources.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join("")}</div>` : ""}</div>`;
 
 export async function render(root, ctx) {
   CTX = ctx;
@@ -59,8 +63,11 @@ export async function render(root, ctx) {
     const box = $("#msgs", root); if (!box) return;
     let live = box.querySelector(".msg.live");
     if (ev.type === "start") { live?.remove(); box.querySelector(".empty")?.remove(); box.insertAdjacentHTML("beforeend", `<div class="msg user live-user"><div class="who">You · now</div>${esc(ev.text)}</div><div class="msg assistant live"><div class="who">SABLE · thinking…</div><span class="txt"></span></div>`); }
-    if (ev.type === "delta" && live) { live.querySelector(".txt").textContent = ev.reply; live.querySelector(".who").textContent = "SABLE · speaking"; }
-    if (ev.type === "done") setTimeout(load, 300);
+    if (ev.type === "delta" && live) { live.querySelector(".txt").textContent = ev.reply; live.querySelector(".who").textContent = `SABLE · ${live.dataset.engine || "answering"}`; }
+    if (ev.type === "engine" && live) live.dataset.engine = ev.engine === "local" ? "Local AI" : "Claude";
+    // Declined: nothing was sent, so there is nothing saved to load. The question stays on screen.
+    if (ev.type === "done" && ev.unsent && live) { live.classList.remove("live"); live.querySelector(".who").textContent = "SABLE"; live.querySelector(".txt").textContent = ev.reply; }
+    else if (ev.type === "done") setTimeout(load, 300);
     box.scrollTop = box.scrollHeight;
   });
   await load();

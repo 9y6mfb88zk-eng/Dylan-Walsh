@@ -72,7 +72,7 @@
   {
     "name": "alarm audio is verified as actually playing",
     "ok": true,
-    "detail": "audio_verified: Audio playing (RMS 0.190, volume 70%)"
+    "detail": "audio_verified: Audio playing (RMS 0.194, volume 70%)"
   },
   {
     "name": "dismiss closes the alarm window",
@@ -92,7 +92,7 @@
   {
     "name": "allowlisted computer action runs on the laptop with the window closed",
     "ok": true,
-    "detail": "/tmp/jarvis-electron-DcINdG/SABLE/SABLE test note.md"
+    "detail": "/tmp/jarvis-electron-HIGj9t/SABLE/SABLE test note.md"
   },
   {
     "name": "laptop refuses files outside the personal folders",
@@ -102,7 +102,7 @@
   {
     "name": "create folder action works and never overwrites",
     "ok": true,
-    "detail": "/tmp/jarvis-electron-DcINdG/SABLE E2E folder"
+    "detail": "/tmp/jarvis-electron-HIGj9t/SABLE E2E folder"
   },
   {
     "name": "closing a window needs confirmation first",
@@ -122,7 +122,7 @@
   {
     "name": "snooze schedules the alarm again",
     "ok": true,
-    "detail": "2026-12-26T17:44:03.282Z"
+    "detail": "2026-12-26T18:28:03.299Z"
   },
   {
     "name": "Exit SABLE ends the process completely",

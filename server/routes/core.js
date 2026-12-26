@@ -226,7 +226,7 @@ router.get("/api/health", (req, res) => {
     desktops: desktopAgents(),
     connectedDevices: connectedDevices().length,
     integrations: {
-      ai: { configured: !!config.anthropicKey, model: config.model },
+      ai: { configured: !!config.anthropicKey, claude: !!config.anthropicKey, model: config.model },
       voice: { tts: speechProvider(), ttsProviders: speechProviders(), ttsLocal: localTtsStatus(), stt: !!config.openaiKey || localAsrStatus().available, sttLocal: localAsrStatus() },
       monzo: { configured: !!(config.monzoClientId && config.monzoClientSecret), connection: conns.find((c) => c.provider === "monzo") || null },
       google: { configured: !!(config.googleClientId && config.googleClientSecret), connection: conns.find((c) => c.provider === "google") || null },

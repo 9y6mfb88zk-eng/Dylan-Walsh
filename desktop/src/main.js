@@ -549,8 +549,8 @@ app.whenReady().then(() => {
   startKws();
   if (isLocal()) {
     secretsStore = createSecrets(path.join(app.getPath("userData"), "secrets.json"), safeStorage);
-    if (!secretsStore.get("ANTHROPIC_API_KEY") && !process.env.ANTHROPIC_API_KEY) createKeys({ firstRun: true });
-    else bootLocal();
+    // No key is needed: everyday conversation uses the free AI on this computer. Keys are added later from the tray, if wanted.
+    bootLocal();
   } else if (!settings.serverUrl) createSetup(); else { createMain(); startAgent(); }
   if (process.argv.includes("--alarm-check")) log("started by the alarm wake task");
 

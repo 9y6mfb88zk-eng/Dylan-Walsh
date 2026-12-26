@@ -215,12 +215,12 @@ function drawDiag(root) {
   // Device-side problems found at start-up (microphone, voice, graphics) count too, so the two never disagree.
   const bootIssues = (window.__jarvisBoot?.problems || []).filter((p) => !issues.some((c) => c.label === p.label));
   const n = issues.length + bootIssues.length, get = (k) => d.checks.find((c) => c.name === k);
-  if (line) line.textContent = !CTX.session?.brain ? "SABLE is online, but the AI isn't set up yet — add an Anthropic key in API keys."
+  if (line) line.textContent = !CTX.session?.brain ? "SABLE is online, but no AI is set up yet. Open AI & costs to set up the free one."
     : n ? `SABLE is online. ${n} item${n === 1 ? " needs" : "s need"} attention.` : "SABLE is online. All available systems are ready.";
   sub(root, "pDiag", d.overall === "ok" ? "" : d.overall === "warn" ? "check" : "fault");
-  const pick = ["ai", "stt", "mic", "database", "network", "cpu", "ram", "storage"].map(get).filter(Boolean);
+  const pick = ["localai", "ai", "stt", "mic", "database", "network", "cpu", "ram", "storage"].map(get).filter(Boolean);
   el.innerHTML = `<div class="rings3">${arc("Processor", get("cpu"))}${arc("Memory", get("ram"))}${arc("Storage", get("storage"))}</div>
-    <div class="w-more" style="margin-top:14px"><div class="diag-mini">${pick.map((c) => `<div title="${esc(c.detail)}">${statusDot(c.status)}<span>${esc(c.label.replace(" (Anthropic)", ""))}${c.value != null ? ` · ${c.value}%` : ""}</span></div>`).join("")}</div>${issues.map((i) => `<p class="muted" style="font-size:12.8px;margin:9px 0 0">${esc(i.label)}: ${esc(i.detail)}</p>`).join("")}<button class="btn small" data-go="diagnostics" style="margin-top:14px">Open System</button></div>
+    <div class="w-more" style="margin-top:14px"><div class="diag-mini">${pick.map((c) => `<div title="${esc(c.detail)}">${statusDot(c.status)}<span>${esc(c.label.replace(/ \((free|optional).*\)/, ""))}${c.value != null ? ` · ${c.value}%` : ""}</span></div>`).join("")}</div>${issues.map((i) => `<p class="muted" style="font-size:12.8px;margin:9px 0 0">${esc(i.label)}: ${esc(i.detail)}</p>`).join("")}<button class="btn small" data-go="diagnostics" style="margin-top:14px">Open System</button></div>
     ${issues.length ? `<button class="w-less" data-go="diagnostics" style="display:block;text-align:left;margin-top:11px;font-size:12.8px;color:var(--muted)">${statusDot(issues[0].status)} ${esc(issues[0].label)}: ${esc(issues[0].detail).slice(0, 90)}</button>` : ""}`;
 }
 
