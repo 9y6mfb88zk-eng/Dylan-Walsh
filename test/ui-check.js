@@ -37,6 +37,12 @@ async function openNav(page, tab) {
 }
 /** The Home cards, dock and sub-sections: they must really move, fold, open and lead somewhere. */
 async function desktopChecks(L) {
+  // The menu slides while it opens. A press on an entry that has moved on by the release must still open its page.
+  await openNav(L, "tasks"); await sleep(400);
+  const nb = await L.locator('.sidebar [data-tab="projects"]').first().boundingBox(); await L.mouse.move(nb.x + 30, nb.y + nb.height / 2); await L.mouse.down();
+  await L.evaluate(() => { document.querySelector("#nav").style.paddingTop = "90px"; }); await L.mouse.up(); await sleep(300);
+  check("a menu entry that moves while it is being pressed still opens its page", new URL(L.url()).searchParams.get("tab") === "projects", L.url());
+  await L.evaluate(() => { document.querySelector("#nav").style.paddingTop = ""; });
   await openNav(L, "home"); await L.waitForSelector("#pTasks .body > *"); await sleep(900);
   const layout = () => L.evaluate(() => JSON.parse(localStorage.getItem("sabel.desk") || "{}"));
   const from = await L.locator("#pTasks .w-head .label").boundingBox(), to = await L.locator("#pDiag").boundingBox();

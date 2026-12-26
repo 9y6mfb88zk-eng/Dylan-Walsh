@@ -22,6 +22,9 @@ A release candidate is meant for real use and testing. What is finished and what
 - **Liquid Glass** for the top bar, the sidebar and the cards at the sides: the glass bends what is behind it at the edges and catches the light. The colours and the layout are the same.
 - "Remind me in 30 minutes to turn the oven off" and other plain requests need no AI at all. They work before any AI is set up.
 - If the Windows app stops unexpectedly, its server stops too.
+- The local AI can only change something (calendar, tasks, notes, reminders) when you asked for it. A small model tried in testing put a football match in the calendar when asked for a game idea.
+- Your own bank figures are always worded by SABLE from the real data. A small model tried in testing made up a balance; such an answer is no longer shown.
+- Fixed: a click on a menu entry was lost if the menu was still sliding open.
 - Fixed: a question typed as soon as the Conversation page opened could vanish from the screen, with its answer, on a slow computer.
 - Fixed: signing a device out now ends its open connection at once, and stops its notifications.
 - "Delete everything" now also deletes projects, video plans, research files and trips.

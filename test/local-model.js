@@ -22,13 +22,15 @@ for (const model of models) {
     await post("/api/ai/test", { model }); let bench = null; for (const end = Date.now() + 600_000; !bench && Date.now() < end;) { await sleep(3000); const a = (await me.call("/api/ai")).data; if (!a.testing) bench = a.models.find((m) => m.name === model)?.test || a.otherTests.find((x) => x.model === model); }
     out.benchmark = bench; check("SABLE's own speed test finishes", !!bench, JSON.stringify(bench));
     const ps = await (await fetch(`${OLLAMA}/api/ps`)).json(); out.memoryGb = +((ps.models?.find((m) => m.name === model)?.size || 0) / 2 ** 30).toFixed(1);
-    const real = (a, re) => a.status === 200 && a.engine === "local" && a.reply.length > 25 && (!re || re.test(a.reply));
+    const kept = async () => JSON.stringify([(await me.call("/api/calendar")).data, (await me.call("/api/notes")).data, (await me.call("/api/tasks")).data]), before = await kept();
+    const real = (a, re) => a.status === 200 && a.engine === "local" && a.reply.length > 60 && !/^(Saved|Noted|Added|In your calendar|Would you like me to remember)|another way\?$|^\s*[{[]/.test(a.reply) && (!re || re.test(a.reply));
     let a = await say("Good evening. How are you today?"); check("everyday conversation", a.status === 200 && a.engine === "local" && a.reply.length > 5, a.reply);
     a = await say("My sister is called Priya and she loves pottery. What could I get her for her birthday, for about twenty pounds?"); check("an ordinary question", real(a, /potter|clay|ceramic|glaze|class|tool/i), a.reply);
     a = await say("What did I say my sister was called?"); check("it follows the conversation", /priya/i.test(a.reply), a.reply);
     a = await say("Give me one idea for a small online business I could start for under £200, and the first step."); check("a business idea", real(a), a.reply);
     a = await say("Give me an idea for a Roblox game for two friends to play together."); check("a game idea", real(a), a.reply);
     a = await say("Give me an idea for a short YouTube video about growing vegetables on a balcony."); check("a video idea", real(a), a.reply);
+    check("nothing was saved or changed that wasn't asked for", (await kept()) === before);
     a = await say("Add a task to book the dentist."); check("a task really is saved", (await me.call("/api/tasks")).data.some((t) => /dentist/i.test(t.title)), a.reply);
     a = await say("Remind me in 30 minutes to turn the oven off."); const rem = (await me.call("/api/reminders")).data; check("a reminder really is saved, at the right time", (rem.upcoming || rem.reminders || rem).some?.((r) => /oven/i.test(r.text || r.title || "") && Math.abs(new Date(r.due_at || r.dueAt || r.at || r.remind_at) - Date.now() - 30 * 60e3) < 3 * 60e3), `${a.reply} ${JSON.stringify(rem).slice(0, 200)}`);
     a = await say("What's the price of Bitcoin?"); check("a price comes from the stored history, with its date, not from the model", a.status === 200 && /clos/i.test(a.reply) && /20\d\d/.test(a.reply), a.reply);

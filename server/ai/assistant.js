@@ -103,6 +103,14 @@ export function priceReply(r) {
   return `${fx ? "The pound" : (r.name || "Bitcoin").replace(/ in \w+$/, "")} closed at ${n} ${CURRENCY[r.currency] || r.currency} on ${spokenDay(r.closeDate)} ${r.closeDate.slice(0, 4)}. That's a historical daily close (${r.data.source}), not a live price.${f?.state === "outdated" ? ` The stored prices are ${f.daysBehind} day${f.daysBehind === 1 ? "" : "s"} behind.` : ""}`;
 }
 
+/** The user's own money, from a connected bank or what they entered. Nothing is worked out or reworded by the model. */
+export function moneyReply(f, asked = "") {
+  const past = /\b(yesterday|last (week|month|year|mon|tues|wednes|thurs|fri|satur|sun)\w*|ago)\b/i.test(asked), test = f.testData ? " These are test figures, not your real bank." : "";
+  if (f.period) return `${f.manualEntriesOnly ? "Going by what you've entered, you" : "You"} ${/\blast month\b/i.test(asked) ? "spent" : "have spent"} ${f.spent} between ${spokenDay(f.period.slice(0, 10))} and ${spokenDay(f.period.slice(-10))}.${test}`;
+  if (!f.connected || !f.balances) return `I can't see your bank balance. ${f.manualEntriesOnly ? "No bank is connected, so I only know the spending you've entered." : "No bank is connected to SABLE. You can connect one on the Finance page."}`;
+  return `You have ${f.balances.available} available${f.lastSync ? `, as of ${say(new Date(f.lastSync))}` : ""}. After the bills SABLE knows about, about ${f.projectedDisposable} is left for this month.${past ? " I can't look up what it was on an earlier day." : ""}${test}`;
+}
+
 const YES = /^\s*(yes|yeah|yep|yup|sure|please do|please|ok(ay)?|go ahead|do it)\b/i, KEEP = /\b(remember|don'?t forget|keep in mind|make a note that|note that|for future)\b/i;
 /** Turn the small model's simple request into SABLE's real tool call. Returns { ok, ... } and, for actions, what to say. */
 async function act(name, input, ctx) {
@@ -137,7 +145,10 @@ async function act(name, input, ctx) {
     }
     case "save_idea": { const r = await run("save_idea", { kind: input.kind, title: str(input.title, 120), summary: str(input.summary, 1500) }); return r.ok ? { ...r, done: `Saved in the ${r.saved_in}: ${str(input.title, 120)}.` } : r; }
     case "saved_ideas": return run("saved_ideas", ["game", "content", "business"].includes(input.kind) ? { kind: input.kind } : {});
-    case "money_summary": return run("finance", { question: "position" });
+    case "money_summary": {
+      const spending = /\b(spend|spent|spending|outgoings)\b/i.test(ctx.text), r = await run("finance", spending ? { question: "spending", monthsAgo: /\blast month\b/i.test(ctx.text) ? 1 : 0 } : { question: "position" });
+      return { ...r, done: moneyReply(r, ctx.text) };
+    }
     case "market_price": {
       // The user's own words decide between Bitcoin in dollars, Bitcoin in pounds and the pound itself; small models mix them up.
       const want = str(input.symbol, 20), coin = /\b(bitcoin|btc)\b/i.test(ctx.text), symbol = coin ? (/\b(pounds?|sterling|gbp)\b|£/i.test(ctx.text) ? "BTC-GBP" : "BTC-USD") : /gbp|pound/i.test(want) ? "GBP/USD" : !want || /btc|bitcoin/i.test(want) ? "BTC-USD" : null, name = symbol === "GBP/USD" ? "the pound in dollars" : "Bitcoin";
@@ -155,9 +166,17 @@ const CLAIMS = /\b((?:i(?:'|’)?ll|i will|let me|i(?:'|’)?m going to)\s+(?:no
 /** Questions whose figures must come from a tool. If the model answers one with a number of its own, that isn't passed on. */
 const LOOKUPS = [
   { tool: "market_price", asks: (t) => /\b(bitcoin|btc|pounds? (?:to|in|into|against) (?:the )?(?:us )?dollars?|gbp|exchange rate)\b/i.test(t) && /\b(price|priced|worth|trading|how much|rate|value|doing|at|cost)\b/i.test(t) && !/\b(19|20)\d\d\b/.test(t), figure: /\d/ },
+  { tool: "money_summary", asks: (t) => /\b(my|i|i've|i'm)\b/i.test(t) && /\b(what|how|do|did|have|am|is|are|show|tell|check)\b/i.test(t) && /\b((bank|account|savings?) balance|balance (in|of|on)|my balance|bank account|in (the|my) (bank|account|savings)|have i (got|spent)|(did|do) i (spend|owe)|i(?:'ve| have) spent|my (spending|outgoings)|overdrawn|overdraft)\b/i.test(t), figure: /[£$€]\s?\d|\d\s*(pounds|pence|quid)/i },
   { tool: "get_weather", asks: (t) => /\b(what'?s|what is|how'?s|how is|will it|is it|tell me)\b.*\b(weather|forecast|rain|raining|snow|temperature)\b/i.test(t), figure: /\d\s*(°|degrees|%|per ?cent)/i },
 ];
-export const tidy = (t) => t.replace(/```[a-z]*\n?/gi, "").replace(/[*#`_]{1,3}(?=\S)|(?<=\S)[*`_]{1,3}/g, "").replace(/^\s*[-•]\s+/gm, "").replace(/^\s{0,3}#+\s*/gm, "").replace(/\n{2,}/g, "\n").trim();
+/** Did the user ask for something to be done? Judged from their words, or from their short answer to SABLE's own question about it. */
+export const askedFor = (text, lastReply = "") => WANTS.test(text) || (text.trim().split(/\s+/).length <= 8 && /\?\s*$/.test(lastReply) && WANTS.test(lastReply) && !/^\s*(no|nope|don'?t|cancel|never mind)\b/i.test(text));
+/** Some models write a tool call out as text. Returns the call, "broken" if it can't be read, or null for ordinary words. */
+export function writtenCall(t) {
+  const s = t.trim().replace(/^```(?:json)?\s*|\s*```$/g, "").replace(/^<\|?[a-z_]+\|?>\s*/i, ""); if (!/^[[{]/.test(s) || !/"(name|parameters|arguments|function)"/.test(s)) return null;
+  try { const o = [JSON.parse(s)].flat()[0], c = o.function || o; return NAMES.has(c.name) ? { name: c.name, input: c.parameters || c.arguments || {} } : "broken"; } catch { return "broken"; }
+}
+export const tidy = (t) =>  t.replace(/```[a-z]*\n?/gi, "").replace(/[*#`_]{1,3}(?=\S)|(?<=\S)[*`_]{1,3}/g, "").replace(/^\s*[-•]\s+/gm, "").replace(/^\s{0,3}#+\s*/gm, "").replace(/\n{2,}/g, "\n").trim();
 
 /**
  * Answer one message with the local model.
@@ -179,14 +198,20 @@ export async function localTurn({ text, turns, summary, cut, lastReply, session,
   for (const m of [...turns].reverse()) { const c = m.content.slice(0, 1500); if (used + c.length > room || history.length >= 14) break; history.unshift({ role: m.role, content: c }); used += c.length; }
   while (history.length && history[0].role !== "user") history.shift();
   const messages = [{ role: "system", content: system }, ...history, { role: "user", content: `[${await around({ text, voice, cut, brief: session?.brief })}]\n\n${text}` }];
-  const look = LOOKUPS.find((l) => l.asks(text)), hold = !!look || WANTS.test(text), used_ = [], stats = [], done = [];
-  let said = "", worked = false, nudged = false;
+  const look = LOOKUPS.find((l) => l.asks(text)), wanted = askedFor(text, lastReply), hold = !!look || WANTS.test(text), used_ = [], stats = [], done = [];
+  let said = "", worked = false, nudged = false, refused = 0;
   const speak = (t) => { const x = said ? ` ${t}` : t; said += x; emit?.(x); };
   for (let step = 0; step < 4; step++) {
-    let part = "";
-    const r = await ollama.ask({ messages, tools: LOCAL_TOOLS, signal, purpose: "chat", maxTokens: 700,
-      onText: hold ? undefined : (d) => { const c = d.replace(/[*#`]/g, ""); if (!part && !c.trim()) return; const lead = !part && said ? " " : ""; part += lead + c; emit?.(lead + c); } });
+    let part = "", code = null;                       // code: the reply opened like a tool call written out as text, so it isn't shown
+    const r = await ollama.ask({ messages, tools: refused > 1 ? undefined : LOCAL_TOOLS, signal, purpose: "chat", maxTokens: 700,
+      onText: hold ? undefined : (d) => { const c = d.replace(/[*#`]/g, ""); if (!part && !c.trim()) return; code ??= /^\s*[[{<]/.test(d); if (code) return; const lead = !part && said ? " " : ""; part += lead + c; emit?.(lead + c); } });
     stats.push(r.stats);
+    const written = r.toolCalls.length ? null : writtenCall(r.text);
+    if (written === "broken") {
+      if (step < 2) { messages.push({ role: "user", content: "That was code. Answer in plain words, or use a tool properly." }); continue; }
+      speak("I couldn't work out an answer to that. Could you put it another way?"); break;
+    }
+    if (written) { r.toolCalls = [written]; r.text = ""; }
     if (!r.toolCalls.length) {
       const reply = tidy(r.text);
       if (look && !used_.some((u) => u.name === look.tool) && look.figure.test(reply)) {
@@ -197,13 +222,15 @@ export async function localTurn({ text, turns, summary, cut, lastReply, session,
         if (!nudged) { nudged = true; messages.push({ role: "assistant", content: reply }, { role: "user", content: "You haven't done that: no tool was used. Call the right tool now, or ask me for what's missing." }); continue; }
         speak("I haven't managed to do that, so nothing has been changed. Could you say it again with the details, or add it on its page?"); break;
       }
-      if (hold) speak(reply || (done.length ? "" : "I'm not sure what to say to that.")); else said += part;
+      if (hold || code) speak(reply || (done.length ? "" : "I'm not sure what to say to that.")); else said += part;
       break;
     }
     if (!hold) said += part;
     messages.push({ role: "assistant", content: r.text, tool_calls: r.toolCalls.map((t) => ({ function: { name: t.name, arguments: t.input } })) });
     let finished = true;
     for (const t of r.toolCalls.slice(0, 4)) {
+      // The model can't decide on its own to change something: without this a small one puts things in the calendar unasked.
+      if (ACTIONS.has(t.name) && !wanted) { refused++; finished = false; messages.push({ role: "tool", tool_name: t.name, content: "Not done: they didn't ask for that. Answer what they said, in words." }); continue; }
       onTool?.(t.name, "start");
       let out; try { out = await act(t.name, t.input || {}, ctx); } catch (e) { out = { ok: false, error: e.message }; }
       onTool?.(t.name, "done", out.ok !== false);
@@ -216,6 +243,7 @@ export async function localTurn({ text, turns, summary, cut, lastReply, session,
     if (done.length) { speak(done.join(" ")); done.length = 0; }
     if (finished) break;
   }
+  if (!said.trim()) speak("I couldn't work out an answer to that. Could you put it another way?");
   ollama.noteSpeed(ollama.chosen(), stats.at(-1));
   return { reply: said.trim(), tools: used_, stats };
 }

@@ -40,6 +40,8 @@ These are one shared test computer's figures, with 4 processor threads and no gr
 ## Faults found by these tests and fixed in this version
 
 - A question typed as soon as the Conversation page opened could vanish from the screen, with its answer. It froze the Windows check.
+- A click on a menu entry was lost if the menu was still sliding open. It failed one Windows run.
+- With real models: a small one made up a bank balance, and another put an event nobody asked for in the calendar. SABLE's own code now stops both, whichever model is used.
 - After a crash of the Windows app, its server could keep running.
 - Small local models said "I've added that" without doing it. Plain requests no longer depend on a model.
 - Yearly bills were never counted in the money pages, and bills were counted before their first date.

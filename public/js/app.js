@@ -143,6 +143,10 @@ function buildNav() {
   // The narrow menu shows only icons. Choosing a group slides it open so that its pages can be chosen too.
   const narrow = () => $("#app").classList.contains("collapsed") || matchMedia("(max-width: 1240px) and (min-width: 901px)").matches, peek = (on) => $("#app").classList.toggle("peek", on);
   $("#nav").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"), sec = e.target.closest(".nav-sec"); if (!b || !narrow()) return; const group = b.classList.contains("nav-btn") && sec.querySelector(".nav-subs"); peek(!!group); if (group) openSection(sec.dataset.sec, true); });
+  // The menu may still be sliding open under the pointer. A press on an entry counts even if the entry has moved on by the release.
+  let press = null;
+  $("#nav").addEventListener("pointerdown", (e) => { const b = e.button === 0 && e.target.closest("[data-tab]"); press = b ? { b, x: e.clientX, y: e.clientY } : null; });
+  $("#nav").addEventListener("click", (e) => { const p = press; press = null; if (p && e.detail && !e.target.closest("button") && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 8) p.b.click(); });
   document.addEventListener("pointerdown", (e) => { if (!e.target.closest(".sidebar")) peek(false); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") peek(false); });
   $("#collapse").innerHTML = icon("sidebar");

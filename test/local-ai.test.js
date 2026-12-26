@@ -187,6 +187,22 @@ test("daily and monthly budgets stop Claude even after a yes; local AI carries o
   }
 });
 
+test("a model can't change anything by itself, make up your bank balance, or show you code", async () => {
+  const events = async () => JSON.stringify((await me.call("/api/calendar?from=2029-12-01T00:00:00Z&to=2030-02-01T00:00:00Z")).data.events), before = await events();
+  let turns = 0; local.handler = () => (turns++ ? { text: "How about a lighthouse keeper game for two friends?" } : { calls: [{ function: { name: "add_event", arguments: { title: "Football Match", date: "2030-01-01" } } }, { function: { name: "take_note", arguments: { body: "Football ideas" } } }] });
+  let r = await say("Give me an idea for a game for two friends."); assert.match(r.data.reply, /lighthouse/); assert.equal(await events(), before, "nothing was put in the calendar"); assert.doesNotMatch(JSON.stringify((await me.call("/api/notes")).data), /Football ideas/);
+  local.handler = () => ({ calls: [{ function: { name: "add_event", arguments: { title: "Football Match", date: "2030-01-01" } } }] }); r = await say("Tell me something nice."); assert.match(r.data.reply, /put it another way/); assert.equal(await events(), before);
+  r = await say("Put a football match in my calendar on New Year's Day 2030."); assert.match(r.data.reply, /In your calendar: Football Match/, "when asked, it is done"); assert.notEqual(await events(), before);
+
+  local.handler = () => ({ text: "Sir, your bank balance last Tuesday was £125." }); let ev = await stream({ text: "What was my bank balance last Tuesday?" });
+  assert.doesNotMatch(JSON.stringify(ev), /125/, "not even while streaming"); assert.match(ev.at(-1).reply, /won't guess at a figure/);
+  local.handler = () => ({ calls: [{ function: { name: "money_summary", arguments: {} } }] }); assert.match((await say("How much is in my bank account?")).data.reply, /can't see your bank balance/);
+  local.handler = () => ({ text: "Budget about £50 a month for hosting." }); assert.match((await say("How much should I budget for a website?")).data.reply, /£50/, "general advice is not held back");
+
+  turns = 0; local.handler = () => (turns++ ? { text: "It rains a lot there." } : { text: '{"name": "money_summary", "parameters": {"}}' }); ev = await stream({ text: "Tell me about Norway" }); assert.doesNotMatch(JSON.stringify(ev), /parameters/); assert.match(ev.at(-1).reply, /rains a lot/);
+  local.handler = () => ({ text: '{"name": "market_price", "parameters": {"symbol": "BTC/USD"}}' }); assert.match((await say("Tell me about digital money")).data.reply, /Bitcoin closed at|no stored prices for Bitcoin/, "a call written out as text still works"); local.handler = null;
+});
+
 test("with Claude chosen, conversation can flow up to a daily amount; past it, and for anything else, SABLE still asks", async () => {
   await set({ provider: "claude", askAbovePence: 0, chatDailyPence: 0 }); assert.equal((await say("Tell me about owls")).status, 402, "nothing is allowed until an amount is set");
   assert.equal((await set({ chatDailyPence: 2001 })).status, 400); assert.equal((await set({ chatDailyPence: 100 })).status, 200);
