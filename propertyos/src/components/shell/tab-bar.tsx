@@ -4,7 +4,7 @@ import clsx from "clsx";
 import { Building2, LayoutDashboard, Menu, Plus, Wrench } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useDemo } from "@/lib/demo-context";
+import { useWorkspace } from "@/lib/workspace";
 import { tasks } from "@/lib/tasks";
 import { isActive } from "./nav";
 
@@ -13,7 +13,7 @@ const item = "flex h-full w-full flex-col items-center justify-center gap-1 text
 /** Main destinations within reach of a thumb. Phones only. */
 export function TabBar({ onNew, onMore }: { onNew: () => void; onMore: () => void }) {
   const path = usePathname();
-  const waiting = tasks(useDemo()).needsYou.length;
+  const waiting = tasks(useWorkspace()).needsYou.length;
   const link = (href: string, label: string, Icon: typeof Wrench, badge?: number) => {
     const on = isActive(href, path);
     return (
@@ -31,7 +31,7 @@ export function TabBar({ onNew, onMore }: { onNew: () => void; onMore: () => voi
     );
   };
   return (
-    <nav aria-label="Quick" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
+    <nav aria-label="Quick" className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden print:hidden">
       <ul className="grid h-15 grid-cols-5">
         <li>{link("/app", "Home", LayoutDashboard, waiting)}</li>
         <li>{link("/app/properties", "Properties", Building2)}</li>

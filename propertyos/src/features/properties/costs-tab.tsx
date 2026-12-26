@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/status";
 import { compareInvoices, trend } from "@/features/finance/finance-data";
 import { Change } from "@/features/finance/change";
 import { SummaryPanel } from "@/features/finance/summary-panel";
-import { useDemo } from "@/lib/demo-context";
+import { useWorkspace } from "@/lib/workspace";
 import { formatDate, formatMonthYear, isoDate, money } from "@/lib/format";
 import { committed, contractorOf, daysOverdue, groupSpend, invoiceStage, sum } from "@/lib/selectors";
 import type { Property } from "@/lib/types";
@@ -20,7 +20,7 @@ const SERIES = [
 ];
 
 export function CostsTab({ p }: { p: Property }) {
-  const s = useDemo();
+  const s = useWorkspace();
   const [span, setSpan] = useState<"life" | "year">("life");
   const [by, setBy] = useState<"category" | "contractor">("category");
   const invoices = s.invoices.filter((i) => i.propertyId === p.id);

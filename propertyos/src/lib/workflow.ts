@@ -1,5 +1,5 @@
 import { formatShort, isoDate, money } from "./format";
-import { CASE_STATUSES, type Availability, type CaseEvent, type CaseStatus, type Contractor, type Invoice, type MaintenanceCase, type Visit } from "./types";
+import { CASE_STATUSES, type Availability, type CaseEvent, type CaseStatus, type Contractor, type MaintenanceCase, type Slot, type Visit } from "./types";
 
 /**
  * Rules for moving a case forward. Each function takes a case and returns the next one with its history.
@@ -17,9 +17,14 @@ export interface Step {
 type Item = MaintenanceCase;
 const rank = (s: CaseStatus) => CASE_STATUSES.indexOf(s);
 
+const newId = () => crypto.randomUUID();
+
+/** Steps the assigned contractor can see without being told separately. Messages and prices name their contractor. */
+const FOR_CONTRACTOR: CaseEvent["kind"][] = ["status", "visit", "assign"];
+
 const log = (c: Item, step: Step, event: Omit<CaseEvent, "id" | "at" | "author">): Item => ({
   ...c,
-  events: [...c.events, { id: `${c.id}-e${c.events.length + 1}`, at: step.at, author: step.by, ...event }],
+  events: [...c.events, { id: newId(), at: step.at, author: step.by, contractorId: FOR_CONTRACTOR.includes(event.kind) ? c.contractorId : undefined, ...event }],
 });
 
 export const bookedVisit = (c: Item) => c.visits.find((v) => v.state === "Booked");
@@ -37,8 +42,8 @@ function move(c: Item, step: Step, to: CaseStatus, text?: string): Item {
   return log({ ...c, status: to }, step, { kind: "status", text: text ?? STATUS_TEXT[to] ?? `Moved to ${to}`, change, tenantVisible: true });
 }
 
-export function opened(c: Omit<Item, "status" | "events" | "quotes" | "visits">, step: Step): Item {
-  return log({ ...c, status: "New", events: [], quotes: [], visits: [] }, step, {
+export function opened(c: Omit<Item, "status" | "events" | "quotes" | "visits" | "completionPhotos">, step: Step): Item {
+  return log({ ...c, status: "New", events: [], quotes: [], visits: [], completionPhotos: [] }, step, {
     kind: "report",
     text: c.reportedBy === "tenant" ? "Problem reported by tenant" : "Case created",
     tenantVisible: true,
@@ -49,7 +54,9 @@ export const review = (c: Item, step: Step) => move(c, step, "Under review");
 
 export function assign(c: Item, step: Step, contractor?: Contractor): Item {
   if (c.contractorId === contractor?.id) return c;
-  return log({ ...c, contractorId: contractor?.id }, step, {
+  // Prices still waiting from the previous contractor no longer apply.
+  const quotes = c.quotes.map((q) => (q.status === "Pending" && q.contractorId !== contractor?.id ? { ...q, status: "Withdrawn" as const } : q));
+  return log({ ...c, quotes, contractorId: contractor?.id, assignment: contractor?.access === "active" ? "Asked" : undefined, proposedTimes: undefined }, step, {
     kind: "assign",
     text: contractor ? `${contractor.company} assigned` : "Contractor removed",
     tenantVisible: Boolean(contractor),
@@ -60,9 +67,11 @@ export const askForQuote = (c: Item, step: Step) => move(c, step, "Awaiting quot
 
 export function receiveQuote(c: Item, step: Step, contractor: Contractor, amount: number, notes?: string): Item {
   let next = c.contractorId ? c : assign(c, step, contractor);
+  // A new price from the same contractor replaces their last one.
+  next = { ...next, quotes: next.quotes.map((q) => (q.status === "Pending" && q.contractorId === contractor.id ? { ...q, status: "Withdrawn" as const } : q)) };
   if (rank(next.status) < rank("Awaiting quotation")) next = askForQuote(next, step);
-  next = { ...next, quotes: [...next.quotes, { id: `${c.id}-q${c.quotes.length + 1}`, contractorId: contractor.id, amount, notes, status: "Pending", receivedAt: step.at }] };
-  return log(next, { ...step, by: contractor.company }, { kind: "quote", text: `Quotation received for ${money(amount)}`, tenantVisible: false });
+  next = { ...next, quotes: [...next.quotes, { id: newId(), contractorId: contractor.id, amount, notes, status: "Pending", receivedAt: step.at }] };
+  return log(next, { ...step, by: contractor.company }, { kind: "quote", text: `Quotation received for ${money(amount)}`, tenantVisible: false, contractorId: contractor.id });
 }
 
 export function approveQuote(c: Item, step: Step, quoteId: string, contractor?: Contractor): Item {
@@ -70,9 +79,9 @@ export function approveQuote(c: Item, step: Step, quoteId: string, contractor?: 
   if (!quote) return c;
   let next: Item = {
     ...c,
-    quotes: c.quotes.map((q) => (q.id === quoteId ? { ...q, status: "Approved" } : q.status === "Declined" ? q : { ...q, status: "Declined" })),
+    quotes: c.quotes.map((q) => (q.id === quoteId ? { ...q, status: "Approved" } : q.status === "Pending" || q.status === "Approved" ? { ...q, status: "Declined" } : q)),
   };
-  next = log(next, step, { kind: "quote", text: `Quotation for ${money(quote.amount)} approved`, tenantVisible: false });
+  next = log(next, step, { kind: "quote", text: `Quotation for ${money(quote.amount)} approved`, tenantVisible: false, contractorId: quote.contractorId });
   if (contractor && contractor.id !== next.contractorId) next = assign(next, step, contractor);
   return rank(next.status) < rank("Approved") ? move(next, step, "Approved") : next;
 }
@@ -84,6 +93,7 @@ export function declineQuote(c: Item, step: Step, quoteId: string): Item {
     kind: "quote",
     text: `Quotation for ${money(quote.amount)} declined`,
     tenantVisible: false,
+    contractorId: quote.contractorId,
   });
 }
 
@@ -93,10 +103,11 @@ export function bookVisit(c: Item, step: Step, contractor: Contractor, date: str
   const when = `${formatShort(date)}, ${window}`;
   if (current) {
     next = setVisit(next, current.id, { date, window, contractorId: contractor.id, tenantConfirmed: false, needsNewTime: false });
+    next = { ...next, proposedTimes: undefined };
     return log(next, step, { kind: "visit", text: `Visit moved to ${when}`, tenantVisible: true });
   }
   const followUp = next.visits.some((v) => v.state === "Attended");
-  next = { ...next, visits: [...next.visits, { id: `${c.id}-v${c.visits.length + 1}`, date, window, contractorId: contractor.id, state: "Booked" }] };
+  next = { ...next, proposedTimes: undefined, visits: [...next.visits, { id: newId(), date, window, contractorId: contractor.id, state: "Booked" }] };
   next = log(next, step, { kind: "visit", text: `${followUp ? "Follow-up visit" : "Visit"} booked with ${contractor.company} for ${when}`, tenantVisible: true });
   return rank(next.status) < rank("Scheduled") ? move(next, step, "Scheduled") : next;
 }
@@ -155,12 +166,50 @@ export function changeStatus(c: Item, step: Step, to: CaseStatus, contractors: C
   const approved = approvedQuote(next);
   if (approved && rank(to) < rank("Approved")) {
     next = { ...next, quotes: next.quotes.map((q) => (q.id === approved.id ? { ...q, status: "Pending" } : q)) };
-    next = log(next, step, { kind: "quote", text: `Approval of the ${money(approved.amount)} quotation withdrawn`, tenantVisible: false });
+    next = log(next, step, { kind: "quote", text: `Approval of the ${money(approved.amount)} quotation withdrawn`, tenantVisible: false, contractorId: approved.contractorId });
   }
   return move(next, step, to, reopening ? `Case reopened, moved to ${to}` : undefined);
 }
 
 export const say = (c: Item, step: Step, text: string, tenantVisible: boolean) => log(c, step, { kind: tenantVisible ? "message" : "note", text, tenantVisible });
+
+/** A message between the landlord and the contractor. The tenant does not see it. */
+export const sayToContractor = (c: Item, step: Step, text: string, contractorId: string) => log(c, step, { kind: "message", text, tenantVisible: false, contractorId });
+
+/* What a contractor does from their own portal. */
+
+export function acceptJob(c: Item, step: Step): Item {
+  if (c.assignment !== "Asked") return c;
+  return log({ ...c, assignment: "Accepted" }, step, { kind: "assign", text: `${step.by} accepted the job`, tenantVisible: false });
+}
+
+/** Takes the contractor off the case, so it goes back to the landlord to choose someone else. */
+export function turnDownJob(c: Item, step: Step, reason?: string): Item {
+  const contractorId = c.contractorId;
+  let next = log(c, step, { kind: "assign", text: `${step.by} cannot take the job${reason ? `: ${reason}` : ""}`, tenantVisible: false });
+  const visit = bookedVisit(next);
+  if (visit) next = log(setVisit(next, visit.id, { state: "Cancelled" }), step, { kind: "visit", text: `Visit on ${formatShort(visit.date)} cancelled`, tenantVisible: true });
+  next = { ...next, contractorId: undefined, assignment: undefined, proposedTimes: undefined, quotes: next.quotes.map((q) => (q.contractorId === contractorId && (q.status === "Pending" || q.status === "Approved") ? { ...q, status: "Withdrawn" as const } : q)) };
+  return move(next, step, "Under review");
+}
+
+export function withdrawQuote(c: Item, step: Step, quoteId: string): Item {
+  const quote = c.quotes.find((q) => q.id === quoteId && q.status === "Pending");
+  if (!quote) return c;
+  return log({ ...c, quotes: c.quotes.map((q) => (q === quote ? { ...q, status: "Withdrawn" as const } : q)) }, step, { kind: "quote", text: `Quotation for ${money(quote.amount)} withdrawn`, tenantVisible: false, contractorId: quote.contractorId });
+}
+
+export function proposeTimes(c: Item, step: Step, times: Slot[]): Item {
+  const text = `Can come ${times.map((t) => `${formatShort(t.date)}, ${t.window}`).join("; ")}`;
+  return log({ ...c, proposedTimes: times }, step, { kind: "visit", text, tenantVisible: false });
+}
+
+export function cancelVisit(c: Item, step: Step): Item {
+  const visit = bookedVisit(c);
+  if (!visit) return c;
+  const next = log(setVisit(c, visit.id, { state: "Cancelled" }), step, { kind: "visit", text: `Visit on ${formatShort(visit.date)} cancelled`, tenantVisible: true });
+  return next.status === "Scheduled" ? move(next, step, "Approved") : next;
+}
 
 /** A change to the details of a case. */
 export const amend = (c: Item, step: Step, patch: Partial<Item>, text: string) => log({ ...c, ...patch }, step, { kind: "edit", text, tenantVisible: false });
@@ -175,7 +224,10 @@ export function feedback(c: Item, step: Step, value: "fixed" | "problem"): Item 
   });
 }
 
-export const invoiceReceived = (c: Item, step: Step, i: Pick<Invoice, "id" | "amount">) =>
-  log(c, step, { kind: "invoice", text: `Invoice ${i.id} received for ${money(i.amount)}`, tenantVisible: false });
-export const invoiceApproved = (c: Item, step: Step, i: Pick<Invoice, "id">) => log(c, step, { kind: "invoice", text: `Invoice ${i.id} approved for payment`, tenantVisible: false });
-export const invoicePaid = (c: Item, step: Step, i: Pick<Invoice, "id">) => log(c, step, { kind: "invoice", text: `Invoice ${i.id} paid`, tenantVisible: false });
+type Billed = { number: string; amount: number; contractorId?: string };
+const bill = (c: Item, step: Step, i: Billed, text: string) => log(c, step, { kind: "invoice", text, tenantVisible: false, contractorId: i.contractorId });
+export const invoiceReceived = (c: Item, step: Step, i: Billed) => bill(c, step, i, `Invoice ${i.number} received for ${money(i.amount)}`);
+export const invoiceApproved = (c: Item, step: Step, i: Billed) => bill(c, step, i, `Invoice ${i.number} approved for payment`);
+export const invoiceRejected = (c: Item, step: Step, i: Billed) => bill(c, step, i, `Invoice ${i.number} rejected`);
+export const invoicePaid = (c: Item, step: Step, i: Billed) => bill(c, step, i, `Invoice ${i.number} paid`);
+export const invoicePartPaid = (c: Item, step: Step, i: Billed, part: number) => bill(c, step, i, `${money(part)} paid towards invoice ${i.number}`);

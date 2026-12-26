@@ -1,7 +1,7 @@
 import type { Area, Category, Priority, Trade } from "./types";
 
 /**
- * Simulated AI triage. This is a keyword matcher that runs in the browser, not a model.
+ * Triage suggestions. This is a keyword matcher, not a model, and nothing is sent anywhere.
  * Swap `analyseReport` for an API call in a later phase and keep the return type.
  */
 
@@ -44,7 +44,7 @@ export interface TriageResult {
   replyOpening: string;
   /** The report may need the emergency services, so contacting them comes before anything else. */
   emergency: boolean;
-  /** Signposting only. The demo never assesses whether something is safe. */
+  /** Signposting only. This never assesses whether something is safe. */
   emergencyNote?: string;
   matched: string[];
 }
@@ -315,9 +315,9 @@ export function analyseReport(input: string, known: { photos?: boolean; access?:
   const gas = find(text, ["smell(?:s|ing)? (?:of )?gas", "gas (?:smell|leak)", "carbon monoxide"]).length > 0;
   const fire = find(text, ["spark(?:s|ing|ed)?", "burning smell", "smoke(?! alarm)", "electric shock", "shock"]).length > 0;
   const emergencyNote = gas
-    ? "This demo cannot assess safety. Anyone who smells gas or suspects carbon monoxide should call the National Gas Emergency Service on 0800 111 999."
+    ? "This tool cannot assess safety. Anyone who smells gas or suspects carbon monoxide should call the National Gas Emergency Service on 0800 111 999."
     : fire
-      ? "This demo cannot assess safety. If there is a fire or someone is hurt, call 999. Otherwise ask a qualified electrician to look at it."
+      ? "This tool cannot assess safety. If there is a fire or someone is hurt, call 999. Otherwise ask a qualified electrician to look at it."
       : undefined;
 
   // When a report may need the emergency services, signposting comes before any triage questions.

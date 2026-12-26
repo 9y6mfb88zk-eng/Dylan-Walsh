@@ -5,7 +5,7 @@ import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/form";
 import { Badge } from "@/components/ui/status";
-import { useActions } from "@/lib/demo-context";
+import { useActions } from "@/lib/workspace";
 import { draftReply, type TriageResult } from "@/lib/triage";
 import { Section, TriageDetails } from "./triage-details";
 
@@ -63,7 +63,7 @@ export function AnalysisResult({
           </p>
         ))}
         <p className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-muted">
-          <Badge>Simulated</Badge> {result.match} match with the keyword rules
+          <Badge>For you to check</Badge> {result.match} match with the keyword rules
         </p>
       </div>
       <TriageDetails result={result}>

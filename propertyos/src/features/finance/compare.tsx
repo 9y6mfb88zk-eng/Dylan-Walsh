@@ -7,7 +7,7 @@ import { useState, type ReactNode } from "react";
 import { FilterSelect, Segmented } from "@/components/ui/form";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Table, Tbody, Td, Th } from "@/components/ui/table";
-import { useDemo } from "@/lib/demo-context";
+import { useWorkspace } from "@/lib/workspace";
 import { isoDate, money, monthKey, plural } from "@/lib/format";
 import { monthsForRange, sum, type Range } from "@/lib/selectors";
 import { TRADES, type Invoice } from "@/lib/types";
@@ -58,7 +58,7 @@ export function Compare({ range }: { range: Range }) {
 }
 
 function Properties({ range, toggle }: { range: Range; toggle: ReactNode }) {
-  const s = useDemo();
+  const s = useWorkspace();
   const { head, order } = useSort<"spend" | "jobs" | "average" | "share" | "change">("spend");
   const months = monthsForRange(range, s);
   const rows = order(
@@ -120,7 +120,7 @@ function Properties({ range, toggle }: { range: Range; toggle: ReactNode }) {
 }
 
 function Contractors({ range, toggle }: { range: Range; toggle: ReactNode }) {
-  const s = useDemo();
+  const s = useWorkspace();
   const [trade, setTrade] = useState("");
   const { head, order } = useSort<"spend" | "jobs" | "average" | "gap">("spend");
   const average = (list: Invoice[]) => (list.length ? sum(list) / list.length : 0);

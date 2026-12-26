@@ -5,7 +5,7 @@ import { ChevronDown, Repeat } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { EmptyState, Panel, PanelHeader, PanelLink, Stat, StatStrip } from "@/components/ui/panel";
-import { useDemo } from "@/lib/demo-context";
+import { useWorkspace } from "@/lib/workspace";
 import { formatDate, money, plural } from "@/lib/format";
 import { repeatSpend } from "@/lib/intelligence";
 import { inRange, propertyOf, sum, type Range } from "@/lib/selectors";
@@ -13,7 +13,7 @@ import { RANGE_LABEL } from "./finance-data";
 
 /** What has been spent going back to the same kind of fault at the same property. */
 export function RepeatRepairs({ range, propertyId }: { range: Range; propertyId: string }) {
-  const s = useDemo();
+  const s = useWorkspace();
   const [open, setOpen] = useState<string>();
   const groups = repeatSpend(s, (at) => inRange(at, range, s.now)).filter((g) => !propertyId || g.propertyId === propertyId);
   const repeat = groups.reduce((t, g) => t + g.amount, 0);

@@ -10,7 +10,7 @@ import { PageHeader, Panel, PanelHeader, Stat, StatStrip } from "@/components/ui
 import { PriorityIcon, PriorityLabel } from "@/components/ui/status";
 import { Table, Tbody, Td, Th } from "@/components/ui/table";
 import { CaseFormModal, type CaseDraft } from "@/features/maintenance/case-form";
-import { useActions, useDemo } from "@/lib/demo-context";
+import { useActions, useWorkspace } from "@/lib/workspace";
 import { plural } from "@/lib/format";
 import { tasks } from "@/lib/tasks";
 import { byNewest, openCases, propertyOf } from "@/lib/selectors";
@@ -33,7 +33,7 @@ interface Entry {
 }
 
 export function CoordinatorView() {
-  const s = useDemo();
+  const s = useWorkspace();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState("");
   const [entries, setEntries] = useState<Entry[]>([]);
@@ -74,7 +74,7 @@ export function CoordinatorView() {
       <div className="mb-5 flex items-start gap-3 rounded-lg border border-line bg-surface px-4 py-3 text-sm">
         <FlaskConical className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
         <p>
-          <span className="font-semibold text-ink">This is a demonstration, not a live AI.</span> Responses come from keyword rules running in your browser. They are suggestions for a person to check. They are not safety advice and do not replace a qualified professional.
+          <span className="font-semibold text-ink">Suggestions for you to check.</span> They come from keyword rules, not from a person or a trained AI model, and nothing is sent until you send it. They are not safety advice and do not replace a qualified professional.
         </p>
       </div>
 
@@ -190,7 +190,7 @@ export function CoordinatorView() {
 }
 
 function Analysed() {
-  const s = useDemo();
+  const s = useWorkspace();
   const actions = useActions();
   const rows = openCases(s)
     .filter((c) => c.reportedBy === "tenant")
@@ -227,7 +227,7 @@ function Analysed() {
               <Td className="hidden align-top md:table-cell">
                 <PriorityLabel priority={r.priority} className="text-ink" />
                 {r.priority !== c.priority ? (
-                  <button type="button" onClick={() => actions.setPriority(c.id, r.priority)} className="mt-0.5 block text-[13px] whitespace-nowrap text-accent hover:underline">
+                  <button type="button" onClick={() => void actions.setPriority(c.id, r.priority)} className="mt-0.5 block text-[13px] whitespace-nowrap text-accent hover:underline">
                     Case is {c.priority.toLowerCase()}. Apply
                   </button>
                 ) : null}
@@ -236,7 +236,7 @@ function Analysed() {
                 <span className="text-ink">{r.category}</span>
                 <span className="block text-[13px] text-muted">{r.trade}</span>
                 {r.category !== c.category ? (
-                  <button type="button" onClick={() => actions.setCategory(c.id, r.category)} className="mt-0.5 block text-left text-[13px] text-accent hover:underline">
+                  <button type="button" onClick={() => void actions.setCategory(c.id, r.category)} className="mt-0.5 block text-left text-[13px] text-accent hover:underline">
                     Case is {c.category.toLowerCase()}. Apply
                   </button>
                 ) : null}

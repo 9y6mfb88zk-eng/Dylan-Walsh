@@ -1,9 +1,9 @@
 import { addDays, daysBetween, isoDate, money, plural } from "./format";
 import { byPriority, caseCost, isOpen, period, periodBefore, repeatGroups, sum, within } from "./selectors";
-import type { Area, Category, DemoState, MaintenanceCase, Property } from "./types";
+import type { Area, Category, Workspace, MaintenanceCase, Property } from "./types";
 
 /**
- * Simulated property intelligence. These are fixed rules over the demo data, not a model.
+ * Property intelligence. These are fixed rules over the account's own records, not a model.
  * Each finding lists the cases it came from, so the landlord can check it.
  * Findings describe patterns in the records. They never say what is wrong with a building.
  */
@@ -47,7 +47,7 @@ const ASK: Record<Category, string> = {
   "General repairs": "Ask a surveyor whether these repairs are connected.",
 };
 
-function forProperty(s: DemoState, p: Property): Finding[] {
+function forProperty(s: Workspace, p: Property): Finding[] {
   const out: Finding[] = [];
   const yearAgo = addDays(s.now, -365);
   const cases = s.cases.filter((c) => c.propertyId === p.id && !c.fromFinding && !c.renews && c.reportedAt >= yearAgo).sort((a, b) => a.reportedAt.localeCompare(b.reportedAt));
@@ -160,12 +160,12 @@ function forProperty(s: DemoState, p: Property): Finding[] {
   return out.sort((a, b) => FINDING_KINDS.indexOf(a.kind) - FINDING_KINDS.indexOf(b.kind));
 }
 
-export function findings(s: DemoState, propertyId?: string): Finding[] {
+export function findings(s: Workspace, propertyId?: string): Finding[] {
   return s.properties.filter((p) => !propertyId || p.id === propertyId).flatMap((p) => forProperty(s, p));
 }
 
-export const isReviewed = (s: DemoState, f: Finding) => s.reviewedFindings.includes(f.id);
-export const inspectionFor = (s: DemoState, f: Finding) => s.cases.find((c) => c.fromFinding === f.id);
+export const isReviewed = (s: Workspace, f: Finding) => s.reviewedFindings.includes(f.id);
+export const inspectionFor = (s: Workspace, f: Finding) => s.cases.find((c) => c.fromFinding === f.id);
 
 export interface Insight {
   id: string;
@@ -175,7 +175,7 @@ export interface Insight {
 }
 
 /** The strongest unreviewed patterns, one entry per property. */
-export function insights(s: DemoState): Insight[] {
+export function insights(s: Workspace): Insight[] {
   return s.properties.flatMap((p) => {
     const list = findings(s, p.id).filter((f) => f.strong && !isReviewed(s, f) && !inspectionFor(s, f));
     if (!list.length) return [];
@@ -188,13 +188,13 @@ export function insights(s: DemoState): Insight[] {
   });
 }
 
-const contractorNote = (s: DemoState, f: Finding) => {
+const contractorNote = (s: Workspace, f: Finding) => {
   const spent = f.caseIds.reduce((t, id) => t + sum(s.invoices.filter((i) => i.caseId === id)), 0);
   return spent ? `${money(spent)} invoiced so far.` : "";
 };
 
 /** Repeat repairs with spending, for the finance page. */
-export function repeatSpend(s: DemoState, inScope: (receivedAt: string) => boolean) {
+export function repeatSpend(s: Workspace, inScope: (receivedAt: string) => boolean) {
   return repeatGroups(s)
     .map((g) => {
       const ids = new Set(g.repeats.map((c) => c.id));

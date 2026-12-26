@@ -8,10 +8,11 @@ import { Button } from "@/components/ui/button";
 import { FilterSelect, Segmented } from "@/components/ui/form";
 import { PageHeader, Panel, PanelHeader, Stat, StatStrip } from "@/components/ui/panel";
 import { Tabs } from "@/components/ui/tabs";
-import { useDemo } from "@/lib/demo-context";
+import { useWorkspace } from "@/lib/workspace";
+import { toCsv } from "@/lib/csv";
 import { isoDate, money, plural } from "@/lib/format";
-import { committed, contractorOf, daysOverdue, fullAddress, groupSpend, lastMonths, propertyOf, spendIn, sum, type Range } from "@/lib/selectors";
-import type { DemoState, Invoice } from "@/lib/types";
+import { committed, contractorOf, daysOverdue, fullAddress, groupSpend, invoiceState, lastMonths, owed, propertyOf, spendIn, sum, totalOwed, type Range } from "@/lib/selectors";
+import type { Workspace, Invoice } from "@/lib/types";
 import { Change } from "./change";
 import { Compare } from "./compare";
 import { compareInvoices, RANGE_LABEL, trend } from "./finance-data";
@@ -32,7 +33,7 @@ const TABS = [
 type Tab = (typeof TABS)[number]["value"];
 
 export function FinanceView() {
-  const s = useDemo();
+  const s = useWorkspace();
   const router = useRouter();
   const wanted = useSearchParams().get("tab");
   const tab: Tab = TABS.find((t) => t.value === wanted)?.value ?? "trends";
@@ -82,7 +83,7 @@ export function FinanceView() {
         <Stat label="Spend this month" value={money(spendIn(scoped, current.key))} detail={`${money(spendIn(scoped, previous.key))} last month`} />
         <Stat
           label="Unpaid invoices"
-          value={money(sum(unpaid))}
+          value={money(totalOwed(unpaid))}
           detail={
             <>
               {plural(unpaid.length, "invoice")}
@@ -104,9 +105,10 @@ export function FinanceView() {
 }
 
 function Trends({ invoices, inPeriod, range }: { invoices: Invoice[]; inPeriod: Invoice[]; range: Range }) {
-  const s = useDemo();
+  const s = useWorkspace();
   const byProperty = groupSpend(inPeriod, (i) => i.propertyId);
   const byCategory = groupSpend(inPeriod, (i) => i.category);
+  const byContractor = groupSpend(inPeriod, (i) => i.contractorId ?? "");
   return (
     <div className="space-y-5">
       <ChartPanel
@@ -148,25 +150,37 @@ function Trends({ invoices, inPeriod, range }: { invoices: Invoice[]; inPeriod: 
           </div>
         </Panel>
       </div>
+      <Panel>
+        <PanelHeader title="Cost by contractor" />
+        <div className="px-4 pb-5 sm:px-5">
+          {byContractor.length ? (
+            <BarList
+              format={money}
+              items={byContractor.map((g) => {
+                const k = contractorOf(s, g.key);
+                return { key: g.key, label: k?.company ?? "Not recorded", detail: plural(g.count, "invoice"), value: g.amount, href: k && !k.archived ? `/app/contractors?open=${k.id}` : undefined };
+              })}
+            />
+          ) : (
+            <p className="text-sm text-muted">No costs in this period.</p>
+          )}
+        </div>
+      </Panel>
       <SummaryPanel invoices={invoices} />
+      <p className="text-[13px] text-muted">These figures help you keep track of repairs. They are not a full set of accounts or tax advice.</p>
     </div>
   );
 }
 
-function exportCsv(s: DemoState, invoices: Invoice[]) {
-  // Leading apostrophe stops spreadsheet apps running text that starts like a formula.
-  const cell = (v: string | number) => {
-    const text = typeof v === "string" && /^[=+\-@]/.test(v) ? `'${v}` : String(v);
-    return `"${text.replaceAll('"', '""')}"`;
-  };
+function exportCsv(s: Workspace, invoices: Invoice[]) {
   const rows = [
-    ["Invoice", "Received", "Due", "Approved", "Paid", "Property", "Category", "Description", "Contractor", "Amount (GBP)"],
+    ["Invoice", "Status", "Received", "Due", "Approved", "Paid", "Property", "Category", "Description", "Contractor", "Total (GBP)", "VAT included (GBP)", "Paid (GBP)", "Left to pay (GBP)"],
     ...invoices.map((i) => [
-      i.id, isoDate(i.receivedAt), isoDate(i.dueAt), i.approvedAt ? isoDate(i.approvedAt) : "", i.paidAt ? isoDate(i.paidAt) : "", fullAddress(propertyOf(s, i.propertyId)), i.category, i.description,
-      contractorOf(s, i.contractorId)?.company ?? "", i.amount.toFixed(2),
+      i.number, invoiceState(i, s.now), isoDate(i.receivedAt), isoDate(i.dueAt), i.approvedAt ? isoDate(i.approvedAt) : "", i.paidAt ? isoDate(i.paidAt) : "", fullAddress(propertyOf(s, i.propertyId)), i.category, i.description,
+      contractorOf(s, i.contractorId)?.company ?? "", i.amount.toFixed(2), i.vat.toFixed(2), i.paidAmount.toFixed(2), owed(i).toFixed(2),
     ]),
   ];
-  const url = URL.createObjectURL(new Blob([`\uFEFF${rows.map((r) => r.map(cell).join(",")).join("\r\n")}`], { type: "text/csv;charset=utf-8" }));
+  const url = URL.createObjectURL(new Blob([toCsv(rows)], { type: "text/csv;charset=utf-8" }));
   const a = document.createElement("a");
   a.href = url;
   a.download = `propertyos-maintenance-costs-${isoDate(s.now)}.csv`;

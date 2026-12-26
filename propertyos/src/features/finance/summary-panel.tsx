@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Segmented } from "@/components/ui/form";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { Table, Tbody, Td, Th } from "@/components/ui/table";
-import { useDemo } from "@/lib/demo-context";
+import { useWorkspace } from "@/lib/workspace";
 import { money, monthKey } from "@/lib/format";
 import { allMonths, sum } from "@/lib/selectors";
 import type { Invoice } from "@/lib/types";
@@ -14,7 +14,7 @@ const round = (n: number) => money(Math.round(n));
 
 /** Month-by-month and tax-year totals for whichever invoices are passed in. */
 export function SummaryPanel({ invoices, className }: { invoices: Invoice[]; className?: string }) {
-  const s = useDemo();
+  const s = useWorkspace();
   const [view, setView] = useState<"monthly" | "annual">("annual");
   const years = annual(s, invoices);
   const months = allMonths(s)

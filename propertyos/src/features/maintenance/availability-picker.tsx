@@ -2,7 +2,6 @@
 
 import clsx from "clsx";
 import { Input } from "@/components/ui/form";
-import { useDemo } from "@/lib/demo-context";
 import { addDays, formatShort, formatWeekday, isoDate } from "@/lib/format";
 import type { Availability } from "@/lib/types";
 
@@ -22,8 +21,7 @@ export const NO_TIMES: Availability = { anyTime: false, slots: [] };
 export const hasTimes = (a: Availability) => a.anyTime || a.slots.length > 0;
 
 /** Tap-to-pick times for a visit, with large targets for phones. */
-export function AvailabilityPicker({ value, onChange }: { value: Availability; onChange: (a: Availability) => void }) {
-  const { now } = useDemo();
+export function AvailabilityPicker({ now, value, onChange }: { now: string; value: Availability; onChange: (a: Availability) => void }) {
   const on = (date: string, part: string) => value.slots.some((x) => isoDate(x.date) === isoDate(date) && x.part === part);
   const pill = (active: boolean) =>
     clsx(

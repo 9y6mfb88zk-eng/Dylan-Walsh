@@ -3,8 +3,7 @@
 import clsx from "clsx";
 import { CalendarPlus, CircleCheck, CircleDot, FileX2, Sparkles, Upload, X } from "lucide-react";
 import Link from "next/link";
-import { useId, useRef, useState, type ReactNode } from "react";
-import { Avatar } from "@/components/ui/avatar";
+import { useId, useRef, useState } from "react";
 import { BarList } from "@/components/charts/charts";
 import { Button, IconButton } from "@/components/ui/button";
 import { Field, FilterSelect, Input } from "@/components/ui/form";
@@ -12,17 +11,20 @@ import { Modal } from "@/components/ui/modal";
 import { EmptyState, Panel, PanelHeader } from "@/components/ui/panel";
 import { Badge, DocumentBadge, PaymentBadge, PriorityIcon, StatusLabel } from "@/components/ui/status";
 import { DocumentModal, UploadModal } from "@/features/documents/document-modals";
-import { FindingCard, SimulatedNote } from "@/features/intelligence/finding-card";
-import { useActions, useDemo } from "@/lib/demo-context";
-import { daysBetween, formatDate, formatLong, fromDateInput, money, plural, relativeDay } from "@/lib/format";
+import { FindingCard, RulesNote } from "@/features/intelligence/finding-card";
+import { DOCUMENT_TYPES, MAX_MB } from "@/lib/upload";
+import { useBusy } from "@/lib/use-busy";
+import { useActions, useCan, useWorkspace } from "@/lib/workspace";
+import { daysBetween, formatDate, formatLong, money, plural, relativeDay } from "@/lib/format";
 import { CHECK_TEXT, FINDING_KINDS, findings, isReviewed } from "@/lib/intelligence";
 import { byNewest, byPriority, caseCost, contractorOf, documentStatus, isOpen, keyDates, paymentStage } from "@/lib/selectors";
 import { CATEGORIES, type MaintenanceCase, type Property } from "@/lib/types";
 import { bookedVisit } from "@/lib/workflow";
 import type { PropertyTab } from "./property-detail";
+import { DeleteProperty, PropertyPhotos, Tenants } from "./property-side";
 
 export function OverviewTab({ p, go }: { p: Property; go: (t: PropertyTab) => void }) {
-  const s = useDemo();
+  const s = useWorkspace();
   const cases = s.cases.filter((c) => c.propertyId === p.id);
   const open = cases.filter(isOpen).sort(byPriority);
   const past = cases.filter((c) => !isOpen(c)).sort(byNewest);
@@ -40,7 +42,7 @@ export function OverviewTab({ p, go }: { p: Property; go: (t: PropertyTab) => vo
               <span className="flex items-center gap-2">
                 <Sparkles className="size-4 text-accent" aria-hidden />
                 Property intelligence
-                <Badge>Simulated</Badge>
+                <Badge>Rule based</Badge>
               </span>
             }
             action={
@@ -77,56 +79,19 @@ export function OverviewTab({ p, go }: { p: Property; go: (t: PropertyTab) => vo
         </Panel>
       </div>
       <div className="min-w-0 space-y-5">
-        <Tenant p={p} />
+        <Tenants p={p} />
+        <PropertyPhotos p={p} />
         <Dates p={p} />
+        <DeleteProperty p={p} />
       </div>
     </div>
   );
 }
 
-const Line = ({ label, children }: { label: string; children: ReactNode }) => (
-  <div className="flex justify-between gap-4">
-    <dt className="shrink-0 text-muted">{label}</dt>
-    <dd className="min-w-0 text-right break-words text-ink">{children}</dd>
-  </div>
-);
-
-function Tenant({ p }: { p: Property }) {
-  const s = useDemo();
-  const reports = s.cases.filter((c) => c.propertyId === p.id && c.reportedBy === "tenant").length;
-  return (
-    <Panel>
-      <PanelHeader title="Tenant" />
-      <div className="px-4 pb-4 sm:px-5">
-        {p.tenantName ? (
-          <>
-            <div className="flex items-center gap-3">
-              <Avatar name={p.tenantName} />
-              <div className="min-w-0 text-sm">
-                <p className="font-medium text-ink">{p.tenantName}</p>
-                <p className="truncate text-muted">{p.tenantEmail ?? "No email added"}</p>
-              </div>
-            </div>
-            <dl className="mt-4 space-y-2 text-sm">
-              <Line label="Phone">{p.tenantPhone ?? "Not added"}</Line>
-              {p.occupants ? <Line label="People living here">{p.occupants}</Line> : null}
-              {p.tenancyStart ? <Line label="Tenancy started">{formatDate(p.tenancyStart)}</Line> : null}
-              {p.tenancyEnd ? <Line label="Moving out">{formatDate(p.tenancyEnd)}</Line> : null}
-              {p.deposit ? <Line label="Deposit held">{money(p.deposit)}</Line> : null}
-              <Line label="Problems reported">{reports}</Line>
-            </dl>
-          </>
-        ) : (
-          <p className="text-sm text-muted">This property is vacant. Edit the property to add a tenant.</p>
-        )}
-      </div>
-    </Panel>
-  );
-}
-
 function Dates({ p }: { p: Property }) {
-  const s = useDemo();
+  const s = useWorkspace();
   const actions = useActions();
+  const canWork = useCan("work");
   const [adding, setAdding] = useState(false);
   const [all, setAll] = useState(false);
   const dates = keyDates(s, p);
@@ -136,10 +101,12 @@ function Dates({ p }: { p: Property }) {
       <PanelHeader
         title="Important dates"
         action={
-          <Button size="sm" onClick={() => setAdding(true)}>
-            <CalendarPlus className="size-4" aria-hidden />
-            Add
-          </Button>
+          canWork ? (
+            <Button size="sm" onClick={() => setAdding(true)}>
+              <CalendarPlus className="size-4" aria-hidden />
+              Add
+            </Button>
+          ) : null
         }
       />
       {dates.length ? (
@@ -162,8 +129,8 @@ function Dates({ p }: { p: Property }) {
                   </span>
                 </span>
                 <Badge tone={tone}>{left < 0 ? `${plural(-left, "day")} ago` : left === 0 ? "Today" : left > 99 ? `${Math.round(left / 30.4)} months` : plural(left, "day")}</Badge>
-                {d.source === "Added by you" ? (
-                  <IconButton label={`Remove ${d.label}`} className="-mr-2" onClick={() => actions.removePropertyDate(p.id, d.id)}>
+                {d.source === "Added by you" && canWork ? (
+                  <IconButton label={`Remove ${d.label}`} className="-mr-2" onClick={() => void actions.removePropertyDate(p.id, d.id)}>
                     <X className="size-4" />
                   </IconButton>
                 ) : null}
@@ -191,6 +158,7 @@ function DateModal({ p, onClose }: { p: Property; onClose: () => void }) {
   const id = useId();
   const [label, setLabel] = useState("");
   const [date, setDate] = useState("");
+  const [busy, run] = useBusy();
   const [tried, setTried] = useState(false);
   return (
     <Modal
@@ -201,7 +169,7 @@ function DateModal({ p, onClose }: { p: Property; onClose: () => void }) {
       footer={
         <>
           <Button onClick={onClose}>Cancel</Button>
-          <Button type="submit" form={id} variant="primary">
+          <Button type="submit" form={id} variant="primary" disabled={busy}>
             Add date
           </Button>
         </>
@@ -215,8 +183,10 @@ function DateModal({ p, onClose }: { p: Property; onClose: () => void }) {
           e.preventDefault();
           setTried(true);
           if (!label.trim() || !date) return;
-          actions.addPropertyDate(p.id, label.trim(), fromDateInput(date));
-          onClose();
+          void run(async () => {
+            const result = await actions.addPropertyDate(p.id, label.trim(), date);
+            if (result?.ok) onClose();
+          });
         }}
       >
         <Field label="What is it?" error={tried && !label.trim() ? "Enter a short name" : undefined}>
@@ -231,7 +201,7 @@ function DateModal({ p, onClose }: { p: Property; onClose: () => void }) {
 }
 
 export function MaintenanceTab({ p }: { p: Property }) {
-  const s = useDemo();
+  const s = useWorkspace();
   const [category, setCategory] = useState("");
   const cases = s.cases.filter((c) => c.propertyId === p.id && (!category || c.category === category));
   const open = cases.filter(isOpen).sort(byPriority);
@@ -268,7 +238,7 @@ export function MaintenanceTab({ p }: { p: Property }) {
 }
 
 export function VisitsTab({ p }: { p: Property }) {
-  const s = useDemo();
+  const s = useWorkspace();
   const [contractorId, setContractorId] = useState("");
   const all = s.cases
     .filter((c) => c.propertyId === p.id)
@@ -329,7 +299,8 @@ export function VisitsTab({ p }: { p: Property }) {
 }
 
 export function DocumentsTab({ p }: { p: Property }) {
-  const s = useDemo();
+  const s = useWorkspace();
+  const canWork = useCan("work");
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File>();
   const [viewing, setViewing] = useState<string>();
@@ -342,10 +313,12 @@ export function DocumentsTab({ p }: { p: Property }) {
         title="Documents"
         description="Select a document to see its details"
         action={
-          <Button size="sm" onClick={() => input.current?.click()}>
-            <Upload className="size-4" aria-hidden />
-            Add document
-          </Button>
+          canWork ? (
+            <Button size="sm" onClick={() => input.current?.click()}>
+              <Upload className="size-4" aria-hidden />
+              Add document
+            </Button>
+          ) : null
         }
       />
       <input
@@ -353,13 +326,13 @@ export function DocumentsTab({ p }: { p: Property }) {
         type="file"
         hidden
         aria-label="Choose a document for this property"
-        accept=".pdf,.doc,.docx,image/*"
+        accept={DOCUMENT_TYPES}
         onChange={(e) => {
           const chosen = e.target.files?.[0];
           e.target.value = "";
           if (!chosen) return;
-          const ok = /\.(pdf|docx?|png|jpe?g|webp|gif|heic)$/i.test(chosen.name) && chosen.size <= 20 * 1024 * 1024;
-          setError(ok ? "" : "Choose a PDF, Word document or image under 20 MB.");
+          const ok = /\.(pdf|docx|png|jpe?g|webp)$/i.test(chosen.name) && chosen.size <= MAX_MB * 1024 * 1024;
+          setError(ok ? "" : `Choose a PDF, a Word document (.docx) or a JPEG, PNG or WebP photo, up to ${MAX_MB} MB.`);
           if (ok) setFile(chosen);
         }}
       />
@@ -392,12 +365,12 @@ export function DocumentsTab({ p }: { p: Property }) {
 }
 
 export function IntelligenceTab({ p }: { p: Property }) {
-  const s = useDemo();
+  const s = useWorkspace();
   const all = findings(s, p.id);
   const sorted = [...all].sort((a, b) => Number(isReviewed(s, a)) - Number(isReviewed(s, b)));
   return (
     <div className="space-y-5">
-      <SimulatedNote />
+      <RulesNote />
       <Panel className="overflow-hidden">
         <PanelHeader title="Five checks" description="Run against this property's cases, visits and invoices" />
         <ul className="divide-y divide-line border-t border-line">
@@ -425,7 +398,7 @@ export function IntelligenceTab({ p }: { p: Property }) {
 }
 
 function CaseRows({ rows, empty }: { rows: MaintenanceCase[]; empty: string }) {
-  const s = useDemo();
+  const s = useWorkspace();
   if (!rows.length) return <p className="px-4 pb-5 text-sm text-muted sm:px-5">{empty}</p>;
   return (
     <ul className="divide-y divide-line border-t border-line">

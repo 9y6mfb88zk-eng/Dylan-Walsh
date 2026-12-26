@@ -1,6 +1,6 @@
 import { daysBetween } from "./format";
 import { documentStatus, isOpen } from "./selectors";
-import type { Category, DemoState, DocumentCategory, MaintenanceCase, Property, PropertyDocument } from "./types";
+import type { Category, Workspace, DocumentCategory, MaintenanceCase, Property, PropertyDocument } from "./types";
 
 export interface CertificateType {
   kind: DocumentCategory;
@@ -33,7 +33,7 @@ export interface Certificate {
   renewal?: MaintenanceCase;
 }
 
-export function certificate(s: DemoState, property: Property, type: CertificateType): Certificate {
+export function certificate(s: Workspace, property: Property, type: CertificateType): Certificate {
   const document = s.documents
     .filter((d) => d.propertyId === property.id && d.category === type.kind && d.expiresAt)
     .sort((a, b) => b.expiresAt!.localeCompare(a.expiresAt!))[0];
@@ -44,5 +44,5 @@ export function certificate(s: DemoState, property: Property, type: CertificateT
   return { ...base, state: documentStatus(document, s.now) as CertificateState };
 }
 
-export const certificatesFor = (s: DemoState, p: Property) => CERTIFICATES.map((t) => certificate(s, p, t));
-export const allCertificates = (s: DemoState) => s.properties.flatMap((p) => certificatesFor(s, p));
+export const certificatesFor = (s: Workspace, p: Property) => CERTIFICATES.map((t) => certificate(s, p, t));
+export const allCertificates = (s: Workspace) => s.properties.flatMap((p) => certificatesFor(s, p));

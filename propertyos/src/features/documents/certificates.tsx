@@ -4,13 +4,14 @@ import clsx from "clsx";
 import { CircleAlert, CircleCheck, CircleDashed, CircleMinus, Clock, FileText, Upload, Wrench } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { PropertyArt } from "@/components/brand/property-art";
+import { PropertyPicture } from "@/components/brand/property-picture";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { Panel, PanelHeader, Stat, StatStrip } from "@/components/ui/panel";
 import { allCertificates, certificate, CERTIFICATES, certificatesFor, type Certificate, type CertificateState } from "@/lib/certificates";
 import { suggestContractor } from "@/lib/contractors";
-import { useActions, useDemo } from "@/lib/demo-context";
+import { DOCUMENT_TYPES } from "@/lib/upload";
+import { useActions, useCan, useWorkspace } from "@/lib/workspace";
 import { formatDate, plural } from "@/lib/format";
 import type { DocumentCategory, Property } from "@/lib/types";
 import { DocumentModal, UploadModal } from "./document-modals";
@@ -53,7 +54,7 @@ function Cell({ c, showLabel, onOpen }: { c: Certificate; showLabel?: boolean; o
 
 /** Which homes have which records in date. */
 export function CertificateBoard({ focus }: { focus?: string }) {
-  const s = useDemo();
+  const s = useWorkspace();
   const [open, setOpen] = useState<{ property: Property; kind: DocumentCategory }>();
   const all = allCertificates(s);
   const count = (state: CertificateState) => all.filter((c) => c.state === state).length;
@@ -103,7 +104,7 @@ export function CertificateBoard({ focus }: { focus?: string }) {
           {[...s.properties].sort((a, b) => Number(b.id === focus) - Number(a.id === focus)).map((p) => (
             <li key={p.id}>
               <div className={clsx("flex items-center gap-3 px-4 pt-3.5 pb-3", focus === p.id && "bg-accent-tint")}>
-                <PropertyArt type={p.type} seed={p.id} className="h-9 w-13 shrink-0 rounded-sm" />
+                <PropertyPicture property={p} className="h-9 w-13 shrink-0 rounded-sm" />
                 <Link href={`/app/properties/${p.id}?tab=documents`} className="min-w-0 truncate text-sm font-medium text-ink">
                   {p.address}
                   <span className="block text-[13px] font-normal text-muted">{p.city}</span>
@@ -127,8 +128,9 @@ export function CertificateBoard({ focus }: { focus?: string }) {
 }
 
 function CertificateModal({ property, kind, onClose }: { property: Property; kind: DocumentCategory; onClose: () => void }) {
-  const s = useDemo();
+  const s = useWorkspace();
   const actions = useActions();
+  const canWork = useCan("work");
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File>();
   const [viewing, setViewing] = useState(false);
@@ -152,23 +154,20 @@ function CertificateModal({ property, kind, onClose }: { property: Property; kin
             Open the renewal case
           </ButtonLink>
         ) : null}
-        {suggestion ? (
+        {suggestion && canWork ? (
           <div className="rounded-lg bg-canvas px-3.5 py-3">
             <p className="text-[13px]">{suggestion.reason}</p>
             <Button
               variant="primary"
               className="mt-2.5 w-full"
-              onClick={() => {
-                actions.renewCertificate(property.id, kind, suggestion.contractor.id);
-                onClose();
-              }}
+              onClick={() => void actions.renewCertificate(property.id, kind, suggestion.contractor.id).then((x) => x?.ok && onClose())}
             >
               <Wrench className="size-4" aria-hidden />
               Ask {suggestion.contractor.company}
             </Button>
           </div>
         ) : null}
-        {!off ? (
+        {!off && canWork ? (
           <Button className="w-full" onClick={() => input.current?.click()}>
             <Upload className="size-4" aria-hidden />
             Add a new record
@@ -183,15 +182,13 @@ function CertificateModal({ property, kind, onClose }: { property: Property; kin
         <Button
           variant="ghost"
           className="w-full"
-          onClick={() => {
-            actions.toggleCertificate(property.id, kind);
-            onClose();
-          }}
+          disabled={!canWork}
+          onClick={() => void actions.toggleCertificate(property.id, kind).then((x) => x?.ok && onClose())}
         >
           {off ? "This property does need it" : "Not needed for this property"}
         </Button>
       </div>
-      <input ref={input} type="file" hidden aria-label={`Choose a ${c.type.noun}`} accept=".pdf,.doc,.docx,image/*" onChange={(e) => setFile(e.target.files?.[0])} />
+      <input ref={input} type="file" hidden aria-label={`Choose a ${c.type.noun}`} accept={DOCUMENT_TYPES} onChange={(e) => setFile(e.target.files?.[0])} />
     </Modal>
   );
 }

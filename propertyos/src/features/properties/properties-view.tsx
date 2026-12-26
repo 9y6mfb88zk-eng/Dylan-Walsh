@@ -1,25 +1,26 @@
 "use client";
 
-import { LayoutGrid, List, Pencil, Plus, SearchX } from "lucide-react";
+import { Building2, LayoutGrid, List, Pencil, Plus, SearchX } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { PropertyArt } from "@/components/brand/property-art";
+import { PropertyPicture } from "@/components/brand/property-picture";
 import { Button, IconButton } from "@/components/ui/button";
 import { FilterBar } from "@/components/ui/filter-bar";
 import { FilterSelect, Segmented } from "@/components/ui/form";
 import { EmptyState, PageHeader, Panel } from "@/components/ui/panel";
 import { TenancyBadge } from "@/components/ui/status";
 import { Table, Tbody, Td, Th } from "@/components/ui/table";
-import { useDemo } from "@/lib/demo-context";
+import { useCan, useWorkspace } from "@/lib/workspace";
 import { money, plural } from "@/lib/format";
 import { isOpen } from "@/lib/selectors";
 import { PROPERTY_TYPES, TENANCY_STATUSES, type Property } from "@/lib/types";
 import { PropertyFormModal } from "./property-form";
 
 export function PropertiesView() {
-  const s = useDemo();
+  const s = useWorkspace();
   const router = useRouter();
+  const canManage = useCan("manage");
   const [view, setView] = useState<"grid" | "table">("grid");
   const [query, setQuery] = useState("");
   const [tenancy, setTenancy] = useState("");
@@ -40,7 +41,7 @@ export function PropertiesView() {
     if (type && p.type !== type) return false;
     if (city && p.city !== city) return false;
     if (issues && (issues === "open") !== openCount(p.id) > 0) return false;
-    const text = `${p.address} ${p.city} ${p.postcode} ${p.type} ${p.tenantName ?? ""}`.toLowerCase();
+    const text = `${p.address} ${p.city} ${p.postcode} ${p.type} ${p.tenants.map((t) => t.name).join(" ")}`.toLowerCase();
     return query.toLowerCase().split(/\s+/).every((w) => text.includes(w));
   });
   const clear = () => {
@@ -57,10 +58,12 @@ export function PropertiesView() {
         title="Properties"
         description={`${plural(s.properties.length, "property", "properties")}, ${s.properties.filter((p) => p.tenancy === "Vacant").length} vacant.`}
         actions={
-          <Button variant="primary" onClick={() => setForm({})}>
-            <Plus className="size-4" aria-hidden />
-            Add property
-          </Button>
+          canManage ? (
+            <Button variant="primary" onClick={() => setForm({})}>
+              <Plus className="size-4" aria-hidden />
+              Add property
+            </Button>
+          ) : null
         }
       />
       <FilterBar
@@ -97,7 +100,11 @@ export function PropertiesView() {
         />
       </FilterBar>
 
-      {!rows.length ? (
+      {!s.properties.length ? (
+        <Panel>
+          <EmptyState icon={Building2} title="No properties yet" body="Add your first property to start tracking its repairs, costs and certificates." action={canManage ? <Button variant="primary" onClick={() => setForm({})}>Add property</Button> : null} />
+        </Panel>
+      ) : !rows.length ? (
         <Panel>
           <EmptyState icon={SearchX} title="No properties match" body="Try removing a filter or searching for part of the address." action={<Button onClick={clear}>Clear filters</Button>} />
         </Panel>
@@ -107,7 +114,7 @@ export function PropertiesView() {
             const open = openCount(p.id);
             return (
               <li key={p.id} className="group relative overflow-hidden rounded-lg border border-line bg-surface shadow-raise transition-colors duration-100 hover:border-navy-300">
-                <PropertyArt type={p.type} seed={p.id} className="h-36 w-full" />
+                <PropertyPicture property={p} className="h-36 w-full" />
                 <div className="px-4 pt-3.5 pb-4">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -131,9 +138,11 @@ export function PropertiesView() {
                       <span className="text-muted"> a month</span>
                       <span className={open ? "block text-[13px] font-medium text-warn" : "block text-[13px] text-muted"}>{open ? plural(open, "open case") : "No open cases"}</span>
                     </p>
-                    <IconButton label={`Edit ${p.address}`} className="z-10 -mr-1.5 -mb-1.5" onClick={() => setForm({ property: p })}>
-                      <Pencil className="size-4" strokeWidth={1.75} />
-                    </IconButton>
+                    {canManage ? (
+                      <IconButton label={`Edit ${p.address}`} className="z-10 -mr-1.5 -mb-1.5" onClick={() => setForm({ property: p })}>
+                        <Pencil className="size-4" strokeWidth={1.75} />
+                      </IconButton>
+                    ) : null}
                   </div>
                 </div>
               </li>
@@ -161,7 +170,7 @@ export function PropertiesView() {
                 <tr key={p.id} className="cursor-pointer hover:bg-canvas" onClick={() => router.push(`/app/properties/${p.id}`)}>
                   <Td>
                     <div className="flex items-center gap-3">
-                      <PropertyArt type={p.type} seed={p.id} className="hidden h-10 w-14 shrink-0 rounded-sm sm:block" />
+                      <PropertyPicture property={p} className="hidden h-10 w-14 shrink-0 rounded-sm sm:block" />
                       <div className="min-w-0">
                         <Link href={`/app/properties/${p.id}`} onClick={(e) => e.stopPropagation()} className="font-medium text-ink hover:text-accent hover:underline">
                           {p.address}
@@ -176,13 +185,14 @@ export function PropertiesView() {
                   <Td className="hidden tabular-nums lg:table-cell">{p.bedrooms}</Td>
                   <Td className="hidden sm:table-cell">
                     <TenancyBadge status={p.tenancy} />
-                    {p.tenantName ? <span className="mt-0.5 block text-[13px] text-muted">{p.tenantName}</span> : null}
+                    {p.tenantName ? <span className="mt-0.5 block text-[13px] text-muted">{p.tenants.map((t) => t.name).join(", ")}</span> : null}
                   </Td>
                   <Td className="hidden tabular-nums md:table-cell">{openCount(p.id)}</Td>
                   <Td className="text-right font-medium text-ink tabular-nums">{money(p.rent)}</Td>
                   <Td className="w-12 py-1!">
                     <IconButton
                       label={`Edit ${p.address}`}
+                      disabled={!canManage}
                       onClick={(e) => {
                         e.stopPropagation();
                         setForm({ property: p });

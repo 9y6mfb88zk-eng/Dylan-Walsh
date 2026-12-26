@@ -4,7 +4,7 @@ import { Plus, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { PropertyArt } from "@/components/brand/property-art";
+import { PropertyPicture } from "@/components/brand/property-picture";
 import { ChartPanel } from "@/components/charts/charts";
 import { NotificationRow } from "@/components/shell/topbar";
 import { Button } from "@/components/ui/button";
@@ -12,11 +12,12 @@ import { Segmented } from "@/components/ui/form";
 import { PageHeader, Panel, PanelHeader, PanelLink, Stat, StatStrip } from "@/components/ui/panel";
 import { Badge, PriorityIcon, StatusLabel, TenancyBadge } from "@/components/ui/status";
 import { CaseFormModal } from "@/features/maintenance/case-form";
-import { useActions, useDemo } from "@/lib/demo-context";
+import { useActions, useCan, useWorkspace } from "@/lib/workspace";
 import { formatDay, formatLong, formatMonth, money, monthKey, plural, relativeDay } from "@/lib/format";
 import { insights } from "@/lib/intelligence";
-import { byNewest, contractorOf, isOpen, lastMonths, openCases, propertyOf, spendIn, upcomingVisits } from "@/lib/selectors";
-import { LANDLORD } from "@/lib/types";
+import { byNewest, contractorOf, daysOverdue, isOpen, lastMonths, openCases, propertyOf, spendIn, totalOwed, upcomingVisits } from "@/lib/selectors";
+import { pendingQuotes } from "@/lib/workflow";
+import { GetStarted } from "./get-started";
 import { WorkQueue } from "./work-queue";
 
 const ACTIVITY = [
@@ -25,20 +26,26 @@ const ACTIVITY = [
 ];
 
 export function DashboardView() {
-  const s = useDemo();
+  const s = useWorkspace();
   const actions = useActions();
   const router = useRouter();
   const [creating, setCreating] = useState(false);
   const [span, setSpan] = useState<"6" | "12">("6");
 
+  const canWork = useCan("work");
   const open = openCases(s);
   const urgent = open.filter((c) => c.priority === "Urgent");
-  const assigned = new Set(open.map((c) => c.contractorId).filter(Boolean));
   const months = lastMonths(12, s.now);
   const spend = months.map((m) => spendIn(s.invoices, m.key));
   const thisMonth = spend[11];
   const average = Math.round(spend.slice(5, 11).reduce((a, b) => a + b, 0) / 6);
   const let_ = s.properties.filter((p) => p.tenancy !== "Vacant").length;
+
+  if (!s.properties.length) return <GetStarted />;
+
+  const outstanding = s.invoices.filter((i) => !i.paidAt);
+  const late = outstanding.filter((i) => daysOverdue(i, s.now)).length;
+  const quotes = s.cases.flatMap(pendingQuotes);
 
   const activity = months.slice(span === "6" ? 6 : 0).map((m) => ({
     label: m.label,
@@ -50,19 +57,21 @@ export function DashboardView() {
   return (
     <>
       <PageHeader
-        title={`Good to see you, ${LANDLORD.name.split(" ")[0]}`}
+        title={`Good to see you, ${s.me.name.split(" ")[0]}`}
         description={`${formatLong(s.now)}. ${urgent.length ? `${plural(urgent.length, "urgent case")} open.` : "No urgent cases right now."}`}
         actions={
-          <Button variant="primary" className="max-md:hidden!" onClick={() => setCreating(true)}>
-            <Plus className="size-4" aria-hidden />
-            New case
-          </Button>
+          canWork && s.properties.length ? (
+            <Button variant="primary" className="max-md:hidden!" onClick={() => setCreating(true)}>
+              <Plus className="size-4" aria-hidden />
+              New case
+            </Button>
+          ) : null
         }
       />
 
       <div className="flex flex-col gap-5">
         <WorkQueue />
-      <StatStrip className="grid-cols-2 md:grid-cols-3 xl:grid-cols-5 [&>*:last-child]:col-span-2 md:[&>*:last-child]:col-span-2 xl:[&>*:last-child]:col-span-1">
+      <StatStrip className="grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
         <Stat label="Properties" value={s.properties.length} detail={`${let_} let, ${s.properties.length - let_} vacant`} href="/app/properties" />
         <Stat label="Active cases" value={open.length} detail={`${open.filter((c) => c.status === "New").length} not yet reviewed`} href="/app/maintenance" />
         <Stat
@@ -76,7 +85,8 @@ export function DashboardView() {
           detail={urgent.length ? "Open the urgent list" : "Nothing urgent"}
           href="/app/maintenance?priority=Urgent"
         />
-        <Stat label="Contractors assigned" value={assigned.size} detail={`of ${s.contractors.length} in your directory`} href="/app/contractors" />
+        <Stat label="Quotations to decide" value={quotes.length} detail={quotes.length ? `${money(quotes.reduce((t, q) => t + q.amount, 0))} in total` : "None waiting"} href="/app/maintenance?status=Awaiting quotation" />
+        <Stat label="Unpaid invoices" value={money(totalOwed(outstanding))} detail={late ? <span className="font-medium text-danger">{late} overdue</span> : plural(outstanding.length, "invoice")} href="/app/finance?tab=invoices" />
         <Stat label="Maintenance spend this month" value={money(thisMonth)} detail={`6-month average ${money(average)}`} href="/app/finance" />
       </StatStrip>
       </div>
@@ -123,6 +133,7 @@ export function DashboardView() {
                   }}
                 />
               ))}
+              {!s.notifications.length ? <p className="px-5 py-8 text-center text-sm text-muted">Nothing yet.</p> : null}
             </div>
           </Panel>
         </div>
@@ -133,7 +144,7 @@ export function DashboardView() {
 }
 
 function RecentCases() {
-  const s = useDemo();
+  const s = useWorkspace();
   const rows = openCases(s).sort(byNewest).slice(0, 6);
   return (
     <Panel className="overflow-hidden">
@@ -161,7 +172,7 @@ function RecentCases() {
 }
 
 function InsightsPanel() {
-  const s = useDemo();
+  const s = useWorkspace();
   const list = insights(s);
   return (
     <Panel className="overflow-hidden">
@@ -169,8 +180,8 @@ function InsightsPanel() {
         title={
           <span className="flex items-center gap-2">
             <Sparkles className="size-4 text-accent" aria-hidden />
-            AI insights
-            <Badge>Simulated</Badge>
+            Insights
+            <Badge>Rule based</Badge>
           </span>
         }
         action={<PanelLink href="/app/intelligence">All patterns</PanelLink>}
@@ -191,7 +202,7 @@ function InsightsPanel() {
 }
 
 function Visits() {
-  const s = useDemo();
+  const s = useWorkspace();
   const visits = upcomingVisits(s).slice(0, 4);
   return (
     <Panel className="overflow-hidden">
@@ -223,7 +234,7 @@ function Visits() {
 }
 
 function Portfolio() {
-  const s = useDemo();
+  const s = useWorkspace();
   const list = [...s.properties]
     .map((p) => ({ p, open: s.cases.filter((c) => c.propertyId === p.id && isOpen(c)).length }))
     .sort((a, b) => b.open - a.open)
@@ -236,7 +247,7 @@ function Portfolio() {
         {list.map(({ p, open }) => (
           <li key={p.id}>
             <Link href={`/app/properties/${p.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-canvas focus-visible:-outline-offset-2 sm:px-5">
-              <PropertyArt type={p.type} seed={p.id} className="h-11 w-16 shrink-0 rounded-sm" />
+              <PropertyPicture property={p} className="h-11 w-16 shrink-0 rounded-sm" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium text-ink">{p.address}</span>
                 <span className="block truncate text-[13px] text-muted">

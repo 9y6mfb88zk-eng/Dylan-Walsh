@@ -2,34 +2,43 @@
 
 import clsx from "clsx";
 import {
-  ArrowLeft, ArrowRight, CalendarDays, Check, CircleCheck, Eye, FileQuestion, HardHat, Lock, MessageSquare, Pencil, PoundSterling, Quote, ReceiptText, Smile, Sparkles, StickyNote, Wrench, type LucideIcon,
+  ArrowLeft, ArrowRight, CalendarDays, Camera, Check, CircleCheck, Eye, FileQuestion, HardHat, Lock, MessageSquare, Pencil, PoundSterling, Quote, ReceiptText, Smile, Sparkles, StickyNote, Trash2, Wrench, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useState, type ReactNode } from "react";
-import { PropertyArt } from "@/components/brand/property-art";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { useParams, useRouter } from "next/navigation";
+import { useRef, useState, type ReactNode } from "react";
+import { PropertyPicture } from "@/components/brand/property-picture";
+import { Button, ButtonLink, IconButton } from "@/components/ui/button";
 import { Input, Segmented, Textarea } from "@/components/ui/form";
 import { Modal } from "@/components/ui/modal";
 import { EmptyState, Panel, PanelHeader } from "@/components/ui/panel";
 import { Badge, PaymentBadge, StatusLabel } from "@/components/ui/status";
 import { Questions } from "@/features/coordinator/analysis-result";
 import { TriageDetails } from "@/features/coordinator/triage-details";
-import { useActions, useDemo } from "@/lib/demo-context";
+import { useToasts } from "@/lib/toasts";
+import { PHOTO_TYPES, useUpload } from "@/lib/upload";
+import { useBusy } from "@/lib/use-busy";
+import { useActions, useCan, useWorkspace } from "@/lib/workspace";
 import { formatDate, formatLong, formatShort, formatTime, money, relativeDay } from "@/lib/format";
-import { caseCost, contractorOf, daysOverdue, describeAvailability, invoicesFor, invoiceStage, paymentStage, propertyOf } from "@/lib/selectors";
+import { caseCost, contractorOf, daysOverdue, describeAvailability, invoicesFor, invoiceStage, owed, paymentStage, propertyOf } from "@/lib/selectors";
 import { analyseReport, draftReply } from "@/lib/triage";
 import { CASE_STATUSES, type CaseEventKind, type Invoice, type MaintenanceCase, type Photo, type Visit } from "@/lib/types";
 import { approvedQuote, bookedVisit } from "@/lib/workflow";
 import { ContractorControl, PriorityControl, StatusControl } from "./case-controls";
-import { InvoiceModal, QuoteModal, VisitModal } from "./case-modals";
+import { EditCaseModal, InvoiceModal, QuoteModal, VisitModal } from "./case-modals";
 
-type Open = "quote" | "visit" | "invoice" | null;
+type Open = "quote" | "visit" | "invoice" | "edit" | null;
 
-export function CaseDetail() {
+/** `full` is the case as the server just read it. It is used when the copy in the page left out an old case's history. */
+export function CaseDetail({ full }: { full?: MaintenanceCase }) {
   const { id } = useParams<{ id: string }>();
-  const s = useDemo();
-  const item = s.cases.find((c) => c.id === id);
+  const s = useWorkspace();
+  const actions = useActions();
+  const router = useRouter();
+  const canWork = useCan("work");
+  const canManage = useCan("manage");
+  const listed = s.cases.find((c) => c.id === id);
+  const item = listed?.slim ? (full ?? listed) : listed;
   const [open, setOpen] = useState<Open>(null);
 
   if (!item) {
@@ -37,8 +46,8 @@ export function CaseDetail() {
       <Panel>
         <EmptyState
           icon={FileQuestion}
-          title="This case is not in the demo data"
-          body="Cases you create are cleared when the demo is reset."
+          title="We can't find that case"
+          body="It may have been deleted, or it belongs to another account."
           action={<ButtonLink href="/app/maintenance">All cases</ButtonLink>}
         />
       </Panel>
@@ -55,17 +64,30 @@ export function CaseDetail() {
         <div className="min-w-0">
           <h1 className="text-[22px] leading-7 font-semibold tracking-[-0.01em]">{item.title}</h1>
           <p className="mt-1 text-sm text-muted">
-            <span className="tabular-nums">{item.id}</span>, reported {formatDate(item.reportedAt)} by {item.reportedBy === "tenant" ? (propertyOf(s, item.propertyId)?.tenantName ?? "the tenant") : "you"}
+            <span className="tabular-nums">{item.id}</span>, reported {formatDate(item.reportedAt)} by {item.reportedBy === "tenant" ? (item.events.find((e) => e.kind === "report")?.author ?? "the tenant") : (item.events.find((e) => e.kind === "report")?.author ?? "you")}
           </p>
         </div>
-        <StatusControl item={item} box />
+        <div className="flex flex-wrap items-center gap-2">
+          {canManage && !invoicesFor(s, item.id).length ? (
+            <IconButton label="Delete case" onClick={() => void actions.deleteCase(item.id).then((x) => x?.ok && router.push("/app/maintenance"))}>
+              <Trash2 className="size-4" strokeWidth={1.75} />
+            </IconButton>
+          ) : null}
+          {canWork ? (
+            <Button onClick={() => setOpen("edit")}>
+              <Pencil className="size-4" aria-hidden />
+              Edit
+            </Button>
+          ) : null}
+          <StatusControl item={item} box />
+        </div>
       </div>
 
       <Panel className="px-4 py-4 sm:px-5">
         <Progress item={item} />
         <Payment item={item} />
       </Panel>
-      <NextStep item={item} onOpen={setOpen} />
+      {canWork ? <NextStep item={item} onOpen={setOpen} /> : null}
 
       <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-5">
@@ -80,6 +102,7 @@ export function CaseDetail() {
       {open === "quote" ? <QuoteModal item={item} onClose={() => setOpen(null)} /> : null}
       {open === "visit" ? <VisitModal item={item} onClose={() => setOpen(null)} /> : null}
       {open === "invoice" ? <InvoiceModal item={item} onClose={() => setOpen(null)} /> : null}
+      {open === "edit" ? <EditCaseModal item={item} onClose={() => setOpen(null)} /> : null}
     </>
   );
 }
@@ -109,7 +132,7 @@ function Progress({ item }: { item: MaintenanceCase }) {
 
 /** Finishing the work and paying for it are separate, so each has its own steps and dates. */
 function Payment({ item }: { item: MaintenanceCase }) {
-  const s = useDemo();
+  const s = useWorkspace();
   const invoices = invoicesFor(s, item.id);
   // A step is done once every invoice has reached it. The date is the latest one.
   const reached = (pick: (i: Invoice) => string | undefined) => {
@@ -148,8 +171,9 @@ function Payment({ item }: { item: MaintenanceCase }) {
 }
 
 function NextStep({ item, onOpen }: { item: MaintenanceCase; onOpen: (o: Open) => void }) {
-  const s = useDemo();
+  const s = useWorkspace();
   const actions = useActions();
+  const canSpend = useCan("spend");
   const contractor = contractorOf(s, item.contractorId);
   const pending = item.quotes.findLast((q) => q.status === "Pending");
   const visit = bookedVisit(item);
@@ -157,8 +181,8 @@ function NextStep({ item, onOpen }: { item: MaintenanceCase; onOpen: (o: Open) =
 
   let text: string;
   let action: ReactNode = null;
-  const button = (label: string, run: () => void, primary = true) => (
-    <Button variant={primary ? "primary" : "secondary"} onClick={run}>
+  const button = (label: string, run: () => unknown, primary = true) => (
+    <Button variant={primary ? "primary" : "secondary"} onClick={() => void run()}>
       {label}
     </Button>
   );
@@ -177,7 +201,7 @@ function NextStep({ item, onOpen }: { item: MaintenanceCase; onOpen: (o: Open) =
       text = `The repair is done. Record the invoice when ${contractor?.company ?? "the contractor"} sends it.`;
       action = (
         <span className="flex flex-wrap gap-2">
-          {button("No charge", () => actions.noCharge(item.id), false)}
+          {canSpend ? button("No charge", () => actions.noCharge(item.id), false) : null}
           {button("Record invoice", () => onOpen("invoice"))}
         </span>
       );
@@ -185,16 +209,22 @@ function NextStep({ item, onOpen }: { item: MaintenanceCase; onOpen: (o: Open) =
       const i = invoices.find((x) => !x.approvedAt)!;
       const gap = i.amount - (approvedQuote(item)?.amount ?? i.amount);
       text = `Check the ${money(i.amount)} invoice, then approve it.${gap > 0 ? ` It is ${money(gap)} more than the approved quotation.` : approvedQuote(item) && !gap ? " It matches the approved quotation." : ""}`;
-      action = button("Approve invoice", () => actions.approveInvoice(i.id));
+      action = canSpend ? button("Approve invoice", () => actions.approveInvoice(i.id)) : null;
     } else {
       const i = invoices.find((x) => !x.paidAt)!;
       const late = daysOverdue(i, s.now);
-      text = `Pay ${money(i.amount)} in your usual way, then mark it as paid. ${late ? `It is ${late} days overdue.` : `It is due ${formatDate(i.dueAt)}.`}`;
-      action = button("Mark as paid", () => actions.payInvoice(i.id));
+      text = `Pay ${money(owed(i))} in your usual way, then mark it as paid. ${late ? `It is ${late} days overdue.` : `It is due ${formatDate(i.dueAt)}.`}`;
+      action = canSpend ? button("Mark as paid", () => actions.payInvoice(i.id)) : null;
     }
   } else if (pending && ["New", "Under review", "Awaiting quotation"].includes(item.status)) {
-    text = `${contractorOf(s, pending.contractorId)?.company} quoted ${money(pending.amount)}. Approve it to move ahead.`;
-    action = button("Approve quotation", () => actions.decideQuote(item.id, pending.id, true));
+    text = `${contractorOf(s, pending.contractorId)?.company} quoted ${money(pending.amount)}. ${canSpend ? "Approve it to move ahead." : "An owner or manager needs to approve it."}`;
+    action = canSpend ? button("Approve quotation", () => actions.decideQuote(item.id, pending.id, true)) : null;
+  } else if (item.proposedTimes?.length) {
+    text = `${contractor?.company ?? "The contractor"} suggested ${item.proposedTimes.length === 1 ? "a time" : `${item.proposedTimes.length} times`}. Choose one to book the visit.`;
+    action = button("Choose a time", () => onOpen("visit"));
+  } else if (contractor && item.assignment === "Asked") {
+    text = `Waiting for ${contractor.company} to accept the job. You can choose someone else at any time.`;
+    action = <ContractorControl item={item} />;
   } else if (item.status === "New") {
     text = "Read the report, check the priority, then start the review.";
     action = button("Start review", () => actions.setStatus(item.id, "Under review"));
@@ -226,9 +256,11 @@ function NextStep({ item, onOpen }: { item: MaintenanceCase; onOpen: (o: Open) =
 }
 
 function Report({ item }: { item: MaintenanceCase }) {
-  const s = useDemo();
+  const s = useWorkspace();
+  const actions = useActions();
   const [showTriage, setShowTriage] = useState(false);
   const [photo, setPhoto] = useState<Photo>();
+  const canWork = useCan("work");
   const finding = item.fromFinding ? propertyOf(s, item.propertyId) : undefined;
   return (
     <Panel>
@@ -257,20 +289,13 @@ function Report({ item }: { item: MaintenanceCase }) {
           </p>
         ) : null}
         {item.tenantFeedback === "fixed" ? <p className="mt-3 text-sm font-medium text-ok">The tenant has confirmed this is fixed.</p> : null}
-        {item.photos.length ? (
-          <ul className="mt-4 flex flex-wrap gap-2">
-            {item.photos.map((p) => (
-              <li key={p.id}>
-                <button type="button" onClick={() => setPhoto(p)} className="block cursor-zoom-in overflow-hidden rounded-md border border-line">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- a photo held in the browser */}
-                  <img src={p.url} alt={`Photo from the tenant: ${p.name}`} className="h-28 w-36 object-cover" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-3 text-[13px] text-muted">No photos attached.</p>
-        )}
+        <Photos item={item} photos={item.photos} empty="No photos attached." onOpen={setPhoto} canAdd={canWork} />
+        {item.completionPhotos.length ? (
+          <>
+            <h3 className="mt-5 text-[13px] font-semibold">Photos of the finished work</h3>
+            <Photos item={item} photos={item.completionPhotos} empty="" onOpen={setPhoto} />
+          </>
+        ) : null}
         <div className="mt-4 border-t border-line pt-4">
           {showTriage ? (
             <Triage item={item} />
@@ -283,8 +308,14 @@ function Report({ item }: { item: MaintenanceCase }) {
         </div>
       </div>
       {photo ? (
-        <Modal title="Photo from the tenant" description={photo.name} size="lg" onClose={() => setPhoto(undefined)}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- a photo held in the browser */}
+        <Modal
+          title="Photo"
+          description={photo.name}
+          size="lg"
+          onClose={() => setPhoto(undefined)}
+          footer={canWork ? <Button variant="danger" onClick={() => void actions.removePhoto(photo.id).then((x) => x?.ok && setPhoto(undefined))}>Delete photo</Button> : null}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element -- private files are served by our own route */}
           <img src={photo.url} alt={`Larger view of ${photo.name}`} className="mx-auto max-h-[70dvh] rounded-md" />
         </Modal>
       ) : null}
@@ -292,10 +323,57 @@ function Report({ item }: { item: MaintenanceCase }) {
   );
 }
 
-function Triage({ item }: { item: MaintenanceCase }) {
-  const s = useDemo();
+function Photos({ item, photos, empty, onOpen, canAdd }: { item: MaintenanceCase; photos: Photo[]; empty: string; onOpen: (p: Photo) => void; canAdd?: boolean }) {
+  const s = useWorkspace();
   const actions = useActions();
-  const tenant = propertyOf(s, item.propertyId)?.tenantName;
+  const upload = useUpload();
+  const [busy, run] = useBusy();
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-2">
+      {photos.map((p) => (
+        <button key={p.id} type="button" onClick={() => onOpen(p)} className="block cursor-zoom-in overflow-hidden rounded-md border border-line">
+          {/* eslint-disable-next-line @next/next/no-img-element -- private files are served by our own route */}
+          <img src={p.url} alt={`Photo: ${p.name}`} loading="lazy" className="h-28 w-36 object-cover" />
+        </button>
+      ))}
+      {!photos.length ? <p className="mr-2 text-[13px] text-muted">{empty}</p> : null}
+      {canAdd ? (
+        <>
+          <Button size="sm" disabled={busy} onClick={() => input.current?.click()}>
+            <Camera className="size-4" aria-hidden />
+            {busy ? "Adding" : "Add photo"}
+          </Button>
+          <input
+            ref={input}
+            type="file"
+            hidden
+            multiple
+            aria-label="Add photos to this case"
+            accept={PHOTO_TYPES}
+            onChange={(e) => {
+              const files = [...(e.target.files ?? [])];
+              e.target.value = "";
+              void run(async () => {
+                for (const file of files) {
+                  const result = await upload(file, { purpose: "case_photo", org: s.account.id, case: item.key });
+                  if (result?.patch) actions.apply(result.patch);
+                  if (!result) break;
+                }
+              });
+            }}
+          />
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+function Triage({ item }: { item: MaintenanceCase }) {
+  const s = useWorkspace();
+  const actions = useActions();
+  const canWork = useCan("work");
+  const tenant = canWork ? propertyOf(s, item.propertyId)?.tenantName : undefined;
   const result = analyseReport(`${item.title}. ${item.description}`, { area: item.area, photos: item.photos.length > 0, access: Boolean(item.availability) });
   const [chosen, setChosen] = useState(() => result.questions.slice(0, 3));
   const [sent, setSent] = useState(false);
@@ -306,7 +384,7 @@ function Triage({ item }: { item: MaintenanceCase }) {
           <Sparkles className="size-4 text-accent" aria-hidden />
           Suggested triage
         </span>
-        <Badge>Simulated</Badge>
+        <Badge>For you to check</Badge>
       </div>
       <div className="overflow-hidden rounded-lg border border-line">
         <TriageDetails result={result}>
@@ -319,9 +397,7 @@ function Triage({ item }: { item: MaintenanceCase }) {
                 className="mt-2"
                 disabled={!chosen.length || sent}
                 onClick={() => {
-                  actions.addNote(item.id, draftReply(result, chosen), true);
-                  actions.toast(`Questions sent to ${tenant}`);
-                  setSent(true);
+                  void actions.addNote(item.id, draftReply(result, chosen), "tenant").then((x) => x?.ok && setSent(true));
                 }}
               >
                 {sent ? "Sent to tenant" : "Send to tenant"}
@@ -335,14 +411,16 @@ function Triage({ item }: { item: MaintenanceCase }) {
 }
 
 function Quotes({ item, onAdd }: { item: MaintenanceCase; onAdd: () => void }) {
-  const s = useDemo();
+  const s = useWorkspace();
+  const canWork = useCan("work");
+  const canSpend = useCan("spend");
   const actions = useActions();
   return (
     <Panel>
       <PanelHeader
         title="Quotations"
         action={
-          item.status !== "Completed" ? (
+          item.status !== "Completed" && canWork ? (
             <Button size="sm" onClick={onAdd}>
               Record quotation
             </Button>
@@ -361,12 +439,12 @@ function Quotes({ item, onAdd }: { item: MaintenanceCase; onAdd: () => void }) {
                 </p>
               </div>
               <span className="text-[15px] font-semibold text-ink tabular-nums">{money(q.amount)}</span>
-              {q.status === "Pending" ? (
+              {q.status === "Pending" && canSpend ? (
                 <span className="flex gap-2">
-                  <Button size="sm" variant="danger" onClick={() => actions.decideQuote(item.id, q.id, false)}>
+                  <Button size="sm" variant="danger" onClick={() => void actions.decideQuote(item.id, q.id, false)}>
                     Decline
                   </Button>
-                  <Button size="sm" onClick={() => actions.decideQuote(item.id, q.id, true)}>
+                  <Button size="sm" onClick={() => void actions.decideQuote(item.id, q.id, true)}>
                     Approve
                   </Button>
                 </span>
@@ -384,16 +462,18 @@ function Quotes({ item, onAdd }: { item: MaintenanceCase; onAdd: () => void }) {
 }
 
 function Invoices({ item, onAdd }: { item: MaintenanceCase; onAdd: () => void }) {
-  const s = useDemo();
+  const s = useWorkspace();
+  const canWork = useCan("work");
+  const canSpend = useCan("spend");
   const actions = useActions();
-  const invoices = invoicesFor(s, item.id);
+  const invoices = [...invoicesFor(s, item.id), ...s.rejectedInvoices.filter((i) => i.caseId === item.id)];
   if (!invoices.length && item.status !== "Completed") return null;
   return (
     <Panel>
       <PanelHeader
         title="Invoices"
         action={
-          item.status === "Completed" && !item.noCharge ? (
+          item.status === "Completed" && !item.noCharge && canWork ? (
             <Button size="sm" onClick={onAdd}>
               Record invoice
             </Button>
@@ -404,12 +484,15 @@ function Invoices({ item, onAdd }: { item: MaintenanceCase; onAdd: () => void })
         <ul className="divide-y divide-line border-t border-line">
           {invoices.map((i) => {
             const stage = invoiceStage(i);
-            const late = daysOverdue(i, s.now);
+            const late = i.status === "Rejected" ? 0 : daysOverdue(i, s.now);
             return (
               <li key={i.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3.5 sm:px-5">
                 <div className="min-w-0 flex-1 basis-52">
                   <p className="text-sm font-medium text-ink">
-                    <span className="tabular-nums">{i.id}</span>, {contractorOf(s, i.contractorId)?.company ?? "contractor not recorded"}
+                    <Link href={`/app/finance/invoices/${i.id}`} className="tabular-nums hover:text-accent hover:underline">
+                      {i.number}
+                    </Link>
+                    , {contractorOf(s, i.contractorId)?.company ?? "contractor not recorded"}
                   </p>
                   <p className="text-[13px] text-muted">
                     Received {formatShort(i.receivedAt)}
@@ -419,10 +502,10 @@ function Invoices({ item, onAdd }: { item: MaintenanceCase; onAdd: () => void })
                 </div>
                 <span className="text-[15px] font-semibold text-ink tabular-nums">{money(i.amount)}</span>
                 {late ? <Badge tone="danger">Overdue</Badge> : null}
-                {stage === "Paid" ? (
-                  <Badge tone="ok">Paid</Badge>
+                {stage === "Paid" || i.status === "Rejected" || !canSpend ? (
+                  <Badge tone={stage === "Paid" ? "ok" : "neutral"}>{i.status}</Badge>
                 ) : (
-                  <Button size="sm" onClick={() => (stage === "To approve" ? actions.approveInvoice(i.id) : actions.payInvoice(i.id))}>
+                  <Button size="sm" onClick={() => void (stage === "To approve" ? actions.approveInvoice(i.id) : actions.payInvoice(i.id))}>
                     {stage === "To approve" ? "Approve" : "Mark as paid"}
                   </Button>
                 )}
@@ -448,49 +531,53 @@ const FILTERS = {
   messages: { label: "Messages", kinds: ["note", "message"] },
 } as const;
 type Filter = keyof typeof FILTERS;
+type Audience = "private" | "tenant" | "contractor";
 
 function History({ item }: { item: MaintenanceCase }) {
-  const s = useDemo();
+  const s = useWorkspace();
   const actions = useActions();
   const [text, setText] = useState("");
-  const [to, setTo] = useState<"note" | "tenant">("note");
+  const [to, setTo] = useState<Audience>("private");
+  const [busy, run] = useBusy();
+  const { toast } = useToasts();
+  const canWork = useCan("work");
   const [filter, setFilter] = useState<Filter>("all");
   const tenant = propertyOf(s, item.propertyId)?.tenantName;
+  const contractor = contractorOf(s, item.contractorId)?.company;
+  const audiences: { value: Audience; label: ReactNode }[] = [
+    { value: "private", label: <><Lock className="size-3.5" /> Private note</> },
+    ...(tenant ? [{ value: "tenant" as const, label: <><Eye className="size-3.5" /> Tenant</> }] : []),
+    ...(contractor ? [{ value: "contractor" as const, label: <><HardHat className="size-3.5" /> Contractor</> }] : []),
+  ];
   const kinds: readonly CaseEventKind[] | undefined = FILTERS[filter].kinds;
   const events = [...item.events].reverse().filter((e) => !kinds || kinds.includes(e.kind));
 
   return (
     <Panel>
       <PanelHeader title="Case history" description="Every change, newest first" />
-      <form
-        className="border-b border-line px-4 pb-4 sm:px-5"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!text.trim()) return;
-          actions.addNote(item.id, text.trim(), to === "tenant");
-          setText("");
-        }}
-      >
-        <Textarea aria-label={to === "tenant" ? "Message to tenant" : "Private note"} className="min-h-18!" value={text} placeholder={to === "tenant" ? `Write to ${tenant}` : "Add a private note"} onChange={(e) => setText(e.target.value)} />
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-          {tenant ? (
-            <Segmented
-              label="Who can see this"
-              value={to}
-              onChange={setTo}
-              options={[
-                { value: "note", label: <><Lock className="size-3.5" /> Private note</> },
-                { value: "tenant", label: <><Eye className="size-3.5" /> Tenant</> },
-              ]}
-            />
-          ) : (
-            <span className="text-[13px] text-muted">Only you can see notes.</span>
-          )}
-          <Button type="submit" size="sm" variant="primary" disabled={!text.trim()}>
-            {to === "tenant" ? "Send to tenant" : "Add note"}
-          </Button>
-        </div>
-      </form>
+      {canWork ? (
+        <form
+          className="border-b border-line px-4 pb-4 sm:px-5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const message = text.trim();
+            if (!message) return;
+            if (message.length > 2000) return toast("Messages can be up to 2,000 characters.", "problem");
+            void run(async () => {
+              const result = await actions.addNote(item.id, message, to);
+              if (result?.ok) setText("");
+            });
+          }}
+        >
+          <Textarea aria-label={to === "private" ? "Private note" : `Message to ${to}`} className="min-h-18!" value={text} placeholder={to === "private" ? "Add a private note" : `Write to ${to === "tenant" ? tenant : contractor}`} onChange={(e) => setText(e.target.value)} />
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+            {audiences.length > 1 ? <Segmented label="Who can see this" value={to} onChange={setTo} options={audiences} /> : <span className="text-[13px] text-muted">Only your team can see notes.</span>}
+            <Button type="submit" size="sm" variant="primary" disabled={!text.trim() || busy}>
+              {to === "private" ? "Add note" : `Send to ${to}`}
+            </Button>
+          </div>
+        </form>
+      ) : null}
       <div className="px-4 pt-4 sm:px-5">
         <Segmented label="Filter history" value={filter} onChange={setFilter} options={(Object.keys(FILTERS) as Filter[]).map((k) => ({ value: k, label: FILTERS[k].label }))} />
       </div>
@@ -507,7 +594,7 @@ function History({ item }: { item: MaintenanceCase }) {
               <div className="min-w-0 flex-1 pt-0.5">
                 <p className="text-sm">
                   <span className={quoted || e.change ? "font-medium text-ink" : "text-ink"}>{quoted ? e.author : e.text}</span>
-                  {e.kind === "message" ? <span className="text-muted">, visible to tenant</span> : null}
+                  {e.kind === "message" ? <span className="text-muted">, {e.contractorId ? `with ${contractorOf(s, e.contractorId)?.company ?? "the contractor"}` : "visible to tenant"}</span> : null}
                   {e.kind === "note" ? <span className="text-muted">, private note</span> : null}
                 </p>
                 {e.change ? (
@@ -542,7 +629,9 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function Side({ item, onVisit }: { item: MaintenanceCase; onVisit: () => void }) {
-  const s = useDemo();
+  const s = useWorkspace();
+  const actions = useActions();
+  const canWork = useCan("work");
   const p = propertyOf(s, item.propertyId);
   const cost = caseCost(s, item);
   const payment = paymentStage(s, item);
@@ -562,9 +651,14 @@ function Side({ item, onVisit }: { item: MaintenanceCase; onVisit: () => void })
           <Row label="Contractor">
             <ContractorControl item={item} />
           </Row>
-          {contractor ? <Row label="Phone">{contractor.phone}</Row> : null}
+          {contractor && item.assignment ? (
+            <Row label="Job">
+              <Badge tone={item.assignment === "Accepted" ? "ok" : "neutral"}>{item.assignment === "Accepted" ? "Accepted" : "Not accepted yet"}</Badge>
+            </Row>
+          ) : null}
+          {contractor?.phone ? <Row label="Phone">{contractor.phone}</Row> : null}
           <Row label="Estimate">
-            <EstimateInput key={item.estimate} item={item} />
+            {canWork ? <EstimateInput key={item.estimate} item={item} /> : item.estimate === undefined ? "Not set" : money(item.estimate)}
           </Row>
           {cost !== undefined ? <Row label="Invoiced">{money(cost)}</Row> : null}
           {payment ? (
@@ -579,10 +673,17 @@ function Side({ item, onVisit }: { item: MaintenanceCase; onVisit: () => void })
         <PanelHeader
           title="Contractor visits"
           action={
-            item.status !== "Completed" ? (
-              <Button size="sm" onClick={onVisit}>
-                {booked ? "Change" : "Book visit"}
-              </Button>
+            item.status !== "Completed" && canWork ? (
+              <span className="flex gap-1.5">
+                {booked ? (
+                  <Button size="sm" variant="ghost" onClick={() => void actions.cancelVisit(item.id)}>
+                    Cancel
+                  </Button>
+                ) : null}
+                <Button size="sm" onClick={onVisit}>
+                  {booked ? "Change" : "Book visit"}
+                </Button>
+              </span>
             ) : null
           }
         />
@@ -598,7 +699,7 @@ function Side({ item, onVisit }: { item: MaintenanceCase; onVisit: () => void })
       </Panel>
       {p ? (
         <Panel className="overflow-hidden">
-          <PropertyArt type={p.type} seed={p.id} className="h-28 w-full" />
+          <PropertyPicture property={p} className="h-28 w-full" />
           <div className="px-4 py-3.5 text-sm sm:px-5">
             <Link href={`/app/properties/${p.id}`} className="font-medium text-ink hover:text-accent hover:underline">
               {p.address}
@@ -606,13 +707,13 @@ function Side({ item, onVisit }: { item: MaintenanceCase; onVisit: () => void })
             <p className="text-muted">
               {p.city} {p.postcode}
             </p>
-            {p.tenantName ? (
-              <div className="mt-3 border-t border-line pt-3">
-                <p className="font-medium text-ink">{p.tenantName}</p>
-                <p className="text-muted">{p.tenantPhone}</p>
-                <p className="truncate text-muted">{p.tenantEmail}</p>
+            {p.tenants.map((t) => (
+              <div key={t.id} className="mt-3 border-t border-line pt-3">
+                <p className="font-medium text-ink">{t.name}</p>
+                <p className="text-muted">{t.phone}</p>
+                <p className="truncate text-muted">{t.email}</p>
               </div>
-            ) : null}
+            ))}
           </div>
         </Panel>
       ) : null}
@@ -621,7 +722,7 @@ function Side({ item, onVisit }: { item: MaintenanceCase; onVisit: () => void })
 }
 
 function VisitRow({ visit: v }: { visit: Visit }) {
-  const s = useDemo();
+  const s = useWorkspace();
   return (
     <li className="px-4 py-3 sm:px-5">
       <div className="flex items-start justify-between gap-3">
@@ -646,8 +747,8 @@ function EstimateInput({ item }: { item: MaintenanceCase }) {
   const [value, setValue] = useState(item.estimate === undefined ? "" : String(item.estimate));
   const save = () => {
     const n = Number(value);
-    if (value.trim() === "") actions.setEstimate(item.id, undefined);
-    else if (n >= 0) actions.setEstimate(item.id, n);
+    if (value.trim() === "") void actions.setEstimate(item.id, undefined);
+    else if (n >= 0) void actions.setEstimate(item.id, n);
     else setValue(item.estimate === undefined ? "" : String(item.estimate));
   };
   return (

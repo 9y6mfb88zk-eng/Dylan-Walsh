@@ -8,7 +8,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/form";
 import { EmptyState, Panel, PanelHeader } from "@/components/ui/panel";
 import { InvoiceModal, QuoteModal, VisitModal } from "@/features/maintenance/case-modals";
-import { useActions, useDemo } from "@/lib/demo-context";
+import { useActions, useCan, useWorkspace } from "@/lib/workspace";
 import { plural } from "@/lib/format";
 import { tasks, type Task } from "@/lib/tasks";
 import type { MaintenanceCase } from "@/lib/types";
@@ -18,7 +18,7 @@ const SHORT = 6;
 
 /** Everything that needs the landlord, with the decision on the row, and everything that is with someone else. */
 export function WorkQueue() {
-  const s = useDemo();
+  const s = useWorkspace();
   const [view, setView] = useState<"you" | "others">("you");
   const [all, setAll] = useState(false);
   const [form, setForm] = useState<{ kind: keyof typeof FORMS; item: MaintenanceCase }>();
@@ -32,7 +32,7 @@ export function WorkQueue() {
         title={view === "you" ? "Needs you" : "With other people"}
         description={view === "you" ? (
             <>
-              Most pressing first. <Sparkles className="inline size-3.5 text-accent" aria-hidden /> Simulated suggestions
+              Most pressing first. <Sparkles className="inline size-3.5 text-accent" aria-hidden /> marks a suggestion for you to check
             </>
           ) : "Nothing to do here until they get back to you"}
         action={
@@ -94,6 +94,9 @@ const URGENCY = { danger: "Pressing. ", warn: "", accent: "" };
 
 function Row({ task: t, onForm }: { task: Task; onForm: (kind: keyof typeof FORMS) => void }) {
   const actions = useActions();
+  const canWork = useCan("work");
+  const canSpend = useCan("spend");
+  const buttons = t.buttons.filter((b) => (b.spend ? canSpend : canWork));
   return (
     <li className="enter-rise gap-x-6 px-4 py-3.5 sm:px-5 md:flex md:items-center md:justify-between">
       <div className="flex min-w-0 gap-3">
@@ -115,12 +118,12 @@ function Row({ task: t, onForm }: { task: Task; onForm: (kind: keyof typeof FORM
         </div>
       </div>
       <div className="mt-3 flex shrink-0 flex-wrap gap-2 pl-5 md:mt-0 md:flex-row-reverse md:pl-0">
-        {t.buttons.map((b, i) => (
-          <Button key={b.label} size="sm" variant={i ? "ghost" : "secondary"} aria-label={`${b.label}: ${t.title}`} onClick={() => (b.run ? b.run(actions) : b.open && onForm(b.open))}>
+        {buttons.map((b, i) => (
+          <Button key={b.label} size="sm" variant={i ? "ghost" : "secondary"} aria-label={`${b.label}: ${t.title}`} onClick={() => (b.run ? void b.run(actions) : b.open && onForm(b.open))}>
             {b.label}
           </Button>
         ))}
-        {!t.buttons.length ? (
+        {!buttons.length ? (
           <ButtonLink size="sm" href={t.href} aria-label={`Open: ${t.title}`}>
             Open
           </ButtonLink>

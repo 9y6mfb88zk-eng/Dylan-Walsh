@@ -6,7 +6,11 @@ import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
 import { Modal } from "@/components/ui/modal";
-import { useActions, useDemo } from "@/lib/demo-context";
+import { PhotoPicker } from "@/components/ui/photo-picker";
+import { useUpload } from "@/lib/upload";
+import { useBusy } from "@/lib/use-busy";
+import { useActions, useWorkspace } from "@/lib/workspace";
+import type { Result } from "@/server/mutate";
 import { fullAddress } from "@/lib/selectors";
 import { analyseReport } from "@/lib/triage";
 import { AREAS, CATEGORIES, PRIORITIES, type Area, type Category, type Priority } from "@/lib/types";
@@ -23,7 +27,10 @@ export interface CaseDraft {
 }
 
 export function CaseFormModal({ draft, onClose }: { draft?: CaseDraft; onClose: () => void }) {
-  const { properties } = useDemo();
+  const { properties, account } = useWorkspace();
+  const [busy, run] = useBusy();
+  const upload = useUpload();
+  const [photos, setPhotos] = useState<File[]>([]);
   const actions = useActions();
   const router = useRouter();
   const formId = useId();
@@ -67,7 +74,7 @@ export function CaseFormModal({ draft, onClose }: { draft?: CaseDraft; onClose: 
       footer={
         <>
           <Button onClick={onClose}>Cancel</Button>
-          <Button type="submit" form={formId} variant="primary">
+          <Button type="submit" form={formId} variant="primary" disabled={busy}>
             Create case
           </Button>
         </>
@@ -81,7 +88,8 @@ export function CaseFormModal({ draft, onClose }: { draft?: CaseDraft; onClose: 
           e.preventDefault();
           setTried(true);
           if (Object.values(errors).some(Boolean)) return;
-          const id = actions.addCase({
+          void run(async () => {
+            const result = await actions.addCase({
             title: form.title.trim(),
             description: form.description.trim() || "No description added.",
             propertyId: form.propertyId,
@@ -90,10 +98,15 @@ export function CaseFormModal({ draft, onClose }: { draft?: CaseDraft; onClose: 
             area: form.area as Area,
             fromFinding: draft?.fromFinding,
             estimate: form.estimate ? Number(form.estimate) : undefined,
-            reportedBy: "landlord",
+            });
+            if (!result?.ok) return;
+            for (const photo of photos) {
+              const added = await upload(photo, { purpose: "case_photo", org: account.id, case: caseKey(result) });
+              if (added?.patch) actions.apply(added.patch);
+            }
+            onClose();
+            router.push(`/app/maintenance/${result.data}`);
           });
-          onClose();
-          router.push(`/app/maintenance/${id}`);
         }}
       >
         <Field label="Property" error={show("propertyId")} className="sm:col-span-2">
@@ -155,6 +168,7 @@ export function CaseFormModal({ draft, onClose }: { draft?: CaseDraft; onClose: 
         <Field label="Estimated cost (£)" optional error={show("estimate")}>
           {(p) => <Input {...p} inputMode="decimal" value={form.estimate} placeholder="150" onChange={(e) => set({ estimate: e.target.value })} />}
         </Field>
+        <PhotoPicker files={photos} onChange={setPhotos} className="sm:col-span-2" />
       </form>
     </Modal>
   );
@@ -163,3 +177,6 @@ export function CaseFormModal({ draft, onClose }: { draft?: CaseDraft; onClose: 
 function makeShort(text: string) {
   return text.trim().split(/[.!?\n]/)[0].slice(0, 60);
 }
+
+/** The new case comes back with the result, so its key is known before the page has caught up. */
+const caseKey = (r: Extract<Result, { ok: true }>) => r.patch?.cases?.[0]?.key ?? "";

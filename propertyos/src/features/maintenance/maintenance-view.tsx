@@ -11,7 +11,7 @@ import { FilterSelect, Segmented } from "@/components/ui/form";
 import { EmptyState, PageHeader, Panel } from "@/components/ui/panel";
 import { PaymentBadge, PriorityIcon, PriorityLabel, StatusIcon, StatusLabel } from "@/components/ui/status";
 import { Table, Tbody, Td, Th } from "@/components/ui/table";
-import { useActions, useDemo } from "@/lib/demo-context";
+import { useActions, useWorkspace } from "@/lib/workspace";
 import { formatDate, money, plural, relativeDay } from "@/lib/format";
 import { byNewest, byPriority, caseCost, contractorOf, fullAddress, isOpen, paymentStage, propertyOf } from "@/lib/selectors";
 import { CASE_STATUSES, CATEGORIES, PRIORITIES, type CaseStatus, type MaintenanceCase } from "@/lib/types";
@@ -28,7 +28,7 @@ export function MaintenanceView() {
 }
 
 function Cases({ params }: { params: URLSearchParams }) {
-  const s = useDemo();
+  const s = useWorkspace();
   const [creating, setCreating] = useState(false);
   const [view, setView] = useState<"list" | "board">("list");
   const [scope, setScope] = useState<Scope>(params.get("status") === "Completed" ? "completed" : "open");
@@ -168,7 +168,7 @@ function SortTh({ label, k, sort, onSort, className }: { label: string; k: SortK
 }
 
 function CaseTable({ rows, sort, onSort }: { rows: MaintenanceCase[]; sort: { key: SortKey; desc: boolean }; onSort: (k: SortKey) => void }) {
-  const s = useDemo();
+  const s = useWorkspace();
   const router = useRouter();
   return (
     <Table label="Maintenance cases" className="[&_th]:border-t-0">
@@ -253,7 +253,7 @@ function CaseTable({ rows, sort, onSort }: { rows: MaintenanceCase[]; sort: { ke
 }
 
 function Board({ cases }: { cases: MaintenanceCase[] }) {
-  const s = useDemo();
+  const s = useWorkspace();
   const actions = useActions();
   const [dragging, setDragging] = useState<string>();
   const [over, setOver] = useState<CaseStatus>();
@@ -276,7 +276,7 @@ function Board({ cases }: { cases: MaintenanceCase[] }) {
             }}
             onDrop={(e) => {
               e.preventDefault();
-              actions.setStatus(e.dataTransfer.getData("text/plain"), status);
+              void actions.setStatus(e.dataTransfer.getData("text/plain"), status);
               setOver(undefined);
               setDragging(undefined);
             }}

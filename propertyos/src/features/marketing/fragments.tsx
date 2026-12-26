@@ -79,3 +79,38 @@ export function DocumentsFragment() {
     </div>
   );
 }
+
+export function TenantFragment() {
+  return (
+    <div className={`${card} mx-auto max-w-sm p-5`} aria-hidden>
+      <p className="text-lg font-semibold text-ink">Kitchen ceiling leak</p>
+      <p className="mt-1 text-[15px]">A visit has been offered</p>
+      <div className="mt-4 flex gap-1">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <span key={n} className={`h-1.5 flex-1 rounded-full ${n < 4 ? "bg-accent" : "bg-line-strong"}`} />
+        ))}
+      </div>
+      <div className="mt-5 rounded-lg border border-accent-soft bg-accent-tint px-4 py-3.5">
+        <p className="font-semibold text-ink">Tomorrow, 08:00 to 10:00</p>
+        <p className="mt-0.5 text-sm">Halewright Plumbing</p>
+      </div>
+      <p className="mt-4 rounded-md bg-accent px-4 py-3 text-center text-[15px] font-medium text-white">This time works</p>
+    </div>
+  );
+}
+
+export function JobFragment() {
+  return (
+    <div className={`${card} mx-auto max-w-sm overflow-hidden`} aria-hidden>
+      <div className="p-5">
+        <p className="text-lg font-semibold text-ink">Shower losing pressure</p>
+        <p className="mt-0.5 text-sm text-muted">Leeds LS6, from Lawson Lettings</p>
+        <p className="mt-4 text-[15px] text-ink">&ldquo;The pressure drops to a trickle after a minute.&rdquo;</p>
+      </div>
+      <div className="flex gap-2.5 border-t border-line bg-canvas px-5 py-4">
+        <span className="rounded-md bg-accent px-4 py-2.5 text-sm font-medium text-white">Accept the job</span>
+        <span className="rounded-md border border-line-strong bg-surface px-4 py-2.5 text-sm font-medium text-ink">I can&apos;t take it</span>
+      </div>
+    </div>
+  );
+}

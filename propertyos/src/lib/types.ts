@@ -1,4 +1,4 @@
-/** Domain model. A future API should return these shapes so the UI can stay unchanged. */
+/** Domain model. The server returns these shapes, and the database checks use the same lists. */
 
 export const CASE_STATUSES = [
   "New",
@@ -54,9 +54,13 @@ export interface Property {
   bathrooms: number;
   rent: number;
   tenancy: TenancyStatus;
+  /** People living there now. */
+  tenants: Tenant[];
+  /** The first current tenant, for places that show one name. */
   tenantName?: string;
   tenantEmail?: string;
   tenantPhone?: string;
+  photos: Photo[];
   occupants?: number;
   deposit?: number;
   tenancyStart?: string;
@@ -66,8 +70,19 @@ export interface Property {
   boilerServiceDue?: string;
   /** Certificates the landlord has said do not apply here, such as gas in an all-electric flat. */
   notNeeded?: DocumentCategory[];
+  /** Fictional, from "Add sample data". */
+  sample?: boolean;
   /** Dates the landlord has added. Certificates, visits and rent reviews are worked out from other records. */
   dates: PropertyDate[];
+}
+
+export interface Tenant {
+  id: string;
+  name: string;
+  email?: string;
+  phone?: string;
+  /** Where they are with portal access. */
+  access: "none" | "invited" | "active";
 }
 
 export interface PropertyDate {
@@ -88,9 +103,16 @@ export interface Contractor {
   email: string;
   area: string;
   status: ContractorStatus;
+  /** Where they are with contractor portal access. */
+  access: "none" | "invited" | "active";
+  vatNumber?: string;
+  sample?: boolean;
+  /** Removed from the directory. Kept because past jobs refer to them. */
+  archived?: boolean;
 }
 
-export type CaseEventKind = "report" | "status" | "assign" | "quote" | "visit" | "note" | "message" | "edit" | "invoice" | "feedback";
+export const CASE_EVENT_KINDS = ["report", "status", "assign", "quote", "visit", "note", "message", "edit", "invoice", "feedback"] as const;
+export type CaseEventKind = (typeof CASE_EVENT_KINDS)[number];
 
 export interface CaseEvent {
   id: string;
@@ -102,9 +124,12 @@ export interface CaseEvent {
   change?: { from: CaseStatus; to: CaseStatus };
   /** Shown to the tenant in their portal. */
   tenantVisible: boolean;
+  /** The contractor who can see this in their portal, if any. */
+  contractorId?: string;
 }
 
-export type QuoteStatus = "Pending" | "Approved" | "Declined";
+export const QUOTE_STATUSES = ["Pending", "Approved", "Declined", "Withdrawn"] as const;
+export type QuoteStatus = (typeof QUOTE_STATUSES)[number];
 
 export interface Quote {
   id: string;
@@ -117,7 +142,18 @@ export interface Quote {
 
 export const VISIT_WINDOWS = ["08:00 to 10:00", "10:00 to 13:00", "13:00 to 16:00", "16:00 to 18:00"] as const;
 
-export type VisitState = "Booked" | "Attended" | "Cancelled";
+export const VISIT_STATES = ["Booked", "Attended", "Cancelled"] as const;
+export type VisitState = (typeof VISIT_STATES)[number];
+
+/** A time a contractor has said they could come. */
+export interface Slot {
+  date: string;
+  window: string;
+}
+
+/** Whether the contractor has taken the job on. Only set for contractors who use the portal. */
+export const ASSIGNMENTS = ["Asked", "Accepted"] as const;
+export type Assignment = (typeof ASSIGNMENTS)[number];
 
 export interface Visit {
   id: string;
@@ -144,7 +180,10 @@ export interface Photo {
 }
 
 export interface MaintenanceCase {
+  /** The reference people see, such as PM-1024. Unique within one landlord account. */
   id: string;
+  /** Unique everywhere. Used in the contractor portal, which spans landlords. */
+  key: string;
   title: string;
   description: string;
   propertyId: string;
@@ -156,6 +195,8 @@ export interface MaintenanceCase {
   reportedBy: "tenant" | "landlord";
   completedAt?: string;
   contractorId?: string;
+  assignment?: Assignment;
+  proposedTimes?: Slot[];
   estimate?: number;
   /** Completed with nothing to pay, so no invoice is expected. */
   noCharge?: boolean;
@@ -168,21 +209,76 @@ export interface MaintenanceCase {
   quotes: Quote[];
   visits: Visit[];
   photos: Photo[];
+  /** Photos the contractor added when the work was finished. */
+  completionPhotos: Photo[];
   events: CaseEvent[];
+  /** Set when the history was left out to keep the page light. Opening the case loads it. */
+  slim?: boolean;
+}
+
+/** Overdue is not stored. It is worked out from the due date. */
+export const INVOICE_STATUSES = ["Draft", "Submitted", "Awaiting approval", "Approved", "Rejected", "Partially paid", "Paid"] as const;
+export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
+
+/** A supplier or customer as printed on an invoice. */
+export interface Party {
+  name: string;
+  contact?: string;
+  address?: string;
+  email?: string;
+  phone?: string;
+  vatNumber?: string;
+  companyNumber?: string;
+  paymentDetails?: string;
 }
 
 export interface Invoice {
   id: string;
+  number: string;
   caseId: string;
   propertyId: string;
   contractorId?: string;
   category: Category;
   description: string;
+  status: InvoiceStatus;
+  /** Total including any VAT. */
   amount: number;
+  /** VAT included in the total. */
+  vat: number;
+  paidAmount: number;
   receivedAt: string;
   dueAt: string;
   approvedAt?: string;
+  rejectedAt?: string;
   paidAt?: string;
+}
+
+export interface InvoiceLine {
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  /** Percent. Null when the supplier does not charge VAT on this line. */
+  vatRate: number | null;
+}
+
+export interface Payment {
+  id: string;
+  amount: number;
+  paidOn: string;
+  reference?: string;
+  recordedBy: string;
+}
+
+export interface InvoiceDetail extends Invoice {
+  issuedOn: string;
+  supplier: Party;
+  customer: Party;
+  lines: (InvoiceLine & { net: number })[];
+  net: number;
+  notes?: string;
+  rejectionReason?: string;
+  payments: Payment[];
+  place: string;
 }
 
 export type InvoiceStage = "To approve" | "To pay" | "Paid";
@@ -208,14 +304,19 @@ export interface PropertyDocument {
   uploadedAt: string;
   expiresAt?: string;
   sizeKb: number;
-  /** Object URL for files added in this browser session. Seeded records have none. */
+  /** Where to open the file. Sample records have none. */
   url?: string;
   mime?: string;
+  sharedWithTenant: boolean;
+  sharedWithContractors: boolean;
 }
+
+export const NOTIFICATION_KINDS = ["case", "quote", "visit", "document", "invoice", "account"] as const;
+export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
 export interface Notification {
   id: string;
-  kind: "case" | "quote" | "visit" | "document" | "invoice";
+  kind: NotificationKind;
   title: string;
   body: string;
   at: string;
@@ -223,17 +324,42 @@ export interface Notification {
   href: string;
 }
 
-export interface DemoState {
-  /** Time the demo was loaded. Seed dates are relative to it. */
+/** owner: everything. manager: everything except billing, team and closing the account. coordinator: day-to-day repairs, no spending decisions. viewer: read only. */
+export const MEMBER_ROLES = ["owner", "manager", "coordinator", "viewer"] as const;
+export type MemberRole = (typeof MEMBER_ROLES)[number];
+
+export interface Me {
+  id: string;
+  name: string;
+  email: string;
+  role: MemberRole;
+  /** Other parts of PropertyOS this person can open. */
+  areas: { href: string; label: string }[];
+}
+
+export interface Account {
+  id: string;
+  name: string;
+  /** Other accounts this person can switch to. */
+  others: { id: string; name: string }[];
+  /** Why changes are blocked, if they are. */
+  locked?: string;
+  emailReady: boolean;
+}
+
+/** Everything the landlord app works from, for one account. */
+export interface Workspace {
   now: string;
+  me: Me;
+  account: Account;
   properties: Property[];
   contractors: Contractor[];
   cases: MaintenanceCase[];
+  /** Invoices that count as spending. */
   invoices: Invoice[];
+  rejectedInvoices: Invoice[];
   documents: PropertyDocument[];
   notifications: Notification[];
   /** Property intelligence findings the landlord has marked as reviewed. */
   reviewedFindings: string[];
 }
-
-export const LANDLORD = { name: "Rebecca Lawson", company: "Lawson Lettings", email: "rebecca@lawsonlettings.example" };

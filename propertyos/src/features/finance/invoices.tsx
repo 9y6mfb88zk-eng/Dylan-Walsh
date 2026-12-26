@@ -8,23 +8,25 @@ import { Segmented } from "@/components/ui/form";
 import { EmptyState, Panel, PanelHeader } from "@/components/ui/panel";
 import { Badge, StatusLabel } from "@/components/ui/status";
 import { Table, Tbody, Td, Th } from "@/components/ui/table";
-import { useActions, useDemo } from "@/lib/demo-context";
+import { useActions, useCan, useWorkspace } from "@/lib/workspace";
 import { formatDate, formatShort, money, plural } from "@/lib/format";
-import { committed, contractorOf, daysOverdue, inRange, invoiceStage, paymentStage, propertyOf, sum, type Range } from "@/lib/selectors";
+import { committed, contractorOf, daysOverdue, inRange, invoiceStage, owed, paymentStage, propertyOf, sum, totalOwed, type Range } from "@/lib/selectors";
 import { RANGE_LABEL } from "./finance-data";
 
-type Stage = "waiting" | "approve" | "pay" | "paid";
+type Stage = "waiting" | "approve" | "pay" | "paid" | "rejected";
 const EMPTY: Record<Stage, [string, string]> = {
   waiting: ["No invoices to chase", "Every completed repair has its invoice."],
-  approve: ["Nothing to approve", "New invoices appear here when you record them on a case."],
+  approve: ["Nothing to approve", "Invoices appear here when a contractor sends one, or when you record one on a case."],
   pay: ["Nothing to pay", "Invoices move here once you approve them."],
   paid: ["No paid invoices", "Invoices you mark as paid in this period appear here."],
+  rejected: ["Nothing rejected", "Invoices you send back appear here. They are not counted as spend."],
 };
 
 /** Invoices by stage: not received, to approve, to pay, paid. */
 export function Invoices({ range, propertyId }: { range: Range; propertyId: string }) {
-  const s = useDemo();
+  const s = useWorkspace();
   const actions = useActions();
+  const canSpend = useCan("spend");
   const [stage, setStage] = useState<Stage>("approve");
   const [all, setAll] = useState(false);
   const mine = (x: { propertyId: string }) => !propertyId || x.propertyId === propertyId;
@@ -35,6 +37,7 @@ export function Invoices({ range, propertyId }: { range: Range; propertyId: stri
     approve: invoices.filter((i) => invoiceStage(i) === "To approve"),
     pay: invoices.filter((i) => invoiceStage(i) === "To pay").sort((a, b) => a.dueAt.localeCompare(b.dueAt)),
     paid: invoices.filter((i) => i.paidAt && inRange(i.receivedAt, range, s.now)).sort((a, b) => b.paidAt!.localeCompare(a.paidAt!)),
+    rejected: s.rejectedInvoices.filter(mine).reverse(),
   };
   const list = stage === "waiting" ? [] : lists[stage];
   const rows = all ? list : list.slice(0, 8);
@@ -43,7 +46,7 @@ export function Invoices({ range, propertyId }: { range: Range; propertyId: stri
   return (
     <div className="space-y-5">
       <Panel className="overflow-hidden">
-        <PanelHeader title="Invoices" description={stage === "waiting" ? "Repairs that are finished, with no invoice yet" : stage === "paid" ? `${money(sum(list))} paid, for invoices received in ${RANGE_LABEL[range]}` : `${money(sum(list))} in total`} />
+        <PanelHeader title="Invoices" description={stage === "waiting" ? "Repairs that are finished, with no invoice yet" : stage === "paid" ? `${money(sum(list))} paid, for invoices received in ${RANGE_LABEL[range]}` : stage === "pay" ? `${money(totalOwed(list))} left to pay` : `${money(sum(list))} in total`} />
         <div className="scroll-slim overflow-x-auto px-4 pb-3 sm:px-5">
           <Segmented
             label="Invoice stage"
@@ -57,6 +60,7 @@ export function Invoices({ range, propertyId }: { range: Range; propertyId: stri
               { value: "approve", label: `To approve ${lists.approve.length}` },
               { value: "pay", label: `To pay ${lists.pay.length}` },
               { value: "paid", label: `Paid ${lists.paid.length}` },
+              ...(lists.rejected.length ? [{ value: "rejected" as const, label: `Rejected ${lists.rejected.length}` }] : []),
             ]}
           />
         </div>
@@ -82,9 +86,9 @@ export function Invoices({ range, propertyId }: { range: Range; propertyId: stri
               <tr>
                 <Th>Invoice</Th>
                 <Th className="hidden lg:table-cell">Contractor</Th>
-                <Th className="hidden sm:table-cell">{stage === "paid" ? "Paid" : "Due"}</Th>
+                <Th className="hidden sm:table-cell">{stage === "paid" ? "Paid" : stage === "rejected" ? "Rejected" : "Due"}</Th>
                 <Th className="text-right">Amount</Th>
-                {stage === "paid" ? null : (
+                {!canSpend || (stage !== "approve" && stage !== "pay") ? null : (
                   <Th>
                     <span className="sr-only">Action</span>
                   </Th>
@@ -94,24 +98,27 @@ export function Invoices({ range, propertyId }: { range: Range; propertyId: stri
             <Tbody>
               {rows.map((i) => {
                 const late = daysOverdue(i, s.now);
-                const when = i.paidAt ? `Paid ${formatDate(i.paidAt)}` : late ? <Badge tone="danger">{plural(late, "day")} overdue</Badge> : `Due ${formatShort(i.dueAt)}`;
+                const when = i.rejectedAt ? `Rejected ${formatShort(i.rejectedAt)}` : i.paidAt ? `Paid ${formatDate(i.paidAt)}` : late ? <Badge tone="danger">{plural(late, "day")} overdue</Badge> : `Due ${formatShort(i.dueAt)}`;
                 return (
                   <tr key={i.id}>
                     <Td>
-                      <Link href={`/app/maintenance/${i.caseId}`} className="font-medium text-ink hover:text-accent hover:underline">
+                      <Link href={`/app/finance/invoices/${i.id}`} className="font-medium text-ink hover:text-accent hover:underline">
                         {i.description}
                       </Link>
                       <span className="block text-[13px] text-muted">
-                        <span className="tabular-nums">{i.id}</span>, {propertyOf(s, i.propertyId)?.address}
+                        <span className="tabular-nums">{i.number}</span>, {propertyOf(s, i.propertyId)?.address}
                       </span>
                       <span className="mt-1 block text-[13px] sm:hidden">{when}</span>
                     </Td>
                     <Td className="hidden lg:table-cell">{contractorOf(s, i.contractorId)?.company ?? "Not recorded"}</Td>
                     <Td className="hidden whitespace-nowrap sm:table-cell">{when}</Td>
-                    <Td className="text-right font-medium text-ink tabular-nums">{money(i.amount)}</Td>
-                    {stage === "paid" ? null : (
+                    <Td className="text-right font-medium text-ink tabular-nums">
+                      {money(stage === "pay" ? owed(i) : i.amount)}
+                      {stage === "pay" && i.paidAmount ? <span className="block text-[13px] font-normal text-muted">of {money(i.amount)}</span> : null}
+                    </Td>
+                    {!canSpend || (stage !== "approve" && stage !== "pay") ? null : (
                       <Td className="w-28 text-right">
-                        <Button size="sm" onClick={() => (stage === "approve" ? actions.approveInvoice(i.id) : actions.payInvoice(i.id))} aria-label={stage === "approve" ? `Approve ${i.id}` : `Mark ${i.id} as paid`}>
+                        <Button size="sm" onClick={() => void (stage === "approve" ? actions.approveInvoice(i.id) : actions.payInvoice(i.id))} aria-label={stage === "approve" ? `Approve ${i.number}` : `Mark ${i.number} as paid`}>
                           {stage === "approve" ? "Approve" : "Mark paid"}
                         </Button>
                       </Td>

@@ -6,14 +6,14 @@ import { PropertyArt } from "@/components/brand/property-art";
 import { Button } from "@/components/ui/button";
 import { FilterSelect, Segmented } from "@/components/ui/form";
 import { EmptyState, PageHeader, Panel, PanelLink, Stat, StatStrip } from "@/components/ui/panel";
-import { useDemo } from "@/lib/demo-context";
+import { useWorkspace } from "@/lib/workspace";
 import { plural } from "@/lib/format";
 import { FINDING_KINDS, findings, isReviewed } from "@/lib/intelligence";
-import { FindingCard, SimulatedNote } from "./finding-card";
+import { FindingCard, RulesNote } from "./finding-card";
 
 /** Patterns across the whole portfolio, grouped by property. */
 export function IntelligenceView() {
-  const s = useDemo();
+  const s = useWorkspace();
   const [kind, setKind] = useState("");
   const [propertyId, setPropertyId] = useState("");
   const [scope, setScope] = useState<"open" | "reviewed">("open");
@@ -34,7 +34,7 @@ export function IntelligenceView() {
   return (
     <>
       <PageHeader title="Property intelligence" description="Patterns in your maintenance records that may deserve a closer look." />
-      <SimulatedNote />
+      <RulesNote />
       <StatStrip className="mt-5 grid-cols-2 lg:grid-cols-4">
         <Stat label="Patterns to review" value={todo.length} detail={`${all.length - todo.length} reviewed`} />
         <Stat label="Clear patterns" value={todo.filter((f) => f.strong).length} detail="Stronger evidence in the records" />

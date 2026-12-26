@@ -1,11 +1,11 @@
 import { daysBetween, formatMonth, formatMonthYear, formatShort, formatWeekday, isoDate, monthKey } from "./format";
-import type { Availability, CaseStatus, Contractor, DemoState, DocumentStatus, Invoice, InvoiceStage, MaintenanceCase, Property, PropertyDocument } from "./types";
+import type { Availability, CaseStatus, Contractor, Workspace, DocumentStatus, Invoice, InvoiceStage, MaintenanceCase, Property, PropertyDocument } from "./types";
 
 export const isOpen = (c: MaintenanceCase) => c.status !== "Completed";
-export const openCases = (s: DemoState) => s.cases.filter(isOpen);
+export const openCases = (s: Workspace) => s.cases.filter(isOpen);
 
-export const propertyOf = (s: DemoState, id: string) => s.properties.find((p) => p.id === id);
-export const contractorOf = (s: DemoState, id?: string) => s.contractors.find((c) => c.id === id);
+export const propertyOf = (s: Workspace, id: string) => s.properties.find((p) => p.id === id);
+export const contractorOf = (s: Workspace, id?: string) => s.contractors.find((c) => c.id === id);
 export const fullAddress = (p?: Property) => (p ? `${p.address}, ${p.city}` : "Unknown property");
 
 const PRIORITY_RANK = { Urgent: 0, High: 1, Medium: 2, Low: 3 };
@@ -14,20 +14,26 @@ export const byPriority = (a: MaintenanceCase, b: MaintenanceCase) =>
 export const byNewest = (a: MaintenanceCase, b: MaintenanceCase) => b.reportedAt.localeCompare(a.reportedAt);
 
 /* Money. Spend always means invoices, counted on the day each one was received. */
-export const sum = (list: { amount: number }[]) => list.reduce((t, i) => t + i.amount, 0);
+export const sum = (list: { amount: number }[]) => Math.round(list.reduce((t, i) => t + i.amount, 0) * 100) / 100;
 
-export const invoicesFor = (s: DemoState, caseId: string) => s.invoices.filter((i) => i.caseId === caseId);
+export const invoicesFor = (s: Workspace, caseId: string) => s.invoices.filter((i) => i.caseId === caseId);
 export const invoiceStage = (i: Invoice): InvoiceStage => (i.paidAt ? "Paid" : i.approvedAt ? "To pay" : "To approve");
+/** What is still to pay, after any part payments. */
+export const owed = (i: Invoice) => Math.round((i.amount - i.paidAmount) * 100) / 100;
+export const totalOwed = (list: Invoice[]) => Math.round(list.reduce((t, i) => t + owed(i), 0) * 100) / 100;
 export const daysOverdue = (i: Invoice, now: string) => (i.paidAt ? 0 : Math.max(0, daysBetween(i.dueAt, now)));
 
+/** The status to show people. Overdue is worked out, so it is never out of date. */
+export const invoiceState = (i: Invoice, now: string) => (i.status !== "Rejected" && daysOverdue(i, now) ? "Overdue" : i.status);
+
 /** What a case has cost. Undefined until an invoice arrives. */
-export function caseCost(s: DemoState, c: MaintenanceCase) {
+export function caseCost(s: Workspace, c: MaintenanceCase) {
   const list = invoicesFor(s, c.id);
   return list.length ? sum(list) : c.noCharge ? 0 : undefined;
 }
 
 export type PaymentStage = "Awaiting invoice" | "Invoice to approve" | "Invoice to pay" | "Paid" | "No charge";
-export function paymentStage(s: DemoState, c: MaintenanceCase): PaymentStage | undefined {
+export function paymentStage(s: Workspace, c: MaintenanceCase): PaymentStage | undefined {
   const list = invoicesFor(s, c.id);
   if (!list.length) return isOpen(c) ? undefined : c.noCharge ? "No charge" : "Awaiting invoice";
   if (list.some((i) => !i.approvedAt)) return "Invoice to approve";
@@ -35,7 +41,7 @@ export function paymentStage(s: DemoState, c: MaintenanceCase): PaymentStage | u
 }
 
 /** Approved quotations whose invoice has not arrived. */
-export const committed = (s: DemoState) =>
+export const committed = (s: Workspace) =>
   s.cases.flatMap((item) => {
     const quote = item.quotes.find((q) => q.status === "Approved");
     if (!quote || item.noCharge || invoicesFor(s, item.id).some((i) => i.receivedAt >= quote.receivedAt)) return [];
@@ -88,14 +94,14 @@ export function lastMonths(count: number, now: string) {
 }
 
 /** Months from the earliest record up to this one. */
-export function allMonths(s: DemoState) {
+export function allMonths(s: Workspace) {
   const first = monthKey(s.properties.reduce((min, p) => (p.managedSince < min ? p.managedSince : min), s.now));
   const [y, m] = isoDate(s.now).split("-").map(Number);
   const [fy, fm] = first.split("-").map(Number);
   return lastMonths((y - fy) * 12 + (m - fm) + 1, s.now);
 }
 
-export function monthsForRange(range: Range, s: DemoState) {
+export function monthsForRange(range: Range, s: Workspace) {
   if (range === "all") return allMonths(s);
   if (range !== "tax") return lastMonths(range === "6m" ? 6 : 12, s.now);
   const start = taxYearStart(s.now).slice(0, 7);
@@ -103,7 +109,7 @@ export function monthsForRange(range: Range, s: DemoState) {
 }
 
 /** Tax years with records, newest first. */
-export function taxYears(s: DemoState) {
+export function taxYears(s: Workspace) {
   const first = isoDate(s.properties.reduce((min, p) => (p.managedSince < min ? p.managedSince : min), s.now));
   const out: { label: string; from: string; to: string; partial?: string }[] = [];
   for (let from = taxYearStart(s.now); ; from = shiftMonths(from, -12)) {
@@ -124,7 +130,7 @@ export function taxYears(s: DemoState) {
  * A repair counts as a repeat when the same property had another job in the same category in the 12 months before it.
  * General repairs are left out because they are usually unrelated. Inspections opened from a finding do not count.
  */
-export function repeatGroups(s: DemoState) {
+export function repeatGroups(s: Workspace) {
   const groups = new Map<string, MaintenanceCase[]>();
   for (const c of [...s.cases].sort((a, b) => a.reportedAt.localeCompare(b.reportedAt))) {
     if (c.category === "General repairs" || c.fromFinding || c.renews) continue;
@@ -159,13 +165,13 @@ export function documentStatus(doc: PropertyDocument, now: string, all: Property
   return left < 0 ? "Expired" : left <= 60 ? "Expiring soon" : "Current";
 }
 
-export const jobsFor = (s: DemoState, c: Contractor) => {
+export const jobsFor = (s: Workspace, c: Contractor) => {
   const all = s.cases.filter((k) => k.contractorId === c.id);
   return { active: all.filter(isOpen), completed: all.filter((k) => !isOpen(k)) };
 };
 
 /** Booked visits from today on, soonest first. */
-export function upcomingVisits(s: DemoState) {
+export function upcomingVisits(s: Workspace) {
   const today = isoDate(s.now);
   return s.cases
     .flatMap((item) => item.visits.filter((v) => v.state === "Booked" && isoDate(v.date) >= today).map((visit) => ({ item, visit })))
@@ -181,10 +187,10 @@ export interface KeyDate {
 }
 
 /** Every date that matters for a property, gathered from its other records. */
-export function keyDates(s: DemoState, p: Property): KeyDate[] {
+export function keyDates(s: Workspace, p: Property): KeyDate[] {
   const out: KeyDate[] = p.dates.map((d) => ({ ...d, source: "Added by you" }));
   if (p.boilerServiceDue) out.push({ id: "boiler", label: "Boiler service due", date: p.boilerServiceDue, source: "Servicing" });
-  if (p.tenancyEnd) out.push({ id: "end", label: `${p.tenantName} moves out`, date: p.tenancyEnd, source: "Tenancy" });
+  if (p.tenancyEnd) out.push({ id: "end", label: p.tenantName ? `${p.tenantName} moves out` : "Tenancy ends", date: p.tenancyEnd, source: "Tenancy" });
   else if (p.tenancyStart) {
     let next = isoDate(p.tenancyStart);
     while (next < isoDate(s.now)) next = shiftMonths(next, 12);

@@ -2,20 +2,21 @@
 
 import clsx from "clsx";
 import {
-  ArrowLeft, Bath, BedDouble, Camera, CheckCircle2, CookingPot, DoorOpen, Droplets, Flame, Hammer, Home, House, KeyRound, Phone, Plug, Sofa, Trees, Triangle, Wind, X, type LucideIcon,
+  ArrowLeft, Bath, BedDouble, Camera, CheckCircle2, CookingPot, DoorOpen, Droplets, Flame, Hammer, House, KeyRound, Phone, Plug, Sofa, Trees, Triangle, Wind, X, type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Field, Textarea } from "@/components/ui/form";
-import { EmptyState, Panel } from "@/components/ui/panel";
+import { Panel } from "@/components/ui/panel";
 import { AvailabilityPicker, hasTimes, NO_TIMES } from "@/features/maintenance/availability-picker";
-import { useActions } from "@/lib/demo-context";
-import { readPhoto } from "@/lib/photo";
+import { MAX_MB, PHOTO_TYPES, useUpload } from "@/lib/upload";
+import { useBusy } from "@/lib/use-busy";
 import { describeAvailability } from "@/lib/selectors";
 import { analyseReport, makeTitle } from "@/lib/triage";
-import type { Area, Availability, Category, Photo } from "@/lib/types";
-import { useTenantHome } from "./tenant-shell";
+import type { Area, Availability, Category } from "@/lib/types";
+import { useTenant } from "./tenant-context";
 
 const KINDS: { value: Category; label: string; icon: LucideIcon }[] = [
   { value: "Plumbing", label: "Water or drains", icon: Droplets },
@@ -37,6 +38,14 @@ const PLACES: { value: Area; label: string; icon: LucideIcon }[] = [
   { value: "Whole home", label: "Whole home", icon: House },
 ];
 const MAX_PHOTOS = 4;
+
+/** A photo chosen on this phone. It is sent once the report itself has been saved. */
+interface Shot {
+  id: string;
+  name: string;
+  url: string;
+  file: File;
+}
 const STEPS = ["The problem", "Where it is", "When we can visit", "Check and send"] as const;
 
 function Tiles<T extends string>({ name, legend, value, options, onChange, error }: { name: string; legend: string; value?: T; options: { value: T; label: string; icon: LucideIcon }[]; onChange: (v: T) => void; error?: string }) {
@@ -68,16 +77,19 @@ function Tiles<T extends string>({ name, legend, value, options, onChange, error
 }
 
 export function ReportForm() {
-  const home = useTenantHome();
-  const actions = useActions();
+  const { s, homeId, act } = useTenant();
+  const upload = useUpload();
+  const [busy, run] = useBusy();
+  const router = useRouter();
   const [step, setStep] = useState(0);
   const [category, setCategory] = useState<Category>();
   const [description, setDescription] = useState("");
   const [pickedArea, setArea] = useState<Area>();
-  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [photos, setPhotos] = useState<Shot[]>([]);
   const [times, setTimes] = useState<Availability>(NO_TIMES);
   const [tried, setTried] = useState(false);
   const [doneId, setDoneId] = useState<string>();
+  const [missed, setMissed] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
 
@@ -87,14 +99,6 @@ export function ReportForm() {
     window.scrollTo({ top: 0, behavior: "instant" });
     heading.current?.focus({ preventScroll: true });
   }, [step, doneId]);
-
-  if (!home) {
-    return (
-      <Panel>
-        <EmptyState icon={Home} title="No tenants yet" body="Add a tenant to a property in the landlord view first." />
-      </Panel>
-    );
-  }
 
   const text = description.trim();
   const triage = analyseReport(text);
@@ -111,10 +115,17 @@ export function ReportForm() {
   const next = () => {
     if ((step === 0 && (!category || short)) || (step === 1 && !area)) return setTried(true);
     if (step < 3) return goTo(step + 1);
-    moved.current = true;
-    setDoneId(
-      actions.addCase({ title: makeTitle(text), description: text, propertyId: home.id, category: category!, area: area!, priority: triage.priority, reportedBy: "tenant", availability, photos }),
-    );
+    void run(async () => {
+      const result = await act("report", { title: makeTitle(text), description: text, category: category!, area: area!, priority: triage.priority, availability });
+      if (!result) return;
+      const made = result.data as { id: string; key: string };
+      let lost = 0;
+      for (const p of photos) if (!(await upload(p.file, { purpose: "tenant_photo", home: homeId, case: made.key }))) lost++;
+      setMissed(lost);
+      moved.current = true;
+      setDoneId(made.id);
+      router.refresh();
+    });
   };
 
   if (doneId) {
@@ -129,6 +140,7 @@ export function ReportForm() {
             Your landlord can see it now. Your reference is <span className="font-semibold text-ink">{doneId}</span>.
           </p>
         </div>
+        {missed ? <p className="mt-4 rounded-lg bg-warn-tint px-4 py-3 text-[15px] text-ink">{missed === 1 ? "One photo" : `${missed} photos`} could not be sent. Your report has arrived without {missed === 1 ? "it" : "them"}.</p> : null}
         {triage.emergencyNote ? <Emergency text={triage.emergencyNote} /> : null}
         <Panel className="mt-6 p-4 sm:p-5">
           <h2 className="text-base font-semibold">What happens next</h2>
@@ -149,13 +161,6 @@ export function ReportForm() {
             Back to my home
           </ButtonLink>
         </div>
-        <p className="mt-6 text-center text-[13px] text-muted">
-          Demo tip: see it arrive in the{" "}
-          <Link href={`/app/maintenance/${doneId}`} className="font-medium text-accent underline">
-            landlord&apos;s view
-          </Link>
-          .
-        </p>
       </div>
     );
   }
@@ -215,7 +220,7 @@ export function ReportForm() {
         {step === 2 ? (
           <>
             <p className="mb-4 text-[15px]">Pick every time that could work. Your landlord will confirm one with you.</p>
-            <AvailabilityPicker value={times} onChange={setTimes} />
+            <AvailabilityPicker now={s.now} value={times} onChange={setTimes} />
           </>
         ) : null}
 
@@ -247,8 +252,8 @@ export function ReportForm() {
         ) : null}
 
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface px-4 py-3 sm:static sm:mt-7 sm:border-0 sm:bg-transparent sm:p-0">
-          <Button type="submit" variant="primary" size="lg" className="w-full">
-            {step === 3 ? "Send report" : step === 2 && !hasTimes(times) ? "Skip for now" : "Continue"}
+          <Button type="submit" variant="primary" size="lg" className="w-full" disabled={busy}>
+            {busy ? "Sending" : step === 3 ? "Send report" : step === 2 && !hasTimes(times) ? "Skip for now" : "Continue"}
           </Button>
         </div>
       </form>
@@ -275,14 +280,14 @@ const Answer = ({ label, onEdit, children }: { label: string; onEdit: () => void
   </div>
 );
 
-function Photos({ photos, onChange }: { photos: Photo[]; onChange: Dispatch<SetStateAction<Photo[]>> }) {
+function Photos({ photos, onChange }: { photos: Shot[]; onChange: Dispatch<SetStateAction<Shot[]>> }) {
   const [error, setError] = useState("");
   const file = useRef<HTMLInputElement>(null);
-  const add = async (list: FileList | null) => {
-    const files = [...(list ?? [])].filter((f) => /^image\/(?!svg)/.test(f.type));
+  const add = (list: File[]) => {
+    const files = list.filter((f) => /^image\/(?!svg)/.test(f.type) && f.size <= MAX_MB * 1024 * 1024);
     const room = MAX_PHOTOS - photos.length;
-    setError((list?.length ?? 0) > files.length ? "Only photos can be added here." : files.length > room ? `You can add up to ${MAX_PHOTOS} photos.` : "");
-    const added = await Promise.all(files.slice(0, room).map(async (f, i) => ({ id: `${Date.now()}-${i}-${f.name}`, name: f.name, url: await readPhoto(f) })));
+    setError(list.length > files.length ? `Only photos up to ${MAX_MB} MB can be added here.` : files.length > room ? `You can add up to ${MAX_PHOTOS} photos.` : "");
+    const added = files.slice(0, room).map((file, i) => ({ id: `${Date.now()}-${i}-${file.name}`, name: file.name, url: URL.createObjectURL(file), file }));
     onChange((now) => [...now, ...added].slice(0, MAX_PHOTOS));
   };
   return (
@@ -301,6 +306,7 @@ function Photos({ photos, onChange }: { photos: Photo[]; onChange: Dispatch<SetS
               aria-label={`Remove ${p.name}`}
               className="absolute -top-2 -right-2 flex size-8 items-center justify-center rounded-full border border-line bg-surface text-ink shadow-raise"
               onClick={() => {
+                URL.revokeObjectURL(p.url);
                 onChange(photos.filter((x) => x.id !== p.id));
                 setError("");
               }}
@@ -323,16 +329,15 @@ function Photos({ photos, onChange }: { photos: Photo[]; onChange: Dispatch<SetS
       <input
         ref={file}
         type="file"
-        accept="image/*"
+        accept={PHOTO_TYPES}
         multiple
         hidden
         aria-label="Add photos"
         onChange={(e) => {
           // Read the list before clearing the input, which empties it.
-          const chosen = new DataTransfer();
-          for (const f of e.target.files ?? []) chosen.items.add(f);
+          const chosen = [...(e.target.files ?? [])];
           e.target.value = "";
-          void add(chosen.files);
+          add(chosen);
         }}
       />
       <p role="alert" className="mt-1.5 text-sm text-danger empty:hidden">

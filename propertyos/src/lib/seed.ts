@@ -1,20 +1,22 @@
 import { addDays, isoDate } from "./format";
 import { HISTORY } from "./seed-history";
 import {
-  LANDLORD,
   type Contractor,
-  type DemoState,
   type DocumentCategory,
   type Invoice,
   type MaintenanceCase,
   type Notification,
   type Property,
   type PropertyDocument,
+  type Workspace,
 } from "./types";
 import * as flow from "./workflow";
 
+/** The records that make up the sample portfolio. */
+export type Sample = Pick<Workspace, "now" | "properties" | "contractors" | "cases" | "invoices" | "rejectedInvoices" | "documents" | "notifications" | "reviewedFindings">;
+
 /**
- * Fictional demonstration data. Phone numbers use the ranges Ofcom reserves for drama,
+ * Fictional sample data, for "Add sample data" and the pictures on the public site. Phone numbers use the ranges Ofcom reserves for drama,
  * and email addresses use the reserved .example domain.
  */
 
@@ -30,7 +32,7 @@ const RECORDS: Record<string, { months: number; boiler?: number; occupants?: num
   p8: { months: 21, boiler: 118 },
 };
 
-const properties: Omit<Property, "managedSince" | "dates">[] = [
+const properties: Omit<Property, "managedSince" | "dates" | "tenants" | "photos">[] = [
   { id: "p1", address: "24 Victoria Road", city: "Manchester", postcode: "M14", type: "Terraced house", bedrooms: 3, bathrooms: 1, rent: 1250, tenancy: "Let", tenantName: "Amelia Hart", tenantEmail: "amelia.hart@mail.example", tenantPhone: "07700 900142" },
   { id: "p2", address: "8 Park Avenue", city: "Leeds", postcode: "LS8", type: "Semi-detached house", bedrooms: 3, bathrooms: 1, rent: 1195, tenancy: "Let", tenantName: "Daniel Okafor", tenantEmail: "d.okafor@mail.example", tenantPhone: "07700 900318" },
   { id: "p3", address: "16 Station Road", city: "Preston", postcode: "PR1", type: "Terraced house", bedrooms: 2, bathrooms: 1, rent: 795, tenancy: "Let", tenantName: "Sofia Marsh", tenantEmail: "sofia.marsh@mail.example", tenantPhone: "07700 900457" },
@@ -41,7 +43,7 @@ const properties: Omit<Property, "managedSince" | "dates">[] = [
   { id: "p8", address: "19 Beech Grove", city: "Chester", postcode: "CH2", type: "Bungalow", bedrooms: 2, bathrooms: 1, rent: 980, tenancy: "Vacant" },
 ];
 
-const contractors: Contractor[] = [
+const contractors: Contractor[] = ([
   { id: "c1", name: "Martin Hale", company: "Halewright Plumbing", trade: "Plumber", phone: "0161 496 0127", email: "martin@halewright.example", area: "Greater Manchester", status: "Available" },
   { id: "c2", name: "Rukhsana Iqbal", company: "Brightmoor Electrical", trade: "Electrician", phone: "0113 496 0184", email: "rukhsana@brightmoor.example", area: "Leeds and West Yorkshire", status: "Available" },
   { id: "c3", name: "Owen Pritchard", company: "Pritchard Heating Works", trade: "Heating engineer", phone: "0113 496 0239", email: "owen@pritchardheating.example", area: "Leeds, Sheffield and York", status: "Busy" },
@@ -51,11 +53,14 @@ const contractors: Contractor[] = [
   { id: "c7", name: "Aaron Fletcher", company: "Fletcher & Dunne Electrical", trade: "Electrician", phone: "0151 496 0673", email: "aaron@fletcherdunne.example", area: "Merseyside and Cheshire", status: "Available" },
   { id: "c8", name: "Joanna Byrne", company: "Byrne Drainage and Plumbing", trade: "Plumber", phone: "0114 496 0789", email: "joanna@byrnedrainage.example", area: "Yorkshire", status: "Not taking work" },
   { id: "c9", name: "Nathan Osei", company: "Osei Gas & Heating", trade: "Heating engineer", phone: "0161 496 0846", email: "nathan@oseiheating.example", area: "Greater Manchester and Preston", status: "Available" },
-];
+] as Omit<Contractor, "access">[]).map((c) => ({ ...c, access: "none" }));
+
+/** The made-up landlord in the sample portfolio. */
+export const LANDLORD = { name: "Rebecca Lawson", company: "Lawson Lettings" };
 
 const BUFFER_MINUTES = 20;
 
-export function buildSeed(now: string): DemoState {
+export function buildSeed(now: string): Sample {
   const [year, month, today] = isoDate(now).split("-").map(Number);
 
   /** A time on a given day, `monthsAgo` before this month. Days in this month never pass today. */
@@ -89,7 +94,7 @@ export function buildSeed(now: string): DemoState {
   const props: Property[] = properties.map((p) => {
     const r = RECORDS[p.id];
     const managedSince = inMonth(r.months, 1);
-    const base = { ...p, managedSince, dates: [], notNeeded: r.notNeeded, boilerServiceDue: r.boiler ? day(r.boiler, 12) : undefined };
+    const base = { ...p, managedSince, dates: [], photos: [], tenants: p.tenantName ? [{ id: `t-${p.id}`, name: p.tenantName, email: p.tenantEmail, phone: p.tenantPhone, access: "none" as const }] : [], notNeeded: r.notNeeded, boilerServiceDue: r.boiler ? day(r.boiler, 12) : undefined };
     if (p.tenancy === "Vacant") return base;
     return {
       ...base,
@@ -110,19 +115,19 @@ export function buildSeed(now: string): DemoState {
 
   const open = (c: Pick<MaintenanceCase, "title" | "description" | "propertyId" | "category" | "area" | "priority"> & Partial<MaintenanceCase>, at: string) => {
     const reportedBy = c.reportedBy ?? (tenantOf(c.propertyId) === LANDLORD.name ? "landlord" : "tenant");
-    return flow.opened({ photos: [], ...c, id: `PM-${caseNumber++}`, reportedBy, reportedAt: at }, { at, by: reportedBy === "tenant" ? tenantOf(c.propertyId) : LANDLORD.name });
+    return flow.opened({ photos: [], ...c, id: `PM-${caseNumber}`, key: `case-${caseNumber++}`, reportedBy, reportedAt: at }, { at, by: reportedBy === "tenant" ? tenantOf(c.propertyId) : LANDLORD.name });
   };
 
   /** Adds the invoice to the ledger and its steps to the case history. */
   const bill = (c: MaintenanceCase, amount: number, receivedAt: string, approvedAt?: string, paidAt?: string, terms = 30) => {
     const id = `INV-${invoiceNumber++}`;
     invoices.push({
-      id, caseId: c.id, propertyId: c.propertyId, contractorId: c.contractorId, category: c.category, description: c.title, amount,
+      id, number: id, status: paidAt ? "Paid" : approvedAt ? "Approved" : "Awaiting approval", vat: 0, paidAmount: paidAt ? amount : 0, caseId: c.id, propertyId: c.propertyId, contractorId: c.contractorId, category: c.category, description: c.title, amount,
       receivedAt, dueAt: addDays(receivedAt, terms), approvedAt, paidAt,
     });
-    let next = flow.invoiceReceived(c, { at: receivedAt, by: firm(c.contractorId!).company }, { id, amount });
-    if (approvedAt) next = flow.invoiceApproved(next, me(approvedAt), { id });
-    if (paidAt) next = flow.invoicePaid(next, me(paidAt), { id });
+    let next = flow.invoiceReceived(c, { at: receivedAt, by: firm(c.contractorId!).company }, { number: id, amount, contractorId: c.contractorId });
+    if (approvedAt) next = flow.invoiceApproved(next, me(approvedAt), { number: id, amount });
+    if (paidAt) next = flow.invoicePaid(next, me(paidAt), { number: id, amount });
     return next;
   };
 
@@ -293,7 +298,7 @@ export function buildSeed(now: string): DemoState {
   const doc = (
     n: number, name: string, propertyId: string, category: DocumentCategory, uploadedDaysAgo: number, sizeKb: number, expiresIn?: number,
   ): PropertyDocument => ({
-    id: `d${n}`, name, propertyId, category, sizeKb,
+    id: `d${n}`, name, propertyId, category, sizeKb, sharedWithTenant: false, sharedWithContractors: false,
     uploadedAt: day(-uploadedDaysAgo, 11),
     expiresAt: expiresIn === undefined ? undefined : day(expiresIn, 12),
   });
@@ -349,5 +354,5 @@ export function buildSeed(now: string): DemoState {
     note(5, "invoice", "Invoice is overdue", `${late.description}, £${late.amount}`, ago(5, 8), "/app/finance", true),
   ].sort((a, b) => b.at.localeCompare(a.at));
 
-  return { now, properties: props, contractors, cases, invoices, documents, notifications, reviewedFindings: [] };
+  return { now, properties: props, contractors, cases, invoices, rejectedInvoices: [], documents, notifications, reviewedFindings: [] };
 }

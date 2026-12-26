@@ -4,13 +4,13 @@ import { ArrowLeft, FileQuestion, Pencil, Plus } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { PropertyArt } from "@/components/brand/property-art";
+import { PropertyPicture } from "@/components/brand/property-picture";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState, Panel, Stat, StatStrip } from "@/components/ui/panel";
 import { TenancyBadge } from "@/components/ui/status";
 import { Tabs } from "@/components/ui/tabs";
 import { CaseFormModal } from "@/features/maintenance/case-form";
-import { useDemo } from "@/lib/demo-context";
+import { useCan, useWorkspace } from "@/lib/workspace";
 import { formatMonthYear, money, plural, relativeDay } from "@/lib/format";
 import { findings, isReviewed } from "@/lib/intelligence";
 import { inRange, isOpen, sum, upcomingVisits } from "@/lib/selectors";
@@ -23,8 +23,10 @@ export type PropertyTab = (typeof TABS)[number];
 
 export function PropertyDetail() {
   const { id } = useParams<{ id: string }>();
-  const s = useDemo();
+  const s = useWorkspace();
   const router = useRouter();
+  const canManage = useCan("manage");
+  const canWork = useCan("work");
   const wanted = useSearchParams().get("tab");
   const tab = TABS.find((t) => t === wanted) ?? "overview";
   const p = s.properties.find((x) => x.id === id);
@@ -33,7 +35,7 @@ export function PropertyDetail() {
   if (!p) {
     return (
       <Panel>
-        <EmptyState icon={FileQuestion} title="This property is not in the demo data" body="Properties you add are cleared when the demo is reset." action={<ButtonLink href="/app/properties">All properties</ButtonLink>} />
+        <EmptyState icon={FileQuestion} title="We can't find that property" body="It may have been deleted, or it belongs to another account." action={<ButtonLink href="/app/properties">All properties</ButtonLink>} />
       </Panel>
     );
   }
@@ -54,7 +56,7 @@ export function PropertyDetail() {
       </Link>
       <Panel className="overflow-hidden">
         <div className="grid md:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
-          <PropertyArt type={p.type} seed={p.id} className="h-36 w-full md:h-full" />
+          <PropertyPicture property={p} className="h-36 w-full md:h-full" />
           <div className="p-4 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
@@ -67,14 +69,18 @@ export function PropertyDetail() {
                 </p>
               </div>
               <div className="flex gap-2">
-                <Button onClick={() => setModal("edit")}>
-                  <Pencil className="size-4" aria-hidden />
-                  Edit
-                </Button>
-                <Button variant="primary" onClick={() => setModal("case")}>
-                  <Plus className="size-4" aria-hidden />
-                  New case
-                </Button>
+                {canManage ? (
+                  <Button onClick={() => setModal("edit")}>
+                    <Pencil className="size-4" aria-hidden />
+                    Edit
+                  </Button>
+                ) : null}
+                {canWork ? (
+                  <Button variant="primary" onClick={() => setModal("case")}>
+                    <Plus className="size-4" aria-hidden />
+                    New case
+                  </Button>
+                ) : null}
               </div>
             </div>
             <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">

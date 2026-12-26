@@ -190,8 +190,8 @@ function Desk({ step, active, children }: { step: number; active: boolean; child
             <div className="mt-auto pt-6 sm:max-w-xs">
               {children}
               {step === LAST ? (
-                <ButtonLink data-next href="/app" variant="primary" size="lg" className="w-full">
-                  Try it with a full portfolio
+                <ButtonLink data-next href="/register" variant="primary" size="lg" className="w-full">
+                  Start your free trial
                   <ArrowRight className="size-4" aria-hidden />
                 </ButtonLink>
               ) : null}
@@ -230,7 +230,7 @@ function Now({ step }: { step: number }) {
         <p className="mt-5 flex items-center gap-2 text-[13px] text-muted">
           <Sparkles className="size-3.5 text-accent" aria-hidden />
           Suggested, for you to check
-          <Badge>Simulated</Badge>
+          <Badge>Rule based</Badge>
         </p>
         <dl className="mt-3 flex flex-wrap gap-x-10 gap-y-3">
           <Fact label="Urgency">

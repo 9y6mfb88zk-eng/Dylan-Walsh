@@ -1,33 +1,25 @@
 "use client";
 
-import { CalendarDays, ChevronRight, CircleHelp, Home, Plus } from "lucide-react";
+import { CalendarDays, ChevronRight, CircleHelp, Download, FileText, Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { PropertyArt } from "@/components/brand/property-art";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { EmptyState, Panel } from "@/components/ui/panel";
-import { useDemo } from "@/lib/demo-context";
+import { Panel } from "@/components/ui/panel";
 import { formatDate, formatLong, plural, relativeDay } from "@/lib/format";
 import { awaitingFeedback, byNewest, contractorOf, isOpen, tenantStage, TENANT_STAGES, upcomingVisits } from "@/lib/selectors";
-import { LANDLORD, type MaintenanceCase } from "@/lib/types";
+import type { MaintenanceCase } from "@/lib/types";
 import { StageBar } from "./tenant-progress";
-import { useTenantHome } from "./tenant-shell";
+import { useTenant } from "./tenant-context";
 
 export function TenantHome() {
-  const s = useDemo();
-  const home = useTenantHome();
+  const { s } = useTenant();
+  const home = s.property;
   const [allDone, setAllDone] = useState(false);
-  if (!home) {
-    return (
-      <Panel>
-        <EmptyState icon={Home} title="No tenants yet" body="Add a tenant to a property in the landlord view to see their portal." />
-      </Panel>
-    );
-  }
-  const mine = s.cases.filter((c) => c.propertyId === home.id && c.reportedBy === "tenant").sort(byNewest);
+  const mine = [...s.cases].sort(byNewest);
   const open = mine.filter(isOpen);
   const done = mine.filter((c) => !isOpen(c));
-  const visits = upcomingVisits(s).filter((v) => v.item.propertyId === home.id);
+  const visits = upcomingVisits(s);
   const check = done.filter((c) => awaitingFeedback(c, s.now));
 
   return (
@@ -103,17 +95,52 @@ export function TenantHome() {
               <div>
                 <dt className="text-muted">Managed by</dt>
                 <dd className="text-ink">
-                  {LANDLORD.name}, {LANDLORD.company}
+                  {s.landlord}
                 </dd>
               </div>
-              <div className="min-w-0">
-                <dt className="text-muted">Contact</dt>
-                <dd className="truncate text-ink">{LANDLORD.email}</dd>
-              </div>
+              {s.contact.phone || s.contact.email ? (
+                <div className="min-w-0">
+                  <dt className="text-muted">Contact</dt>
+                  <dd className="text-ink">
+                    {s.contact.phone ? (
+                      <a href={`tel:${s.contact.phone.replace(/\s/g, "")}`} className="block text-accent hover:underline">
+                        {s.contact.phone}
+                      </a>
+                    ) : null}
+                    {s.contact.email ? (
+                      <a href={`mailto:${s.contact.email}`} className="block truncate text-accent hover:underline">
+                        {s.contact.email}
+                      </a>
+                    ) : null}
+                  </dd>
+                </div>
+              ) : null}
             </dl>
           </div>
         </Panel>
       </section>
+
+      {s.documents.length ? (
+        <section>
+          <h2 className="mb-2.5 text-base font-semibold">Documents</h2>
+          <Panel className="overflow-hidden">
+            <ul className="divide-y divide-line">
+              {s.documents.map((d) => (
+                <li key={d.id}>
+                  <a href={d.url} download className="flex items-center gap-3 px-4 py-4 hover:bg-canvas focus-visible:-outline-offset-2">
+                    <FileText className="size-5 shrink-0 text-muted" strokeWidth={1.75} aria-hidden />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium text-ink">{d.name}</span>
+                      <span className="block text-sm text-muted">{d.expiresAt ? `${d.category}, valid until ${formatDate(d.expiresAt)}` : d.category}</span>
+                    </span>
+                    <Download className="size-5 shrink-0 text-muted" strokeWidth={1.75} aria-hidden />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        </section>
+      ) : null}
 
       {done.length ? (
         <section>
@@ -131,7 +158,7 @@ export function TenantHome() {
 }
 
 function Reports({ list }: { list: MaintenanceCase[] }) {
-  const { now } = useDemo();
+  const { now } = useTenant().s;
   return (
     <Panel className="overflow-hidden">
       <ul className="divide-y divide-line">

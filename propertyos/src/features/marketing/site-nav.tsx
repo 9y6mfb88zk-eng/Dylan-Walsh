@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Logo } from "@/components/brand/logo";
 import { ButtonLink } from "@/components/ui/button";
-import { SECTIONS } from "./sections";
+import { AUDIENCES, SECTIONS } from "./sections";
 
 export function SiteNav() {
   const [open, setOpen] = useState(false);
@@ -17,17 +17,17 @@ export function SiteNav() {
         </Link>
         <nav aria-label="Site" className="hidden gap-1 md:flex">
           {SECTIONS.map((s) => (
-            <a key={s.href} href={s.href} className="rounded-md px-3 py-2 text-sm font-medium text-navy-200 hover:text-white focus-visible:outline-accent-soft">
+            <Link key={s.href} href={s.href} className="rounded-md px-3 py-2 text-sm font-medium text-navy-200 hover:text-white focus-visible:outline-accent-soft">
               {s.label}
-            </a>
+            </Link>
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-1.5">
-          <Link href="/tenant" className="hidden rounded-md px-3 py-2 text-sm font-medium text-navy-200 hover:text-white focus-visible:outline-accent-soft lg:block">
-            Tenant portal
+          <Link href="/sign-in" className="rounded-md px-3 py-2 text-sm font-medium text-navy-200 hover:text-white focus-visible:outline-accent-soft">
+            Sign in
           </Link>
-          <ButtonLink href="/app" variant="light">
-            Open the demo
+          <ButtonLink href="/register" variant="light" className="max-sm:hidden">
+            Start free trial
           </ButtonLink>
           <button type="button" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} onClick={() => setOpen(!open)} className="-mr-2 flex size-10 items-center justify-center rounded-md md:hidden">
             {open ? <X className="size-5" /> : <Menu className="size-5" />}
@@ -36,7 +36,7 @@ export function SiteNav() {
       </div>
       {open ? (
         <nav aria-label="Site, mobile" className="border-t border-navy-800 px-5 py-2 md:hidden">
-          {[...SECTIONS, { href: "/tenant", label: "Tenant portal" }].map((s) => (
+          {[...SECTIONS, ...AUDIENCES, { href: "/register", label: "Start free trial" }].map((s) => (
             <Link key={s.href} href={s.href} onClick={() => setOpen(false)} className="flex h-12 items-center border-b border-navy-800 text-[15px] font-medium last:border-0">
               {s.label}
             </Link>

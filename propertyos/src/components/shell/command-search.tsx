@@ -5,7 +5,7 @@ import { Building2, CornerDownRight, FileText, HardHat, MessageCircleQuestion, S
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ask, EXAMPLE_QUESTIONS } from "@/lib/ask";
-import { useDemo } from "@/lib/demo-context";
+import { useWorkspace } from "@/lib/workspace";
 import { byNewest, contractorOf, fullAddress, isOpen, propertyOf } from "@/lib/selectors";
 import { NAV } from "./nav";
 
@@ -22,7 +22,7 @@ interface Hit {
 }
 
 export function CommandSearch({ onClose }: { onClose: () => void }) {
-  const s = useDemo();
+  const s = useWorkspace();
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);

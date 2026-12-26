@@ -1,22 +1,19 @@
-"use client";
-
 import clsx from "clsx";
 import { CalendarDays, Search } from "lucide-react";
-import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
 import { Avatar } from "@/components/ui/avatar";
 import { NAV } from "@/components/shell/nav";
 import { Badge } from "@/components/ui/status";
-import { useDemo } from "@/lib/demo-context";
 import { formatDay, formatWeekday, money } from "@/lib/format";
 import { insights } from "@/lib/intelligence";
 import { contractorOf, lastMonths, openCases, spendIn, upcomingVisits } from "@/lib/selectors";
 import { tasks } from "@/lib/tasks";
-import { LANDLORD } from "@/lib/types";
+import { LANDLORD } from "@/lib/seed";
+import { sampleWorkspace } from "./sample";
 
-/** A condensed dashboard drawn from the same demo data as the app. The whole window links to the real one. */
+/** A condensed dashboard drawn from the sample data that new accounts can try. A picture, not a working screen. */
 export function ProductPreview() {
-  const s = useDemo();
+  const s = sampleWorkspace();
   const open = openCases(s);
   const months = lastMonths(6, s.now).map((m) => ({ ...m, spend: spendIn(s.invoices, m.key) }));
   const max = Math.max(...months.map((m) => m.spend), 1);
@@ -26,7 +23,6 @@ export function ProductPreview() {
 
   return (
     <div className="relative overflow-hidden rounded-xl bg-canvas text-left shadow-window ring-1 ring-navy-700">
-      <Link href="/app" className="absolute inset-0 z-10 rounded-xl focus-visible:-outline-offset-4" aria-label="Open the PropertyOS demo dashboard" />
       <div aria-hidden className="flex">
         <div className="hidden w-48 shrink-0 flex-col bg-navy-900 px-3 py-4 md:flex">
           <div className="origin-left scale-85 px-2">
@@ -83,7 +79,7 @@ export function ProductPreview() {
                 {top ? (
                   <div className="rounded-lg border border-line bg-surface px-4 py-3">
                     <p className="flex items-center gap-2 text-[13px] font-semibold text-ink">
-                      AI insight <Badge>Simulated</Badge>
+                      Worth a look <Badge>Rule based</Badge>
                     </p>
                     <p className="mt-1.5 text-[13px] font-medium text-ink">{top.title}</p>
                     <p className="mt-0.5 text-xs leading-snug text-muted">{top.detail}</p>

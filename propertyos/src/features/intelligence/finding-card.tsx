@@ -7,15 +7,15 @@ import { useId, useState } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Badge, StatusLabel } from "@/components/ui/status";
 import { CaseFormModal } from "@/features/maintenance/case-form";
-import { useActions, useDemo } from "@/lib/demo-context";
+import { useActions, useCan, useWorkspace } from "@/lib/workspace";
 import { formatDate, money, plural } from "@/lib/format";
 import { inspectionFor, isReviewed, type Finding } from "@/lib/intelligence";
 import { caseCost, isOpen } from "@/lib/selectors";
 
-export function SimulatedNote() {
+export function RulesNote() {
   return (
     <p className="rounded-lg border border-line bg-surface px-4 py-3 text-sm">
-      <span className="font-semibold text-ink">Simulated insights.</span> These come from fixed rules over fictional demo records, not a live AI. They point out patterns to check. They cannot say what is wrong with a building, and they do not replace a qualified
+      <span className="font-semibold text-ink">Based on your records.</span> These come from fixed rules that count repeat problems, ages and costs. They point out patterns to check. They cannot say what is wrong with a building, and they do not replace a qualified
       professional.
     </p>
   );
@@ -23,8 +23,9 @@ export function SimulatedNote() {
 
 /** One pattern, with the cases behind it and what to do about it. */
 export function FindingCard({ finding: f }: { finding: Finding }) {
-  const s = useDemo();
+  const s = useWorkspace();
   const actions = useActions();
+  const canWork = useCan("work");
   const id = useId();
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -63,14 +64,16 @@ export function FindingCard({ finding: f }: { finding: Finding }) {
               <CircleCheck className="size-4 text-ok-mark" aria-hidden />
               View inspection {inspection.id}
             </ButtonLink>
-          ) : (
+          ) : canWork ? (
             <Button size="sm" onClick={() => setCreating(true)}>
               Request an inspection
             </Button>
-          )}
-          <Button size="sm" onClick={() => actions.toggleFinding(f.id)}>
-            {reviewed ? "Move back to review" : "Mark as reviewed"}
-          </Button>
+          ) : null}
+          {canWork ? (
+            <Button size="sm" onClick={() => void actions.toggleFinding(f.id)}>
+              {reviewed ? "Move back to review" : "Mark as reviewed"}
+            </Button>
+          ) : null}
           <Button size="sm" variant="ghost" className="max-sm:-ml-3" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
             {open ? "Hide" : "Show"} {plural(cases.length, "case")}
             <ChevronDown className={clsx("size-4 transition-transform duration-100", open && "rotate-180")} aria-hidden />

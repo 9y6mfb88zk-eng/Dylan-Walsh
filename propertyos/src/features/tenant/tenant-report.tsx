@@ -10,25 +10,25 @@ import { Textarea } from "@/components/ui/form";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { Modal } from "@/components/ui/modal";
 import { AvailabilityPicker, hasTimes, NO_TIMES } from "@/features/maintenance/availability-picker";
-import { useActions, useDemo } from "@/lib/demo-context";
+import { useBusy } from "@/lib/use-busy";
 import { formatDate, formatLong, formatShort, formatTime } from "@/lib/format";
 import { awaitingFeedback, contractorOf, describeAvailability, isOpen, tenantStage, tenantStageDates, TENANT_NEXT, TENANT_STAGES } from "@/lib/selectors";
 import type { Availability, MaintenanceCase } from "@/lib/types";
 import { bookedVisit } from "@/lib/workflow";
-import { useTenantHome } from "./tenant-shell";
+import { useTenant } from "./tenant-context";
 
 export function TenantReport() {
   const { id } = useParams<{ id: string }>();
-  const s = useDemo();
-  const home = useTenantHome();
-  const actions = useActions();
+  const { s, act } = useTenant();
+  const home = s.property;
+  const [busy, run] = useBusy();
   const [text, setText] = useState("");
-  const item = s.cases.find((c) => c.id === id && c.propertyId === home?.id);
+  const item = s.cases.find((c) => c.id === id);
 
-  if (!item || !home) {
+  if (!item) {
     return (
       <Panel>
-        <EmptyState icon={FileQuestion} title="We can't find that report" body="It may belong to another demo tenant, or it was cleared when the demo was reset." action={<ButtonLink href="/tenant">Back to my home</ButtonLink>} />
+        <EmptyState icon={FileQuestion} title="We can't find that report" body="It may have been removed by your landlord, or the link is out of date." action={<ButtonLink href="/tenant">Back to my home</ButtonLink>} />
       </Panel>
     );
   }
@@ -93,11 +93,24 @@ export function TenantReport() {
             <ul className="mt-3 flex flex-wrap gap-2">
               {item.photos.map((p) => (
                 <li key={p.id}>
-                  {/* eslint-disable-next-line @next/next/no-img-element -- local object URL */}
+                  {/* eslint-disable-next-line @next/next/no-img-element -- private files are served by our own route */}
                   <img src={p.url} alt={p.name} className="size-24 rounded-lg border border-line object-cover" />
                 </li>
               ))}
             </ul>
+          ) : null}
+          {item.completionPhotos.length ? (
+            <>
+              <h3 className="mt-5 text-sm font-semibold">Photos of the finished work</h3>
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {item.completionPhotos.map((p) => (
+                  <li key={p.id}>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- private files are served by our own route */}
+                    <img src={p.url} alt={p.name} className="size-24 rounded-lg border border-line object-cover" />
+                  </li>
+                ))}
+              </ul>
+            </>
           ) : null}
         </Panel>
 
@@ -105,7 +118,7 @@ export function TenantReport() {
           <h2 className="text-base font-semibold">Updates</h2>
           <ul className="mt-3 space-y-4">
             {updates.map((e) => {
-              const mine = e.author === home.tenantName;
+              const mine = e.author === s.me.name || e.author === home.tenantName;
               return (
                 <li key={e.id}>
                   {e.kind === "message" ? (
@@ -132,15 +145,16 @@ export function TenantReport() {
             onSubmit={(e) => {
               e.preventDefault();
               if (!text.trim()) return;
-              actions.addNote(item.id, text.trim(), true, home.tenantName);
-              setText("");
+              void run(async () => {
+                if (await act("message", item.id, text.trim())) setText("");
+              });
             }}
           >
             <label htmlFor="tenant-message" className="mb-1.5 block text-sm font-medium text-ink">
               Send a message
             </label>
-            <Textarea id="tenant-message" className="min-h-20! text-base!" value={text} onChange={(e) => setText(e.target.value)} />
-            <Button type="submit" variant="primary" className="mt-2.5 h-11! w-full sm:w-auto" disabled={!text.trim()}>
+            <Textarea id="tenant-message" className="min-h-20! text-base!" maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} />
+            <Button type="submit" variant="primary" className="mt-2.5 h-11! w-full sm:w-auto" disabled={!text.trim() || busy}>
               Send message
             </Button>
           </form>
@@ -152,8 +166,8 @@ export function TenantReport() {
 
 /** The booked visit, with a reply the landlord sees on the case. */
 function VisitCard({ item }: { item: MaintenanceCase }) {
-  const s = useDemo();
-  const actions = useActions();
+  const { s, act } = useTenant();
+  const [busy, run] = useBusy();
   const [changing, setChanging] = useState(false);
   const visit = bookedVisit(item);
   if (!visit || !isOpen(item)) return null;
@@ -168,8 +182,6 @@ function VisitCard({ item }: { item: MaintenanceCase }) {
           {contractor ? (
             <p className="mt-1.5 text-sm">
               {contractor.name}, {contractor.company}
-              <br />
-              {contractor.phone}
             </p>
           ) : null}
         </div>
@@ -181,7 +193,7 @@ function VisitCard({ item }: { item: MaintenanceCase }) {
         </p>
       ) : (
         <div className="mt-4 grid grid-cols-2 gap-2.5">
-          <Button variant="primary" className="h-11!" onClick={() => actions.confirmVisit(item.id)}>
+          <Button variant="primary" className="h-11!" disabled={busy} onClick={() => void run(() => act("confirmVisit", item.id))}>
             This time works
           </Button>
           <Button className="h-11!" onClick={() => setChanging(true)}>
@@ -195,7 +207,8 @@ function VisitCard({ item }: { item: MaintenanceCase }) {
 }
 
 function NewTimes({ item, onClose }: { item: MaintenanceCase; onClose: () => void }) {
-  const actions = useActions();
+  const { s, act } = useTenant();
+  const [busy, run] = useBusy();
   const [times, setTimes] = useState<Availability>(NO_TIMES);
   return (
     <Modal
@@ -208,24 +221,25 @@ function NewTimes({ item, onClose }: { item: MaintenanceCase; onClose: () => voi
           variant="primary"
           size="lg"
           className="w-full"
-          disabled={!hasTimes(times)}
-          onClick={() => {
-            actions.offerTimes(item.id, times, `These times work: ${describeAvailability(times)}.`);
-            actions.toast("Your landlord can see these times");
-            onClose();
-          }}
+          disabled={!hasTimes(times) || busy}
+          onClick={() =>
+            void run(async () => {
+              if (await act("offerTimes", item.id, times)) onClose();
+            })
+          }
         >
           Send these times
         </Button>
       }
     >
-      <AvailabilityPicker value={times} onChange={setTimes} />
+      <AvailabilityPicker now={s.now} value={times} onChange={setTimes} />
     </Modal>
   );
 }
 
 function Feedback({ item }: { item: MaintenanceCase }) {
-  const actions = useActions();
+  const { act } = useTenant();
+  const [busy, run] = useBusy();
   const [telling, setTelling] = useState(false);
   const [text, setText] = useState("");
   if (item.tenantFeedback === "fixed") {
@@ -245,7 +259,7 @@ function Feedback({ item }: { item: MaintenanceCase }) {
           className="mt-3"
           onSubmit={(e) => {
             e.preventDefault();
-            if (text.trim()) actions.sendFeedback(item.id, false, text.trim());
+            if (text.trim()) void run(() => act("feedback", item.id, false, text.trim()));
           }}
         >
           <label htmlFor="still-wrong" className="mb-1.5 block text-sm font-medium text-ink">
@@ -256,14 +270,14 @@ function Feedback({ item }: { item: MaintenanceCase }) {
             <Button className="h-11!" onClick={() => setTelling(false)}>
               Cancel
             </Button>
-            <Button type="submit" variant="primary" className="h-11!" disabled={!text.trim()}>
+            <Button type="submit" variant="primary" className="h-11!" disabled={!text.trim() || busy}>
               Reopen report
             </Button>
           </div>
         </form>
       ) : (
         <div className="mt-4 grid grid-cols-2 gap-2.5">
-          <Button variant="primary" className="h-11!" onClick={() => actions.sendFeedback(item.id, true)}>
+          <Button variant="primary" className="h-11!" disabled={busy} onClick={() => void run(() => act("feedback", item.id, true, undefined))}>
             Yes, it&apos;s fixed
           </Button>
           <Button className="h-11!" onClick={() => setTelling(true)}>

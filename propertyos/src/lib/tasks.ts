@@ -2,9 +2,9 @@ import { allCertificates } from "./certificates";
 import { suggestContractor } from "./contractors";
 import { daysBetween, formatShort, isoDate, money, plural, relativeDay } from "./format";
 import { findings } from "./intelligence";
-import { byPriority, contractorOf, daysOverdue, invoiceStage, isOpen, paymentStage, propertyOf } from "./selectors";
-import type { DemoActions } from "./store";
-import type { DemoState, MaintenanceCase } from "./types";
+import { byPriority, contractorOf, daysOverdue, invoiceStage, isOpen, owed, paymentStage, propertyOf } from "./selectors";
+import type { Actions } from "./workspace";
+import type { Workspace, MaintenanceCase } from "./types";
 import { approvedQuote, bookedVisit, pendingQuotes } from "./workflow";
 
 /**
@@ -17,9 +17,11 @@ export type TaskKind = "Quotation" | "Report" | "Visit" | "Invoice" | "Certifica
 export interface TaskButton {
   label: string;
   /** Does the job straight away. */
-  run?: (a: DemoActions) => void;
+  run?: (a: Actions) => unknown;
   /** Opens a form for the case. */
   open?: "visit" | "invoice" | "quote";
+  /** Commits money, so it needs a role that can. */
+  spend?: boolean;
 }
 
 export interface Task {
@@ -29,7 +31,7 @@ export interface Task {
   title: string;
   place: string;
   detail: string;
-  /** A simulated suggestion, worked out from the records. */
+  /** A suggestion worked out from the records by fixed rules. */
   hint?: string;
   href: string;
   item?: MaintenanceCase;
@@ -46,7 +48,7 @@ export interface Waiting {
 
 const lowerFirst = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 
-export function tasks(s: DemoState): { needsYou: Task[]; waiting: Waiting[] } {
+export function tasks(s: Workspace): { needsYou: Task[]; waiting: Waiting[] } {
   const needsYou: Task[] = [];
   const waiting: Waiting[] = [];
   const place = (id: string) => propertyOf(s, id)?.address ?? "Unknown property";
@@ -71,8 +73,8 @@ export function tasks(s: DemoState): { needsYou: Task[]; waiting: Waiting[] } {
         detail: `From ${contractorOf(s, quote.contractorId)?.company ?? "your contractor"}${gap === undefined ? "." : gap ? `, ${money(Math.abs(gap))} ${gap > 0 ? "over" : "under"} your estimate.` : ", matching your estimate."}`,
         hint: pattern ? `${pattern.title} here. Ask about the cause before you approve.` : undefined,
         buttons: [
-          { label: `Approve ${money(quote.amount)}`, run: (a) => a.decideQuote(c.id, quote.id, true) },
-          { label: "Decline", run: (a) => a.decideQuote(c.id, quote.id, false) },
+          { label: `Approve ${money(quote.amount)}`, run: (a) => a.decideQuote(c.id, quote.id, true), spend: true },
+          { label: "Decline", run: (a) => a.decideQuote(c.id, quote.id, false), spend: true },
         ],
       });
       continue;
@@ -95,6 +97,14 @@ export function tasks(s: DemoState): { needsYou: Task[]; waiting: Waiting[] } {
       wait(`${contractor?.company ?? "Contractor"} is doing the work`);
       continue;
     }
+    if (c.proposedTimes?.length) {
+      add({ kind: "Visit", title: `${contractor?.company ?? "The contractor"} suggested ${c.proposedTimes.length === 1 ? "a time" : "times"} for ${lowerFirst(c.title)}`, detail: `${formatShort(c.proposedTimes[0].date)}, ${c.proposedTimes[0].window}${c.proposedTimes.length > 1 ? ` and ${c.proposedTimes.length - 1} more` : ""}.`, buttons: [{ label: "Choose a time", open: "visit" }] });
+      continue;
+    }
+    if (contractor && c.assignment === "Asked") {
+      wait(`Waiting for ${contractor.company} to accept the job`);
+      continue;
+    }
     if (c.status === "Approved" || c.status === "Scheduled" || approvedQuote(c)) {
       add({
         kind: "Visit", title: `Book a visit for ${lowerFirst(c.title)}`, detail: `The cost is approved. ${contractor ? `${contractor.company} needs a date.` : "Choose who will go."}`,
@@ -104,8 +114,8 @@ export function tasks(s: DemoState): { needsYou: Task[]; waiting: Waiting[] } {
       continue;
     }
     if (contractor && c.status === "Awaiting quotation") {
-      if (c.quotes.at(-1)?.status === "Declined") {
-        add({ kind: "Quotation", title: `Find another price for ${lowerFirst(c.title)}`, detail: "You declined the last quotation.", buttons: [{ label: "Record quotation", open: "quote" }] });
+      if (["Declined", "Withdrawn"].includes(c.quotes.at(-1)?.status ?? "")) {
+        add({ kind: "Quotation", title: `Find another price for ${lowerFirst(c.title)}`, detail: `The last quotation was ${c.quotes.at(-1)!.status.toLowerCase()}.`, buttons: [{ label: "Record quotation", open: "quote" }] });
       } else {
         wait(`Waiting for a price from ${contractor.company}`);
       }
@@ -133,7 +143,7 @@ export function tasks(s: DemoState): { needsYou: Task[]; waiting: Waiting[] } {
       needsYou.push({
         id: `case-${c.id}-Invoice`, kind: "Invoice", tone: "accent", ...base, item: c,
         title: `Chase the invoice for ${lowerFirst(c.title)}`, detail: `${who} finished ${plural(days, "day")} ago.`,
-        buttons: [{ label: "Record invoice", open: "invoice" }, { label: "No charge", run: (a) => a.noCharge(c.id) }],
+        buttons: [{ label: "Record invoice", open: "invoice" }, { label: "No charge", run: (a) => a.noCharge(c.id), spend: true }],
       });
     }
   }
@@ -144,7 +154,7 @@ export function tasks(s: DemoState): { needsYou: Task[]; waiting: Waiting[] } {
     const late = daysOverdue(i, s.now);
     const left = daysBetween(s.now, i.dueAt);
     const who = contractorOf(s, i.contractorId)?.company ?? "the contractor";
-    const base = { place: place(i.propertyId), href: `/app/maintenance/${i.caseId}` };
+    const base = { place: place(i.propertyId), href: `/app/finance/invoices/${i.id}` };
     if (stage === "To approve") {
       const item = s.cases.find((c) => c.id === i.caseId);
       const agreed = item && approvedQuote(item);
@@ -153,17 +163,17 @@ export function tasks(s: DemoState): { needsYou: Task[]; waiting: Waiting[] } {
         id: `invoice-${i.id}`, kind: "Invoice", tone: late ? "danger" : "warn", ...base,
         title: `${money(i.amount)} invoice to approve`, detail: `${i.description}, from ${who}.`,
         hint: agreed ? (gap ? `${money(Math.abs(gap))} ${gap > 0 ? "more" : "less"} than the quotation you approved.` : "Matches the quotation you approved.") : "There is no approved quotation to compare it with.",
-        buttons: [{ label: `Approve ${money(i.amount)}`, run: (a) => a.approveInvoice(i.id) }],
+        buttons: [{ label: `Approve ${money(i.amount)}`, run: (a) => a.approveInvoice(i.id), spend: true }],
       });
     } else if (left <= 7) {
       needsYou.push({
         id: `invoice-${i.id}`, kind: "Invoice", tone: late ? "danger" : "warn", ...base,
-        title: late ? `${money(i.amount)} invoice is ${plural(late, "day")} overdue` : `${money(i.amount)} invoice is due ${lowerFirst(relativeDay(i.dueAt, s.now))}`,
+        title: late ? `${money(owed(i))} invoice is ${plural(late, "day")} overdue` : `${money(owed(i))} invoice is due ${lowerFirst(relativeDay(i.dueAt, s.now))}`,
         detail: `${i.description}, from ${who}. Pay it from your bank, then mark it here.`,
-        buttons: [{ label: "Mark as paid", run: (a) => a.payInvoice(i.id) }],
+        buttons: [{ label: "Mark as paid", run: (a) => a.payInvoice(i.id), spend: true }],
       });
     } else {
-      waiting.push({ id: `wait-${i.id}`, title: `${money(i.amount)} to ${who}`, ...base, detail: `Approved. Due ${formatShort(i.dueAt)}` });
+      waiting.push({ id: `wait-${i.id}`, title: `${money(owed(i))} to ${who}`, ...base, detail: `Approved. Due ${formatShort(i.dueAt)}` });
     }
   }
 

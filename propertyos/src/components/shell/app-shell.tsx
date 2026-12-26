@@ -4,6 +4,7 @@ import clsx from "clsx";
 import { useEffect, useState, type ReactNode } from "react";
 import { CommandSearch } from "./command-search";
 import { CaseFormModal } from "@/features/maintenance/case-form";
+import { Notices } from "./notices";
 import { MobileNav, Sidebar } from "./sidebar";
 import { TabBar } from "./tab-bar";
 import { Topbar } from "./topbar";
@@ -31,9 +32,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
       <Sidebar collapsed={collapsed} />
-      <div className={clsx("transition-[padding] duration-150", collapsed ? "lg:pl-16" : "lg:pl-60")}>
+      <div className={clsx("transition-[padding] duration-150 print:p-0!", collapsed ? "lg:pl-16" : "lg:pl-60")}>
         <Topbar onMenu={() => setNavOpen(true)} onCollapse={() => setCollapsed(!collapsed)} onSearch={() => setSearchOpen(true)} />
         <main id="main" tabIndex={-1} className="mx-auto max-w-[1320px] px-4 pt-6 pb-28 sm:px-6 md:pb-16 lg:px-8">
+          <Notices />
           {children}
         </main>
       </div>

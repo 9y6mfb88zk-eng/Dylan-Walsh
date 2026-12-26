@@ -1,18 +1,19 @@
 "use client";
 
 import clsx from "clsx";
-import { ExternalLink, Smartphone, X } from "lucide-react";
+import { Settings, X } from "lucide-react";
+import { plural } from "@/lib/format";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { Logo, LogoMark } from "@/components/brand/logo";
-import { useDemo } from "@/lib/demo-context";
+import { useWorkspace } from "@/lib/workspace";
 import { openCases } from "@/lib/selectors";
 import { isActive, NAV } from "./nav";
 
 function NavLinks({ collapsed, onNavigate }: { collapsed?: boolean; onNavigate?: () => void }) {
   const path = usePathname();
-  const open = openCases(useDemo()).length;
+  const open = openCases(useWorkspace()).length;
 
   const row = (active: boolean) =>
     clsx(
@@ -32,7 +33,7 @@ function NavLinks({ collapsed, onNavigate }: { collapsed?: boolean; onNavigate?:
                 <Icon className={clsx("size-4.5 shrink-0", active ? "text-white" : "text-navy-300")} strokeWidth={1.75} aria-hidden />
                 {collapsed ? null : <span className="flex-1">{label}</span>}
                 {!collapsed && label === "Maintenance" && open ? (
-                  <span className="rounded-sm bg-navy-600/60 px-1.5 text-xs leading-5 text-white tabular-nums" aria-label={`${open} open cases`}>
+                  <span className="rounded-sm bg-navy-600/60 px-1.5 text-xs leading-5 text-white tabular-nums" aria-label={plural(open, "open case")}>
                     {open}
                   </span>
                 ) : null}
@@ -42,15 +43,10 @@ function NavLinks({ collapsed, onNavigate }: { collapsed?: boolean; onNavigate?:
         })}
       </ul>
       <div className="mt-auto space-y-0.5 border-t border-navy-700 pt-3">
-        {[
-          { href: "/tenant", label: "Tenant portal", icon: Smartphone },
-          { href: "/", label: "Marketing site", icon: ExternalLink },
-        ].map(({ href, label, icon: Icon }) => (
-          <Link key={href} href={href} className={row(false)} title={collapsed ? label : undefined} aria-label={collapsed ? label : undefined} onClick={onNavigate}>
-            <Icon className="size-4.5 shrink-0 text-navy-300" strokeWidth={1.75} aria-hidden />
-            {collapsed ? null : label}
-          </Link>
-        ))}
+        <Link href="/app/settings" aria-current={isActive("/app/settings", path) ? "page" : undefined} className={row(isActive("/app/settings", path))} title={collapsed ? "Settings" : undefined} aria-label={collapsed ? "Settings" : undefined} onClick={onNavigate}>
+          <Settings className={clsx("size-4.5 shrink-0", isActive("/app/settings", path) ? "text-white" : "text-navy-300")} strokeWidth={1.75} aria-hidden />
+          {collapsed ? null : "Settings"}
+        </Link>
       </div>
     </nav>
   );
@@ -60,7 +56,7 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
   return (
     <aside
       className={clsx(
-        "fixed inset-y-0 left-0 z-30 hidden flex-col overflow-x-hidden overflow-y-auto bg-navy-900 transition-[width] duration-150 lg:flex",
+        "print:hidden! fixed inset-y-0 left-0 z-30 hidden flex-col overflow-x-hidden overflow-y-auto bg-navy-900 transition-[width] duration-150 lg:flex",
         collapsed ? "w-16" : "w-60",
       )}
     >

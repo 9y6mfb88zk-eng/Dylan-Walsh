@@ -1,34 +1,28 @@
 import { ArrowRight, Plus } from "lucide-react";
-import Link from "next/link";
 import type { ReactNode } from "react";
-import { Logo } from "@/components/brand/logo";
 import { StreetScene } from "@/components/brand/property-art";
 import { ButtonLink } from "@/components/ui/button";
 import { CostsFragment } from "./costs-fragment";
 import { DocumentsFragment, QueueFragment, TriageFragment } from "./fragments";
 import { Pricing } from "./pricing";
 import { ProductPreview } from "./product-preview";
-import { SECTIONS } from "./sections";
-import { SiteNav } from "./site-nav";
+import { questions } from "./questions";
 import { TryRepair } from "./try-repair";
 
 const wrap = "mx-auto max-w-6xl px-5 lg:px-8";
 const h2 = "text-3xl font-semibold tracking-[-0.02em]";
 
-export function LandingPage() {
+export function LandingPage({ onSale }: { onSale: boolean }) {
   return (
-    <div className="bg-surface">
-      <SiteNav />
-      <main id="main">
-        <Hero />
-        <Features />
-        <Journey />
-        <Benefits />
-        <Pricing />
-        <Faq />
-      </main>
+    <>
+      <Hero />
+      <Features />
+      <Journey />
+      <Benefits />
+      <Pricing onSale={onSale} />
+      <Faq onSale={onSale} />
       <Closing />
-    </div>
+    </>
   );
 }
 
@@ -43,17 +37,18 @@ function Hero() {
           </h1>
           <div>
             <p className="max-w-md text-[17px] leading-relaxed text-navy-200">
-              Manage properties, coordinate repairs and keep tenants informed with one intelligent property maintenance platform.
+              Manage properties, coordinate repairs and keep tenants informed with one property maintenance platform.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <ButtonLink href="/app" variant="primary" size="lg">
-                Explore the demo
+              <ButtonLink href="/register" variant="primary" size="lg">
+                Start free trial
                 <ArrowRight className="size-4" aria-hidden />
               </ButtonLink>
-              <ButtonLink href="/tenant" variant="outline-light" size="lg">
-                See the tenant view
+              <ButtonLink href="/#how-it-works" variant="outline-light" size="lg">
+                See how it works
               </ButtonLink>
             </div>
+            <p className="mt-3 text-sm text-navy-300">30 days free. No card needed.</p>
           </div>
         </div>
         <div className="mt-12 lg:mt-16">
@@ -84,21 +79,21 @@ function Features() {
           <Feature className="lg:col-span-3" title="One list of what needs you" body="Prices to approve, visits to book, invoices to pay. Decide on the spot. Everything else is with someone, and you can see who.">
             <QueueFragment />
           </Feature>
-          <Feature className="lg:col-span-2" title="AI maintenance coordinator" body="Reads a tenant's message and suggests an urgency, a trade and the questions to ask. You decide what happens.">
+          <Feature className="lg:col-span-2" title="AI maintenance coordinator" body="Checks a tenant's message against fixed rules and suggests an urgency, a trade and the questions to ask. You decide what happens.">
             <TriageFragment />
           </Feature>
           <Feature className="lg:col-span-2" title="Costs by property" body="Know which homes cost the most to run, by month, category or UK tax year.">
             <CostsFragment />
           </Feature>
-          <Feature className="lg:col-span-3" title="Certificates by property" body="See which homes have their gas, electrical, energy and insurance records in date, and start a renewal from the same screen.">
+          <Feature className="lg:col-span-3" title="Certificates by property" body="See which homes have their gas, electrical, energy and insurance records in date, get a reminder before they run out, and start a renewal from the same screen.">
             <DocumentsFragment />
           </Feature>
         </div>
         <dl className="mt-10 grid gap-x-10 gap-y-6 sm:grid-cols-3">
           {[
-            ["Contractor directory", "Trades, service areas and past jobs, so you can pick someone who already knows the property."],
+            ["Contractor portal", "Contractors accept jobs, send prices, suggest times and invoice you, without seeing anything else you hold."],
             ["Tenant portal", "Tenants report problems from their phone, add photos and follow progress without ringing you."],
-            ["Property profiles", "Tenancy details, repair history, spending and documents for each address."],
+            ["Invoices you can file", "Itemised invoices with VAT where it applies, approvals, part payments, PDFs and a spreadsheet export."],
           ].map(([t, d]) => (
             <div key={t} className="border-t border-line-strong pt-4">
               <dt className="text-[15px] font-semibold text-ink">{t}</dt>
@@ -162,22 +157,13 @@ function Benefits() {
   );
 }
 
-const QUESTIONS = [
-  ["Who is PropertyOS for?", "Independent landlords, landlords with several properties, and small to mid-sized property management companies in the UK."],
-  ["Is the AI coordinator live?", "Not yet. In this demo, suggestions come from keyword rules that run in your browser, so you can see how the feature will work. No AI service is connected."],
-  ["Does it decide which repairs are urgent?", "No. It suggests an urgency and explains why. You confirm or change it. It does not give safety advice, and tenants should always call the emergency services or the gas emergency line when there is a risk to life."],
-  ["Do tenants need an app?", "No. The tenant portal opens in a phone's browser. They can report a problem, add photos and follow progress."],
-  ["Will it keep me compliant?", "It shows when gas safety records, electrical reports and insurance are due to expire. You remain responsible for meeting your legal duties as a landlord."],
-  ["What happens to information I enter in the demo?", "It is kept in your own browser so you can carry on after a refresh, and it is replaced with fresh sample data after two weeks. It is not sent anywhere. You can clear it with \u201cReset demo data\u201d in the account menu."],
-];
-
-function Faq() {
+function Faq({ onSale }: { onSale: boolean }) {
   return (
     <section id="faq" className="border-t border-line py-20 lg:py-24">
       <div className={`${wrap} grid gap-x-12 gap-y-8 lg:grid-cols-[320px_minmax(0,1fr)]`}>
         <h2 className={h2}>Questions landlords ask</h2>
         <div className="border-b border-line-strong">
-          {QUESTIONS.map(([q, a]) => (
+          {questions(onSale).map(([q, a]) => (
             <details key={q} className="group border-t border-line-strong">
               <summary className="flex list-none items-center justify-between gap-6 py-4.5 text-base font-medium text-ink">
                 {q}
@@ -194,53 +180,20 @@ function Faq() {
 
 function Closing() {
   return (
-    <footer className="bg-navy-950 text-navy-200">
+    <section className="bg-navy-950 text-navy-200">
       <div className={`${wrap} pt-20 pb-14 lg:pt-24`}>
         <h2 className={`${h2} max-w-lg text-white!`}>See your next repair handled start to finish</h2>
-        <p className="mt-3 max-w-lg text-base">The demo is loaded with eight fictional properties. Report a problem as a tenant, then switch sides and deal with it.</p>
+        <p className="mt-3 max-w-lg text-base">Add your own properties, or load eight made-up ones to look around first. You can remove them in one click.</p>
         <div className="mt-7 flex flex-wrap gap-3">
-          <ButtonLink href="/app" variant="light" size="lg">
-            Explore the demo
+          <ButtonLink href="/register" variant="light" size="lg">
+            Start free trial
           </ButtonLink>
-          <ButtonLink href="/tenant/report" variant="outline-light" size="lg">
-            Report a problem as a tenant
+          <ButtonLink href="/contact" variant="outline-light" size="lg">
+            Ask a question
           </ButtonLink>
         </div>
       </div>
       <StreetScene className="block h-32 w-full sm:h-40" />
-      <div className="border-t border-navy-700 bg-navy-900">
-        <div className={`${wrap} flex flex-wrap items-start justify-between gap-x-16 gap-y-8 py-10`}>
-          <div>
-            <Logo light />
-            <p className="mt-3 max-w-xs text-sm">Property maintenance management for UK landlords.</p>
-          </div>
-          <nav aria-label="Footer" className="flex gap-16 text-sm">
-            <ul className="space-y-1">
-              {SECTIONS.map((s) => (
-                <li key={s.href}>
-                  <a href={s.href} className="inline-block py-1 hover:text-white">
-                    {s.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-            <ul className="space-y-1">
-              {[
-                ["/app", "Landlord demo"],
-                ["/app/coordinator", "AI coordinator demo"],
-                ["/tenant", "Tenant portal demo"],
-              ].map(([href, label]) => (
-                <li key={href}>
-                  <Link href={href} className="inline-block py-1 hover:text-white">
-                    {label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        </div>
-        <p className={`${wrap} pb-8 text-[13px] text-navy-300`}>PropertyOS is a prototype. All people, companies, addresses and figures shown are fictional.</p>
-      </div>
-    </footer>
+    </section>
   );
 }

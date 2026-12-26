@@ -1,11 +1,11 @@
 import { formatMonth } from "@/lib/format";
 import { monthsForRange, period, periodBefore, shiftMonths, spendIn, sum, taxYears, within, type Range } from "@/lib/selectors";
-import type { DemoState, Invoice } from "@/lib/types";
+import type { Workspace, Invoice } from "@/lib/types";
 
 export const RANGE_LABEL: Record<Range, string> = { "6m": "last 6 months", "12m": "last 12 months", tax: "this tax year", all: "all records" };
 
 /** Invoices in a period, and in the matching period before when records go back far enough. */
-export function compareInvoices(s: DemoState, invoices: Invoice[], range: Range) {
+export function compareInvoices(s: Workspace, invoices: Invoice[], range: Range) {
   const now = invoices.filter((i) => within(i.receivedAt, period(range, s.now)));
   const window = periodBefore(range, s.now);
   const before = window ? invoices.filter((i) => within(i.receivedAt, window)) : undefined;
@@ -13,7 +13,7 @@ export function compareInvoices(s: DemoState, invoices: Invoice[], range: Range)
 }
 
 /** Chart rows. Months with the same month a year earlier, or quarters when showing every record. */
-export function trend(s: DemoState, invoices: Invoice[], range: Range) {
+export function trend(s: Workspace, invoices: Invoice[], range: Range) {
   const months = monthsForRange(range, s);
   if (range !== "all") {
     return months.map((m) => {
@@ -34,7 +34,7 @@ export function trend(s: DemoState, invoices: Invoice[], range: Range) {
   return [...quarters.values()];
 }
 
-export function annual(s: DemoState, invoices: Invoice[]) {
+export function annual(s: Workspace, invoices: Invoice[]) {
   return taxYears(s).map((y) => {
     const list = invoices.filter((i) => within(i.receivedAt, y));
     return { ...y, count: list.length, spend: sum(list), average: list.length ? sum(list) / list.length : 0 };

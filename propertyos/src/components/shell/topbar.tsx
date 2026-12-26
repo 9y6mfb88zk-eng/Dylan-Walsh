@@ -1,19 +1,19 @@
 "use client";
 
 import clsx from "clsx";
-import { Bell, Building2, CalendarDays, ChevronDown, FileText, Home, Menu, PanelLeft, Quote, ReceiptText, RotateCcw, Search, Smartphone, Wrench } from "lucide-react";
+import { Bell, CalendarDays, CreditCard, FileText, Menu, PanelLeft, Quote, ReceiptText, Search, Wrench } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
 import { LogoMark } from "@/components/brand/logo";
-import { Avatar } from "@/components/ui/avatar";
 import { IconButton } from "@/components/ui/button";
 import { Popover } from "@/components/ui/menu";
-import { useActions, useDemo } from "@/lib/demo-context";
+import { useActions, useWorkspace } from "@/lib/workspace";
 import { formatTime, relativeDay } from "@/lib/format";
-import { LANDLORD, type Notification } from "@/lib/types";
+import type { Notification, NotificationKind } from "@/lib/types";
+import { ProfileMenu } from "./profile-menu";
 
-const ICONS = { case: Wrench, quote: Quote, visit: CalendarDays, document: FileText, invoice: ReceiptText };
+const ICONS: Record<NotificationKind, typeof Wrench> = { case: Wrench, quote: Quote, visit: CalendarDays, document: FileText, invoice: ReceiptText, account: CreditCard };
 
 export function NotificationRow({ n, now, onOpen }: { n: Notification; now: string; onOpen: () => void }) {
   const Icon = ICONS[n.kind];
@@ -32,23 +32,22 @@ export function NotificationRow({ n, now, onOpen }: { n: Notification; now: stri
   );
 }
 
-function Notifications() {
-  const { notifications, now } = useDemo();
-  const actions = useActions();
+/** The bell and its list. Used by all three portals. */
+export function NotificationsMenu({ notifications, now, onRead }: { notifications: Notification[]; now: string; onRead: (id?: string) => void }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
+  const trigger = useRef<HTMLSpanElement>(null);
   const close = useCallback(() => setOpen(false), []);
   const unread = notifications.filter((n) => !n.read).length;
 
   return (
     <>
-      <span ref={trigger as React.RefObject<HTMLSpanElement & HTMLButtonElement>}>
+      <span ref={trigger}>
         <IconButton label={unread ? `Notifications, ${unread} unread` : "Notifications"} aria-expanded={open} onClick={() => setOpen(!open)}>
           <Bell className="size-4.5" strokeWidth={1.75} />
           {unread ? (
             <span className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger-mark px-1 text-[10px] leading-none font-semibold text-white" aria-hidden>
-              {unread}
+              {unread > 9 ? "9+" : unread}
             </span>
           ) : null}
         </IconButton>
@@ -57,7 +56,7 @@ function Notifications() {
         <Popover anchor={trigger} onClose={close} align="end" label="Notifications" className="w-96">
           <div className="flex items-center justify-between border-b border-line py-2.5 pr-2.5 pl-4">
             <h2 className="text-sm font-semibold">Notifications</h2>
-            <button type="button" disabled={!unread} onClick={actions.markAllRead} className="rounded-sm px-1.5 py-1 text-[13px] font-medium text-accent hover:underline disabled:text-muted disabled:no-underline">
+            <button type="button" disabled={!unread} onClick={() => onRead()} className="rounded-sm px-1.5 py-1 text-[13px] font-medium text-accent hover:underline disabled:text-muted disabled:no-underline">
               Mark all as read
             </button>
           </div>
@@ -68,12 +67,13 @@ function Notifications() {
                 n={n}
                 now={now}
                 onOpen={() => {
-                  actions.markRead(n.id);
+                  if (!n.read) onRead(n.id);
                   close();
                   router.push(n.href);
                 }}
               />
             ))}
+            {!notifications.length ? <p className="px-4 py-8 text-center text-sm text-muted">Nothing yet. News about repairs, visits and invoices appears here.</p> : null}
           </div>
         </Popover>
       ) : null}
@@ -81,65 +81,29 @@ function Notifications() {
   );
 }
 
-function Profile() {
-  const router = useRouter();
+function Notifications() {
+  const { notifications, now } = useWorkspace();
   const actions = useActions();
-  const [open, setOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const close = useCallback(() => setOpen(false), []);
-  const items = [
-    { label: "Your properties", icon: Building2, run: () => router.push("/app/properties") },
-    { label: "Open tenant portal", icon: Smartphone, run: () => router.push("/tenant") },
-    { label: "Marketing site", icon: Home, run: () => router.push("/") },
-    { label: "Reset demo data", icon: RotateCcw, run: actions.reset },
-  ];
+  return <NotificationsMenu notifications={notifications} now={now} onRead={(id) => (id ? actions.markRead(id) : actions.markAllRead())} />;
+}
+
+function Profile() {
+  const { me, account } = useWorkspace();
   return (
-    <>
-      <button
-        ref={trigger}
-        type="button"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-label={`Account menu for ${LANDLORD.name}`}
-        onClick={() => setOpen(!open)}
-        className="flex h-10 items-center gap-2 rounded-md px-1.5 hover:bg-sunken sm:h-9"
-      >
-        <Avatar name={LANDLORD.name} className="size-7! bg-navy-800! text-white!" />
-        <span className="hidden text-sm font-medium text-ink md:block">{LANDLORD.name}</span>
-        <ChevronDown className="hidden size-3.5 text-muted md:block" aria-hidden />
-      </button>
-      {open ? (
-        <Popover anchor={trigger} onClose={close} align="end" label="Account" role="menu" className="w-60 p-1">
-          <div className="border-b border-line px-2.5 pt-2 pb-2.5">
-            <p className="text-sm font-semibold text-ink">{LANDLORD.name}</p>
-            <p className="truncate text-[13px] text-muted">{LANDLORD.email}</p>
-          </div>
-          <div className="pt-1">
-            {items.map(({ label, icon: Icon, run }) => (
-              <button
-                key={label}
-                type="button"
-                role="menuitem"
-                className="flex min-h-10 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-sm text-ink hover:bg-sunken focus-visible:bg-sunken focus-visible:outline-none sm:min-h-9"
-                onClick={() => {
-                  close();
-                  run();
-                }}
-              >
-                <Icon className="size-4 text-muted" strokeWidth={1.75} aria-hidden />
-                {label}
-              </button>
-            ))}
-          </div>
-        </Popover>
-      ) : null}
-    </>
+    <ProfileMenu
+      name={me.name}
+      email={me.email}
+      settings="/app/settings"
+      areas={me.areas}
+      accounts={account.others}
+      current={account.name}
+    />
   );
 }
 
 export function Topbar({ onMenu, onCollapse, onSearch }: { onMenu: () => void; onCollapse: () => void; onSearch: () => void }) {
   return (
-    <header className="sticky top-0 z-20 flex h-15 items-center gap-1.5 border-b border-line bg-surface px-3 sm:gap-2 sm:px-5">
+    <header className="print:hidden sticky top-0 z-20 flex h-15 items-center gap-1.5 border-b border-line bg-surface px-3 sm:gap-2 sm:px-5">
       <Link href="/app" aria-label="PropertyOS dashboard" className="mr-1 rounded-sm md:hidden">
         <LogoMark />
       </Link>

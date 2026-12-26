@@ -1,7 +1,7 @@
 import { allCertificates, CERTIFICATES } from "./certificates";
 import { formatDate, monthKey, money, plural, relativeDay } from "./format";
 import { byPriority, contractorOf, daysOverdue, groupSpend, inRange, isOpen, jobsFor, lastMonths, propertyOf, sum, taxYears, upcomingVisits, within } from "./selectors";
-import type { Category, DemoState, Invoice } from "./types";
+import type { Category, Workspace, Invoice } from "./types";
 
 /**
  * Answers plain questions from the records already in the browser, such as "What did I spend on 8 Park Avenue?"
@@ -28,7 +28,7 @@ const CATEGORY_WORDS: [Category, RegExp][] = [
 
 const join = (list: string[]) => (list.length < 2 ? (list[0] ?? "") : `${list.slice(0, -1).join(", ")} and ${list.at(-1)}`);
 
-function timeframe(s: DemoState, t: string): { label: string; test: (i: Invoice) => boolean } {
+function timeframe(s: Workspace, t: string): { label: string; test: (i: Invoice) => boolean } {
   const [last, current] = lastMonths(2, s.now);
   if (/\bthis month\b/.test(t)) return { label: "this month", test: (i) => monthKey(i.receivedAt) === current.key };
   if (/\blast month\b/.test(t)) return { label: `in ${last.full}`, test: (i) => monthKey(i.receivedAt) === last.key };
@@ -40,7 +40,7 @@ function timeframe(s: DemoState, t: string): { label: string; test: (i: Invoice)
   return { label: "in the last 12 months", test: (i) => inRange(i.receivedAt, "12m", s.now) };
 }
 
-export function ask(s: DemoState, question: string): Answer | undefined {
+export function ask(s: Workspace, question: string): Answer | undefined {
   const t = question.toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
   if (t.length < 4) return undefined;
   const words = new Set(t.split(" "));
