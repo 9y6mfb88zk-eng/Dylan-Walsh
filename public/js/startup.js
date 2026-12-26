@@ -6,6 +6,7 @@
 import { api } from "./api.js";
 import * as sync from "./sync.js";
 import { sounds } from "./sounds.js";
+import { graphics, drawSimply } from "./graphics.js";
 import { esc } from "./util.js";
 
 export const STARTUP_DEFAULTS = { screen: "cinematic", skipAnimation: false, sound: true, volume: 0.6, silent: false, reducedAudio: false, autoOpen: true, fullDiagnostics: false };
@@ -57,19 +58,9 @@ async function systemVoices() {
   return speechSynthesis.getVoices();
 }
 function checkWebGL() {
-  try {
-    const c = document.createElement("canvas");
-    const gl = c.getContext("webgl2") || c.getContext("webgl");
-    if (!gl) return { status: "failed", detail: "no WebGL — the 2D core will be used" };
-    const ext = gl.getExtension("WEBGL_debug_renderer_info");
-    const gpu = (ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)) || "GPU";
-    // "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU Direct3D11 vs_5_0 ps_5_0, D3D11)" → "NVIDIA GeForce RTX 3060 Laptop GPU"
-    const inner = String(gpu).replace(/^ANGLE \((.*)\)$/, "$1"), parts = inner.split(", ");
-    const name = (parts.length >= 2 ? parts[1] : inner).replace(/\s*\(0x[0-9a-f]+\)\)?/ig, "").replace(/\s*(Direct3D\S*|vs_\S+|ps_\S+)/g, "").trim().slice(0, 70);
-    const software = /SwiftShader|llvmpipe|Software|Basic Render/i.test(gpu);
-    gl.getExtension("WEBGL_lose_context")?.loseContext();
-    return { status: software ? "degraded" : "operational", detail: `${gl instanceof WebGL2RenderingContext ? "WebGL 2" : "WebGL"} · ${name}${software ? " — software rendering, animations will be slower" : ""}` };
-  } catch (e) { return { status: "failed", detail: e.message }; }
+  const g = graphics();
+  if (!g.api) return { status: "failed", detail: `${g.error || "no WebGL"} — the 2D core will be used` };
+  return { status: g.software ? "degraded" : "operational", detail: `${g.api} · ${g.name}${g.software ? " — no graphics card found, so SABLE draws more simply" : ""}` };
 }
 
 // ---------------------------------------------------------------- The screen
@@ -155,7 +146,7 @@ export async function runStartup(ctx, hooks) {
   sounds.configure({ volume: st.volume, reduced: st.reducedAudio, enabled: st.sound && !st.silent });
   const headless = st.screen === "off", hidden = document.hidden;
   const el = headless ? null : buildScreen(st);
-  const fx = el ? scene(el.querySelector(".b2-fx"), st.skipAnimation || st.screen === "minimal") : { progress() {}, freeze() {}, leave() {}, stop() {} };
+  const fx = el ? scene(el.querySelector(".b2-fx"), st.skipAnimation || st.screen === "minimal" || drawSimply(ctx.settings)) : { progress() {}, freeze() {}, leave() {}, stop() {} };
   let skipped; const skip = new Promise((r) => { skipped = r; });
   // Skipping skips the pictures. Every check still runs, and SABLE opens the moment what it needs is ready.
   el?.querySelector("#b2Skip").addEventListener("click", (e) => { e.stopPropagation(); st.skipAnimation = true; el.classList.add("still"); e.currentTarget.hidden = true; fx.freeze(); skipped(true); });
@@ -298,7 +289,7 @@ export async function runStartup(ctx, hooks) {
       settle(row, { status: "initialising", detail: "building the neural core…" });
       try {
         const c = await timeout(hooks.core(), 25000, "The neural core");
-        settle(row, { status: c.kind === "3d" ? "operational" : "degraded", detail: c.kind === "3d" ? `3D core live · ${c.tier} quality · first frame after ${c.ms ?? "?"} ms` : "WebGL isn't available — the 2D core is running instead", ms: Math.round(performance.now() - t) });
+        settle(row, { status: c.kind === "3d" ? "operational" : "degraded", detail: c.kind === "3d" ? `3D core live · ${c.tier} quality · first frame after ${c.ms ?? "?"} ms` : "the lighter 2D core is running, because no graphics card was found or 2D was chosen", ms: Math.round(performance.now() - t) });
       } catch (e) { settle(row, { status: "failed", detail: `${e.message} — the rest of SABLE works without it`, ms: Math.round(performance.now() - t) }); }
     })(),
   ];

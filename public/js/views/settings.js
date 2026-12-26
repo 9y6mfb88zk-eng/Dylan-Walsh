@@ -1,4 +1,5 @@
 // Settings & security centre: devices/pairing, laptop voice, preferences, integrations, notifications, privacy, health.
+import { graphics, applyGraphics } from "../graphics.js";
 import { api } from "../api.js";
 import { voice } from "../voice.js";
 import { renderMicSetup, stopLive } from "./micsetup.js";
@@ -474,7 +475,7 @@ Object.assign(SECTIONS, {
     const c = window.__jarvisCore || {};
     const cores = navigator.hardwareConcurrency || "?";
     el.innerHTML = `<article class="panel" style="max-width:820px"><div class="panel-head"><span class="label">Performance</span></div>
-      <p class="muted" style="margin-top:0;font-size:13.5px">This laptop: ${cores} processor threads${c.tier ? ` · the core is running at <b>${esc(c.tier)}</b> quality, ${c.fps || "—"} fps` : ""}${c.timings ? ` · started in ${c.timings.totalMs} ms` : ""}. Automatic picks a quality from the hardware and drops to Light if frames are slow. Changes apply when the Command Centre next opens.</p>
+      <p class="muted" style="margin-top:0;font-size:13.5px">This laptop: ${cores} processor threads${c.tier ? ` · the core is running at <b>${esc(c.tier)}</b> quality, ${c.fps || "—"} fps` : ""}${c.timings ? ` · started in ${c.timings.totalMs} ms` : ""}. Auto picks a quality from the hardware and drops to Low if frames are slow. ${graphics().software ? "<b>No graphics card was found</b>, so on Auto SABLE uses the 2D core and solid panels to stay quick." : ""} Changes apply when the Command Centre next opens.</p>
       ${row("Graphics quality", "", `<div class="seg" id="pfQ">${[["auto", "Auto"], ["high", "High"], ["medium", "Medium"], ["low", "Low"], ["2d", "2D"]].map(([k, l]) => `<button data-v="${k}" class="${a.quality === k ? "active" : ""}">${l}</button>`).join("")}</div>`)}
       ${row("Particle density", "How many particles orbit the core", `<div class="row" style="gap:8px"><input type="range" id="pfP" min="0.25" max="1.5" step="0.25" value="${a.particles}" aria-label="Particle density"><b id="pfPV" style="min-width:42px">${Math.round(a.particles * 100)}%</b></div>`)}
       ${row("Bloom intensity", "The glow around the core (0 turns bloom off and saves the most GPU)", `<div class="row" style="gap:8px"><input type="range" id="pfB" min="0" max="1.5" step="0.25" value="${a.bloom}" aria-label="Bloom intensity"><b id="pfBV" style="min-width:42px">${Math.round(a.bloom * 100)}%</b></div>`)}
@@ -483,7 +484,7 @@ Object.assign(SECTIONS, {
       ${row("Map rendering quality", "World globe and Mission Control map sharpness", `<div class="seg" id="pfM">${[["auto", "Auto"], ["high", "High"], ["low", "Low"]].map(([k, l]) => `<button data-v="${k}" class="${a.mapQuality === k ? "active" : ""}">${l}</button>`).join("")}</div>`)}
       <p class="faint" style="font-size:12.5px">Reduced motion: your Windows setting (Settings → Accessibility → Visual effects → Animation effects) is always respected.</p></article>`;
     const P3 = (patch) => api("/api/settings", { method: "PATCH", body: { appearance: patch } }).then(() => toast("Saved.")).catch((e) => toast(e.message));
-    for (const [id, key] of [["pfQ", "quality"], ["pfA", "animation"], ["pfU", "updates"], ["pfM", "mapQuality"]]) $$(`#${id} [data-v]`, el).forEach((b) => b.onclick = async () => { await P3({ [key]: b.dataset.v }); $$(`#${id} [data-v]`, el).forEach((x) => x.classList.toggle("active", x === b)); });
+    for (const [id, key] of [["pfQ", "quality"], ["pfA", "animation"], ["pfU", "updates"], ["pfM", "mapQuality"]]) $$(`#${id} [data-v]`, el).forEach((b) => b.onclick = async () => { await P3({ [key]: b.dataset.v }); if (key === "quality") applyGraphics({ appearance: { quality: b.dataset.v } }); $$(`#${id} [data-v]`, el).forEach((x) => x.classList.toggle("active", x === b)); });
     $("#pfP", el).oninput = (e) => { $("#pfPV", el).textContent = `${Math.round(e.target.value * 100)}%`; };
     $("#pfP", el).onchange = (e) => P3({ particles: Number(e.target.value) });
     $("#pfB", el).oninput = (e) => { $("#pfBV", el).textContent = `${Math.round(e.target.value * 100)}%`; };

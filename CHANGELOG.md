@@ -12,6 +12,9 @@
 - Fixed in the Windows app: the bundled Node was too old to run Creation Studio's tests. Now 22.24, and the test sandbox refuses to run if its network guard is missing.
 - CI installs the real installer on Windows, both on a clean computer and over 6.9, and can't publish until that passes.
 - Database: two new migrations: `012_markets_and_content.sql` (price freshness, latest quotes, content) and `013_startup_opens.sql` (accounts from earlier versions also open without a tap; Settings → Startup can change it back).
+- **Computers without a graphics card.** SABLE used to draw 3D and live blur on the processor there, which could hold up the whole program for a minute or freeze the start screen. It now notices from the first frame and uses the 2D core, solid panels and a still start picture. A quality chosen in Settings → Performance is always respected, and nothing changes on a computer with a graphics card.
+- **Small windows.** Between 901 and 1,240 pixels wide the menu showed only icons, and the pages inside its groups could not be reached. Clicking an icon now slides the menu open with its names and pages.
+- A main window that is only busy is no longer reloaded after five seconds; it is reloaded if it is still stuck after 45.
 
 ## 7.1 — 26 December 2026: SABLE OS interface
 

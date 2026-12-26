@@ -1,5 +1,6 @@
 // SABLE client shell: auth, 30-section navigation, system bar, command palette, notification centre, voice HUD,
 // alarm overlay, live sync and the Windows-app bridge.
+import { applyGraphics } from "./graphics.js";
 import { api, onAuthEvent, outboxSize } from "./api.js";
 import * as sync from "./sync.js";
 import { voice } from "./voice.js";
@@ -539,6 +540,7 @@ wake();
 function applyAppearance() {
   const a = ctx.settings.appearance || {};
   document.documentElement.classList.toggle("reduce-motion", a.animation === "off" || a.animation === "reduced" || !!a.reduceMotion);
+  applyGraphics(ctx.settings);
 }
 
 // ---------------------------------------------------------------- Desktop bridge

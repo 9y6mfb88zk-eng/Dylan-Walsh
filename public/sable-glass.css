@@ -384,3 +384,8 @@ html:not(.mc-mode) .convo { grid-template-rows: auto auto minmax(0, 1fr) auto; }
 
 /* ---- The narrow menu slides open over the page when a group is chosen, so its pages can be reached */
 html:not(.mc-mode) .app.peek .nav-btn { justify-content: flex-start; padding: 6.5px 12px; gap: 12px; } html:not(.mc-mode) .app.peek .nav-btn span { display: inline; } html:not(.mc-mode) .app.peek .sidebar { width: 232px; z-index: 40; background: linear-gradient(170deg, rgba(70, 110, 172, .94), rgba(40, 74, 132, .96)); box-shadow: 0 24px 70px rgba(10, 30, 70, .45), inset 0 1px 0 rgba(255, 255, 255, .5); }
+/* ---- No graphics card: live blur is drawn by the processor and can hold everything else up, so panels are solid instead */
+html.simple-graphics *, html.simple-graphics *::before, html.simple-graphics *::after, html.simple-graphics *::backdrop { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html.simple-graphics:not(.mc-mode) { --clear: linear-gradient(165deg, rgba(246, 250, 255, .95), rgba(230, 239, 251, .92)); --tint: linear-gradient(165deg, rgba(66, 106, 168, .94), rgba(38, 74, 134, .95)); }
+html.simple-graphics:not(.mc-mode) :is(.sidebar, .sysbar, .dock, .mobile-nav) { background: linear-gradient(180deg, rgba(72, 112, 176, .96), rgba(44, 82, 146, .96)); }
+html.simple-graphics:not(.mc-mode) .desk .pill-input { background: linear-gradient(180deg, rgba(250, 252, 255, .97), rgba(232, 240, 251, .95)); }

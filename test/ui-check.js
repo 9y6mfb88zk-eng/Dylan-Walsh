@@ -30,8 +30,10 @@ const SECTIONS = ["home", "talk", "briefings", "notifications", "agents", "appro
 async function openNav(page, tab) {
   const b = page.locator(`.sidebar [data-tab="${tab}"]`).first();
   const sec = page.locator(".nav-sec").filter({ has: page.locator(`[data-tab="${tab}"]`) }).first(), more = sec.locator("[data-open]");
-    if (!(await b.isVisible())) await (await more.isVisible() ? more : sec.locator(".nav-btn")).click();   // a narrow window shows only icons, which slide open
-  await b.click();
+    for (let i = 0; ; i++) {   // a page that is still opening can fold the menu again; a person would simply unfold it once more
+      if (!(await b.isVisible())) await (await more.isVisible() ? more : sec.locator(".nav-btn")).click();   // a narrow window shows only icons, which slide open
+      try { await b.click({ timeout: i < 4 ? 3000 : undefined }); break; } catch (e) { if (i === 4) throw e; }
+    }
 }
 /** The Home cards, dock and sub-sections: they must really move, fold, open and lead somewhere. */
 async function desktopChecks(L) {
@@ -78,6 +80,11 @@ try {
   await L.click("#authSubmit");
   check("first launch shows the initialisation screen", await enterJarvis(L));
   await L.waitForSelector("#core", { timeout: 8000 });
+  // This test machine has no graphics card, so Auto must have chosen the simple drawing. The 3D core is then switched on for the rest.
+  const simple = await L.evaluate(() => ({ core: document.querySelector("#core").dataset.core, cls: document.documentElement.classList.contains("simple-graphics"), blur: [...document.querySelectorAll("body *")].filter((e) => (getComputedStyle(e).backdropFilter || "none") !== "none").length }));
+  check("without a graphics card SABLE draws simply: the 2D core and no live blur", simple.core === "2d" && simple.cls && simple.blur === 0, JSON.stringify(simple));
+  await L.request.patch(`${base}/api/settings`, { headers: { "x-jarvis": "1" }, data: { appearance: { quality: "low" } } }); await L.reload(); await enterJarvis(L); await L.waitForSelector('#core[data-core="3d"]', { timeout: 20000 });
+  check("choosing a 3D quality in Settings is respected", await L.evaluate(() => !document.documentElement.classList.contains("simple-graphics")));
   check("with no bank connected the card offers to connect and shows no balance", await L.waitForFunction(() => { const b = document.querySelector("#pBank .body"); return b && /No bank connected/.test(b.textContent) && !b.querySelector(".bal") && !!b.querySelector("#bkGo"); }, null, { timeout: 20000 }).then(() => true, () => false));
   await post(L, "/api/finance/demo");
   await post(L, "/api/tasks", { title: "Call the accountant about VAT", due: new Date().toISOString().slice(0, 10), priority: 1 });

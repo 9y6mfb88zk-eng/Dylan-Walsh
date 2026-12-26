@@ -2,13 +2,14 @@
 // Same states and the same real audio levels as the 3D core.
 import { core } from "./corestate.js";
 import { NEURAL } from "./neural.js";
+import { drawSimply } from "./graphics.js";
 
 const WHITE = [255, 255, 255];
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 const css = (c, a) => `rgba(${c.map(Math.round).join(",")},${Math.max(0, Math.min(1, a)).toFixed(3)})`;
 
-export function mountCore(canvas, { animation = "full" } = {}) {
+export function mountCore(canvas, { animation = "full", simple = false } = {}) {
   const g = canvas.getContext("2d");
   let w = 0, h = 0, level = 0, raf = 0, last = performance.now(), t = 0, flow = 0, gone = false;
   const reduced = animation === "reduced" || matchMedia("(prefers-reduced-motion: reduce)").matches, still = animation === "off";
@@ -22,7 +23,8 @@ export function mountCore(canvas, { animation = "full" } = {}) {
   function frame(now) {
     if (gone) return;
     if (!still) raf = requestAnimationFrame(frame);
-    if (reduced && now - last < 60) return;
+    if (document.hidden && !still) { last = now; return; }
+    if (!still && now - last < (reduced || simple ? 60 : 0)) return;   // about 16 pictures a second when the processor draws them
     const dt = Math.min(0.06, (now - last) / 1000) * (reduced ? 0.35 : 1); last = now; t += dt;
     const st = core.state, S = NEURAL[st] || NEURAL.idle, k = still ? 1 : 1 - Math.pow(0.004, dt), { level: real } = core.levels();
     const target = real ?? (st === "speaking" ? 0.25 + 0.2 * Math.abs(Math.sin(t * 7)) : 0.03);
@@ -52,7 +54,7 @@ export function mountCore(canvas, { animation = "full" } = {}) {
 }
 
 /** Core options from settings (Settings → Performance): quality, particle density, bloom, animation. */
-export const coreOptions = (settings = {}) => { const a = settings.appearance || {}; return { quality: a.quality || "auto", animation: a.animation || "full", density: a.particles ?? 1, bloom: a.bloom ?? 1 }; };
+export const coreOptions = (settings = {}) => { const a = settings.appearance || {}; const simple = drawSimply(settings); return { simple, quality: simple ? "2d" : a.quality || "auto", animation: a.animation || "full", density: a.particles ?? 1, bloom: a.bloom ?? 1 }; };
 /** The best core this device can show: 3D with a 2D fallback. */
 export async function mountBestCore(canvas, opts = {}) {
   if (opts.animation !== "off" && opts.quality !== "2d") {

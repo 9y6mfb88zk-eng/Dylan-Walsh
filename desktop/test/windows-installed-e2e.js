@@ -58,7 +58,7 @@ async function explain(P) {
   const img = await within(P.screenshot({ type: "jpeg", quality: 25, scale: "css", timeout: 8000 })); if (Buffer.isBuffer(img)) console.log(`  [picture] ${img.toString("base64")}`);
 }
 const enter = async (P) => { try { await opens(P); } catch (e) { await explain(P); throw e; } };
-const opens = async (P) => { await P.waitForSelector(".boot2, #core", { state: "attached", timeout: 60_000 }); await P.waitForSelector(".boot2", { state: "detached", timeout: 60_000 }); await P.waitForSelector("#core", { timeout: 30_000 }); };   // by itself: nobody presses anything
+const opens = async (P) => { await P.waitForSelector(".boot2, #core, #view > *", { state: "attached", timeout: 60_000 }); await P.waitForSelector(".boot2", { state: "detached", timeout: 60_000 }); await P.waitForFunction(() => new URL(location.href).searchParams.get("tab") ? document.querySelector("#view")?.innerText.trim().length > 40 : document.querySelector("#core")?.checkVisibility(), null, { timeout: 30_000 }); };   // by itself: nobody presses anything
 const shot = (P, n) => P.screenshot({ path: path.join(out, `${n}.png`) }).catch(() => {});
 const readDb = (file, fn) => { const d = new DatabaseSync(file, { readOnly: true }); try { return fn(d); } finally { d.close(); } };
 const api = (P) => ({ get: async (p) => { const r = await P.request.get(new URL(p, P.url()).href); return r.json(); }, send: (m, p, data = {}) => P.request.fetch(new URL(p, P.url()).href, { method: m, headers: { "x-jarvis": "1" }, data }) });
@@ -81,6 +81,7 @@ async function fresh() {
 
   const J = await runJourney({ page: P, base, mock, check, out, onFail: explain, restart: async (_page, whileGone) => { const s = processes(DIR).find((p) => /server[\\/]index\.js/.test(p.CommandLine || "")); process.kill(s.ProcessId); await whileGone(); kill(); await until(() => processes(DIR).length === 0, 10_000); const n = await launch(); await enter(n); return n; } });
   P = J.page; const A = api(P);
+  await until(() => P.evaluate(() => Object.keys(window.__jarvisBoot?.steps || {}).length === 5), 45_000);   // the last checks may end after SABLE has opened
   const boot = await P.evaluate(() => ({ s: window.__jarvisBoot?.steps, sum: window.__jarvisBoot?.summary, p: window.__jarvisBoot?.problems, ent: window.__jarvisBoot?.enteredMs })); check("3 the start-up reports what it really found", boot.s?.ai === "Claude connected" && Object.keys(boot.s).length === 5, JSON.stringify(boot));
 
   // The same prices, asked for separately from the exchange and the central bank, must be what the database holds.

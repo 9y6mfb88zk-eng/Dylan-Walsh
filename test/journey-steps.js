@@ -15,8 +15,10 @@ export async function runJourney({ page, base, mock, check, out = null, setupCod
   async function openNav(page, tab) {
     const b = page.locator(`.sidebar [data-tab="${tab}"]`).first();
     const sec = page.locator(".nav-sec").filter({ has: page.locator(`[data-tab="${tab}"]`) }).first(), more = sec.locator("[data-open]");
-    if (!(await b.isVisible())) await (await more.isVisible() ? more : sec.locator(".nav-btn")).click();   // a narrow window shows only icons, which slide open
-    await b.click();
+    for (let i = 0; ; i++) {   // a page that is still opening can fold the menu again; a person would simply unfold it once more
+      if (!(await b.isVisible())) await (await more.isVisible() ? more : sec.locator(".nav-btn")).click();   // a narrow window shows only icons, which slide open
+      try { await b.click({ timeout: i < 4 ? 3000 : undefined }); break; } catch (e) { if (i === 4) throw e; }
+    }
   }
   const go = async (tab) => { await openNav(P, tab); await P.waitForFunction((t) => location.search.includes(`tab=${t}`) || t === "home", tab); await sleep(250); };
   const see = (text, sel = "#view", ms = 15_000) => P.locator(sel).filter({ hasText: text }).first().waitFor({ timeout: ms }).then(() => true, () => false);
