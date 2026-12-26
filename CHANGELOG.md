@@ -11,7 +11,7 @@
 - Fixed: new data arriving could wipe a form you were filling in; conversation search results were squashed; saving a script could lose a date just typed.
 - Fixed in the Windows app: the bundled Node was too old to run Creation Studio's tests. Now 22.24, and the test sandbox refuses to run if its network guard is missing.
 - CI installs the real installer on Windows, both on a clean computer and over 6.9, and can't publish until that passes.
-- Database: one new migration (`012_markets_and_content.sql`): prices' freshness, latest quotes, content.
+- Database: two new migrations: `012_markets_and_content.sql` (price freshness, latest quotes, content) and `013_startup_opens.sql` (accounts from earlier versions also open without a tap; Settings → Startup can change it back).
 
 ## 7.1 — 26 December 2026: SABLE OS interface
 

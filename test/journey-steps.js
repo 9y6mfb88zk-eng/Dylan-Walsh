@@ -9,7 +9,7 @@ export const PASSWORD = "correct horse battery";
  * page, base: the window and the address it shows. mock: the stand-in for Claude. check(name, ok, detail). out: folder for
  * pictures. setupCode: only when the page asks for it. restart(page, whileGone): kill SABLE, start it again, return its page.
  */
-export async function runJourney({ page, base, mock, check, out = null, setupCode = null, restart }) {
+export async function runJourney({ page, base, mock, check, out = null, setupCode = null, restart, onFail = null }) {
   let P = page;
   /** Open a section from the sidebar the way a person does: unfold its group first if the entry is inside one. */
   async function openNav(page, tab) {
@@ -26,11 +26,11 @@ export async function runJourney({ page, base, mock, check, out = null, setupCod
     for (const [k, v] of Object.entries(values)) { const f = P.locator(`#modal [name="${k}"]`); if (await f.evaluate((x) => x.tagName) === "SELECT") await f.selectOption(String(v)); else await f.fill(String(v)); }
     await P.locator('#modal button[value="ok"], #modal button[value="yes"]').click(); await P.waitForFunction(() => !document.querySelector("#modal[open]"));
   };
-  const shot = async (n) => out && P.screenshot({ path: path.join(out, `${n}.png`) });
+  const shot = async (n) => out && P.screenshot({ path: path.join(out, `${n}.png`), timeout: 10_000 }).catch((e) => console.log(`      (no picture of ${n}: ${e.message.split("\n")[0]})`));   // pictures are for people; they decide nothing
   /** SABLE opens by itself once what it needs is ready. */
     const enter = async () => { await P.waitForSelector(".boot2", { timeout: 4000 }).catch(() => {}); await P.waitForSelector(".boot2", { state: "detached", timeout: 60_000 }); await P.waitForSelector("#core"); };
   const get = async (p) => (await P.request.get(base + p)).json();
-  const step = async (name, fn) => { try { await fn(); } catch (e) { check(`${name}: finished`, false, e.message.split("\n").slice(0, 3).join(" ")); await shot(`failed-${name.replace(/\W+/g, "-")}`); await P.keyboard.press("Escape").catch(() => {}); if (await P.locator("#modal[open]").count()) await P.evaluate(() => document.querySelector("#modal").close()); } };
+  const step = async (name, fn) => { try { await fn(); } catch (e) { check(`${name}: finished`, false, e.message.split("\n").slice(0, 3).join(" ")); await onFail?.(P); await shot(`failed-${name.replace(/\W+/g, "-")}`); await P.keyboard.press("Escape").catch(() => {}); if (await P.locator("#modal[open]").count()) await P.evaluate(() => document.querySelector("#modal").close()); } };
 
 
   await step("1 sign up", async () => {

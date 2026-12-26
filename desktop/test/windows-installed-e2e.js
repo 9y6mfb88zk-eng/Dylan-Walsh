@@ -36,9 +36,10 @@ const exeOf = (entry, name) => { const icon = String(entry?.DisplayIcon || "").r
 
 const mock = await startMock(), { NODE_EXTRA_CA_CERTS, OPENAI_API_KEY, ...upstreams } = mock.env;
 let app = null, exe = null, DIR = null;
+// Windows stops drawing a window that another one covers, and on a test machine the console may; the first argument keeps it drawn.
 /** Starts the installed program the way Windows would, and returns its window once SABLE's own server has opened in it. */
 async function launch(extra = {}) {
-  app = await pw._electron.launch({ executablePath: exe, args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"], timeout: 90_000, env: { ...process.env, ...upstreams, NODE_EXTRA_CA_CERTS, IDEAS_ENABLED: "false", REMINDER_POLL_SECONDS: "1", ...extra } });
+  app = await pw._electron.launch({ executablePath: exe, args: ["--disable-features=CalculateNativeWinOcclusion", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"], timeout: 90_000, env: { ...process.env, ...upstreams, NODE_EXTRA_CA_CERTS, IDEAS_ENABLED: "false", REMINDER_POLL_SECONDS: "1", ...extra } });
   const page = await until(() => app.windows().find((w) => /^http:\/\/localhost:\d+/.test(w.url())), 90_000); if (!page) throw new Error(`No SABLE window. Windows: ${app.windows().map((w) => w.url()).join(", ")}`);
   page.on("pageerror", (e) => errors.push(e.message)); page.on("console", (m) => m.type() === "error" && !/Failed to load resource|WebGL|GPU|GL Driver|WebSocket/.test(m.text()) && errors.push(m.text())); page.setDefaultTimeout(20_000);
   return page;
@@ -57,7 +58,7 @@ async function explain(P) {
   const img = await within(P.screenshot({ type: "jpeg", quality: 25, scale: "css", timeout: 8000 })); if (Buffer.isBuffer(img)) console.log(`  [picture] ${img.toString("base64")}`);
 }
 const enter = async (P) => { try { await opens(P); } catch (e) { await explain(P); throw e; } };
-const opens = async (P) => { await P.waitForSelector(".boot2", { timeout: 6000 }).catch(() => {}); if (await P.locator(".boot2").count()) { if (await P.locator(".boot2.ready").count()) await P.locator(".boot2").click({ position: { x: 20, y: 20 } }); await P.waitForSelector(".boot2", { state: "detached", timeout: 90_000 }); } await P.waitForSelector("#core", { timeout: 60_000 }); };
+const opens = async (P) => { await P.waitForSelector(".boot2, #core", { state: "attached", timeout: 60_000 }); await P.waitForSelector(".boot2", { state: "detached", timeout: 60_000 }); await P.waitForSelector("#core", { timeout: 30_000 }); };   // by itself: nobody presses anything
 const shot = (P, n) => P.screenshot({ path: path.join(out, `${n}.png`) }).catch(() => {});
 const readDb = (file, fn) => { const d = new DatabaseSync(file, { readOnly: true }); try { return fn(d); } finally { d.close(); } };
 const api = (P) => ({ get: async (p) => { const r = await P.request.get(new URL(p, P.url()).href); return r.json(); }, send: (m, p, data = {}) => P.request.fetch(new URL(p, P.url()).href, { method: m, headers: { "x-jarvis": "1" }, data }) });
@@ -78,7 +79,7 @@ async function fresh() {
   check("2 the database is in your own Windows profile", fs.existsSync(DB) && !fs.existsSync(path.join(process.env.APPDATA, "JARVIS", "data")), DB);
   await P.waitForSelector("#authPw:visible"); check("2 first use asks only for a password", await P.isHidden("#codeField")); await shot(P, "first-use");
 
-  const J = await runJourney({ page: P, base, mock, check, out, restart: async (_page, whileGone) => { const s = processes(DIR).find((p) => /server[\\/]index\.js/.test(p.CommandLine || "")); process.kill(s.ProcessId); await whileGone(); kill(); await until(() => processes(DIR).length === 0, 10_000); const n = await launch(); await enter(n); return n; } });
+  const J = await runJourney({ page: P, base, mock, check, out, onFail: explain, restart: async (_page, whileGone) => { const s = processes(DIR).find((p) => /server[\\/]index\.js/.test(p.CommandLine || "")); process.kill(s.ProcessId); await whileGone(); kill(); await until(() => processes(DIR).length === 0, 10_000); const n = await launch(); await enter(n); return n; } });
   P = J.page; const A = api(P);
   const boot = await P.evaluate(() => ({ s: window.__jarvisBoot?.steps, sum: window.__jarvisBoot?.summary, p: window.__jarvisBoot?.problems, ent: window.__jarvisBoot?.enteredMs })); check("3 the start-up reports what it really found", boot.s?.ai === "Claude connected" && Object.keys(boot.s).length === 5, JSON.stringify(boot));
 
@@ -141,6 +142,6 @@ async function upgrade() {
 }
 
 try { await ({ fresh, upgrade })[phase](); check("no page errors anywhere", errors.length === 0, errors.slice(0, 4).join(" | ")); }
-catch (e) { check("the run finished", false, e.stack?.split("\n").slice(0, 4).join(" | ")); try { for (const w of app?.windows() || []) await shot(w, `stopped-${app.windows().indexOf(w)}`); } catch {} }
+catch (e) { check("the run finished", false, e.stack?.split("\n").slice(0, 4).join(" | ")); try { const w0 = app?.windows().find((w) => /^http:/.test(w.url())); if (w0) await explain(w0); for (const w of app?.windows() || []) await shot(w, `stopped-${app.windows().indexOf(w)}`); } catch {} }
 finally { try { if (app) kill(); } catch {} mock.server.close(); for (const d of ["SABLE", "JARVIS"]) for (const f of ["server.log", "jarvis.log"]) try { fs.copyFileSync(path.join(process.env.APPDATA, d, f), path.join(out, `${d}-${f}`)); } catch {} }
 console.log(`\n${results.filter((r) => r.ok).length}/${results.length} passed`); save(); process.exit(results.every((r) => r.ok) ? 0 : 1);

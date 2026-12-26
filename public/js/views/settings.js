@@ -433,7 +433,7 @@ TABS.splice(TABS.findIndex((t) => t[0] === "health"), 1, ["data", "Your data"]);
 
 
 // ---------------------------------------------------------------- Startup & Performance (SABLE 6.4)
-const STARTUP_DEFAULTS = { screen: "cinematic", skipAnimation: false, sound: true, volume: 0.6, silent: false, reducedAudio: false, autoOpen: false, fullDiagnostics: true };
+const STARTUP_DEFAULTS = { screen: "cinematic", skipAnimation: false, sound: true, volume: 0.6, silent: false, reducedAudio: false, autoOpen: true, fullDiagnostics: false };
 const toggle = (id, on, label) => `<label class="switch" title="${label}"><input type="checkbox" id="${id}" ${on ? "checked" : ""} aria-label="${label}"><span></span></label>`;
 Object.assign(SECTIONS, {
   async startup(el, ctx) {

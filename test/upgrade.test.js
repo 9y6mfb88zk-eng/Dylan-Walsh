@@ -40,6 +40,7 @@ test("migration: an existing database is backed up first, upgraded in place, and
     db.prepare("INSERT INTO schema_migrations (version) VALUES (?)").run(f.split("_")[0]);
   }
   db.exec("INSERT INTO tasks (title) VALUES ('Task from before the upgrade')");
+  db.prepare("INSERT INTO kv (k, v) VALUES ('settings', ?)").run(JSON.stringify({ timezone: "Europe/London", startup: { screen: "minimal", autoOpen: false, fullDiagnostics: true, volume: 0.3 } }));
   db.close();
   const old = await startServer(mock, { JARVIS_DATA_DIR: dir });
   try {
@@ -49,6 +50,7 @@ test("migration: an existing database is backed up first, upgraded in place, and
     await d.call("/api/setup", { method: "POST", body: { code: "SETUP-1234", password: "correct horse battery" } });
     assert.ok((await d.call("/api/tasks")).data.some((t) => t.title === "Task from before the upgrade" && t.category === "general"));
     assert.equal((await d.call("/api/alarms")).status, 200);
+    const st = (await d.call("/api/settings")).data.startup; assert.deepEqual([st.autoOpen, st.fullDiagnostics, st.screen, st.volume], [true, false, "minimal", 0.3], "opens by itself from 7.2; the rest is as it was");
   } finally { await old.stop(); }
 });
 

@@ -157,7 +157,10 @@ function createMain() {
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: "deny" }; });
   // Recovery
   win.webContents.on("render-process-gone", (_e, d) => { log("main renderer gone", d.reason); setTimeout(() => win?.webContents.reload(), 1000); });
-  win.on("unresponsive", () => { log("main window unresponsive"); setTimeout(() => win?.webContents.reload(), 5000); });
+  // A window that is only busy (a slow computer, heavy work elsewhere) usually comes back, so it is reloaded only if it stays stuck.
+  let stuck = null;
+  win.on("unresponsive", () => { log("main window unresponsive"); stuck ||= setTimeout(() => { stuck = null; log("main window still unresponsive; reloading it"); win?.webContents.reload(); }, 45_000); });
+  win.on("responsive", () => { clearTimeout(stuck); stuck = null; log("main window responsive again"); });
   win.webContents.on("did-fail-load", (_e, code, desc, url) => {
     if (code === -3) return; // aborted (navigation)
     log("load failed", code, desc, url);
