@@ -2,6 +2,7 @@
 // browser draws WebGL and live blur on the processor. That can use every core, and SABLE's own checks and answers then
 // wait behind the pictures. So with Settings → Performance → Graphics quality on Auto, SABLE draws simply from the first
 // frame: the 2D core, solid panels and a still start picture. Any other choice there is respected.
+import { liquidGlass } from "./glass.js";
 let known = null;
 export function graphics() {
   if (known) return known;
@@ -20,4 +21,8 @@ export function graphics() {
 /** True when SABLE should draw simply: nothing else was chosen, and there's no graphics card. */
 export const drawSimply = (settings = {}) => (settings.appearance?.quality || "auto") === "auto" && graphics().software;
 /** Tells the style sheet. Called when settings load and whenever they change. */
-export const applyGraphics = (settings) => document.documentElement.classList.toggle("simple-graphics", drawSimply(settings));
+export function applyGraphics(settings) {
+  const simple = drawSimply(settings), low = ["low", "2d"].includes(settings?.appearance?.quality);
+  document.documentElement.classList.toggle("simple-graphics", simple);
+  liquidGlass(!simple && !low);
+}

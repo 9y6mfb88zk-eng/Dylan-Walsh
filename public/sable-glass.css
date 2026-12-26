@@ -413,3 +413,33 @@ html:not(.mc-mode) #loc .stack, html:not(.mc-mode) #uz .split > .stack { grid-te
 @media (max-width: 1210px) and (min-width: 901px) { html:not(.mc-mode) .tb-logo span { display: none; } html:not(.mc-mode) .tb-nav button { padding-inline: 10px; } }
 @media (max-width: 1050px) and (min-width: 901px) { html:not(.mc-mode) #sayBtn, html:not(.mc-mode) #searchBtn { display: none; } }
 @media (max-width: 980px) and (min-width: 901px) { html:not(.mc-mode) .tb-nav button { padding: 8px 6px; } html:not(.mc-mode) #battChip { display: none; } }
+
+/* ---------------------------------------------------------------- Liquid Glass: the top bar, the sidebar and the cards at the sides
+   Same colours as before. The middle stays milky enough to read; towards the rim the glass clears, bends what is behind it
+   (js/glass.js) and catches the light, strongest at the top left. Only with a graphics card: otherwise the panels above stay as they are. */
+html.liquid:not(.mc-mode) :is(.sidebar, .sysbar, .desk .cc-col > .panel) { backdrop-filter: var(--lens, blur(14px)) blur(5px) saturate(1.5) brightness(1.03); -webkit-backdrop-filter: var(--lens, blur(14px)) blur(5px) saturate(1.5) brightness(1.03); }
+html.liquid:not(.mc-mode) .sidebar { border-color: transparent; background: linear-gradient(168deg, rgba(255, 255, 255, .07), transparent 22%), linear-gradient(170deg, rgba(50, 92, 160, .64), rgba(36, 74, 140, .64));
+  box-shadow: 0 26px 54px -16px rgba(10, 32, 78, .55), 0 3px 10px rgba(14, 38, 84, .16), inset 0 0 22px rgba(190, 224, 255, .20), inset 0 -20px 34px -26px rgba(200, 230, 255, .55); }
+html.liquid:not(.mc-mode) .sysbar { border-bottom-color: transparent; background: linear-gradient(180deg, rgba(255, 255, 255, .06), transparent 45%), linear-gradient(180deg, rgba(42, 82, 150, .66), rgba(46, 90, 160, .56)); box-shadow: 0 14px 34px -16px rgba(10, 32, 78, .55), inset 0 -12px 18px -14px rgba(205, 233, 255, .5); }
+html.liquid:not(.mc-mode) .desk .cc-col > .panel { border-color: transparent; background: linear-gradient(165deg, rgba(255, 255, 255, .76), rgba(240, 246, 254, .64) 55%, rgba(230, 240, 252, .68)); transition: transform .45s var(--ease), box-shadow .45s var(--ease), background .45s;
+  box-shadow: 0 24px 48px -18px rgba(12, 36, 84, .48), 0 2px 8px rgba(14, 38, 84, .12), inset 0 0 16px rgba(255, 255, 255, .55), inset 0 -16px 26px -20px rgba(96, 150, 226, .55); }
+html.liquid:not(.mc-mode) .desk .cc-col > .panel.gb { background: linear-gradient(165deg, rgba(255, 255, 255, .07), transparent 30%), linear-gradient(165deg, rgba(48, 92, 162, .64), rgba(36, 74, 142, .64));
+  box-shadow: 0 24px 48px -18px rgba(12, 36, 84, .52), 0 2px 8px rgba(14, 38, 84, .14), inset 0 0 22px rgba(190, 224, 255, .22), inset 0 -18px 30px -24px rgba(200, 230, 255, .6); }
+/* What shows through the blue glass is dimmed, and small print is a shade stronger, so every word stays readable. */
+html.liquid:not(.mc-mode) :is(.sidebar, .sysbar, .desk .cc-col > .panel.gb) { backdrop-filter: var(--lens, blur(14px)) blur(5px) saturate(1.45) brightness(.81); -webkit-backdrop-filter: var(--lens, blur(14px)) blur(5px) saturate(1.45) brightness(.81); --muted: #f0f6ff; --faint: #e6f0ff; }
+html.liquid:not(.mc-mode) .desk .cc-col > .panel:not(.gb) { --muted: #34496a; --faint: #3b5072; }
+html.liquid:not(.mc-mode) .nav-btn.active { background: linear-gradient(100deg, rgba(46, 126, 226, .92), rgba(34, 106, 208, .86)); } html.liquid:not(.mc-mode) .tb-nav button.active { background: linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .08)); }
+/* The lit rim: one hairline that is bright where the light falls, almost gone on the sides, and answers at the far corner. */
+html.liquid:not(.mc-mode) :is(.sidebar, .desk .cc-col > .panel)::before { content: ""; display: block; position: absolute; inset: -1px; width: auto; height: auto; padding: 1.4px; border: 0; border-radius: inherit; pointer-events: none; z-index: 1;
+  background: conic-gradient(from 300deg at 50% 50%, rgba(255, 255, 255, .98), rgba(255, 255, 255, .42) 16%, rgba(180, 216, 255, .22) 34%, rgba(255, 255, 255, .78) 52%, rgba(255, 255, 255, .34) 68%, rgba(180, 216, 255, .24) 84%, rgba(255, 255, 255, .98));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+html.liquid:not(.mc-mode) .sysbar::after { content: ""; position: absolute; inset: auto 0 0; height: 1.4px; pointer-events: none; background: linear-gradient(90deg, rgba(255, 255, 255, .25), rgba(255, 255, 255, .95) 18%, rgba(190, 224, 255, .35) 46%, rgba(255, 255, 255, .7) 74%, rgba(255, 255, 255, .2)); }
+/* A soft reflection that travels a little with the pointer. */
+html.liquid:not(.mc-mode) .desk .cc-col > .panel::after { content: ""; display: block; position: absolute; inset: 0; width: auto; height: auto; border: 0; border-radius: inherit; pointer-events: none; opacity: .55; transition: opacity .45s; background: radial-gradient(60% 90px at calc(24% + var(--px, 0) * 10%) 0, rgba(255, 255, 255, .5), transparent 75%); }
+html.liquid:not(.mc-mode) .desk .cc-col > .panel.gb::after { opacity: .14; }
+html.liquid:not(.mc-mode) .desk .cc-col > .panel:hover::after { opacity: .95; } html.liquid:not(.mc-mode) .desk .cc-col > .panel.gb:hover::after { opacity: .3; }
+html.liquid:not(.mc-mode) .desk .cc-col > .panel:not(.open):hover { transform: translateY(-3px); box-shadow: 0 34px 60px -20px rgba(12, 36, 84, .6), 0 3px 10px rgba(14, 38, 84, .14), inset 0 0 20px rgba(255, 255, 255, .6), inset 0 -16px 26px -20px rgba(96, 150, 226, .6); }
+html.liquid:not(.mc-mode) .desk .cc-col > .panel.gb:not(.open):hover { box-shadow: 0 34px 60px -20px rgba(12, 36, 84, .62), inset 0 0 26px rgba(200, 230, 255, .34), inset 0 -18px 30px -24px rgba(210, 236, 255, .7); }
+html.liquid:not(.mc-mode) .desk .cc-col > .panel.open { background: linear-gradient(165deg, rgba(250, 252, 255, .94), rgba(232, 241, 252, .9)); } html.liquid:not(.mc-mode) .desk .cc-col > .panel.gb.open { background: linear-gradient(165deg, rgba(58, 98, 162, .94), rgba(34, 70, 132, .95)); }
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) { html.liquid:not(.mc-mode) :is(.sidebar, .sysbar, .desk .cc-col > .panel) { backdrop-filter: none; -webkit-backdrop-filter: none; } }
+html.liquid:not(.mc-mode) .wk :is(.now, .today, .on, .active, [aria-current]) { background-image: linear-gradient(180deg, #2f7de0, #1c5fc4); }
