@@ -1,0 +1,55 @@
+# One server running everything: the app, Postgres, the reminders job and HTTPS.
+# Copy .env.example to deploy/.env, fill it in, then from the propertyos folder:
+#   docker compose -f deploy/docker-compose.yml up -d --build
+name: propertyos
+
+x-app: &app
+  image: propertyos
+  env_file: .env
+  environment:
+    DATABASE_URL: postgres://propertyos:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in deploy/.env}@db:5432/propertyos
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: propertyos
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: propertyos
+    volumes: ["database:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U propertyos"], interval: 5s, retries: 20 }
+    restart: unless-stopped
+    # No ports: the database can only be reached by the other services here.
+
+  migrate:
+    <<: *app
+    build: ..
+    command: ["node", "scripts/migrate.mjs"]
+    restart: "no"
+    depends_on: { db: { condition: service_healthy } }
+
+  app:
+    <<: *app
+    volumes: ["files:/data"]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  # Reminders and retention. Each reminder is only ever sent once, so running it every six hours is safe.
+  jobs:
+    <<: *app
+    command: ["sh", "-c", "while :; do sleep 60; INTERNAL_URL=http://app:3000 node scripts/daily.mjs; sleep 21540; done"]
+    healthcheck: { disable: true }
+    depends_on: [app]
+
+  # Gets and renews an HTTPS certificate for SITE_DOMAIN by itself.
+  web:
+    image: caddy:2-alpine
+    environment: { SITE_DOMAIN: "${SITE_DOMAIN:?Set SITE_DOMAIN in deploy/.env, for example app.example.co.uk}" }
+    ports: ["80:80", "443:443"]
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "certificates:/data"]
+    restart: unless-stopped
+    depends_on: [app]
+
+volumes: { database: {}, files: {}, certificates: {} }
