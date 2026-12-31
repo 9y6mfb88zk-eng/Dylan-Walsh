@@ -73,8 +73,8 @@
 [c206] The pilot has put it down between the glass pyramid and the edge of the roof. A few feet to one side, and the rotor would have struck a concrete wall.
 [c207] The men unload their ladders. One of them takes a sledgehammer to a corner pane of the pyramid. After several blows, it gives way.
 [c208] Then they lower a ladder into the building. It reaches the balcony below exactly.
-[c209] That detail would trouble investigators for years. The ladder had not been bought by guesswork. Somebody knew the height.
-[c210] Lindgren goes to look. Across the open shaft, he sees a man dressed entirely in black, climbing. For a second, he wonders why nobody told him there would be workmen in the building.
+[c209] That detail would trouble investigators. The ladder had not been bought by guesswork. It had been measured to fit. Somebody knew the height.
+[c210] Lindgren goes to look. Across the open shaft, he sees a man dressed entirely in black, climbing. For a second, he wonders why nobody told him there would be anyone else in the building.
 [c211] Then he notices the broken glass. He runs back through the security doors, shouting that it is real, that they are here. And he hits the alarm.
 [c212] The staff do what they have been trained to do. They send what money they can down in the lift. They lock the rest inside metal cages. Then they gather in a corner, behind the steel door, and wait for the police.
 [c213] Outside, the robbers are working their way in. They blow out a bulletproof window with a charge made to fit its frame. Then they turn to the steel door.
@@ -120,7 +120,7 @@
 [d113] The staff had come through it alive, and physically unhurt. But according to the official review, it took around four hours before the last of them were brought out of the building.
 [d114] The next day, G4S offered a reward of seven million kronor. The newspapers offered something less generous.
 [d115] Criminals, one columnist wrote, had managed to knock out the police with tricks from a boys' adventure book.
-[d116] And inside the national crime police, a few people had an even worse feeling. Because they had known. Not the place. Not the day. But a helicopter, and a cash depot. They had been told.
+[d116] But inside the national crime police, there was something more uncomfortable still. Because they had known. Not the place. Not the day. But a helicopter, and a cash depot. They had been told.
 # ACT5 | THE INVESTIGATION
 [e101] The prosecutor, Leif Görts, was told to get dressed, get to the office, and turn on the television on his way out. He looked at the pictures of the helicopter on the roof. They did it, he thought.
 [e102] The case was taken over by the national police. Dozens of their best investigators were assigned to it full time. And they began with what had been left behind.

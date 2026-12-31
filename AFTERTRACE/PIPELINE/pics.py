@@ -13,8 +13,8 @@ if __name__=='__main__':
     R=Renderer(); w=sys.argv[1:]
     if not w or 'cctv' in w:
         def h(f): f.heli((-.4,-5.2,13.62),-90,0,0,1,shadow=13.6); f.who('robber1',climb(1),(-6.2,-3.4,13.7),180); f.who('robber2',stand(1),(-3.4,-4.6,13.62),70)
-        for n,c,fn in(('cctv_roof','-16.5,-8.4,18.5;-2,-3,13.5;60',h),('cctv_street','-16,-9.6,6;6,-15,0;62',None),('cctv_dock','17.6,-10,5;4,-12,0;66',None),('cctv_pyramid','-13.5,-7,17.5;-6,0,14;58',h),('cctv_east','18.2,9,7;24,-14,0;60',None)): grey(shot(R,'depot',c,fn,expo=2.2),cap={'cctv_roof':'CAM 11  TAK V','cctv_street':'CAM 02  GATA','cctv_dock':'CAM 04  PORT','cctv_pyramid':'CAM 12  TAK','cctv_east':'CAM 07  ÖST'}[n]).save(IMD+n+'.png')
-        grey(shot(R,'depotcut','-15,-8,16;-6,1,8;60',lambda f:(f.grp('facade',0),f.grp('front',0))),cap='CAM 09  ATRIUM').save(IMD+'cctv_atrium.png')
+        for n,c,fn in(('cctv_roof','-16.5,-8.4,18.5;-2,-3,13.5;60',h),('cctv_street','-15.5,-10.2,5.2;8,-15.5,0;62',None),('cctv_dock','17.6,-10,5;4,-12,0;66',None),('cctv_pyramid','-13.5,-7,17.5;-6,0,14;58',h),('cctv_east','18.2,9,7;24,-14,0;60',None)): grey(shot(R,'depot',c,fn,expo=2.2),cap={'cctv_roof':'CAM 11  TAK V','cctv_street':'CAM 02  GATA','cctv_dock':'CAM 04  PORT','cctv_pyramid':'CAM 12  TAK','cctv_east':'CAM 07  ÖST'}[n]).save(IMD+n+'.png')
+        grey(shot(R,'depotcut','-14.6,-6.8,9.7;-6,1.4,7.2;66',lambda f:(f.grp('facade',0),f.grp('front',0))),cap='CAM 09  ATRIUM').save(IMD+'cctv_atrium.png')
         nw=shot(R,'depot','-34,-44,30;-2,-4,12;26',h,expo=2.).resize((640,360)); d=ImageDraw.Draw(nw); d.rectangle((0,300,640,360),fill='#17202a'); d.rectangle((0,296,640,300),fill='#D18B52'); d.text((20,308),'HELIKOPTERRÅN I VÄSTBERGA',font=ImageFont.truetype('/root/at/fonts/barlow-condensed-700.ttf',38),fill='#f1e9d8'); nw.save(IMD+'news_heli.png')
     if not w or 'surv' in w:
         def b(f):

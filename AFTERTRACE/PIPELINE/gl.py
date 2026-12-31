@@ -57,10 +57,15 @@ in vec2 u; out vec4 o; uniform sampler2D T; uniform vec2 d; void main(){ vec3 s=
 FDOF='''#version 330
 in vec2 u; out vec4 o; uniform sampler2D T; uniform vec2 px; uniform vec3 dof; float coc(float z){ return clamp(abs(z-dof.x)/max(z,.01)*dof.y,0.,dof.z);} 
 void main(){ vec4 c=texture(T,u); float r0=coc(c.a); vec3 s=min(c.rgb,vec3(40.)); float w=1.; float mr=0.; for(int i=0;i<20;i++){ float a=float(i)*2.39996; float rr=sqrt((float(i)+.7)/20.)*dof.z; vec4 q=textureLod(T,u+vec2(cos(a),sin(a))*rr*px,0.); float r=coc(q.a); r=q.a>c.a?min(r,r0*1.6):r; float k=smoothstep(rr-1.5,rr+1.,r); s+=min(q.rgb,vec3(40.))*k; w+=k; mr=max(mr,k*r);} o=vec4(s/w,clamp(max(r0,mr*.8)/2.2,0.,1.)); }'''
+FRES='''#version 330
+in vec2 u; out vec4 o; uniform sampler2D T; uniform vec2 px;
+vec3 fetch(vec2 u){ vec2 q=px*.27; vec3 a=min(texture(T,u+vec2(q.x,q.y*.4)).rgb,vec3(60.)),b=min(texture(T,u+vec2(-q.x*.4,q.y)).rgb,vec3(60.)),c=min(texture(T,u-vec2(q.x,q.y*.4)).rgb,vec3(60.)),d=min(texture(T,u+vec2(q.x*.4,-q.y)).rgb,vec3(60.)); float A=1./(1.+max(a.r,max(a.g,a.b))),B=1./(1.+max(b.r,max(b.g,b.b))),C=1./(1.+max(c.r,max(c.g,c.b))),D=1./(1.+max(d.r,max(d.g,d.b))); return (a*A+b*B+c*C+d*D)/(A+B+C+D); } 
+void main(){ o=vec4(fetch(u),1); }'''
 FPOST='''#version 330
 in vec2 u; out vec4 o; uniform sampler2D T; uniform sampler2D D; uniform sampler2D B0; uniform sampler2D B1; uniform sampler2D B2; uniform float expo; uniform float bloom; uniform vec3 lift; uniform vec3 gain; uniform float sat; uniform float vig; uniform float seed; uniform float fade; uniform float contrast; uniform float fx; uniform vec2 px;
 vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);} float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233))+seed)*43758.5453);} 
-vec3 fetch(vec2 u){ vec2 q=px*.27; vec3 a=min(texture(T,u+vec2(q.x,q.y*.4)).rgb,vec3(60.)),b=min(texture(T,u+vec2(-q.x*.4,q.y)).rgb,vec3(60.)),c=min(texture(T,u-vec2(q.x,q.y*.4)).rgb,vec3(60.)),d=min(texture(T,u+vec2(q.x*.4,-q.y)).rgb,vec3(60.)); float A=1./(1.+max(a.r,max(a.g,a.b))),B=1./(1.+max(b.r,max(b.g,b.b))),C=1./(1.+max(c.r,max(c.g,c.b))),D=1./(1.+max(d.r,max(d.g,d.b))); return (a*A+b*B+c*C+d*D)/(A+B+C+D); } float lum(vec3 c){return dot(c/(1.+c),vec3(.3,.6,.1));}
+vec3 fetch(vec2 u){ return texture(T,u).rgb; }
+float lum(vec3 c){return dot(c/(1.+c),vec3(.3,.6,.1));}
 void main(){ vec3 c=fetch(u);
  if(fx>.5){ float m=lum(c),n=lum(fetch(u+vec2(0,px.y))),s=lum(fetch(u-vec2(0,px.y))),e=lum(fetch(u+vec2(px.x,0))),w=lum(fetch(u-vec2(px.x,0))); float mx=max(m,max(max(n,s),max(e,w))),mn=min(m,min(min(n,s),min(e,w))); if(mx-mn>max(.03,mx*.10)){ vec2 d=vec2(-(n-s),(e-w)); vec2 dir=normalize(d+1e-5)*px; vec3 a=.5*(fetch(u+dir*.5)+fetch(u-dir*.5)); vec3 b=.5*a+.25*(fetch(u+dir*1.4)+fetch(u-dir*1.4)); float lb=lum(b); c=(lb<mn||lb>mx)?a:b; } }
  vec4 d=texture(D,u); c=mix(c,d.rgb,d.a);
@@ -77,17 +82,17 @@ class Renderer:
     def __init__(s,W=1920,H=1080,ms=0,ss=1.5):
         s.W,s.H,s.ms=W,H,0; s.SW,s.SH=SW,SH=int(W*ss)//2*2,int(H*ss)//2*2; s.c=c=mg.create_standalone_context(backend='egl')
         P=lambda v,f:c.program(vertex_shader=v,fragment_shader=f)
-        s.ps=P(VS,FS);s.pa=P(VA,FA);s.pspr=P(VSPR,FSPR);s.psh=P(VSPR,FSH);s.pdown=P(VQ,FDOWN);s.pbl=P(VQ,FBL);s.pdof=P(VQ,FDOF);s.ppost=P(VQ,FPOST)
-        q=c.buffer(np.array([-1,-1,3,-1,-1,3],'f4').tobytes()); s.fs={p:c.vertex_array(p,[(q,'2f','p')]) for p in (s.pdown,s.pbl,s.pdof,s.ppost)}
+        s.ps=P(VS,FS);s.pa=P(VA,FA);s.pspr=P(VSPR,FSPR);s.psh=P(VSPR,FSH);s.pdown=P(VQ,FDOWN);s.pbl=P(VQ,FBL);s.pdof=P(VQ,FDOF);s.ppost=P(VQ,FPOST);s.pres=P(VQ,FRES)
+        q=c.buffer(np.array([-1,-1,3,-1,-1,3],'f4').tobytes()); s.fs={p:c.vertex_array(p,[(q,'2f','p')]) for p in (s.pdown,s.pbl,s.pdof,s.ppost,s.pres)}
         T=lambda w,h,n=4,d='f2':c.texture((w,h),n,dtype=d)
         s.col=T(SW,SH); s.fb=c.framebuffer([s.col],c.depth_renderbuffer((SW,SH)))
         s.fbm=None
         s.rt=T(W//3,H//3); s.rfb=c.framebuffer([s.rt],c.depth_renderbuffer((W//3,H//3)))
         s.dt=T(W//2,H//2); s.dfb=c.framebuffer([s.dt])
-        s.bl=[]
+        s.rs=T(W,H); s.rsfb=c.framebuffer([s.rs]); s.bl=[]
         for k in (4,8,16): s.bl.append([(t,c.framebuffer([t])) for t in (T(W//k,H//k),T(W//k,H//k))])
         s.out=T(W,H,4,'f1'); s.ofb=c.framebuffer([s.out])
-        for t in [s.rt,s.dt]+[t for l in s.bl for t,_ in l]+[s.col]: t.repeat_x=t.repeat_y=False; t.filter=(mg.LINEAR,mg.LINEAR)
+        for t in [s.rt,s.dt,s.rs]+[t for l in s.bl for t,_ in l]+[s.col]: t.repeat_x=t.repeat_y=False; t.filter=(mg.LINEAR,mg.LINEAR)
         n,a=loadtex(); s.tn=n; s.tx=c.texture_array((a.shape[1],a.shape[2],len(n)),1,a.tobytes()); s.tx.build_mipmaps(); s.tx.filter=(mg.LINEAR_MIPMAP_LINEAR,mg.LINEAR)
         s.sets={}; s.dynb=c.buffer(reserve=4*9*6*6000,dynamic=True); s.vspr=c.vertex_array(s.pspr,[(s.dynb,'3f 2f 4f','p','q','col')]); s.vsh=c.vertex_array(s.psh,[(s.dynb,'3f 2f 4f','p','q','col')])
         c.enable(mg.DEPTH_TEST)
@@ -101,7 +106,7 @@ class Renderer:
         for i,n in enumerate(o.names):
             w=np.where(g==i)[0]; o.rng[n]=(int(w[0])*6,len(w)*6)
         ix=(np.arange(nq)[:,None]*4+np.array([0,1,2,0,2,3])).astype('i4')
-        o.vb=s.c.buffer(A.tobytes()); o.ib=s.c.buffer(ix.tobytes()); o.va=s.c.vertex_array(s.ps,[(o.vb,'3f 3f 2f 2f 3f 3f','p','n','uv','lm','col','g')],o.ib)
+        o.vb=s.c.buffer(A.tobytes()); o.ib=s.c.buffer(ix.tobytes()); o.va=s.c.vertex_array(s.ps,[(o.vb,'3f 3f 2f 2f 3f 3f','p','n','uv','lm','col','g')],o.ib); o.ctr=A[...,0:3].copy(); o.ix=ix; o.gid=g
         lm=z['lm']; o.lm=s.c.texture(lm.shape[1::-1],3,lm.tobytes(),dtype='f2'); o.lm.filter=(mg.LINEAR,mg.LINEAR)
         at=z['atlas']; o.at=s.c.texture(at.shape[1::-1],4,at.tobytes()); o.at.build_mipmaps(); o.at.filter=(mg.LINEAR_MIPMAP_LINEAR,mg.LINEAR)
         o.pr=json.loads(str(z['probes'])); o.pc=z['pc']; o.meta=json.loads(str(z['meta'])); o.world=z['world']; s.sets[name]=o; return o
@@ -162,6 +167,7 @@ class Renderer:
                 if refl and not a.get('refl',True): continue
                 B=np.zeros((32,4,4),'f4'); b=np.asarray(a['B']); B[:len(b)]=b.transpose(0,2,1); s._set(s.pa,'B',B); s._set(s.pa,'AC',np.asarray(a['ac'],'f4')); s._set(s.pa,'rimc',tuple(a.get('rim',F.get('rim',(.35,.45,.6))))); s._set(s.pa,'alphaG',float(a.get('a',1.))); s._set(s.pa,'emi',F.get('emi',1.)*a.get('emi',1.)); a['mesh'].va.render()
         rf=F.get('refl'); c.disable(mg.CULL_FACE)
+        d2=((o.ctr-e.astype('f4'))**2).sum(2); od=np.lexsort((d2.min(1)+.25*d2.max(1),o.gid)); o.ib.write(o.ix[od].tobytes())   # front-to-back inside each group: saves overdraw
         spr=F.get('sprites',[]); shd=F.get('shadows',[]); rib=F.get('ribbons',[])
         if rf:
             z=rf[0]; R=np.eye(4);R[2,2]=-1;R[2,3]=2*z; s._set(s.ps,'rf',(0,0,0,0)); s.rfb.use(); s.rfb.clear(*fc,200); c.enable_direct(0x3000); scene(VP@R,(0,0,1,-z+.01),True); c.disable_direct(0x3000); 
@@ -181,7 +187,7 @@ class Renderer:
         for i,((a,fa),(b,fb2)) in enumerate(s.bl):
             fsq(s.pdown,fa,T=0,px=(1/fa.width*.25,1/fa.height*.25),th=F.get('bth',1.1) if i==0 else 0.)
             a.use(0); fsq(s.pbl,fb2,T=0,d=(1/fa.width,0.)); b.use(0); fsq(s.pbl,fa,T=0,d=(0.,1/fa.height)); a.use(0)
-        s.col.use(0); 
+        s.col.use(0); fsq(s.pres,s.rsfb,T=0,px=(1/W,1/H)); s.rs.use(0)
         if dof: s.dt.use(1)
         else: s.dfb.use(); s.dfb.clear(0,0,0,0); s.dt.use(1)
         for i in range(3): s.bl[i][0][0].use(2+i)

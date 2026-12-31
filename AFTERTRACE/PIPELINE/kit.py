@@ -187,7 +187,7 @@ class Set:
         with bpy.context.temp_override(scene=sc,selected_objects=obs,active_object=obs[0],object=obs[0],selected_editable_objects=obs): bpy.ops.object.bake(type='DIFFUSE',pass_filter={'DIRECT','INDIRECT'},margin=2,use_clear=True)
         px=np.empty(S*S*4,np.float32); im.pixels.foreach_get(px); lm=px.reshape(S,S,4)[...,:3].copy(); t1=time.time()
         # guide layers so the denoiser respects chart borders
-        rng=np.random.default_rng(1); alb=np.zeros((S,S,3),np.float32); cols=rng.random((len(x),3))*.9+.05
+        rng=np.random.default_rng(1); alb=np.zeros((S,S,3),np.float32); cols=np.repeat(rng.random((len(x),1))*.9+.05,3,1)  # neutral guide: coloured guides tint thin strips
         for i in range(len(x)): alb[y[i]:y[i]+H[i],x[i]:x[i]+W[i]]=cols[i]
         raw=lm.copy(); lm=denoise(lm,alb)
         pc=None

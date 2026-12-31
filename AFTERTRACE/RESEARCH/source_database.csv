@@ -1,0 +1,20 @@
+﻿ID,Title,Publisher,Date,URL,Type,Access,Notes
+A1,Lifted,Atavist Magazine (Evan Ratliff),2011,https://magazine.atavist.com/1969/lifted,"Long-form investigation; interviews with police, prosecutor, G4S staff",Read in full,"Principal narrative source. Secondary journalism, not a court record."
+S1,Sju döms till fängelse för helikopterrån,SVT Nyheter,2010-10-07,https://www.svt.se/nyheter/inrikes/sju-doms-till-fangelse-for-helikopterran,News report of judgment,Read in full,District court verdict.
+S2,Lindriga straff för helikopterrån,SVT Nyheter Stockholm,2010-10-07,https://www.svt.se/nyheter/lokalt/stockholm/lindriga-straff-for-helikopterran,News report of judgment,Read in full,"263 pages, unanimous, 18 trial days, role of each convicted person."
+S3,Helikopterrånet – Skarp kritik mot polisens insats,SVT Nyheter / TT,2011-10-27,https://www.svt.se/nyheter/inrikes/helikoperranet-skarp-kritik-mot-polisens-insats,News report of National Police Board review,Read in full,Review itself was not obtained.
+S4,Skarp kritik mot helikopterinsats,SVT Nyheter Stockholm,2011-10-27,https://www.svt.se/nyheter/lokalt/stockholm/20111027125445/skarp-kritik-mot-helikopterinsats,News report of National Police Board review,Read in full,"Source of the phrase ""både beklagligt och svårt att förstå""."
+S5,Helikoptermålet nedlagt igen,SVT Nyheter Stockholm,2012-10-17,https://www.svt.se/nyheter/lokalt/stockholm/helikoptermalet-nedlagt-igen-1,News report,Read in full,Six unheard witnesses; 06:15 against about 07:00; camera 06:50.
+S6,Pilot vid Västbergarån söker resning,SVT Nyheter Stockholm,2013-06-13,https://www.svt.se/nyheter/lokalt/stockholm/pilot-vid-vastbergaran-soker-resning-1,News report,Read in full,Application for retrial.
+S7,Ingen resning för helikopterpilot,SVT Nyheter Stockholm,2013-10-16,https://www.svt.se/nyheter/lokalt/stockholm/ingen-resning-for-helikopterpilot-1,News report,Read in full,Supreme Court refused retrial.
+G1,Fängelse för helikopterrån,Göteborgs-Posten / TT,2010-10-07,https://www.gp.se/nyheter/sverige/fangelse-for-helikopterran,News report of judgment,Read in full,Kadhum's statements in court; blood on five objects; 17-year-old witness.
+G2,Tre överklagar helikopterdom,Göteborgs-Posten / TT,2011-03-16,https://www.gp.se/nyheter/sverige/tre-overklagar-helikopterdom,News report,Read in full,Three men seek leave to appeal.
+Y1,Fängelse för helikopterrånare,Ystads Allehanda / TT,2010-10,https://www.ystadsallehanda.se/nyheter/fangelse-for-helikopterranare/,Agency report,Read in full,Corroborates S1/G1.
+Y2,Skärpta straff för helikopterrån,Ystads Allehanda / TT,2011-02,https://www.ystadsallehanda.se/nyheter/skarpta-straff-for-helikopterran/,Agency report,Read in full,Court of Appeal.
+R1,Skärpta straff i helikopterrånet,Realtid,2011-02-16,https://www.realtid.se/skarpta-straff-i-helikopterranet/,News report,Read in full,"Court of Appeal, case B 8147-10."
+L1,Swedish court hikes helicopter heist penalties,The Local / TT,2011-02-16,https://www.thelocal.se/20110216/32088,News report (English),Read up to subscriber notice,"Appeal outcome; less than 100,000 kronor recovered."
+W1,Helikopterrånet i Västberga,Swedish Wikipedia,accessed 2026-12,https://sv.wikipedia.org/wiki/Helikopterrånet_i_Västberga,"Tertiary, cites Swedish press and police review",Read in full,Used where it cites named press or the police review.
+W2,Västberga helicopter robbery,English Wikipedia,accessed 2026-12,https://en.wikipedia.org/wiki/V%C3%A4stberga_helicopter_robbery,Tertiary,Read in full,Its sentence list disagrees with court reporting and was NOT used.
+M1,OpenStreetMap standard tiles,OpenStreetMap contributors,accessed 2026-12,https://www.openstreetmap.org/copyright,Map data (ODbL),Used,Basis for the 3D relief map. Attribution required.
+X1,Several Sveriges Radio articles,Sveriges Radio,—,https://sverigesradio.se,News,NOT READ – site refused automated access,Listed for completeness. No claim relies on them.
+X2,Norrtelje Tidning interviews,Norrtelje Tidning,—,https://norrteljetidning.se,News,NOT READ – page returned no article text,Referred to only through SVT.
