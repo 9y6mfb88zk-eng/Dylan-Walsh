@@ -49,10 +49,10 @@ def finalize():
         src=(inspect.getsource(s['fn']) if s['fn'] else '')+repr((s['key'],s['set'],s['cam'],sorted(s['o'].items(),key=lambda x:x[0])))+f"{s['f1']-s['f0']}"; s['h']=hashlib.md5(src.encode()).hexdigest()[:8]
 # ---------------- look presets
 E={ # z: reflective plane, wav: water waviness
-'depot':dict(z=.01,expo=1.9),'depotdawn':dict(z=.01,expo=1.15,dawn=1),'depotcut':dict(z=.015,expo=1.5),'city':dict(z=0,wav=1,expo=1.7),'citydawn':dict(z=0,wav=1,expo=1.15,dawn=1),'maptable':dict(z=.006,wav=.25,expo=1.0,fog=.0),
+'depot':dict(z=.01,expo=1.9,rf=1.7),'depotdawn':dict(z=.01,expo=1.15,dawn=1),'depotcut':dict(z=.015,expo=1.5),'city':dict(z=0,wav=1,expo=1.7),'citydawn':dict(z=0,wav=1,expo=1.15,dawn=1),'maptable':dict(z=.006,wav=.25,expo=1.0,fog=.0),
 'myttinge':dict(z=.03,expo=2.0),'norrtalje':dict(z=.03,expo=1.75),'counting':dict(z=0,expo=1.2,inn=1),'alarm':dict(z=0,expo=1.5,inn=1),'skepp':dict(z=-.55,wav=1,expo=1.0,day=1),'ops':dict(z=0,expo=1.5,inn=1),'evwall':dict(z=0,expo=1.4,inn=1),'office':dict(z=0,expo=1.4,inn=1),
-'junction':dict(z=.03,expo=1.6),'burger':dict(z=0,expo=1.15,inn=1),'field':dict(z=-9,expo=1.15,dawn=1),'gravel':dict(z=-9,expo=1.6),'kanaan':dict(z=-.32,wav=1,expo=1.6),'court':dict(z=0,expo=1.2,inn=1),'airport':dict(z=0,expo=1.15,inn=1),'club':dict(z=.03,expo=1.6),'museum':dict(z=-.5,wav=1,expo=1.5),'resort':dict(z=-.35,wav=1,expo=1.2),
-'station':dict(z=.03,expo=1.3),'cash':dict(z=0,expo=1.3,inn=1),'facade':dict(z=.0,expo=1.1,dawn=1),'lab':dict(z=-9,expo=1.35,inn=1),'title':dict(z=0,expo=1.3)}
+'junction':dict(z=.03,rf=1.8,expo=1.6),'burger':dict(z=0,expo=1.15,inn=1),'field':dict(z=-9,expo=1.15,dawn=1),'gravel':dict(z=-9,expo=1.6),'kanaan':dict(z=-.32,wav=1,expo=1.6),'court':dict(z=0,expo=1.2,inn=1),'airport':dict(z=0,expo=1.15,inn=1),'club':dict(z=.03,expo=1.45,rf=3.2),'museum':dict(z=-.5,wav=1,expo=1.5),'resort':dict(z=-.35,wav=1,expo=1.2),
+'station':dict(z=.03,rf=1.8,expo=1.3),'cash':dict(z=0,expo=1.3,inn=1),'facade':dict(z=.0,expo=1.1,dawn=1),'lab':dict(z=-9,expo=1.35,inn=1),'title':dict(z=0,expo=1.3)}
 def lerp(a,b,t): return np.asarray(a,float)*(1-t)+np.asarray(b,float)*t
 def pcam(s):
     e,a,f=s.split(';'); return np.array([float(x) for x in e.split(',')]),np.array([float(x) for x in a.split(',')]),float(f)
@@ -195,7 +195,7 @@ def frame(R,s,n):
     day,inn,dawn=P.get('day',0),P.get('inn',0),P.get('dawn',0); fogc=(.36,.44,.52) if day else ((.10,.12,.16) if dawn else ((.012,.018,.026) if inn else (.016,.026,.044))); fogd=o.get('fog',P.get('fog',.0042 if not inn else .0)); 
     if day: fogc=(.10,.13,.17)
     F=dict(set=f.set,eye=e,at=a,fov=fv,roll=o.get('roll',0),near=max(.02,D*.01),actors=f.act,shadows=f.shd,lights=f.lit,ribbons=f.rib,groups=f.grpd,t=f.gt,seed=s['f0']+n,expo=P.get('expo',1.)*o.get('expo',1.)*f.x.get('expo',1.),
-        sprites=f.spr+([(g,.8,(1.3,.75,.32)) for g in f.set.meta.get('glow',[])] if not day else []),refl=(P['z'],.2 if not P.get('wav') else .12,P.get('wav',0)),fogc=fogc,fog=(fogd,0,.03 if not inn else 0,.95),dof=(foc,ds,16.) if ds else None,dim=o.get('dim',1.)*f.x.get('dim',1.),tint=f.x.get('tint',o.get('tint',(1,1,1))),bloom=o.get('bloom',.2),bth=1.15,
+        sprites=f.spr+([(g,.8,(1.3,.75,.32)) for g in f.set.meta.get('glow',[])] if not day else []),refl=(P['z'],.2 if not P.get('wav') else .12,P.get('wav',0),o.get('wet',P.get('rf',1.))),fogc=fogc,fog=(fogd,0,.03 if not inn else 0,.95),dof=(foc,ds,16.) if ds else None,dim=o.get('dim',1.)*f.x.get('dim',1.),tint=f.x.get('tint',o.get('tint',(1,1,1))),bloom=o.get('bloom',.2),bth=1.15,
         fade=1.,sat=o.get('sat',1.02 if not day else .92),contrast=o.get('contrast',1.07),lift=(.010,.016,.026) if not dawn else (.018,.018,.024),gain=(1.02,1.,.97),vig=o.get('vig',.7),emi=f.x.get('emi',1.))
     if P['z']<-5: F['refl']=None
     im=R.draw(F); im[...,3]=255

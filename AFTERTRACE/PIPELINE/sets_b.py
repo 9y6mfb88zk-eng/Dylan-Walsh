@@ -111,23 +111,62 @@ def ops():
     shelf(s,-4.3,.8,90,2.2,2.2,5,rng); shelf(s,4.3,-.2,-90,2.4,2.2,5,rng); s.box(4.15,2.3,0,.6,.8,1.35,'dsteel'); 
     s.mark('d1',-2.5,-.15,0); s.mark('d2',-.1,-.15,0); s.mark('d3',2.3,-.15,0); s.mark('map',.9,2.4,0)
     s.area(0,1.2,3.0,0,3.1,1.4,'#ffdcae',150,4,.3); s.area(3,-2.6,3.,0,0,.6,'#7fb1c8',90,1.4); tubes(s,0,-1.2,3.05,1,2.4,0,30); return s
+def note(ls,w=200,h=200,bg='#e5c65a',fg='#23262a',z=44):
+    im=Image.new('RGBA',(w,h),bg); d=ImageDraw.Draw(im); F=font('caveat-700',z); y=h/2-(len(ls)-1)*z*.45
+    for l in ls: d.text((w/2,y),l,font=F,fill=fg,anchor='mm'); y+=z*.9
+    return im
+def hand(t,ls,w=300,h=420,bg='#e6dcc6',z=38):
+    im=Image.new('RGBA',(w,h),bg); d=ImageDraw.Draw(im); d.text((w/2,34),t,font=font('caveat-700',z+8),fill='#1d2126',anchor='mm'); d.line((w*.2,60,w*.8,60),fill='#1d2126',width=3); y=92
+    for l in ls: d.text((26,y),l,font=font('caveat-700',z),fill='#2a2e33',anchor='lm'); y+=z*1.02
+    return im
+def silh(k):
+    im=Image.new('RGBA',(180,230),'#ded4bf'); d=ImageDraw.Draw(im); d.rectangle((9,9,171,192),fill='#5b6062'); d.ellipse((60,38,120,122),fill='#0d0f12'); d.rounded_rectangle((78,105,102,150),8,fill='#0d0f12'); d.rounded_rectangle((26,138,154,191),30,fill='#0d0f12'); d.rectangle((0,192,180,230),fill='#ded4bf'); d.text((90,210),'?',font=font('caveat-700',40),fill='#9b2a20',anchor='mm'); return im
 @reg
 def evwall():
-    rng=random.Random(9); s=interior('evwall',7.6,5.4,3.2,'wood','walld',4096,96,(.014,.02,.028))
+    rng=random.Random(9); s=interior('evwall',7.6,5.4,3.2,'wood','brickd',4096,96,(.010,.013,.017)); Y=2.575
     s.box(0,2.62,.85,5.6,.06,2.0,'woodd'); s.quad((-2.72,2.585,.92),(2.72,2.585,.92),(2.72,2.585,2.78),(-2.72,2.585,2.78),'cork')
-    y=2.575; s.sign(0,y,1.25,1.7,1.2,pic('regionmap2',850,600))
-    items=[(-2.35,2.05,'surv0','BÄNKEN'),(-1.65,2.15,'surv1','PEUGEOT'),(-2.3,1.35,'cctv_roof','TAKET'),(-1.55,1.35,'cctv_pyramid','PYRAMID'),(1.15,2.15,'ev_gps','GPS'),(1.85,2.1,'ev_ladder','STEGE'),(2.4,2.1,'ev_box','LÅDOR'),(1.2,1.35,'ev_receipt','KVITTO'),(1.95,1.3,'ev_glove','HANDSKAR'),(2.45,1.35,'surv2','MC')]
-    for i,(x,z,p,t) in enumerate(items):
-        w=.56 if i<9 else .3; im=Image.new('RGBA',(280,250),'#efe6d3'); im.paste(pic(p,256,170),(12,12)); ImageDraw.Draw(im).text((140,214),t,font=font('caveat-700',38),fill='#22262b',anchor='mm'); s.sign(min(max(x,-2.38),2.38),y-.004,z,.56,.5,im); s.cyl((min(max(x,-2.38),2.38),y-.02,z+.47),(min(max(x,-2.38),2.38),y-.004,z+.47),.014,'red',n=8); s.mark('pin%d'%i,min(max(x,-2.38),2.38),y-.025,z+.47)
-    for i,(x,z) in enumerate(((-1.05,2.35),(-.55,2.5),(0.1,2.5),(.7,2.5),(-1.1,.98),(.95,.98),(-2.45,.97),(2.4,.97))): s.sign(x,y-.003,z-.0,.3,.24 if i<4 else .33,doc(210,170 if i<4 else 230,seed=i+20))
-    desk(s,-.2,.9,0,2.3,.95,'woodd','woodd',0,rng); 
-    for i in range(14): s.flat(rng.uniform(-1.2,.8),rng.uniform(.55,1.2),.757+i*.0012,.21,.29,doc(210,290,seed=i,img=pic('surv%d'%(i%4)) if i%3==0 else None),rng.uniform(-30,30))
-    s.box(.55,1.05,.76,.42,.32,.12,'dsteel',b=.03); s.box(.55,1.18,.88,.36,.06,.06,'black'); s.box(.55,1.22,.88,.22,.02,.2,'paper')
-    dlamp(s,-1.05,1.15,.757,150,e=70); s.cyl((.1,.7,.757),(.1,.7,.85),.04,'white'); ochair(s,-.2,.05,170,'fabrico'); shelf(s,-3.62,.6,90,2.2,2.3,5,rng); s.box(3.35,1.2,0,.6,1.5,1.3,'dsteel'); 
-    for k in range(4): s.box(3.03,.85+.7*(k%2),.2+.55*(k//2),.03,.6,.45,'steel'); s.box(3.0,.85+.7*(k%2),.42+.55*(k//2),.03,.16,.03,'gold')
-    s.box(3.35,1.0,1.3,.4,.5,.28,'paperb'); s.box(3.35,1.6,1.3,.42,.4,.35,'paperb')
-    for x in(-1.6,0,1.6): s.spot(x,1.55,3.05,x,2.55,1.7,'#ffc88f',150,ang=85); s.cyl((x,1.5,3.0),(x,1.62,2.85),.05,'black',r1=.09,n=12)
-    s.box(0,1.5,3.05,4.6,.05,.05,'black'); s.area(-3.4,-2,2.8,0,1,1,'#6fa3bd',55,1.2); s.mark('desk',-.2,.05,0); s.mark('board',1.0,1.75,0); return s
+    for q in(-1,1): s.box(q*2.77,2.575,.85,.07,.05,2.0,'wood'); s.box(0,2.575,.82 if q<0 else 2.80,5.6,.05,.07,'wood')
+    y=Y; s.sign(0,y,1.25,1.7,1.2,pic('regionmap2',850,600))
+    def pin(x,z): s.cyl((x,y-.03,z),(x,y-.004,z),.014,'red',n=8)
+    items=[(-2.35,2.05,'surv0','BÄNKEN'),(-1.65,2.15,'surv2','PEUGEOT'),(-2.3,1.35,'cctv_roof','TAKET'),(-1.55,1.35,'cctv_pyramid','PYRAMID'),(1.15,2.15,'ev_gps','GPS'),(1.85,2.1,'ev_ladder','STEGE'),(2.4,2.1,'ev_box','LÅDOR'),(1.2,1.35,'ev_receipt','KVITTO'),(1.95,1.3,'ev_glove','HANDSKAR'),(2.45,1.35,'surv1','MÖTET')]
+    # small papers behind the numbered items, so the board reads as built up over months
+    for k,(x,z,w,h,im) in enumerate([(-2.52,1.62,.24,.33,doc(210,290,seed=31)),(-1.98,1.76,.3,.4,doc(230,300,'PM',seed=32)),(-1.22,1.80,.27,.38,doc(210,300,seed=33)),(-1.93,1.02,.33,.3,doc(260,240,seed=34)),(-1.1,.98,.26,.24,doc(210,190,seed=35)),(.98,1.80,.24,.34,doc(210,290,seed=36)),(1.52,1.72,.3,.4,doc(230,300,seed=37)),(2.2,1.78,.28,.3,doc(230,240,seed=38)),(1.55,.96,.3,.32,doc(230,250,seed=39)),(-.62,2.48,.34,.26,doc(260,200,seed=40)),(.28,2.47,.34,.27,doc(260,200,seed=41)),(.78,2.46,.22,.28,doc(200,250,seed=42)),(-1.05,2.50,.24,.24,doc(200,200,seed=43)),(0.1,.95,.42,.27,doc(330,210,seed=44)),(.62,.95,.24,.28,doc(200,230,seed=45))]):
+        s.sign(x,y-.001-.0003*k,z,w,h,im); pin(x,z+h-.02)
+    for i,(x,z,p_,t) in enumerate(items):
+        X=min(max(x,-2.38),2.38); im=Image.new('RGBA',(280,250),'#efe6d3'); im.paste(pic(p_,256,170),(12,12)); ImageDraw.Draw(im).text((140,214),t,font=font('caveat-700',38),fill='#22262b',anchor='mm'); s.sign(X,y-.009-.001*i,z,.56,.5,im); s.cyl((X,y-.04,z+.47),(X,y-.01,z+.47),.014,'red',n=8); s.mark('pin%d'%i,X,y-.045,z+.47)
+    # handwritten notes: only facts that the film itself states
+    for k,(x,z,l,c) in enumerate([(-2.02,2.52,['05:16'],'#e5c65a'),(-1.98,1.93,['VEM?'],'#e5c65a'),(1.48,2.55,['20 MIN'],'#e5c65a'),(-1.93,1.24,['39 MKR'],'#e08f86'),(1.58,1.86,['GPS?'],'#e5c65a'),(2.17,1.63,['DNA'],'#e08f86'),(.42,1.02,['KANAAN'],'#e5c65a'),(-.46,1.02,['MYTTINGE'],'#e5c65a'),(1.62,1.12,['VEM','KÖPTE?'],'#e5c65a'),(0,2.62,['22–23 SEP'],'#e5c65a')]):
+        s.sign(x,y-.021-.0006*k,z,.17 if len(l[0])<7 else .21,.16,note(l,200 if len(l[0])<7 else 250,190,c,z=52)); pin(x,z+.145)
+    # a row of unidentified silhouettes, never a likeness
+    for i in range(4): s.sign(-1.42+i*.235,y-.012,.90,.2,.255,silh(i)); pin(-1.42+i*.235,1.14)
+    # chalkboard, right of the board
+    s.box(3.32,2.63,1.15,.86,.05,1.35,'woodd'); im=Image.new('RGBA',(400,640),'#141a1a'); d=ImageDraw.Draw(im); d.text((50,60),'LEDTRÅDAR',font=font('caveat-700',62),fill='#c9d2cc'); d.line((50,130,300,130),fill='#c9d2cc',width=3)
+    for k,l in enumerate(('GPS','LÅDORNA','STEGARNA','SIM-KORT','PILOTEN')): d.text((50,165+k*82),'> '+l,font=font('caveat-700',56),fill='#aeb9b3')
+    s.sign(3.32,2.60,1.2,.78,1.25,im)
+    # desk against the board: lamp, typewriter, papers, books, fan
+    s.box(.2,2.36,.0,5.4,.3,.70,'black'); s.box(.2,2.18,.70,5.5,.72,.05,'woodd',b=.01); s.box(-2.3,2.2,0,.5,.6,.7,'woodd'); s.box(2.7,2.2,0,.5,.6,.7,'woodd')
+    for i in range(34): x=rng.uniform(-2.3,2.7); s.flat(x,rng.uniform(1.98,2.3),.752+i*.0011,.21,.29,doc(210,290,seed=i+60,img=pic('surv%d'%(i%4)) if i%5==0 else None),rng.uniform(-38,38))
+    tx=.95; ty=.14; s.box(tx,2.08+ty,.79,.46,.34,.07,'black',b=.02); s.box(tx,2.16+ty,.86,.44,.18,.09,'black',b=.02); s.cyl((tx-.27,2.18+ty,.985),(tx+.27,2.18+ty,.985),.032,'dsteel',n=12); s.box(tx,2.19+ty,.98,.22,.012,.2,'paper')
+    for r_ in range(4):
+        for k in range(10): s.cyl((tx-.18+k*.038+r_*.009,1.93+ty+r_*.036,.855+r_*.012),(tx-.18+k*.038+r_*.009,1.93+ty+r_*.036,.872+r_*.012),.013,'ivory' if (k+r_)%9 else 'steel',n=7)
+    for (x,n_) in((2.55,6),(-1.75,3)):
+        z=.752
+        for k in range(n_): h=rng.uniform(.03,.055); s.box(x+rng.uniform(-.02,.02),2.25,z,.24,.32,h,rng.choice(('paperb','teal','woodd','navy','red','paperb')),r=rng.uniform(-9,9)); z+=h
+    dlamp(s,2.02,2.14,.752,200,e=95); s.cyl((-.62,2.05,.752),(-.62,2.05,.85),.042,'black',n=14); s.cyl((-.3,1.98,.752),(-.3,1.98,.775),.06,'glass',n=14)
+    fx,fz=-2.42,1.05; s.cyl((fx,2.05,.752),(fx,2.05,.78),.12,'black',n=16); s.cyl((fx,2.05,.78),(fx,2.05,fz),.018,'dsteel'); s.cyl((fx,1.99,fz),(fx,2.1,fz),.05,'black',n=12)
+    for q in(1.96,2.04):
+        for rr in(.19,.125): s.tube([(fx+rr*math.cos(a*math.pi/12),q,fz+rr*math.sin(a*math.pi/12)) for a in range(25)],.0042,'dsteel',5)
+        for a in range(18): s.tube([(fx,q-.012,fz),(fx+.19*math.cos(a*math.pi/9),q,fz+.19*math.sin(a*math.pi/9))],.0026,'dsteel',4)
+    for a in range(4):
+        with s.at(fx,2.0,fz): c,q=math.cos(a*math.pi/2+.4),math.sin(a*math.pi/2+.4); s.quad((c*.03-q*.03,.0,q*.03+c*.03),(c*.17-q*.07,.015,q*.17+c*.07),(c*.17+q*.05,-.015,q*.17-c*.05),(c*.03+q*.03,0,q*.03-c*.03),'steel')
+    # reading desk in the foreground, used for the close paper shots
+    desk(s,-.2,.9,0,1.9,.8,'woodd','woodd',0,rng)
+    for i in range(12): s.flat(rng.uniform(-.95,.5),rng.uniform(.62,1.15),.757+i*.0012,.21,.29,doc(210,290,seed=i,img=pic('surv%d'%(i%4)) if i%3==0 else None),rng.uniform(-30,30))
+    dlamp(s,-.95,1.15,.757,150,e=60); s.cyl((.45,.72,.757),(.45,.72,.85),.04,'white'); ochair(s,-.2,.05,170,'fabrico'); shelf(s,-3.62,.4,90,2.2,2.3,5,rng); s.box(3.35,.9,0,.6,1.5,1.3,'dsteel')
+    for k in range(4): s.box(3.03,.55+.7*(k%2),.2+.55*(k//2),.03,.6,.45,'steel'); s.box(3.0,.55+.7*(k%2),.42+.55*(k//2),.03,.16,.03,'gold')
+    s.box(3.35,.7,1.3,.4,.5,.28,'paperb'); s.box(3.35,1.3,1.3,.42,.4,.35,'paperb')
+    for x,e in((-1.7,120),(.1,150),(1.8,135)): s.spot(x,1.35,3.05,x*1.02,2.55,1.75,'#ffb878',e,ang=80); s.cyl((x,1.3,3.0),(x,1.42,2.85),.05,'black',r1=.09,n=12)
+    s.box(0,1.3,3.05,4.6,.05,.05,'black'); s.area(-3.4,-2,2.8,0,1,1,'#6fa3bd',34,1.2); s.mark('desk',-.2,.05,0); s.mark('board',1.0,1.2,0); return s
 @reg
 def office():
     rng=random.Random(12); s=interior('office',6.4,5,3,'wood','wallo',3072)
@@ -246,6 +285,24 @@ def club():
     s.sign(-6.9,1.38,4.5,1.6,1.0,timg('HOTELL',300,186,'#0a0b0d','#48c8ff',border='#48c8ff'),0,'neonb'); s.point(-6.9,.6,5,'#39b9ff',320)
     for i in range(5): s.cyl((-.6-i*.02+(i%2)*.0+0 if i<1 else -.6+0*i, .6-i*.0,0),(-.6,.6,1),.03,'gold') if i<1 else None
     for x in(.4,4.4): s.cyl((x,.3,0),(x,.3,.95),.035,'gold'); s.cyl((x,-.1,0),(x,-.1,.95),.035,'gold')
+    def vneon(x,z,t,col,m,h,w=.8):
+        im=Image.new('RGBA',(120,int(120*h/w)),'#07090b'); d=ImageDraw.Draw(im); H=im.size[1]; d.rounded_rectangle((6,6,113,H-7),16,outline=col,width=6); q=(H-40)/len(t); F=font('barlow-condensed-700',int(min(q*1.0,92)))
+        for k,c in enumerate(t): d.text((60,20+q*(k+.5)),c,font=F,fill=col,anchor='mm')
+        s.box(x,1.02,z-.04,.16,w+.08,h+.08,'black'); s.sign(x-.09,1.02,z,w,h,im,-90,m); s.sign(x+.09,1.02,z,w,h,im,90,m); s.sign(x+1.0,1.40,z,w,h,im,0,m); s.box(x+1.0,1.45,z-.04,w+.08,.08,h+.08,'black'); s.point(x+.4,.35,z+h*.5,col,340)
+    vneon(-2.55,4.6,'BLOMMOR','#48e08a','neong',3.6); vneon(5.35,5.4,'NATTKLUBB','#ff4a38','neonr',4.6); vneon(-10.6,5.0,'HOTELL','#48c8ff','neonb',3.3); vneon(8.3,4.6,'BAR','#48c8ff','neonb',2.2)
+    def ac(x,z): s.box(x,1.24,z,.85,.42,.6,'panelw',b=.03); s.cyl((x-.12,1.02,z+.3),(x-.12,1.035,z+.3),.23,'black',n=16); s.box(x-.3,1.3,z-.08,.05,.4,.08,'dsteel'); s.box(x+.3,1.3,z-.08,.05,.4,.08,'dsteel')
+    for q in((-9.3,4.2),(-7.8,7.2),(-4.4,4.1),(-5.6,10.2),(.1,7.1),(3.3,10.3),(9.9,4.2),(10.9,7.3)): ac(*q)
+    def escape(x,fl,w=2.6):
+        for f in range(fl):
+            z=3.5+f*3.; s.box(x,1.0,z,w,.9,.05,'black',bot=True)
+            for k in range(int(w/.22)+1): s.box(x-w/2+k*.22,.57,z,.022,.022,.85,'black')
+            s.box(x,.57,z+.85,w,.04,.04,'black')
+            if f<fl-1:
+                for o in(-.18,.18): s.tube([(x-w*.32,.95+o,z),(x+w*.32,.95+o,z+3.)],.022,'black',5)
+                for k in range(9): t=(k+.5)/9; s.box(x-w*.32+w*.64*t,.95,z+3*t,.18,.4,.02,'black')
+    escape(-6.9,3); escape(.2,4,2.2); escape(10.6,3,2.2)
+    for (x,w_,h_) in((-10.4,.7,.6),(-9.8,.5,.45),(-3.4,.6,.5),(-3.3,.5,.9),(6.6,.8,1.1),(7.5,.8,1.1)): s.box(x,.95,.0,w_,.6,h_,'woodl' if h_<.8 else 'green',r=rng.uniform(-8,8))
+    for (a_,b_) in(((-2.4,1.4,11),(-1.9,1.4,12.5)),((6.8,1.4,13),(7.0,1.4,10.5)),((-3,-.2,5.4),(2,1.4,8.)),((8.2,-.2,5.4),(4,1.4,9))): s.tube([tuple(np.array(a_)*(1-t)+np.array(b_)*t-[0,0,1.1*t*(1-t)*2]) for t in np.linspace(0,1,9)],.018,'black',4)
     lamp(s,-3,-.2,5.6,0,e=1500); lamp(s,8.2,-.2,5.6,0,e=1300); lamp(s,-10,-8.8,5.6,180,e=1100); lamp(s,5,-8.8,5.6,180,e=1100); s.mark('car',2.6,-2.3,0); s.sun(.4,.5,-.7,'#8fb4ea',.9,3); s.probes(-11,-9,.4,11,1,3.5,7,5,2); return s
 @reg
 def museum():

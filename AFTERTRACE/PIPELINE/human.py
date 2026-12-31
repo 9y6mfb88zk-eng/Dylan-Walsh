@@ -1,4 +1,4 @@
-"""Original AFTERTRACE sculptural figures. Faces carry a carved brow/nose plane and shallow sockets - no eyes, no likeness."""
+"""Original AFTERTRACE sculptural figures: featureless ivory porcelain heads and hands, tailored clothes. Identity comes from wardrobe, posture and light, never from a face."""
 import numpy as np, sys
 sys.path.insert(0,'/root/at/pl')
 from sdf import *
@@ -10,12 +10,9 @@ J={k:np.array(v) for k,v in J.items()}
 BONES=[('pelvis','spine'),('spine','chest'),('chest','neck'),('neck','head'),('head','top'),('lsh','lel'),('lel','lwr'),('lwr','lhd'),('rsh','rel'),('rel','rwr'),('rwr','rhd'),('lhip','lkn'),('lkn','lan'),('lan','lto'),('rhip','rkn'),('rkn','ran'),('ran','rto')]
 BR=[.13,.13,.15,.06,.10,.055,.045,.05,.055,.045,.05,.08,.06,.05,.08,.06,.05]
 def head(P,fem=0):
-    d=ell(P,(0,.012,1.692),(.074,.094,.098)); d=su(d,ell(P,(0,-.016,1.632),(.056-.004*fem,.066,.074)),.05)
-    d=su(d,ell(P,(0,-.058,1.578),(.026,.024,.022)),.035) # chin
-    for x in (-1,1): d=ss(d,ell(P,(x*.031,-.097,1.672),(.021,.018,.013)),.018); d=su(d,ell(P,(x*.076,.014,1.655),(.009,.018,.028)),.008); d=su(d,ell(P,(x*.044,-.052,1.632),(.02,.022,.018)),.02)
-    d=su(d,cap(P,(-.034,-.074,1.697),(.034,-.074,1.697),.010),.018)
-    d=su(d,cap(P,(0,-.083,1.688),(0,-.103,1.646),.0065,.0115),.012); d=ss(d,cap(P,(-.017,-.089,1.609),(.017,-.089,1.609),.0028),.007)
-    d=su(d,cap(P,(0,-.002,1.39),(0,.0,1.60),.054-.006*fem,.050-.005*fem),.03); return d
+    """smooth porcelain form: cranium flowing into a narrow jaw, no facial features at all"""
+    d=ell(P,(0,.012,1.694),(.076,.095,.100)); d=su(d,ell(P,(0,-.014,1.632),(.055-.004*fem,.066,.078)),.075)
+    return su(d,cap(P,(0,-.002,1.39),(0,.004,1.60),.052-.006*fem,.046-.005*fem),.035)
 def torso(P,fem=0,o=0.):
     d=ell(P,(0,.008,1.33),(.146-.014*fem+o,.102+o,.18+o)); d=su(d,ell(P,(0,.004,1.12),(.120-.012*fem+o,.090+o,.16+o)),.07); d=su(d,ell(P,(0,.008,.96),(.142+.01*fem+o,.105+o,.12+o)),.06)
     d=su(d,cap(P,(-.135+.014*fem,.012,1.418),(.135-.014*fem,.012,1.418),.050+o),.05); d=su(d,cap(P,(0,.015,1.44),(0,.012,1.52),.062+o*.6),.04); return d
@@ -43,9 +40,9 @@ def build(name,o,out='/root/at/chars'):
         if len(f)==0: return
         if len(f)>keep: v,f,n=decimate(v,f,keep/len(f))
         LY.append((v,f,n,srgb(col),gloss,emit))
-    skin=o.get('skin','#d6c9b6'); x=o.get('cover')
+    skin='#dcd2c1'; x=o.get('cover')
     hb=((-.13,-.15,1.40),(.13,.15,1.83))
-    if x!='helmet': lay(lambda P:head(P,fem),*hb,.0042,skin,.32,9000)
+    if x!='helmet': lay(lambda P:head(P,fem),*hb,.0045,skin,.62,7000)
     if x=='balaclava' or x=='helmet':
         def bal(P):
             d=head(P,fem)-.006; slot=box(P,(0,-.12,1.676),(.055,.06,.017),.012); return np.maximum(d,-slot)
@@ -55,7 +52,7 @@ def build(name,o,out='/root/at/chars'):
         def hel(P):
             d=ell(P,(0,.006,1.70),(.112,.128,.125)); d=np.maximum(d,-(P[...,2]-1.60)+.0*P[...,1]); return ss(d,box(P,(0,-.13,1.665),(.07,.06,.045),.02),.01)
         lay(hel,(-.14,-.17,1.55),(.14,.17,1.85),.006,'#15171a',.5,3500)
-    hr=o.get('hair')
+    hr=None  # heads stay bare; only story-critical attributes (beard, cap, mask) are modelled
     if hr:
         st=o.get('hairstyle','short')
         def hair(P):
@@ -69,17 +66,17 @@ def build(name,o,out='/root/at/chars'):
         lay(hair,(-.14,-.15,1.5),(.14,.2,1.86),.005,hr,.12,3500)
     if o.get('beard'):
         def beard(P):
-            d=head(P)-.009-.002*np.sin(P[...,0]*190+P[...,2]*120); z=P[...,2]; y=P[...,1]; r=np.maximum(d,z-(1.632+np.clip((y+.06)*.9,0,.06))); r=np.maximum(r,1.535-z); r=np.maximum(r,y-.012); return ss(r,cap(P,(-.017,-.099,1.609),(.017,-.099,1.609),.0055),.004)
+            d=head(P)-.007-.0012*np.sin(P[...,0]*190+P[...,2]*120); z=P[...,2]; y=P[...,1]; r=np.maximum(d,z-(1.632+np.clip((y+.06)*.9,0,.06))); r=np.maximum(r,1.535-z); r=np.maximum(r,y-.012); return r
         lay(beard,(-.12,-.15,1.5),(.12,.06,1.72),.0045,o['beard'],.05,3000)
     if o.get('glasses'):
-        lay(lambda P:U(*[np.abs(L((P-np.array([k*.031,-.103,1.668]))*[1,.0,1.15])-.021)-.0022+np.abs(P[...,1]+.101)*.9 for k in (-1,1)],cap(P,(-.01,-.108,1.672),(.01,-.108,1.672),.002),*[cap(P,(k*.052,-.10,1.672),(k*.081,.01,1.668),.002) for k in (-1,1)]),(-.1,-.125,1.63),(.1,.03,1.70),.0028,'#15171a',.5,2500)
-    gl=o.get('gloves'); lay(lambda P:U(hand(P,1,.003 if gl else 0),hand(P,-1,.003 if gl else 0)),(-.50,-.12,.76),(.50,.10,.95),.0052,gl or skin,.05 if gl else .28,9000)
+        lay(lambda P:U(*[np.abs(L((P-np.array([k*.031,-.090,1.672]))*[1,.0,1.15])-.021)-.0022+np.abs(P[...,1]+.089)*.9 for k in (-1,1)],cap(P,(-.01,-.094,1.676),(.01,-.094,1.676),.002),*[cap(P,(k*.052,-.084,1.676),(k*.081,.01,1.672),.002) for k in (-1,1)]),(-.1,-.125,1.63),(.1,.03,1.70),.0028,'#15171a',.5,2500)
+    gl=o.get('gloves'); lay(lambda P:U(hand(P,1,.003 if gl else 0),hand(P,-1,.003 if gl else 0)),(-.50,-.12,.76),(.50,.10,.95),.0052,gl or skin,.05 if gl else .5,9000)
     top=o.get('top','#d8d4c8'); kind=o.get('kind','shirt'); fo=.0022
     bulk={'shirt':.006,'sweater':.013,'jacket':.006,'suit':.006,'overall':.016,'coat':.006}[kind]
     def shirt(P):
         d=torso(P,fem,bulk)
         for s in (1,-1): d=su(d,arm(P,s,bulk+.004),.035)
-        d=d+folds(P,fo if kind!='sweater' else .003); d=np.maximum(d,.90-P[...,2]); w=np.array(J['lwr']); d=np.maximum(d,-(P[...,2]-.925)*1.0) if kind in('shirt','sweater','overall','suit','jacket','coat') else d
+        d=d+folds(P,fo if kind!='sweater' else .003); d=np.maximum(d,(.90 if kind in('sweater','overall') else .988)-P[...,2]); w=np.array(J['lwr']); d=np.maximum(d,-(P[...,2]-.925)*1.0) if kind in('shirt','sweater','overall','suit','jacket','coat') else d
         col=1.495 if kind!='sweater' else 1.505
         if kind in('suit','jacket','coat'): d=np.maximum(d,np.where(P[...,2]>.985,np.abs(P[...,0])-.165,-1))
         if not o.get('tie') and kind in('shirt','suit','coat'): d=np.maximum(d,np.where(P[...,1]<0,(P[...,2]-1.405)*.36-np.abs(P[...,0]),-1))
@@ -100,7 +97,7 @@ def build(name,o,out='/root/at/chars'):
             for s in (1,-1): d=su(d,arm(P,s,b+.002,1.05),.04)
             d=d+folds(P,.0032,3); d=np.maximum(d,hem-P[...,2]); d=np.where(np.abs(P[...,0])>.245,np.maximum(d,.94-P[...,2]),d)
             d=np.maximum(d,-V(P)); inner=torso(P,fem,.0075)
-            for s in (1,-1): inner=np.minimum(inner,arm(P,s,.011))
+            for s in (1,-1): inner=np.minimum(inner,np.maximum(arm(P,s,.011),P[...,2]-.97))
             return np.maximum(np.maximum(d,-inner),P[...,2]-1.50-.35*P[...,1])
         lay(jac,(-.48,-.24,hem-.02),(.48,.24,1.58),.0085,jc,.07,15000)
         def lap(P): v=V(P); return np.maximum(np.maximum(body(P,.006),-body(P,-.004)),np.maximum(np.maximum(-v,v-(.010+np.clip((P[...,2]-vb),0,.24)*.13)),np.maximum(vb+.01-P[...,2],np.maximum(P[...,2]-1.46-.3*P[...,1],P[...,1]))))
@@ -132,7 +129,7 @@ def build(name,o,out='/root/at/chars'):
         return d
     ao=np.ones(len(V))
     for h,w in ((.02,.35),(.05,.35),(.10,.3)): ao-=w*np.clip((h-full((V+N*h).astype('f4')))/h,0,1)
-    C[:,3]=np.clip(ao+.12,.25,1)
+    ao=np.clip(ao+.12,.25,1); hd=np.clip((V[:,2]-1.545)/.05,0,1); C[:,3]=ao*(1-hd)+np.maximum(ao,.98)*hd
     D=[]
     for i,((a,b),r) in enumerate(zip(BONES,BR)):
         d=cap(V.astype('f4'),J[a],J[b],0)/r; sx=1 if a[0]=='l' and i>=5 else -1 if i>=5 else 0

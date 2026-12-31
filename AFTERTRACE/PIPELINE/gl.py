@@ -28,7 +28,7 @@ void main(){ vec3 n=normalize(wn); vec3 v=normalize(eye-wp); if(alphaG<1.){ vec2
  else if(gl>.02){ vec3 R=reflect(-v,n); vec3 env=mix(fogc*.7,sky,smoothstep(-.1,.7,R.z));
    if(rf.w>.5 && n.z>.9 && abs(wp.z-rf.x)<rf.y){ float w=texture(TX,vec3(wp.xy*.07,4.)).r*2.; float w2=texture(TX,vec3(wp.xy*.023+.3,3.)).r*2.; float wet=clamp((w2-.93)*3.2+.5,0.,1.); vec2 s=gl_FragCoord.xy/res; vec3 q=vec3(0); float ww=0.; vec2 jit=(vec2(w,w2)-1.)*.02; if(rf.z>0.) jit+=vec2(sin(wp.x*3.+tm*1.3)+sin(wp.y*5.1-tm),sin(wp.y*4.+wp.x*2.+tm*1.7))*.0035*rf.z;
       for(int i=-3;i<=3;i++){ float g=exp(-float(i*i)*.18); q+=g*texture(RF,s+jit+vec2(0.,float(i)*.0065*(1.6-gl))).rgb; ww+=g; } q/=ww;
-      float fr=mix(.12,1.,F)*gl*mix(.35,1.25,rf.z>0.?.9:wet); r=r*(1.-.35*gl*(rf.z>0.?1.:wet))+q*fr; }
+      float fr=mix(min(.12*rf.w,.7),1.,F)*gl*mix(.35,1.25,rf.z>0.?.9:wet); r=r*(1.-.35*gl*(rf.z>0.?1.:wet))+q*fr; }
    else r+=env*(F*gl*gl*.9)*max(.15,min(1.,dot(L,vec3(.6))+.15)); }
  o=vec4(fog(r,wp),distance(wp,eye)); }'''
 VA='''#version 330
@@ -56,7 +56,7 @@ FBL='''#version 330
 in vec2 u; out vec4 o; uniform sampler2D T; uniform vec2 d; void main(){ vec3 s=texture(T,u).rgb*.204; s+=(texture(T,u+d*1.41).rgb+texture(T,u-d*1.41).rgb)*.304; s+=(texture(T,u+d*3.29).rgb+texture(T,u-d*3.29).rgb)*.094; o=vec4(s,1);}'''
 FDOF='''#version 330
 in vec2 u; out vec4 o; uniform sampler2D T; uniform vec2 px; uniform vec3 dof; float coc(float z){ return clamp(abs(z-dof.x)/max(z,.01)*dof.y,0.,dof.z);} 
-void main(){ vec4 c=texture(T,u); float r0=coc(c.a); vec3 s=min(c.rgb,vec3(40.)); float w=1.; float mr=0.; for(int i=0;i<20;i++){ float a=float(i)*2.39996; float rr=sqrt((float(i)+.7)/20.)*dof.z; vec4 q=textureLod(T,u+vec2(cos(a),sin(a))*rr*px,0.); float r=coc(q.a); r=q.a>c.a?min(r,r0*1.6):r; float k=smoothstep(rr-1.5,rr+1.,r); s+=min(q.rgb,vec3(40.))*k; w+=k; mr=max(mr,k*r);} o=vec4(s/w,clamp(max(r0,mr*.8)/2.2,0.,1.)); }'''
+void main(){ vec4 c=texture(T,u); float r0=coc(c.a); vec3 s=min(c.rgb,vec3(40.)); float w=1.; float mr=0.; for(int i=0;i<28;i++){ float a=float(i)*2.39996; float rr=sqrt((float(i)+.7)/28.)*dof.z; vec4 q=textureLod(T,u+vec2(cos(a),sin(a))*rr*px,0.); float r=coc(q.a); r=q.a>c.a?min(r,r0*1.6):r; float k=smoothstep(rr-1.5,rr+1.,r); s+=min(q.rgb,vec3(40.))*k; w+=k; mr=max(mr,k*r);} o=vec4(s/w,clamp(max(r0,mr*.8)/2.2,0.,1.)); }'''
 FRES='''#version 330
 in vec2 u; out vec4 o; uniform sampler2D T; uniform vec2 px;
 vec3 fetch(vec2 u){ vec2 q=px*.27; vec3 a=min(texture(T,u+vec2(q.x,q.y*.4)).rgb,vec3(60.)),b=min(texture(T,u+vec2(-q.x*.4,q.y)).rgb,vec3(60.)),c=min(texture(T,u-vec2(q.x,q.y*.4)).rgb,vec3(60.)),d=min(texture(T,u+vec2(q.x*.4,-q.y)).rgb,vec3(60.)); float A=1./(1.+max(a.r,max(a.g,a.b))),B=1./(1.+max(b.r,max(b.g,b.b))),C=1./(1.+max(c.r,max(c.g,c.b))),D=1./(1.+max(d.r,max(d.g,d.b))); return (a*A+b*B+c*C+d*D)/(A+B+C+D); } 
@@ -68,7 +68,7 @@ vec3 fetch(vec2 u){ return texture(T,u).rgb; }
 float lum(vec3 c){return dot(c/(1.+c),vec3(.3,.6,.1));}
 void main(){ vec3 c=fetch(u);
  if(fx>.5){ float m=lum(c),n=lum(fetch(u+vec2(0,px.y))),s=lum(fetch(u-vec2(0,px.y))),e=lum(fetch(u+vec2(px.x,0))),w=lum(fetch(u-vec2(px.x,0))); float mx=max(m,max(max(n,s),max(e,w))),mn=min(m,min(min(n,s),min(e,w))); if(mx-mn>max(.03,mx*.10)){ vec2 d=vec2(-(n-s),(e-w)); vec2 dir=normalize(d+1e-5)*px; vec3 a=.5*(fetch(u+dir*.5)+fetch(u-dir*.5)); vec3 b=.5*a+.25*(fetch(u+dir*1.4)+fetch(u-dir*1.4)); float lb=lum(b); c=(lb<mn||lb>mx)?a:b; } }
- vec4 d=texture(D,u); c=mix(c,d.rgb,d.a);
+ vec4 d=.25*(texture(D,u+px*vec2(1.6,.7))+texture(D,u+px*vec2(-.7,1.6))+texture(D,u-px*vec2(1.6,.7))+texture(D,u+px*vec2(.7,-1.6))); c=mix(c,d.rgb,d.a);
  c+=(texture(B0,u).rgb*.5+texture(B1,u).rgb*.8+texture(B2,u).rgb*1.)*bloom; c*=expo; vec2 q=u-.5; c*=1.-vig*smoothstep(.12,.85,dot(q,q)*2.1);
  c=aces(c*.8); c=pow(c,vec3(1./2.2)); c=mix(vec3(.5),c,contrast)+0.; float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,sat); c=c*gain+lift*(1.-c)*(1.-c); c+=(h(u*vec2(1920,1080))-.5)*.022*(1.-.5*l); o=vec4(clamp(c,0.,1.)*fade,1);}'''
 def look(eye,at,roll=0,up=(0,0,1)):
@@ -170,9 +170,9 @@ class Renderer:
         d2=((o.ctr-e.astype('f4'))**2).sum(2); od=np.lexsort((d2.min(1)+.25*d2.max(1),o.gid)); o.ib.write(o.ix[od].tobytes())   # front-to-back inside each group: saves overdraw
         spr=F.get('sprites',[]); shd=F.get('shadows',[]); rib=F.get('ribbons',[])
         if rf:
-            z=rf[0]; R=np.eye(4);R[2,2]=-1;R[2,3]=2*z; s._set(s.ps,'rf',(0,0,0,0)); s.rfb.use(); s.rfb.clear(*fc,200); c.enable_direct(0x3000); scene(VP@R,(0,0,1,-z+.01),True); c.disable_direct(0x3000); 
+            z=rf[0]; R=np.eye(4);R[2,2]=-1;R[2,3]=2*z; s._set(s.ps,'rf',(0,0,0,0)); s.rfb.use(); s.rfb.clear(*fc,200); c.enable_direct(0x3000); scene(VP@R,(0,0,1,-z-.012),True); c.disable_direct(0x3000); 
             if spr or rib: s._spr(VP@R,V,e,spr,rib,refl=z)
-            s._set(s.ps,'rf',(z,rf[1],rf[2] if len(rf)>2 else 0,1))
+            s._set(s.ps,'rf',(z,rf[1],rf[2] if len(rf)>2 else 0,rf[3] if len(rf)>3 else 1.))
         else: s._set(s.ps,'rf',(0,0,0,0))
         fb=s.fbm or s.fb; fb.use(); bg=F.get('bg',fc); fb.clear(*bg,400.); s._set(s.ps,'res',(s.SW,s.SH)); scene(VP,(0,0,0,1),False)
         if shd: s._shadow(VP,shd)
