@@ -202,6 +202,7 @@ class Renderer:
         D=[]; r=V[0,:3];u=V[1,:3]
         if L:
             A=np.array([[*x[0],x[1],*x[2],x[3] if len(x)>3 else 1.] for x in L],float) # pos,size,rgb,mode
+            dd=np.linalg.norm(A[:,:3]-e,axis=1); kk=np.clip(1-A[:,3]*1.0/np.maximum(dd,1e-6),.25,1); A[:,:3]=e+(A[:,:3]-e)*kk[:,None]; A[:,3]*=kk
             Q=np.array([(-1,-1),(1,-1),(1,1),(-1,-1),(1,1),(-1,1)],float); P=A[:,None,:3]+(Q[None,:,0,None]*r+Q[None,:,1,None]*u)*A[:,None,3,None]
             D.append(np.concatenate([P,np.broadcast_to(Q,(len(A),6,2)),np.broadcast_to(A[:,None,4:8],(len(A),6,4))],2).reshape(-1,9))
         for R in ribs:

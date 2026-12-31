@@ -29,6 +29,7 @@ def counting():
     rng=random.Random(8); s=interior('counting',13,8.4,3.3,'lino','wallg',4096)
     for i in range(3):
         for j in range(2):
+            if i==2 and j==1: continue
             x,y=-1.2+i*2.9,-1.9+j*2.7
             with s.at(x,y):
                 s.box(0,0,.74,2.4,1.05,.05,'steel',bot=True); s.box(0,0,.1,2.2,.05,.64,'panelg')
@@ -62,7 +63,7 @@ def counting():
     s.box(5.4,.6,0,.9,1.6,.9,'steel'); 
     for k in range(3): s.box(5.4,.15+k*.5,.9,.6,.36,.22,'sack',b=.08)
     s.box(-6.4,2.3,1.6,.06,.5,.5,'white'); s.cyl((-1,4.17,2.75),(-1,4.13,2.75),.17,'white',n=20)
-    for x in(-3.6,0,3.6): tubes(s,x,0,3.25,2,2.2,0,170,gap=3.4)
+    for x in(-3.6,0,3.6): tubes(s,x,0,3.25,2,2.2,0,120,gap=3.4)
     s.box(-6.35,-.6,2.75,.1,.3,.14,'redled') ; return s
 @reg
 def alarm():
@@ -135,7 +136,7 @@ def office():
     for a in(-2.55,-.25): s.box(a,2.36,.4,.34,.1,2.3,'curtain',b=.04)
     s.box(-1,.55,.0,2.2,.9,.74,'woodd',top='wood'); s.box(-1,.55,.74,2.35,1.05,.045,'wood',b=.01); 
     for i in range(5): s.box(-1.8+rng.uniform(0,1.6),.45+rng.uniform(-.25,.3),.785,.22,.31,rng.uniform(.01,.09),rng.choice(('paper','paperb','teal')),r=rng.uniform(-20,20))
-    dlamp(s,-.15,.8,.785,215,e=70); s.box(-1.75,.75,.785,.2,.2,.07,'black'); monitor(s,-1.05,.82,.785,180,.5,.32); ochair(s,-1,1.45,0,'black'); s.mark('seat',-1,1.42,0); s.mark('visitor',-.6,-.75,0)
+    dlamp(s,-.15,.8,.785,215,e=70); s.box(-1.75,.75,.785,.2,.2,.07,'black'); monitor(s,-1.95,.62,.785,150,.46,.30); ochair(s,-1,1.45,0,'black'); s.mark('seat',-1,1.42,0); s.mark('visitor',-.6,-.75,0)
     chair(s,-1.5,-.7,200,'fabrico','woodd',1); chair(s,-.2,-.7,160,'fabrico','woodd',1)
     s.box(2.35,2.15,0,1.4,.45,.55,'woodd'); monitor(s,2.35,2.1,.55,0,1.15,.66,pic('news_heli',460,264),'screen'); shelf(s,.95,2.3,0,1.1,2.3,6,rng); shelf(s,-3.05,.7,90,2.2,2.3,6,rng); s.box(.0,-.2,.002,4.4,3.2,.012,'carpetr'); s.mark('tv',2.35,2.1,.9)
     s.area(-1.4,2.2,1.7,-1,0,.6,'#a9c4d8',160,1.7,1.4); s.area(2.4,1.8,1.0,1.4,-1,.8,'#7fb7d0',30,1.); s.area(2,-2.2,2.9,0,0,.5,'#ffc890',90,1.); return s
@@ -165,8 +166,8 @@ def burger():
     s.quad((-4.48,2.2,.7),(-4.48,-2.8,.7),(-4.48,-2.8,2.6),(-4.48,2.2,2.6),'skyl') if 0 else None
     for i in range(3): s.box(-4.46,-2+i*2,.7,.06,1.8,1.9,'black'); s.quad((-4.42,-2.8+i*2,.78),(-4.42,-1.2+i*2,.78),(-4.42,-1.2+i*2,2.52),(-4.42,-2.8+i*2,2.52),'skyl')
     s.cyl((4.3,2.6,2.75),(4.18,2.5,2.65),.06,'black'); s.box(4.42,2.7,2.7,.12,.12,.2,'dsteel'); s.mark('cam',4.1,2.4,2.62); s.mark('door',-3.6,-2.9,0)
-    for x in(-2.4,2): tubes(s,x,-.2,3.05,2,2,0,110,'#fff0d8',2.8,'tubew')
-    for i in range(3): s.cyl((.2+i*1.6,1.5,2.5),(.2+i*1.6,1.5,2.2),.03,'black',r1=.16,n=14,caps=False); s.point(.2+i*1.6,1.5,2.15,'#ffb870',30)
+    for x in(-2.4,2): tubes(s,x,-.2,3.05,2,2,0,80,'#fff0d8',2.8,'tubew')
+    for i in range(2): s.cyl((.2+i*1.6,1.5,2.5),(.2+i*1.6,1.5,2.2),.03,'black',r1=.16,n=14,caps=False); s.point(.2+i*1.6,1.5,2.15,'#ffb870',30)
     return s
 def burg(i):
     im=Image.new('RGBA',(384,186),'#2a1712');d=ImageDraw.Draw(im);d.text((192,34),('MENY','BURGARE','TILLBEHÖR','DRYCK')[i],font=font('barlow-condensed-700',40),fill='#f1e9d8',anchor='mm')
@@ -177,8 +178,8 @@ def burg(i):
     return im
 @reg
 def field():
-    rng=random.Random(17); s=Set('field',4096,56,world=DAWN,ws=.8); _st(s,-2); ground(s,60,46,1.,'grassy')
-    s.box(0,-19,0,60,4,.03,'asphalt'); s.box(16,-8.5,.0,3.2,17,.03,'gravel'); forest(s,170,-29,3,29,22,((-14,3,14,9),),rng,(8,14)); forest(s,18,-29,-14,-20,6,(),rng,(7,11)); grasses(s,5200,-29.5,-22.5,29.5,14,((-29,-21.2,29,-16.6),(14,-17,18,0)),rng,.42,('grassy','grass','grassy','sand'))
+    rng=random.Random(17); s=Set('field',4096,56,world=DAWN,ws=.9); _st(s,-2); ground(s,60,46,1.,'grass')
+    s.box(0,-19,0,60,4,.03,'asphalt'); s.box(16,-8.5,.0,3.2,17,.03,'gravel'); forest(s,170,-29,3,29,22,((-14,3,14,9),),rng,(8,14)); forest(s,18,-29,-14,-20,6,(),rng,(7,11)); grasses(s,9500,-29.5,-22.5,29.5,14,((-29,-21.2,29,-16.6),(14,-17,18,0)),rng,.36,('grassy','grass','grassd','grassy'))
     s.mark('heli',-2,-1,0); 
     for i in range(12): s.box(-28+i*5.1,-15.5,0,.1,.1,1.1,'woodd')
     for z in(.5,.95): s.box(0,-15.5,z,57,.03,.03,'steel')
@@ -197,7 +198,7 @@ def gravel():
     forest(s,80,-26,-21,26,21,((-24,-18,24,20),),rng); lamp(s,14,-9,7,150,e=2300); lamp(s,-13,-4,6,-150,e=1500); s.mark('heli',-1,-5,0); s.sun(.4,.5,-.7,'#a5bfe8',1.7,3); s.probes(-22,-18,.4,22,8,5,7,6,2); return s
 @reg
 def kanaan():
-    rng=random.Random(19); s=Set('kanaan',4096,56,world=(.13,.19,.29),ws=1.3); _st(s,-2.4)
+    rng=random.Random(19); s=Set('kanaan',4096,56,world=(.22,.28,.38),ws=1.4); _st(s,-2.4)
     for i in range(6): s.quad((-30+i*10,4,.4),(-20+i*10,4,.4),(-20+i*10,24,.6),(-30+i*10,24,.6),'grassd'); s.quad((-30+i*10,-5,-.45),(-20+i*10,-5,-.45),(-20+i*10,4,.4),(-30+i*10,4,.4),'sand')
     water(s,-30,-24,30,-3,-.32,6); s.box(0,0,-1.6,60,48,1.,'earth'); s.box(0,0,-2.4,60.6,48.6,.8,'plinth')
     s.box(-6,-8.5,.02,2.2,13,.12,'wood',bot=True); s.box(-6,-15.5,.02,7,2,.12,'wood',bot=True)
@@ -323,7 +324,7 @@ def facade():
     s.sun(.75,.45,-.35,'#ffc79a',2.6,2.5); s.probes(-14,-10,.4,14,-2,4,6,4,2); return s
 @reg
 def lab():
-    rng=random.Random(28); s=interior('lab',7.4,5,3,'tiles','wallw',3072,90,(.03,.045,.06)); s.box(0,-.1,.0,3.6,1.3,.84,'panelw'); s.box(0,-.1,.84,3.8,1.5,.06,'black',b=.01); s.quad((-1.75,-.7,.903),(1.75,-.7,.903),(1.75,.5,.903),(-1.75,.5,.903),'winc')
+    rng=random.Random(28); s=interior('lab',7.4,5,3,'tilesd','wallo',3072,90,(.03,.045,.06)); s.box(0,-.1,.0,3.6,1.3,.84,'panelw'); s.box(0,-.1,.84,3.8,1.5,.06,'black',b=.01); s.quad((-1.75,-.7,.903),(1.75,-.7,.903),(1.75,.5,.903),(-1.75,.5,.903),'fabric')
     z=.905; s.mark('table',0,-.1,z)
     def tag(x,y,n): s.box(x,y,z,.10,.07,.004,'yellow'); s.flat(x,y,z+.005,.095,.065,timg(str(n),64,44,'#d8a92c','#15181c')); s.mark('t%d'%n,x,y,z)
     # GPS
@@ -343,7 +344,7 @@ def lab():
     with s.at(2.7,1.9): s.box(0,0,0,1.6,.7,.88,'panelw',top='steel'); s.box(0,.05,.88,.24,.3,.04,'white'); s.box(0,.17,.9,.08,.08,.36,'white'); s.cyl((0,.02,1.0),(0,.02,1.35),.035,'black'); s.box(0,.08,1.22,.09,.24,.07,'white')
     with s.at(-2.6,2.0): s.box(0,0,0,1.8,.7,.88,'panelw',top='steel'); monitor(s,0,.1,.88,0,.7,.44,dna(),'screen'); [s.cyl((-.7+i*.09,-.1,.88),(-.7+i*.09,-.1,1.02),.018,('glassl','orange','teal')[i%3],n=8) for i in range(5)]
     s.box(.2,2.3,1.5,3,.3,.04,'steel'); [s.box(-1+i*.33,2.3,1.54,.2,.2,rng.uniform(.2,.4),rng.choice(('white','teal','paperb','orange'))) for i in range(8)]
-    s.mark('tech',.3,.95,0); tubes(s,-1.6,.2,2.95,2,1.4,0,90,gap=1.6); tubes(s,1.6,.2,2.95,2,1.4,0,90,gap=1.6); return s
+    s.mark('tech',.3,.95,0); tubes(s,-1.6,.2,2.95,2,1.4,0,26,gap=1.6); tubes(s,1.6,.2,2.95,2,1.4,0,26,gap=1.6); s.spot(-.6,-.9,2.6,0,0,.9,'#ffe0b4',120,ang=75); return s
 def dna(w=420,h=264,seed=2):
     im=Image.new('RGBA',(w,h),'#0c1c22');d=ImageDraw.Draw(im);r=random.Random(seed)
     for k in range(3):

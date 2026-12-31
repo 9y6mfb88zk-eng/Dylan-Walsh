@@ -58,8 +58,9 @@ def pine(s,x,y,h,rng,z=0,m=None):
         for i in range(0,n): s.quads([[P[i],P[i+1],(x,y,zt),(x,y,zt)]],[[[0,0],[1,0],[.5,1],[.5,1]]],m)
 def tree(s,x,y,h,rng,z=0,m=None):
     m=m or rng.choice(('leaf','leaf','leafo','grass')); s.cyl((x,y,z),(x,y,z+h*.55),h*.022+.02,'trunk',r1=h*.012,n=6,caps=False)
-    for i in range(6):
-        a=rng.random()*6.3;q=h*.17*(i>0); blob(s,x+q*math.cos(a),y+q*math.sin(a),z+h*rng.uniform(.55,.80),h*rng.uniform(.15,.22),m,rng)
+    a0=rng.random()*6.3
+    for i in range(11):
+        a=a0+i*2.4;q=h*.19*math.sqrt(i/11); blob(s,x+q*math.cos(a),y+q*math.sin(a),z+h*(.84-.30*(i/11)+rng.uniform(-.05,.05)),h*rng.uniform(.10,.155),m,rng,8,5)
 def blob(s,x,y,z,r,m,rng,n=7,k=4):
     j=[[rng.uniform(.82,1.15) for _ in range(n)] for _ in range(k+1)]; g=lambda l,i:(lambda ph,th,q:(x+q*r*math.sin(ph)*math.cos(th),y+q*r*math.sin(ph)*math.sin(th),z+q*r*math.cos(ph)))(math.pi*(1-l/k),2*math.pi*(i%n)/n+l*.4,j[l][i%n] if 0<l<k else 1)
     for l in range(k):

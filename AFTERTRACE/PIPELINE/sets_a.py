@@ -235,7 +235,7 @@ def maptable():
             k=hr[0][k][0]
         c=cv2.approxPolyDP(c,.9,True)[:,0]
         if len(c)<3: continue
-        p=[f(x+X0-1,y+Y0-1) for x,y in c]; s.poly(p,0,.045,'paperb','paperb',[h for h in hs if len(h)>2])
+        p=[f(x+X0-1,y+Y0-1) for x,y in c]; s.poly(p,0,.045,'wood','paperb',[h for h in hs if len(h)>2])
     sub=im[Y0:Y1,X0:X1]; grey=(np.ptp(sub,axis=2)<9)&(sub[...,0]>175)&(sub[...,0]<232)&(land>0); green=(sub[...,1]-sub[...,0]>22)&(land>0)&(sub[...,2]<sub[...,1]-20)
     grey=cv2.erode(grey.astype(np.uint8),np.ones((2,2)))
     from scipy.ndimage import uniform_filter; den=uniform_filter(grey.astype(float),25)
@@ -267,7 +267,7 @@ def grasses(s,n,x0,y0,x1,y1,clear,rng,h=.5,m=('grass','grassy','grassd')):
     for _ in range(n):
         x,y=rng.uniform(x0,x1),rng.uniform(y0,y1)
         if any(a<=x<=c and b<=y<=d for a,b,c,d in clear): continue
-        a=rng.random()*3.14;w=h*.35;hh=h*rng.uniform(.6,1.3); dx,dy=w*math.cos(a),w*math.sin(a); lx,ly=rng.uniform(-.3,.3)*hh,rng.uniform(-.3,.3)*hh; s.quads([[(x-dx,y-dy,0),(x+dx,y+dy,0),(x+lx,y+ly,hh),(x+lx,y+ly,hh)]],[[[0,0],[.2,0],[.1,.3],[.1,.3]]],rng.choice(m))
+        a=rng.random()*3.14;w=h*.11;hh=h*rng.uniform(.6,1.5); dx,dy=w*math.cos(a),w*math.sin(a); lx,ly=rng.uniform(-.3,.3)*hh,rng.uniform(-.3,.3)*hh; s.quads([[(x-dx,y-dy,0),(x+dx,y+dy,0),(x+lx,y+ly,hh),(x+lx,y+ly,hh)]],[[[0,0],[.2,0],[.1,.3],[.1,.3]]],rng.choice(m))
 @reg
 def myttinge():
     rng=random.Random(21); s=Set('myttinge',4096,56,world=NIGHT,ws=1.2); studio(s,-2); ground(s,60,46,1.,'grassd')
@@ -289,7 +289,7 @@ def myttinge():
     for a in(-1,1): s.box(8+a*1.1,-4.6,.065,.55,3.6,.01,'line')
     s.box(8,-4.6,.065,1.8,.5,.01,'line')
     cone_fence(s,[(-15,9),(-15,-4)],2.); s.box(-14,-9.8,0,.16,.16,1.0,'red'); s.box(-11.6,-9.8,.95,5,.10,.10,'line')
-    forest(s,150,-29,-22.5,29,22.5,((-24,-22,22,-5),(-16,-22,20,12)),rng); grasses(s,2600,-29,-22,29,22,((-6,-10,20,12),(-30,-21.5,30,-16.6),(-30,-14.3,-5,-9.6)),rng,.45)
+    forest(s,150,-29,-22.5,29,22.5,((-30,-23,22,-5),(-18,-22,20,12)),rng); grasses(s,5200,-29,-22,29,22,((-6,-10,20,12),(-30,-21.5,30,-16.6),(-30,-14.3,-5,-9.6),(-30,-17,-19,-12)),rng,.32)
     lamp(s,-16.4,-10.0,6,r=150,e=900); s.mark('fire',-24.5,-15.2,0)
     s.sun(.4,.5,-.7,'#8fb4ea',1.3,3); s.probes(-28,-21,.5,20,8,4,9,6,2); return s
 @reg
@@ -314,5 +314,5 @@ def norrtalje():
         s.mark('heli',0,.6,.03); s.mark('slit',R_-.1,2.5,0)
     s.cyl((0,-9,.03),(0,-9,.05),4.6,'asphalt',n=30); s.cyl((0,-9,.05),(0,-9,.055),3.8,'concrete',n=30); s.mark('pad',0,-9,.06)
     bldg(s,-15,6,9,7,1,'plasterr',rng,roof='pitch',lit=.0,cw=2.6,detail=1); s.cyl((14,6,0),(14,6,7),.06,'white',n=6); s.quads([[(14,6,6.8),(15.8,6.2,6.5),(15.8,6.2,6.2),(14,6,6.1)]],[[[0,0],[1,0],[1,1],[0,1]]],'orange'); s.box(17,-4,0,4,2.4,2.2,'corrg')
-    forest(s,130,-25,-20,25,20,((-24,-19,20,-1),(-20,-19,18,13)),rng); grasses(s,2200,-25.5,-20.5,25.5,20.5,((-17,-14.6,17,11.5),(-26,-12.4,-14,-7.7)),rng,.45); lamp(s,-11.5,-2.4,6,r=170,e=1100)
+    forest(s,130,-25,-20,25,20,((-24,-21,24,-1),(-20,-19,18,13)),rng); grasses(s,4600,-25.5,-20.5,25.5,20.5,((-17.4,-14.8,17.4,11.5),(-26,-12.4,-14,-7.7)),rng,.32); lamp(s,-11.5,-2.4,6,r=170,e=1100)
     s.sun(.4,.5,-.7,'#8fb4ea',1.3,3); s.probes(-24,-18,.6,20,10,7,8,6,3); return s
