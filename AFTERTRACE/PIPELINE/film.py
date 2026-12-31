@@ -49,7 +49,7 @@ def finalize():
         src=(inspect.getsource(s['fn']) if s['fn'] else '')+repr((s['key'],s['set'],s['cam'],sorted(s['o'].items(),key=lambda x:x[0])))+f"{s['f1']-s['f0']}"; s['h']=hashlib.md5(src.encode()).hexdigest()[:8]
 # ---------------- look presets
 E={ # z: reflective plane, wav: water waviness
-'depot':dict(z=.01,expo=1.9,rf=1.7),'depotdawn':dict(z=.01,expo=1.15,dawn=1),'depotcut':dict(z=.015,expo=1.5),'city':dict(z=0,wav=1,expo=1.7),'citydawn':dict(z=0,wav=1,expo=1.15,dawn=1),'maptable':dict(z=.006,wav=.25,expo=1.0,fog=.0),
+'depot':dict(z=.01,expo=1.9,rf=1.7),'depotdawn':dict(z=.01,expo=1.15,dawn=1),'depotcut':dict(z=.015,expo=1.5),'city':dict(z=0,wav=1,expo=1.7),'citydawn':dict(z=0,wav=1,expo=1.15,dawn=1),'maptable':dict(z=.006,wav=.25,expo=.62,fog=.0),
 'myttinge':dict(z=.03,expo=2.0),'norrtalje':dict(z=.03,expo=1.75),'counting':dict(z=0,expo=1.2,inn=1),'alarm':dict(z=0,expo=1.5,inn=1),'skepp':dict(z=-.55,wav=1,expo=1.0,day=1),'ops':dict(z=0,expo=1.5,inn=1),'evwall':dict(z=0,expo=1.4,inn=1),'office':dict(z=0,expo=1.4,inn=1),
 'junction':dict(z=.03,rf=1.8,expo=1.6),'burger':dict(z=0,expo=1.15,inn=1),'field':dict(z=-9,expo=1.15,dawn=1),'gravel':dict(z=-9,expo=1.6),'kanaan':dict(z=-.32,wav=1,expo=1.6),'court':dict(z=0,expo=1.2,inn=1),'airport':dict(z=0,expo=1.15,inn=1),'club':dict(z=.03,expo=1.45,rf=3.2),'museum':dict(z=-.5,wav=1,expo=1.5),'resort':dict(z=-.35,wav=1,expo=1.2),
 'station':dict(z=.03,rf=1.8,expo=1.3),'cash':dict(z=0,expo=1.3,inn=1),'facade':dict(z=.0,expo=1.1,dawn=1),'lab':dict(z=-9,expo=1.35,inn=1),'title':dict(z=0,expo=1.3)}
