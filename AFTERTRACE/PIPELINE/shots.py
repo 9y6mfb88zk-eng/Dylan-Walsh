@@ -427,7 +427,7 @@ def _(f): f.pin('depot','VÄSTBERGA','',.2,90,60,z=32)
 MAP3='-1.2,-6.4,3.0;-2.4,-2.6,0;38|-3.4,-6.4,2.4;-2.9,-2.8,0;38'
 @sh('d103','maptable',MAP3,s='rotor map')
 def _(f): f.mheli('depot','gravel',f.t/5.,.18); f.pin('depot','VÄSTBERGA','',0,90,60,z=30); f.pin('gravel','GRAVEL PIT','NEAR NORSBORG',f.at('d103')+2.6 if 0 else 2.4,-90,-80)
-@sh('d103@1','gravel','-20,-22,6;-1,-5,1.6;34|-15,-23,4.4;-1,-5,1.6;34',s='rotor',rec=1)
+@sh('d103@1','gravel','-11.5,-17,5.2;-1,-5,1.8;38|-9,-17.4,4.0;-1,-5,1.6;37',s='rotor',rec=1)
 def _(f): d=V.io(f.t/2.2); u=V.io((f.t-6)/3); f.heli((-1,-5,.05+6*(1-d)+9*u),-40,3,0,1,search=.8,shadow=.03); f.smoke((-1,-5,.2),f.t+3,18,.5,3.,2.,(.10,.09,.07),2.6); f.path('robber2',((-2.4,-5.8,.02),(-10.4,-9.4,.02)),2.6,2.4,run=1)
 @sh('d104','maptable','-4.4,-5.4,2.2;-3.1,-2.4,0;38|-4.6,-3.9,2.0;-3.0,-2.1,0;38',s='rotor map')
 def _(f): f.route('depot','gravel',1,.18); f.mheli('gravel','kanaan',f.t/3.6,.2); f.pin('gravel','GRAVEL PIT','',0,-80,60,z=30); f.pin('kanaan','KANAAN','LAKE MÄLAREN',1.6,90,-80)
