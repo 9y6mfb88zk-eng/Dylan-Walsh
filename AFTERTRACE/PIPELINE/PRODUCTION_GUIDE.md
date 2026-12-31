@@ -25,7 +25,7 @@ Only shots whose definition changed are rendered again, because clips are named 
 
 ## On your laptop (Core 5 120U, 12 GB RAM, integrated graphics, Windows 11)
 - **Watching, uploading, editing:** no problem. For editing, open `EDIT/AFTERTRACE_helicopter_heist.mlt` in Shotcut or Kdenlive (both free). Turn on proxy editing at 540p.
-- **Opening the `.blend` files:** use Blender 4.2 or newer, one set at a time. Work in Solid or Material Preview. The city sets are the heaviest.
+- **Opening the `.blend` files:** use Blender 5.3 or newer (the files were saved with 5.3), one set at a time. Work in Solid or Material Preview. The city sets are the heaviest.
 - **Re-rendering a few shots:** works through WSL2 with Ubuntu. Run one process at a time.
 - **Re-rendering the whole film:** possible but slow. It took hours on four cloud cores. Leave it plugged in overnight, or use a cloud machine.
 - **Baking light:** one or two sets are fine. Close the browser first: a bake needs about 2 GB of memory.
@@ -33,7 +33,7 @@ Only shots whose definition changed are rendered again, because clips are named 
 ## Setup from a clean machine
 ```
 python3.13 -m venv venv && venv/bin/pip install -r requirements.txt     # rendering, audio, documents
-python3.12 -m venv ttsenv && ttsenv/bin/pip install kokoro soundfile    # narration
+python3.12 -m venv ttsenv && ttsenv/bin/pip install onnxruntime numpy soundfile    # narration (Kokoro v1.0 ONNX model files go in /root/at/tts)
 sudo apt install ffmpeg libegl1 libgl1-mesa-dri
 ```
 Paths in the scripts start with `/root/at` (working files) and `/root/at/pl` (this folder). Create that folder or link it before running.

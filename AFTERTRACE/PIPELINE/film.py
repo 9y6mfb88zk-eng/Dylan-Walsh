@@ -245,7 +245,9 @@ if __name__=='__main__':
     if c=='render':
         from gl import Renderer
         os.makedirs(OUT,exist_ok=True); r=Renderer(); 
+        only=sys.argv[2:]
         for s in SH:
+            if only and not(s['set'] in only or s['key'] in only): continue
             fn=f"{OUT}{s['i']:03}_{s['h']}"; 
             if os.path.exists(fn+'.mp4'): continue
             if not os.path.exists(f"/root/at/sets/{s['set']}.npz"): print('noset',s['set']); continue

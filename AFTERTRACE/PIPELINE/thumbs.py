@@ -21,7 +21,7 @@ sky_a=[((60,140,14),110,(1.1,.40,.16)),((52,120,16),60,(1.6,.72,.26)),((40,110,1
 sky_b=[((90,150,10),150,(.95,.34,.13)),((72,120,2),80,(1.4,.62,.22)),((60,100,2),34,(2.6,1.45,.65))]
 S={'a':base('-13,-27,14.6;.6,-2,15.3;33',scene((-.2,-5.2,16.0),-62,-9,1.9,sky_a),focus=(0,-5,16.),dof=3,expo=1.3,contrast=1.2,sat=1.25,vig=.7,bloom=.3,fog=.002),
    'b':base('-25,-38,28;-.6,0,11.6;33',scene((-1.4,-6.,18.0),-64,-8,2.5,sky_b),dof=4,expo=1.3,contrast=1.2,sat=1.25,vig=.75,bloom=.3,fog=.002)}
-r=Renderer(1920,1080,4,ss=1.5); im=frame(r,S[w],24); o=ov.O(im)
+r=Renderer(1920,1080,4,ss=2.5); im=frame(r,S[w],24); o=ov.O(im)
 if w=='a': o.soft(0,760,1500,330,.55,120); text(o,60,840,[('THE HELICOPTER',ov.IV)],200); text(o,60,1045,[('HEIST',ov.OR)],262)
 else: text(o,960,1030,[('THE HELICOPTER HEIST',ov.IV)],228,'c')
 del o; I=Image.fromarray(im[...,:3]); I.save(f'/root/at/test/thumb_{w}.png'); print('ok')
