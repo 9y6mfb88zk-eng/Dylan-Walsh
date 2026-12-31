@@ -1,0 +1,27 @@
+[
+ {
+  "name": "Midnight charcoal",
+  "hex": "#111820",
+  "use": "Backgrounds, frames, night"
+ },
+ {
+  "name": "Archive ivory",
+  "hex": "#F1E9D8",
+  "use": "Type, paper, key light"
+ },
+ {
+  "name": "Evidence orange",
+  "hex": "#D18B52",
+  "use": "Key connections only: the trace line, proven links, the logo node"
+ },
+ {
+  "name": "Signal teal",
+  "hex": "#527D82",
+  "use": "Data, maps, secondary graphics"
+ },
+ {
+  "name": "Steel grey",
+  "hex": "#70777D",
+  "use": "Labels, inactive or acquitted, structure"
+ }
+]

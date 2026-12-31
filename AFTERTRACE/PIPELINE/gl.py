@@ -35,13 +35,13 @@ VA='''#version 330
 uniform mat4 VP; uniform mat4 B[32]; uniform vec4 clip; in vec3 p; in vec3 n; in vec4 col; in vec3 g; in vec4 bi; in vec4 bw; out vec3 wp; out vec3 wn; out vec4 c; out vec3 k;
 void main(){ mat4 m=B[int(bi.x)]*bw.x+B[int(bi.y)]*bw.y+B[int(bi.z)]*bw.z+B[int(bi.w)]*bw.w; vec4 w=m*vec4(p,1); wp=w.xyz; wn=mat3(m)*n; c=col; k=g; gl_Position=VP*w; gl_ClipDistance[0]=dot(w,clip);}'''
 FA='''#version 330
-in vec3 wp; in vec3 wn; in vec4 c; in vec3 k; out vec4 o; uniform vec3 AC[6]; uniform vec3 rimc; uniform float emi; uniform float alphaG;
+in vec3 wp; in vec3 wn; in vec4 c; in vec3 k; out vec4 o; uniform vec3 AC[6]; uniform vec3 rimc; uniform float emi; uniform float alphaG; uniform float blendA;
 '''+COMMON+'''
-void main(){ vec3 n=normalize(wn); vec3 v=normalize(eye-wp); if(!gl_FrontFacing) n=-n; if(alphaG<1.){ vec2 q=mod(floor(gl_FragCoord.xy),4.); float d=fract(dot(q,vec2(.25,.0625))+.5*mod(q.x+q.y,2.)); if(d>alphaG) discard; }
+void main(){ vec3 n=normalize(wn); vec3 v=normalize(eye-wp); if(!gl_FrontFacing) n=-n; if(alphaG<1. && blendA<.5){ vec2 q=mod(floor(gl_FragCoord.xy),4.); float d=fract(dot(q,vec2(.25,.0625))+.5*mod(q.x+q.y,2.)); if(d>alphaG) discard; }
  vec3 q=n*n; vec3 amb=q.x*AC[n.x>0.?0:1]+q.y*AC[n.y>0.?2:3]+q.z*AC[n.z>0.?4:5]; vec3 avg=(AC[0]+AC[1]+AC[2]+AC[3]+AC[4]+AC[5])/6.; amb=mix(avg,amb,.92);
  float ao=c.a; vec3 a=c.rgb; vec3 r=a*amb*ao; float gl=k.x; vec3 R=reflect(-v,n); vec3 rq=R*R; vec3 env=rq.x*AC[R.x>0.?0:1]+rq.y*AC[R.y>0.?2:3]+rq.z*AC[R.z>0.?4:5]; float F=.04+.96*pow(1.-max(dot(n,v),0.),5.);
  r+=env*mix(.04,1.,F)*gl*ao*.8; r+=dyn(wp,n,v,a,gl)*mix(.5,1.,ao); r+=rimc*pow(1.-max(dot(n,v),0.),3.)*ao*(avg*1.2+.004); r+=a*k.y*emi;
- o=vec4(fog(r,wp),distance(wp,eye)); }'''
+ o=blendA>.5?vec4(fog(r,wp)*alphaG,alphaG):vec4(fog(r,wp),distance(wp,eye)); }'''
 VQ='''#version 330
 in vec2 p; out vec2 u; void main(){u=p*.5+.5; gl_Position=vec4(p,0,1);}'''
 VSPR='''#version 330
@@ -163,9 +163,17 @@ class Renderer:
                 if al<=0: continue
                 if refl and n in F.get('norefl',()): continue
                 s._set(s.ps,'M',np.asarray(g.get('m',np.eye(4)),'f4').T); s._set(s.ps,'alphaG',float(al)); s._set(s.ps,'emi',F.get('emi',1.)*g.get('emi',1.)); a,b=o.rng[n]; o.va.render(first=a,vertices=b)
+            def one(a):
+                B=np.zeros((32,4,4),'f4'); b=np.asarray(a['B']); B[:len(b)]=b.transpose(0,2,1); s._set(s.pa,'B',B); s._set(s.pa,'AC',np.asarray(a['ac'],'f4')); s._set(s.pa,'rimc',tuple(a.get('rim',F.get('rim',(.35,.45,.6))))); s._set(s.pa,'alphaG',float(a.get('a',1.))); s._set(s.pa,'emi',F.get('emi',1.)*a.get('emi',1.)); a['mesh'].va.render()
+            s._set(s.pa,'blendA',0.); soft=[]
             for a in act:
                 if refl and not a.get('refl',True): continue
-                B=np.zeros((32,4,4),'f4'); b=np.asarray(a['B']); B[:len(b)]=b.transpose(0,2,1); s._set(s.pa,'B',B); s._set(s.pa,'AC',np.asarray(a['ac'],'f4')); s._set(s.pa,'rimc',tuple(a.get('rim',F.get('rim',(.35,.45,.6))))); s._set(s.pa,'alphaG',float(a.get('a',1.))); s._set(s.pa,'emi',F.get('emi',1.)*a.get('emi',1.)); a['mesh'].va.render()
+                if a.get('a',1.)<1. and not refl: soft.append(a)
+                else: one(a)
+            if soft:   # motion-blurred rotor blades: true transparency, no screen-door pattern
+                c.enable(mg.BLEND); c.blend_func=(mg.ONE,mg.ONE_MINUS_SRC_ALPHA,mg.ZERO,mg.ONE); f_=c.fbo; f_.depth_mask=False; s._set(s.pa,'blendA',1.)
+                for a in soft: one(a)
+                f_.depth_mask=True; c.disable(mg.BLEND); s._set(s.pa,'blendA',0.)
         rf=F.get('refl'); c.disable(mg.CULL_FACE)
         d2=((o.ctr-e.astype('f4'))**2).sum(2); od=np.lexsort((d2.min(1)+.25*d2.max(1),o.gid)); o.ib.write(o.ix[od].tobytes())   # front-to-back inside each group: saves overdraw
         spr=F.get('sprites',[]); shd=F.get('shadows',[]); rib=F.get('ribbons',[])

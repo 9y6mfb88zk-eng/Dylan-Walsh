@@ -1,0 +1,14 @@
+bpy==5.3.1
+fonttools==4.69.1
+glcontext==3.3.0
+moderngl==5.13.0
+numpy==2.6.0
+opencv-python-headless==5.1.0.95
+pillow==13.0.0
+requests==2.34.2
+scikit-image==0.26.0
+scipy==1.18.1
+sherpa-onnx-core==2.0.4
+sherpa_onnx==2.0.4
+skia-python==144.1
+soundfile==0.14.0

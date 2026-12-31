@@ -114,6 +114,7 @@ class Set:
     # --- bake
     def build(s):
         V=np.concatenate(s.V);U=np.concatenate(s.U);mat=np.array(s.mat);grp=np.array(s.grp);au=np.array(s.au);dens=np.array(s.dens); nq=len(V)
+        if s.name.startswith('depot') or s.name in('club',): V=s.nudge(V,mat,grp,au)
         P=[]
         for (a,b,n) in s.pr:
             for z in np.linspace(a[2],b[2],n[2]):
@@ -133,6 +134,22 @@ class Set:
             else: lo=d;best=r
         x,y,W,H=best; s.density=lo
         return V,U,mat,grp,au,P,x,y,W,H,nq
+    def nudge(s,V,mat,grp,au):
+        """overlapping coplanar faces flicker: sink the smaller one 6 mm into its box"""
+        V=V.astype(float).copy(); N=np.cross(V[:,1]-V[:,0],V[:,2]-V[:,0]); a=np.linalg.norm(N,axis=1); N=N/np.maximum(a,1e-9)[:,None]; keep=np.array([MN[int(m)] in('line','screen','screeno','neonr','neonb','neong','neono') or M[MN[int(m)]][4]>0 for m in mat]); push=np.zeros(len(V),bool)
+        gid=grp if grp.dtype.kind in 'iu' else np.unique(grp,return_inverse=True)[1]; iu=au if au.ndim==1 else np.full(len(V),-1)
+        for ax in range(3):
+            u=[k for k in range(3) if k!=ax]
+            for sg in(-1,1):
+                m=np.where((N[:,ax]*sg>.999)&(a>.004))[0]; o=V[m][:,:,ax].mean(1); q=np.argsort(o); m,o=m[q],o[q]; lo=V[m][:,:,u].min(1); hi=V[m][:,:,u].max(1)
+                for i in range(len(m)):
+                    j=np.arange(i+1,min(len(m),np.searchsorted(o,o[i]+.0015)))
+                    if not len(j): continue
+                    w=np.minimum(hi[i],hi[j])-np.maximum(lo[i],lo[j])
+                    for z in j[(w>.01).all(1)&(gid[m[j]]==gid[m[i]])]:
+                        A,B=m[i],m[z]; k=A if a[A]<a[B] else B
+                        if not keep[k] and iu[k]<0: push[k]=True
+        V[push]-=N[push][:,None,:]*.006; print('nudged',int(push.sum()),'faces'); return V
     def pack(s,w,h,d,nq):
         S=s.size; W=np.clip(np.ceil(w*d),2,S//2).astype(int);H=np.clip(np.ceil(h*d),2,S//2).astype(int); W[nq:]=4;H[nq:]=4
         if (W*H).sum()>S*S*.985: return None

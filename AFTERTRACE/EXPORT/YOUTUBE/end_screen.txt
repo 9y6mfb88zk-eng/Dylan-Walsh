@@ -1,0 +1,10 @@
+END SCREEN (last 20 seconds, over the outro miniature)
+
+On screen in the film:
+  EVERY STORY LEAVES A TRAIL.
+  WATCH THE NEXT TRAIL   (video element, right frame: x 1000–1760, y 270–698 at 1080p)
+  SUBSCRIBE              (subscribe element, left frame: x 196–764, y 420–740)
+
+Suggested element text:
+  Video: Best for viewer
+  Link title: The next trail

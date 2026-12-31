@@ -152,7 +152,7 @@ class Fr:
         for i in range(n):
             a=((t+r.random()*life)%life)/life; q=r.normal(0,1,3); 
             if t<a*life: continue
-            f.spr.append((np.array(p)+[q[0]*spread*(.2+a),q[1]*spread*(.2+a),rise*a*life+.1*q[2]],size*(.5+a*1.6),tuple(np.array(c)*(1-a)*min(1,a*6)),2.))
+            f.spr.append((np.array(p)+[q[0]*spread*(.2+a),q[1]*spread*(.2+a),rise*a*life+.1*q[2]],size*(.5+a*1.6),tuple(np.array(c)*(1-a)*min(1,a*6)*1.1),1.))
     def fire(f,p,k=1.,seed=0):
         r=np.random.default_rng(seed)
         for i in range(16):

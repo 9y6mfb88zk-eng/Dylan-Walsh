@@ -143,7 +143,7 @@ def sheet(o,t,title,lines,x=1080,y=140,w=700,h=820,t0=.3,t1=99,hl=(),stamp='',ro
     if foot: o.text(48,h-30,foot,MO,16,(120,112,98),a,sh=0)
     o.restore()
 def bullets(o,t,items,times,x=140,y=330,z=50,title='',t1=99,gap=1.5):
-    if title: a=win(t,.2,t1); o.text(x,y-90,title,BB,58,IV,a); trace(o,x,y-62,160,t-.2,a=a)
+    if title: a=win(t,.2,t1); o.soft(x-30,y-165,max([o.tw(title,BB,58)]+[o.tw(q,BC,z)+76 for q in items])+60,165+len(items)*z*gap,.62*a,40); o.text(x,y-90,title,BB,58,IV,a); trace(o,x,y-62,160,t-.2,a=a)
     for i,(s,q) in enumerate(zip(items,times)):
         a=win(t,q,t1,.45); Y=y+i*z*gap; o.soft(x-10,Y-z*.9,o.tw(s,BC,z)+76,z*1.25,.72*a,16) if a>0 else 0
         if a>0: o.circ(x+8,Y-z*.32,8,OR,a); o.text(x+40+16*(1-ez((t-q)/.5)),Y,s,BC,z,IV,a)
