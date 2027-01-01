@@ -679,10 +679,10 @@ def _(f):
 def _(f): courtfill(f,'accused2'); f.draw(lambda o:(V.loc(o,f.t,'SAFA KADHUM','ADMITTED BEING ONE OF THE MEN ON FILM',f.at('f207@1'),f.at('f207@2')) if f.t<f.at('f207@2') else V.loc(o,f.t,'HIS CLAIM: THE RIFLE DID NOT WORK','AND THAT HE EXPECTED NOBODY INSIDE',f.at('f207@2')+.2,f.T)))
 @sh('f208','court','.6,-3.4,1.7;4.2,.8,1.3;34|1.4,-2.8,1.6;4.2,.9,1.35;31',s='court',who=('LEIF SILBERSKY','Defence lawyer for Alexander Eriksson'))
 def _(f): courtfill(f,None,'d')
-@sh('f209','field','-20,-18,9;-2,0,3;36|-12,-20,8;-2,0,4;36',s='rotorfar birds',rec='ILLUSTRATION OF WITNESS ACCOUNT')
-def _(f): flyover(f,(14,4,11),(-12,-6,8.4)); f.who('civ1',stand(f.t,1,hp=-22),(-10,-13.4,0),160)
+@sh('f209','field','-13.2,-18.2,1.35;-5.5,-4,5.6;46|-11.9,-17.0,1.5;-8.6,-5,6.0;45',focus=(-9,-5,7),dof=7,s='rotorfar birds',rec='ILLUSTRATION OF WITNESS ACCOUNT')
+def _(f): flyover(f,(14,4,11),(-12.5,-3.4,8.1)); f.who('staff2',stand(f.t,1,hp=-26,hy=-10+26*V.io(f.t/f.T)),(-10.3,-13.6,0),150); f.light((-13,-16,4),(1,.80,.55),22,1)
 @sh('f209@3','court','-3.4,-2.4,1.7;4.4,.6,1.2;36|-2.8,-2.0,1.65;4.4,.6,1.2;33',s='court',rec=1)
-def _(f): courtfill(f,'civ1','d')
+def _(f): courtfill(f,'staff2','d')
 @sh('f210','court','-1.6,-6.6,3.;0,2.6,1.2;38|-1,-6,2.7;0,2.6,1.2;36',s='court paper',rec=1)
 def _(f): courtfill(f,None,'d'); f.draw(lambda o:V.loc(o,f.t,'DEFENCE: NOT DISCLOSED','THE SEVENTEEN-YEAR-OLD’S STATEMENT',.4,f.T))
 @sh('f211','evwall','.9,-1.2,1.7;-.2,.9,.8;36|.3,-.9,1.6;-.2,.9,.8;33',s='paper',dim=.7)
@@ -783,7 +783,7 @@ def _(f):
     r=np.random.default_rng(6); 
     for i in range(9): a=i*.7; p=np.array([9*math.cos(a),9*math.sin(a),.3]); u=V.io((f.t-.6-i*.7)/3.); f.route('depot',p,u,.32,(1.1,.48,.16),.011); 
 @sh('g305','cash','2.6,-3.,1.0;2.6,0,.2;30|2.6,-3.3,1.1;2.6,0,.2;30',s='low',fo=1.4)
-def _(f): f.grp('rest',0); f.grp('taken',1-V.io((f.t-2)/2.4),(4.1,0,0)); f.light((3.4,-2,2.2),(1,.85,.62),6,1)
+def _(f): f.grp('rest',0); f.grp('taken',1-V.io((f.t-3.2)/2.4),(4.1,0,0)); f.light((3.4,-2,2.2),(1,.85,.62),6,1)
 # =============================== ACT 8
 sh('CH8','title','-18,-11,6;-12,2,.5;36|-15,-12,5;-11,2,.5;36',CH('PART SEVEN','THE FINAL QUESTIONS','What the evidence can and cannot answer'),s='chapter',fi=.6,fo=.6)
 @sh('h101','evwall','-3,-3.2,2.1;0,2.5,1.75;42|-1.6,-2.8,1.95;0,2.5,1.75;41',s='room')
