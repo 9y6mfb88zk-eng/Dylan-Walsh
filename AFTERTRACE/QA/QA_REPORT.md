@@ -91,4 +91,4 @@ Data: `QA/data/`. The sheets `walkthrough_every_5_seconds_*.jpg` show the whole 
 
 ## The smaller viewing copy
 
-`AFTERTRACE_The_Helicopter_Heist_1080p24_viewing.mp4`: 387 MiB, 60,749 frames, decodes fully without errors, −15.2 LUFS, −1.4 dBFS true peak. Similarity to the master in five test passages: SSIM 0.986 to 0.992.
+`AFTERTRACE_The_Helicopter_Heist_v2_suspense_cut.mp4`: 384 MiB, 65,035 frames, decodes fully without errors, −15.2 LUFS, −2.0 dBFS true peak. Similarity to the master in six test passages: SSIM 0.989 to 0.991.
