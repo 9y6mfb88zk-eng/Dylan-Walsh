@@ -50,17 +50,26 @@ ST=dict(
  pulse =dict(b=84,n=2,p='drive',pad=-6,sub=-3,arp=-6,tk=-8,br=.3), search=dict(b=92,n=2,p='search',pad=-7,sub=-5,arp=-5,tk=-7,key=-9,br=.45),
  action=dict(b=104,n=2,p='drive',pad=-6,sub=-1,arp=-3,tk=-5,kick=-2,low=-3,br=.55), climb=dict(b=98,n=2,p='dread',pad=-4,sub=-1,arp=-6,tk=-5,kick=-4,str=-6,br=.4),
  wonder=dict(b=70,n=2,p='wonder',pad=-2,sub=-7,key=-3,arp=-13,br=.6), solemn=dict(b=62,n=2,p='solemn',pad=-2,sub=-5,key=-4,str=-9,br=.35),
- final =dict(b=68,n=2,p='final',pad=-2,sub=-4,key=-2,str=-4,arp=-14,br=.6), title=dict(b=80,n=1,p='final',pad=0,sub=0,arp=-5,kick=-1,tk=-7,str=-2,key=-1,br=.8,mot=1), card=dict(b=72,n=2,p='final',pad=-1,sub=-1,key=0,str=-6,br=.5,mot=1), drone=dict(b=60,n=4,p='dread',pad=-6,sub=-3,br=.1))
-SEC=[('0','still',50),('a103@1','pulse',50),('a106','dread',50),('a108','action',50),('a110','climb',50),('a111','still',53),('a113','search',50),('TITLE','title',50),
-('CH2','card',50),('b101','wonder',53),('b104','still',48),('b106','search',50),('b110@2','dread',50),('b113','pulse',53),('b201','dread',48),('b204','pulse',50),('b206','still',55),('b208','search',53),('b211','pulse',48),('b213','dread',50),('b303','solemn',50),('b305','pulse',46),('b306','still',50),('b308','dread',48),
-('CH3','card',50),('c101','still',46),('c103','pulse',48),('c106','dread',50),('c108','pulse',50),('c109','search',48),('c110','climb',50),('c113','pulse',53),('c201','still',48),('c203','dread',50),('c205','pulse',50),('c206','search',46),('c207','climb',50),('c210','drone',50),('c211','action',50),('c215','climb',53),('c216','drone',50),('c301','dread',48),('c304','still',50),('c305','pulse',50),('c306','dread',53),('c308','drone',50),('c310','still',46),('c401','search',50),('c405','solemn',50),('c406','action',53),('c408','drone',50),('c409','climb',50),('c410','still',53),('c411','dread',50),('c412','action',50),('c413','still',50),
+ final =dict(b=68,n=2,p='final',pad=-2,sub=-4,key=-2,str=-4,arp=-14,br=.6), title=dict(b=80,n=1,p='final',pad=0,sub=0,arp=-5,kick=-1,tk=-7,str=-2,key=-1,br=.8,mot=1), card=dict(b=72,n=2,p='final',pad=-1,sub=-1,key=0,str=-6,br=.5,mot=1),
+ # suspense: hb heartbeat, ost low string ostinato, trem tremolo cluster that swells, rise whole-section riser, cut = stops dead
+ siege =dict(b=72,n=2,p='dread',pad=-9,sub=-3,hb=-2,ost=-7,trem=-7,tk=-15,br=.15), hush=dict(b=60,n=4,p='dread',sub=-9,trem=-15,hb=-12,br=.05), mute=dict(b=60,n=4,p='dread'),
+ riser =dict(b=72,n=2,p='dread',sub=-4,hb=-4,trem=-4,ost=-9,rise=0,cut=1,br=.2), chase=dict(b=116,n=2,p='drive',pad=-9,sub=-2,ost=-1,kick=-2,tk=-7,trem=-11,low=-4,br=.4),
+ door  =dict(b=58,n=2,p='dread',sub=-3,hb=-1,trem=-9,rise=-5,cut=1,br=.1), drone=dict(b=60,n=4,p='dread',pad=-6,sub=-3,br=.1))
+SEC=[('0','door',46),('PRE+8.9','mute',46),('PRE+11.6','still',50),('a103@1','pulse',50),('a105','hush',50),('a106','siege',50),('a108','action',50),('a108>.5','chase',50),('a109','climb',50),('a109>.5','hush',50),('a110','climb',50),('a110>.5','hush',50),('a111','still',53),('a113','search',50),('TITLE','title',50),
+('CH2','card',50),('b101','wonder',53),('b104','still',48),('b106','search',50),('b110@2','dread',50),('b113','pulse',53),('b201','dread',48),('b204','pulse',50),('b206','still',55),('b208','search',53),('b211','pulse',48),('b213','dread',50),('b303','solemn',50),('b305','pulse',46),('b305~0','siege',46),('b305>.4','riser',46),('b306','mute',50),('b307','still',50),('b308','dread',48),('b309','hush',48),('b309>.3','riser',48),
+('CH3','card',50),('c101','still',46),('c103','pulse',48),('c105>.5','hush',50),('c106','dread',50),('c107>.3','riser',50),('c108','pulse',50),('c109','search',48),('c110','siege',50),('c110@1','chase',50),('c111','climb',50),('c112>.4','hush',50),('c113','pulse',53),('c113>.4','chase',53),
+('c201','still',48),('c203','hush',50),('c203>.3','siege',50),('c204','hush',50),('c204~1','mute',50),('c204@2','hush',50),('c204>.4','riser',50),('c205','siege',50),('c205@1','chase',50),('c206','search',46),('c207','climb',50),('c207@2','riser',50),('c207>.1','mute',50),('c208','siege',50),('c209','search',50),
+('c210','hush',50),('c210@1','siege',48),('c210~1','hush',48),('c210@2','siege',48),('c210>.4','riser',48),('c211','chase',50),('c211>-.35','action',50),('c212b','siege',50),('c212b>.3','hush',50),('c213','siege',51),('c213>.3','hush',51),('c214','mute',50),('c214~0+2.4','hush',50),('c214@1','siege',51),
+('c215','hush',53),('c215@2','riser',53),('c215@3','chase',53),('c216~0','riser',50),('c216~0+7.7','mute',50),('c216>3.5','drone',46),
+('c301','dread',48),('c302','siege',48),('c302>.4','hush',48),('c303','dread',50),('c304','still',50),('c305','chase',50),('c305>.25','riser',50),('c306','hush',53),('c306@1','siege',53),('c306>.3','hush',53),('c307','pulse',50),('c308','drone',50),('c310','still',46),
+('c401','search',50),('c403@5+2.0','siege',50),('c404>.3','hush',50),('c405','solemn',50),('c406','chase',53),('c408','mute',50),('c408>.35','hush',50),('c409','climb',50),('c409@2','hush',50),('c409>.3','mute',50),('c410','still',53),('c411','siege',50),('c411~0','riser',50),('c411@1','mute',50),('c411@2','dread',50),('c412','action',50),('c413','still',50),
 ('CH4','card',50),('d101','action',48),('d105','pulse',50),('d107','still',55),('d108','wonder',50),('d109@2','search',50),('d111','dread',53),('d113','still',50),('d116','dread',48),
 ('CH5','card',50),('e101','still',48),('e102','search',50),('e105','drone',50),('e201','search',53),('e204','dread',50),('e206','wonder',50),('e208','climb',50),('e209','pulse',46),('e213','action',46),('e216','dread',50),('e301','search',48),('e303','still',50),('e305','pulse',50),('e308','dread',53),('e401','search',50),('e403','drone',50),('e404','pulse',53),('e407','search',46),('e410','still',50),
 ('CH6','card',50),('f101','drone',50),('f103','pulse',50),('f106','climb',50),('f108','search',50),('f111','dread',50),('f112','pulse',48),('f114','drone',50),('f201','solemn',50),('f204','search',53),('f205','still',50),('f207','dread',48),('f208','solemn',53),('f211','pulse',50),('f212','still',50),('f301','solemn',48),('f303','dread',50),('f307','drone',50),('f309','solemn',50),
 ('CH7','card',50),('g101','still',48),('g103','search',50),('g106','solemn',50),('g108','still',53),('g201','dread',48),('g203','solemn',50),('g205','still',50),('g301','search',50),('g304','wonder',48),('g305','drone',50),
 ('CH8','card',50),('h101','search',50),('h104','pulse',50),('h105','wonder',50),('h201','dread',50),('h204','still',50),('h205','solemn',48),('h301','final',50),('OUTRO','title',50)]
-def section(d,style,root,seed):
-    s=ST[style]; r=np.random.default_rng(seed); beat=60/s['b']; cd=beat*4*s['n']; P=PROG[s['p']]; L=np.zeros((int((d+4)*SR),2),np.float32); g=lambda k:db(s[k]) if k in s else 0.; dry=np.zeros_like(L)
+def section(d,style,root,seed,hard=False):
+    s=dict(ST[style]); s.update(cut=1) if hard else None; r=np.random.default_rng(seed); beat=60/s['b']; cd=beat*4*s['n']; P=PROG[s['p']]; L=np.zeros((int((d+4)*SR),2),np.float32); g=lambda k:db(s[k]) if k in s else 0.; dry=np.zeros_like(L)
     nc=int(math.ceil(d/cd))
     for c in range(nc):
         t0=c*cd; ro,q=P[(c+(seed%2 if style not in('title','card') else 0))%len(P)]; m=root+ro; CT=[m+x for x in CH[q]]
@@ -88,13 +97,35 @@ def section(d,style,root,seed):
                     for b,iv in MOTIF: add(L,t0+b*beat+.4,keys(root+24+iv,.075*g('key')))
             else:
                 for b in sorted(r.choice(8*s['n']//2,size=2 if r.random()<.6 else 3,replace=False)): no=CT[r.integers(0,len(CT))]+(24 if r.random()<.6 else 12); add(L,t0+b*beat,keys(no,.055*g('key')*r.uniform(.6,1.)),pan(r.uniform(-.35,.35)))
-    x=rev(L,IRL,.34)+dry; e=np.ones(len(x),np.float32); a=int(d*SR); e[a:]=np.exp(-np.arange(len(x)-a)/SR*1.9); x*=e[:,None]
-    return fade(x,.05 if style in('title','card') else 1.1,.4)
+        if g('hb'):
+            h=beat*1.0; k=0
+            while k*h<cd-.01:
+                if t0+k*h<d: add(dry,t0+k*h,lp(thump(),150),.30*g('hb')); add(dry,t0+k*h+.27,lp(thump(),130),.17*g('hb'))
+                k+=1 if s['b']>65 else 1
+        if g('ost'):
+            st=beat/4; k=0; fig=[0,0,12,0,1 if s['p']=='dread' else 3,0,12,0,0,0,7,0,1 if s['p']=='dread' else 5,0,-2,0]
+            while k*st<cd-.01:
+                if t0+k*st<d: nt=m+fig[k%16]; kk=('o',nt); 
+                if t0+k*st<d:
+                    if kk not in _pl: t=T(.26); y=sum(saw(HZ(nt+dt),len(t),.3+dt) for dt in(-.05,.06)); _pl[kk]=(lp(y.astype(np.float32),620)*np.exp(-t*13)*(1-np.exp(-t*420))).astype(np.float32)
+                    add(L,t0+k*st,_pl[kk],.060*g('ost')*(1.25 if k%4==0 else .72)*pan(.25*(-1)**k))
+                k+=1
+        if g('trem'):
+            n=int((cd+1.)*SR); tt=T(cd+1.)[:n]; am=.55+.45*np.sin(TW*(9.5+.8*np.sin(TW*.23*tt))*tt); x=0
+            for q_,iv in enumerate((24,25,31,36.5)): x=x+np.sin(TW*HZ(root+iv)*tt*(1+.0008*q_)+.6*np.sin(TW*5.1*tt+q_))+.4*np.sin(TW*2*HZ(root+iv)*tt+q_)
+            gr=min(1.,(t0+cd*.5)/max(d,6.)); add(L,t0,fade((lp((x*am).astype(np.float32),2600)),min(2.,cd*.4),.9),.0135*g('trem')*(.45+1.1*gr))
+    if g('rise'):
+        tt=T(d); u=tt/d; n=len(tt); w=u**2.1; f0=HZ(root+12); gl=sum(np.sin(TW*np.cumsum(f0*o_*2**(u*1.0))/SR)/o_**.7 for o_ in(1,1.5,2.02,3.03)); z=np.random.default_rng(seed+5).normal(0,1,(n,2)).astype(np.float32); nb=hp(lp(z,2400),300)
+        pu=.5+.5*np.sin(TW*np.cumsum(3+9*u)/SR); add(L,0,((gl*.030*pu)[:,None]+nb*.055)*(w*g('rise'))[:,None])
+    if 'rise' in s:
+        n=int(d*SR); w=np.ones(len(L),np.float32); w[:n]=.28+1.5*np.linspace(0,1,n,dtype=np.float32)**1.7; w[n:]=1.78; L*=w[:,None]; dry*=(.5+.5*w)[:,None]
+    x=rev(L,IRL,.34 if not s.get('cut') else .16)+dry; e=np.ones(len(x),np.float32); a=int(d*SR); e[a:]=np.exp(-np.arange(len(x)-a)/SR*(1.9 if not s.get('cut') else 45.)); x*=e[:,None]
+    return fade(x,.05 if style in('title','card') else (.35 if style in('chase','siege','riser') else 1.1),.4)
 def tmusic(k,n):
     B=np.zeros((N,2),np.float32); S=[(0. if a=='0' else W(a),st,ro) for a,st,ro in SEC]; assert all(S[i+1][0]>S[i][0] for i in range(len(S)-1)),[SEC[i] for i in range(len(S)-1) if S[i+1][0]<=S[i][0]]
     for i,(t,st,ro) in enumerate(S):
         if i%n!=k: continue
-        e=S[i+1][0] if i+1<len(S) else TOTAL-2.5; add(B,t,section(e-t+.5,st,ro,i*7+3))
+        e=S[i+1][0] if i+1<len(S) else TOTAL-2.5; add(B,t,section(e-t+(.5 if not ST[st].get('cut') and not(i+1<len(S) and S[i+1][1]=='mute') else 0.),st,ro,i*7+3,hard=i+1<len(S) and S[i+1][1]=='mute'))
     np.save(O+f'music_{k}.npy',B)
 # ------------------------------------------------------------------ sound design
 R=np.random.default_rng(77)
@@ -144,13 +175,27 @@ def count(d): # note counters
     while t<d: L_=r.uniform(.7,1.6); q=T(L_); x=nz(L_,int(t*100)+7)*(((q*34)%1)<.35); add(B,t,fade(bp(x.astype(np.float32),900,4200),.05,.12),.5*pan(r.uniform(-.6,.6))); t+=L_*r.uniform(.6,1.8)
     return rev(B,IRS,.3)+st2(lambda n:lp(n,220),d,16)*.6
 def saww(d): t=T(d); e=(.55+.45*np.sin(TW*t*.33))*(((t*.21)%1)<.78); x=nz(d,50)*(.6+.4*np.sin(TW*146*t)); return rev(np.stack([bp((x*e).astype(np.float32),1300,6000)]*2,1),IRS,.3)
+def breathe(d,rate=.36):
+    t=T(d); ph=(t*rate)%1; inn=np.clip(np.sin(np.pi*np.clip(ph/.36,0,1)),0,1)**1.4*(ph<.36); out=np.clip(np.sin(np.pi*np.clip((ph-.44)/.46,0,1)),0,1)**1.2*(ph>.44); a=st2(lambda n:bp(n,900,3800),d,120)*inn[:,None]*.8+st2(lambda n:bp(n,420,1900),d,121)*out[:,None]; return a.astype(np.float32)
+def tremor(d,lo=.25,hi=1.,rat=.3):
+    t=T(d); u=(lo+(hi-lo)*(t/max(d,.1))**1.3)[:,None].astype(np.float32); x=st2(lambda n:bp(n,22,85),d,130)*1.5+(np.sin(TW*27*t)*.5+np.sin(TW*13.1*t)*np.sin(TW*41*t)*.5).astype(np.float32)[:,None]; q=ev(d,15,lambda r:(metal(.10,(1100,2300,3900),46,int(r.integers(9))),r.uniform(-.5,.5),r.uniform(.1,.5)),131,.6); return (x+q*rat*u)*u
+def boots(d,rate=1.55):
+    def s_(r): t=T(.34); return (np.sin(TW*(58*t+14*(1-np.exp(-t*30))/30))*np.exp(-t*17)*1.1+lp(r.normal(0,1,len(t)).astype(np.float32),900)*np.exp(-t*34)*.9).astype(np.float32),r.uniform(-.25,.25),r.uniform(.6,1.)
+    return rev(ev(d,rate,s_,140,.16),IRS,.45)
+def hearts(d,p=1.5):
+    B=np.zeros((int(d*SR),2),np.float32)
+    for i in range(int(d/p)+1): add(B,.25+i*p,lp(thump(),115)); add(B,.25+i*p+.31,lp(thump(),105),.55)
+    return B
+def bricks(d): return rev(ev(d,3.1,lambda r:(lp(r.normal(0,1,int(.22*SR)).astype(np.float32),r.uniform(380,800))*np.exp(-T(.22)*30)*2.4,r.uniform(-.5,.5),r.uniform(.4,1.)),150,.7),IRS,.25)
+def sawhard(d): t=T(d); x=nz(d,51)*(.5+.5*np.sign(np.sin(TW*171*t)))*(.8+.2*np.sin(TW*3.1*t)); y=np.stack([bp(x.astype(np.float32),1500,9000)]*2,1)+(np.tanh(2*np.sin(TW*171*t))*.22).astype(np.float32)[:,None]+ev(d,22,click(5200,120,.05),52,.9)*.5; return rev(y,IRS,.25)
 BED=dict( # name: (generator, level dBFS rms)
  room=(lambda d:st2(lambda n:lp(n,300),d,60)+(np.sin(TW*100*T(d))*.05).astype(np.float32)[:,None],-50),office=(lambda d:ev(d,5,click(1900,90),61,.7),-50),city=(lambda d:st2(lambda n:lp(n,420),d,62)*slow(d,9,5,.55)+st2(lambda n:bp(n,500,1600),d,63)*.05,-44),
  wind=(lambda d:st2(lambda n:bp(n,160,720),d,64)*slow(d,6,6,.25),-43),forest=(lambda d:st2(lambda n:bp(n,900,4200),d,65)*slow(d,7,7,.3)*.5+st2(lambda n:lp(n,240),d,66),-47),birds=(birds,-47),sea=(sea,-41),rotor=(rotor,-29),rotormuf=(lambda d:rotor(d,230),-35),rotorfar=(lambda d:rotor(d,480),-41),rotorland=(rotor,-28),
  engine=(engine,-38),hum=(lambda d:(np.sin(TW*50*T(d))+.6*np.sin(TW*100*T(d))+.25*np.sin(TW*150*T(d))).astype(np.float32)[:,None]*np.ones(2,np.float32),-46),court=(lambda d:rev(st2(lambda n:bp(n,120,500),d,67)*.5+ev(d,.5,click(700,40),68,.8)*.9,IRS,.5),-49),rumble=(lambda d:rev(rotor(d,95),IRS,.2),-31),
  count=(count,-41),alarm=(alarm,-37),alarmsoft=(lambda d:lp(alarm(d),900),-44),beep=(beeps,-43),tick=(ticks,-44),foot=(lambda d:foot(d),-38),heart=(heart,-31),fire=(fire,-36),clubmusic=(lambda d:club(d,2600),-37),clubmusicfar=(lambda d:club(d,190),-38),saw=(saww,-41),
  tape=(lambda d:st2(lambda n:bp(n,1500,7000),d,69)*.6+ev(d,1.8,click(900,60),70,.05),-50),tv=(lambda d:st2(lambda n:bp(n,300,2600),d,71)*slow(d,.9,8,.1),-52),type=(lambda d:ev(d,7.5,click(2300,110,.06),72,.75),-41),paper=(lambda d:ev(d,.7,lambda r:(fade(hp(r.normal(0,1,int(.35*SR)).astype(np.float32),2200)*(.4+.6*np.abs(np.sin(np.linspace(0,14,int(.35*SR)))))**2,.05,.2).astype(np.float32),r.uniform(-.4,.4),1.),73,.7),-46),
- data=(lambda d:ev(d,3.2,lambda r:(fade(np.sin(TW*r.choice([1175,1397,1760,2093,2637])*T(.07)).astype(np.float32),.01,.05),r.uniform(-.8,.8),r.uniform(.2,1.)),74,.8),-50),cicada=(lambda d:st2(lambda n:bp(n,4300,6200),d,75)*(.5+.5*np.sin(TW*17*T(d)))[:,None].astype(np.float32),-50),boat=(engine,-36),airport=(lambda d:rev(st2(lambda n:bp(n,200,900),d,76)*slow(d,3,9,.4),IRL,.5),-45),drip=(lambda d:rev(ev(d,.5,lambda r:(np.sin(TW*(820+500*T(.09)*6)*T(.09)).astype(np.float32)*np.exp(-T(.09)*45),.1,1.),77,.1),IRL,.4),-46),crane=(lambda d:engine(d),-46))
+ data=(lambda d:ev(d,3.2,lambda r:(fade(np.sin(TW*r.choice([1175,1397,1760,2093,2637])*T(.07)).astype(np.float32),.01,.05),r.uniform(-.8,.8),r.uniform(.2,1.)),74,.8),-50),cicada=(lambda d:st2(lambda n:bp(n,4300,6200),d,75)*(.5+.5*np.sin(TW*17*T(d)))[:,None].astype(np.float32),-50),boat=(engine,-36),airport=(lambda d:rev(st2(lambda n:bp(n,200,900),d,76)*slow(d,3,9,.4),IRL,.5),-45),drip=(lambda d:rev(ev(d,.5,lambda r:(np.sin(TW*(820+500*T(.09)*6)*T(.09)).astype(np.float32)*np.exp(-T(.09)*45),.1,1.),77,.1),IRL,.4),-46),crane=(lambda d:engine(d),-46),
+ breath=(breathe,-41),tremor=(tremor,-31),tremorlow=(lambda d:tremor(d,.35,.8,.0),-36),tremorup=(lambda d:tremor(d,.3,1.6,.6),-28),boots=(boots,-34),heartslow=(hearts,-30),alarmfar=(lambda d:lp(alarm(d),520),-47),beepslow=(beeps,-41),firelow=(fire,-44),sawhard=(sawhard,-31),bricks=(bricks,-36),klaxon=(lambda d:hp(alarm(d),500),-38))
 def boom(g=1.,far=0):
     t=T(3.2); x=st2(lambda n:lp(n,900 if not far else 180),3.2,80)*np.exp(-t*3.4)[:,None]*.9+(np.sin(TW*(38*t+30*(1-np.exp(-t*9))/9))*np.exp(-t*2.6))[:,None].astype(np.float32); x[:900]+=st2(lambda n:n,900/SR,81)*.8*(0 if far else 1); return rev(np.tanh(x*1.6),IRL,.35)*g
 def metal(d=1.6,fs=(410,1130,1790,2870),dk=5.,seed=1): t=T(d); r=np.random.default_rng(seed); x=sum(np.sin(TW*f*t+r.random()*6)*np.exp(-t*dk*(1+i*.6))/(1+i*.5) for i,f in enumerate(fs)).astype(np.float32); x+=nz(d,seed)*np.exp(-t*70)*.8; return x
@@ -179,7 +224,18 @@ def shot1(n):
     if n=='phone': B=np.zeros((int(2.2*SR),2),np.float32); t=T(.4); x=fade((np.sin(TW*425*t)).astype(np.float32),.01,.02); add(B,.1,x); add(B,1.1,x); return bp(B,350,3000),-38
     if n=='shimmer': return rev(ev(3.5,9,lambda r:(keys(int(r.choice([86,89,93,98,101])),.5),r.uniform(-.7,.7),r.uniform(.1,.5)),4,.6),IRL,.6),-36
     if n=='lift': return engine(4),-44
-SING=('hit','chapter','title','boom','boomfar','shutter','crash','glasshit','ladder','hack','chain','blade','rattle','phone','shimmer','lift')
+    if n=='blast': x=boom(1.); t=T(3.2); x+=(np.sin(TW*(31*t+40*(1-np.exp(-t*6))/6))*np.exp(-t*1.9))[:,None].astype(np.float32)*.8; x+=np.pad(ev(1.6,30,click(2400,60,.07),160,.9),((0,len(x)-int(1.6*SR)),(0,0)))*.22; return np.tanh(x*1.3),-10
+    if n=='ring': t=T(3.6); x=(np.sin(TW*5230*t)*.5+np.sin(TW*5236*t)*.4+np.sin(TW*3410*t)*.12)*(1-np.exp(-t*9))*np.exp(-t*.85); return x.astype(np.float32)[:,None]*np.ones(2,np.float32),-41
+    if n in('strike','strikemuf'):
+        x=np.zeros((int(1.6*SR),2),np.float32); add(x,0,thump(),1.1); add(x,0,metal(1.2,(210,640,1750),9,2),.55); add(x,.01,glass()[:int(1.2*SR)],.55); x=rev(x,IRS,.35); return (x,-19) if n=='strike' else (rev(lp(x,420),IRL,.35),-19)
+    if n=='glassburst': x=np.zeros((int(4.2*SR),2),np.float32); add(x,0,thump(),1.); g=glass(); add(x,0,g,1.); add(x,.35,g[::1],.6); add(x,1.2,g*.5,.5); add(x,1.9,g*.3,.5); return rev(x,IRL,.3),-15
+    if n=='glasstick': return rev(ev(2.6,3.,lambda r:((np.sin(TW*r.uniform(3200,7600)*T(.3))*np.exp(-T(.3)*22)).astype(np.float32),r.uniform(-.6,.6),r.uniform(.2,1.)),161,.9),IRL,.45),-38
+    if n=='scrape': t=T(1.5); x=sum(np.sin(TW*f*t*(1+.02*np.sin(TW*2.1*t)))/(i+1) for i,f in enumerate((143,311,487,902)))*(.5+.5*np.sign(np.sin(TW*37*t)))*np.sin(np.pi*t/1.5)**.6; return rev(np.stack([lp(x.astype(np.float32),1900)+nz(1.5,9)*.10]*2,1),IRL,.35),-27
+    if n=='drop': t=T(.12); return rev(np.stack([(np.sin(TW*(620*t+2600*t*t))*np.exp(-t*42)).astype(np.float32)]*2,1),IRL,.7),-31
+    if n=='flypast':
+        d_=6.6; t=T(d_); x=rotor(d_,0); e=1/(.10+((t-1.25)/.62)**2)/10; e=np.where(t<1.25,e**.8,e**.62); return lp(x,5200)*e[:,None].astype(np.float32),-15
+    if n=='bladeslow': d_=3.6; t=T(d_); return rev(st2(lambda n_:bp(n_,1700,6800),d_,97)*((.35+.65*np.abs(np.sin(TW*5.3*t)))*np.clip((t-.6)/.2,0,1)*np.clip((3.3-t)/.3,0,1))[:,None].astype(np.float32),IRS,.35),-35
+SING=('hit','chapter','title','boom','boomfar','shutter','crash','glasshit','ladder','hack','chain','blade','rattle','phone','shimmer','lift','blast','ring','strike','strikemuf','glassburst','glasstick','scrape','drop','flypast','bladeslow')
 def tsfx(k,n):
     B=np.zeros((N,2),np.float32); run={}  # merge continuing beds
     seg=[]
@@ -200,12 +256,12 @@ def tsfx(k,n):
     for i,(q,a,b) in enumerate(sorted(seg,key=lambda x:x[1])):
         if i%n!=k: continue
         if q in SING: x,l=shot1(q); add(B,a,x*(db(l+9)/max(1e-6,abs(x).max()))); continue
-        d=b-a+.7
+        tight=q in('tremorup','sawhard','klaxon'); d=b-a+(.7 if not tight else .37)
         if q=='rotorin': x=norm(rotor(d,700),-33)*np.linspace(.05,1.3,int(d*SR),dtype=np.float32)[:,None]**1.6
         elif q=='rotorout': x=norm(rotor(d,900),-33)*np.linspace(1.3,.02,int(d*SR),dtype=np.float32)[:,None]**1.5
-        elif q=='countoff': x=norm(count(d),-41); m=int(4.4*SR); x[m:]*=np.exp(-np.arange(len(x)-m)/SR*5)[:,None].astype(np.float32)
+        elif q=='countoff': x=norm(count(d),-41); m=int(6.4*SR); x[m:]*=np.exp(-np.arange(len(x)-m)/SR*5)[:,None].astype(np.float32)
         else: g,l=BED[q]; x=norm(g(d),l)
-        add(B,a-.35,fade(x.astype(np.float32),.6,.6))
+        add(B,a-.35,fade(x.astype(np.float32),.6,.6 if not tight else .03))
     np.save(O+f'sfx_{k}.npy',B)
 # ------------------------------------------------------------------ narration
 def voice():

@@ -1,2964 +1,2944 @@
 1
-00:00:02,600 --> 00:00:05,915
+00:00:13,849 --> 00:00:17,165
 Stockholm. The twenty-third
 of September, 2009.
 
 2
-00:00:05,955 --> 00:00:08,414
+00:00:17,205 --> 00:00:19,664
 A quarter past five in the morning.
 
 3
-00:00:09,364 --> 00:00:13,420
+00:00:20,614 --> 00:00:24,670
 The city is still dark. The first
 buses are leaving their depots.
 
 4
-00:00:13,460 --> 00:00:16,948
+00:00:24,710 --> 00:00:28,198
 Most of the people who live
 on these islands are asleep.
 
 5
-00:00:17,898 --> 00:00:22,826
+00:00:29,148 --> 00:00:34,076
 South of the centre, in an industrial
 district called Västberga, eleven people
 
 6
-00:00:22,866 --> 00:00:25,119
+00:00:34,116 --> 00:00:36,369
 are awake in a room with no windows.
 
 7
-00:00:25,159 --> 00:00:26,648
+00:00:36,409 --> 00:00:37,898
 They are counting money.
 
 8
-00:00:27,598 --> 00:00:32,462
+00:00:38,848 --> 00:00:43,712
 The room is on the sixth floor of a
 building most of Stockholm has never
 
 9
-00:00:32,502 --> 00:00:34,438
+00:00:43,752 --> 00:00:45,688
 noticed. Its doors are steel.
 
 10
-00:00:34,478 --> 00:00:39,547
+00:00:45,728 --> 00:00:50,797
 Its glass is bulletproof. And stored
 inside, on this particular morning, is
 
 11
-00:00:39,587 --> 00:00:42,476
+00:00:50,837 --> 00:00:53,726
 roughly one billion
 Swedish kronor in cash.
 
 12
-00:00:43,426 --> 00:00:47,219
+00:00:54,676 --> 00:00:58,469
 Everything about the place has
 been designed around one question.
 
 13
-00:00:47,259 --> 00:00:50,699
+00:00:58,509 --> 00:01:01,949
 What happens if someone tries
 to come in through the front?
 
 14
-00:00:52,299 --> 00:00:54,184
+00:01:08,383 --> 00:01:10,267
 Then the walls begin to shake.
 
 15
-00:00:57,084 --> 00:01:02,125
+00:01:13,917 --> 00:01:18,926
 In the alarm centre, three floors below,
 a guard switches on the roof cameras.
 
 16
-00:01:02,165 --> 00:01:06,881
-On the monitor, a helicopter sweeps
-past the building, circles, and comes
+00:01:18,966 --> 00:01:24,040
+On the monitor, a helicopter sweeps past
+the building, circles, and comes back.
 
 17
-00:01:06,921 --> 00:01:07,206
-back.
-
-18
-00:01:08,156 --> 00:01:12,280
+00:01:24,990 --> 00:01:29,113
 It settles on the roof, in a gap
 only just wide enough to hold it.
 
-19
-00:01:12,320 --> 00:01:17,137
+18
+00:01:29,153 --> 00:01:33,970
 Three masked men climb out. One of the
 guards would later say it looked as if
 
-20
-00:01:17,177 --> 00:01:18,651
+19
+00:01:34,010 --> 00:01:35,484
 they did this every day.
 
-21
-00:01:19,601 --> 00:01:21,344
+20
+00:01:39,143 --> 00:01:40,886
 The police are called at once.
 
-22
-00:01:21,384 --> 00:01:23,127
+21
+00:01:40,926 --> 00:01:42,669
 They are there within minutes.
 
-23
-00:01:23,167 --> 00:01:26,574
+22
+00:01:42,709 --> 00:01:46,116
 And for the next half hour,
 they stand outside and listen.
 
-24
-00:01:27,914 --> 00:01:32,612
+23
+00:01:49,748 --> 00:01:54,445
 Because on the roads leading to the
 building, something has been laid across
 
-25
-00:01:32,652 --> 00:01:37,286
+24
+00:01:54,485 --> 00:01:59,120
 the asphalt. And forty kilometres away,
 outside the hangar where the police
 
+25
+00:01:59,160 --> 00:02:02,049
+keep their own helicopters,
+there are two boxes
+
 26
-00:01:37,326 --> 00:01:41,899
-keep their own helicopters, there are
-two boxes on the ground, each with a
+00:02:02,089 --> 00:02:04,917
+on the ground, each with
+a blinking red light.
 
 27
-00:01:41,939 --> 00:01:43,083
-blinking red light.
-
-28
-00:01:44,033 --> 00:01:46,928
+00:02:08,950 --> 00:02:11,845
 When the sun comes up,
 the helicopter is gone.
 
-29
-00:01:46,968 --> 00:01:50,118
+28
+00:02:11,885 --> 00:02:15,035
 So are the men. So are
 thirty-nine million kronor.
 
-30
-00:01:51,458 --> 00:01:56,472
+29
+00:02:16,375 --> 00:02:21,389
 It was the first time a helicopter had
 ever been used in a robbery in Sweden.
 
-31
-00:01:56,512 --> 00:02:00,082
+30
+00:02:21,429 --> 00:02:24,999
 Within hours, it was leading
 the news around the world.
 
-32
-00:02:01,032 --> 00:02:04,542
+31
+00:02:25,949 --> 00:02:29,459
 But the strangest part of this
 story is not how it was done.
 
-33
-00:02:04,582 --> 00:02:08,211
+32
+00:02:29,499 --> 00:02:33,128
 It is that somebody had already
 told the police it was coming.
 
-34
-00:02:10,071 --> 00:02:15,210
+33
+00:02:34,988 --> 00:02:40,127
 This is the story of how one of the most
 audacious robberies in modern history
 
-35
-00:02:15,250 --> 00:02:20,323
+34
+00:02:40,167 --> 00:02:45,240
 was put together. How investigators took
 it apart again, one small trace at a
 
-36
-00:02:20,363 --> 00:02:23,112
+35
+00:02:45,280 --> 00:02:48,029
 time. And what they never managed to find.
 
+36
+00:03:13,529 --> 00:03:18,349
+To understand the robbery, you first have
+to understand where Sweden kept its money.
+
 37
-00:02:48,612 --> 00:02:53,081
-To understand the robbery, you first
-have to understand where Sweden kept its
-
-38
-00:02:53,121 --> 00:02:53,432
-money.
-
-39
-00:02:54,382 --> 00:02:58,220
+00:03:19,299 --> 00:03:23,137
 In 2009, cash still moved
 through the country every day.
 
-40
-00:02:58,260 --> 00:03:00,921
+38
+00:03:23,177 --> 00:03:25,837
 Shops banked it. Machines dispensed it.
 
+39
+00:03:25,877 --> 00:03:29,369
+Salaries were spent in it.
+But the banks themselves
+
+40
+00:03:29,409 --> 00:03:32,485
+no longer handled most
+of the physical notes.
+
 41
-00:03:00,961 --> 00:03:06,253
-Salaries were spent in it. But the banks
-themselves no longer handled most of
-
-42
-00:03:06,293 --> 00:03:07,568
-the physical notes.
-
-43
-00:03:08,518 --> 00:03:12,568
+00:03:33,435 --> 00:03:37,484
 That work had been handed to a
 small number of private companies.
 
-44
-00:03:12,608 --> 00:03:14,392
+42
+00:03:37,524 --> 00:03:39,309
 They ran the armoured trucks.
 
-45
-00:03:14,432 --> 00:03:16,280
+43
+00:03:39,349 --> 00:03:41,196
 They filled the cash machines.
 
+44
+00:03:41,236 --> 00:03:43,839
+And they collected, counted and stored the
+
+45
+00:03:43,879 --> 00:03:46,544
+notes, in buildings
+known simply as depots.
+
 46
-00:03:16,320 --> 00:03:21,187
-And they collected, counted and stored
-the notes, in buildings known simply as
-
-47
-00:03:21,227 --> 00:03:21,627
-depots.
-
-48
-00:03:22,577 --> 00:03:27,613
+00:03:47,494 --> 00:03:52,529
 The largest of these companies was
 G4S, a British firm with hundreds of
 
-49
-00:03:27,653 --> 00:03:30,472
+47
+00:03:52,569 --> 00:03:55,389
 thousands of employees around the world.
 
-50
-00:03:30,512 --> 00:03:33,403
+48
+00:03:55,429 --> 00:03:58,320
 It ran five large cash centres in Sweden.
 
-51
-00:03:33,443 --> 00:03:37,763
+49
+00:03:58,360 --> 00:04:02,680
 One of them was here, in Västberga,
 just off the E4 motorway.
 
-52
-00:03:38,713 --> 00:03:41,906
+50
+00:04:03,630 --> 00:04:06,805
 From the street, it was
 a dull, blocky building.
 
-53
-00:03:41,946 --> 00:03:44,937
+51
+00:04:06,845 --> 00:04:09,818
 It had once been used
 to dispatch ambulances.
 
-54
-00:03:44,977 --> 00:03:50,123
-G4S had moved in three years earlier,
-and had to work around the shape it was
+52
+00:04:09,858 --> 00:04:15,444
+G4S had moved in three years earlier, and
+had to work around the shape it was given.
 
-55
-00:03:50,163 --> 00:03:50,527
-given.
-
-56
-00:03:51,477 --> 00:03:54,032
+53
+00:04:16,394 --> 00:04:18,949
 What follows is an illustrative cutaway.
 
-57
-00:03:54,072 --> 00:03:56,302
+54
+00:04:18,989 --> 00:04:21,219
 The exact floor plan is not public.
 
-58
-00:03:56,342 --> 00:04:00,973
+55
+00:04:21,259 --> 00:04:25,890
 But court reporting and later interviews
 describe the parts that matter.
 
-59
-00:04:02,313 --> 00:04:06,432
+56
+00:04:27,230 --> 00:04:31,349
 The main vault was low down, on the
 second floor, behind the heaviest
 
-60
-00:04:06,472 --> 00:04:08,060
+57
+00:04:31,389 --> 00:04:32,976
 protection in the building.
 
-61
-00:04:09,010 --> 00:04:13,755
+58
+00:04:33,926 --> 00:04:38,672
 But the counting room, where the notes
 were actually handled, was at the top.
 
-62
-00:04:13,795 --> 00:04:16,863
+59
+00:04:38,712 --> 00:04:41,780
 On the sixth. The two were
 joined by a small lift.
 
-63
-00:04:16,903 --> 00:04:21,338
+60
+00:04:41,820 --> 00:04:46,254
 All night, money travelled up to be
 counted, and back down to be stored.
 
-64
-00:04:22,288 --> 00:04:24,925
+61
+00:04:47,204 --> 00:04:49,842
 And between the floors ran an open shaft.
 
-65
-00:04:24,965 --> 00:04:30,019
+62
+00:04:49,882 --> 00:04:54,935
 An atrium. At the top of it, letting
 daylight into the middle of the building,
 
-66
-00:04:30,059 --> 00:04:31,847
+63
+00:04:54,975 --> 00:04:56,764
 was a pyramid made of glass.
 
-67
-00:04:33,447 --> 00:04:37,733
+64
+00:04:58,364 --> 00:05:02,649
 The security director was a former
 army captain named Johan Petersson.
 
-68
-00:04:37,773 --> 00:04:39,525
+65
+00:05:02,689 --> 00:05:04,441
 He was twenty-nine years old.
 
-69
-00:04:39,565 --> 00:04:44,345
+66
+00:05:04,481 --> 00:05:09,261
 He'd had the counting room's steel doors
 made specially, to hold off an attack
 
-70
-00:04:44,385 --> 00:04:48,979
+67
+00:05:09,301 --> 00:05:13,896
 for fifteen minutes. In a city, that
 should have been more than enough time
 
-71
-00:04:49,019 --> 00:04:50,524
+68
+00:05:13,936 --> 00:05:15,441
 for the police to arrive.
 
-72
-00:04:51,474 --> 00:04:55,581
+69
+00:05:16,391 --> 00:05:20,498
 It was sensible planning. And
 in Sweden, it was necessary.
 
-73
-00:04:55,621 --> 00:05:01,087
+70
+00:05:20,538 --> 00:05:26,004
 Between 1998 and 2004, the country
 recorded two hundred and twenty-four large
 
-74
-00:05:01,127 --> 00:05:03,733
+71
+00:05:26,044 --> 00:05:28,650
 attacks on its cash transport system.
 
-75
-00:05:03,773 --> 00:05:08,166
+72
+00:05:28,690 --> 00:05:33,083
 In neighbouring Finland, over
 the same years, there were four.
 
-76
-00:05:09,116 --> 00:05:13,508
+73
+00:05:34,033 --> 00:05:38,425
 Thieves had robbed a plane on the
 runway at Stockholm's main airport.
 
-77
-00:05:13,548 --> 00:05:17,361
+74
+00:05:38,465 --> 00:05:42,278
 They had rammed the gates of
 another airport, in Gothenburg.
 
-78
-00:05:17,401 --> 00:05:22,114
+75
+00:05:42,318 --> 00:05:47,030
 They had learned to burn cars and
 scatter spikes, to slow the police down.
 
-79
-00:05:23,064 --> 00:05:28,419
+76
+00:05:47,980 --> 00:05:53,336
 By 2009, investigators believed these
 were no longer the work of fixed gangs.
 
-80
-00:05:28,459 --> 00:05:33,184
+77
+00:05:53,376 --> 00:05:58,101
 They were projects. Somebody had an
 idea, and then recruited for it.
 
-81
-00:05:33,224 --> 00:05:37,248
+78
+00:05:58,141 --> 00:06:02,165
 A driver. An explosives man.
 Someone who knew about boats.
 
-82
-00:05:38,198 --> 00:05:42,653
+79
+00:06:03,115 --> 00:06:07,569
 And in the late summer of 2009,
 somebody was recruiting a pilot.
 
-83
-00:05:45,293 --> 00:05:49,764
+80
+00:06:10,209 --> 00:06:14,681
 On the twenty-seventh of August, a
 message arrived in Stockholm through
 
-84
-00:05:49,804 --> 00:05:52,369
+81
+00:06:14,721 --> 00:06:17,286
 diplomatic channels. It came from Serbia.
 
-85
-00:05:53,319 --> 00:05:57,739
+82
+00:06:18,236 --> 00:06:22,656
 The Serbian police had been listening
 to the phone of a man in Belgrade.
 
-86
-00:05:57,779 --> 00:06:01,642
+83
+00:06:22,696 --> 00:06:26,558
 He had once been a well-known
 name in the Stockholm underworld.
 
-87
-00:06:01,682 --> 00:06:05,668
+84
+00:06:26,598 --> 00:06:30,585
 And they had heard him talking to
 someone in Sweden, about a job.
 
-88
-00:06:06,618 --> 00:06:09,478
+85
+00:06:31,535 --> 00:06:34,395
 The Serbs did not know
 when it would happen.
 
-89
-00:06:09,518 --> 00:06:11,588
+86
+00:06:34,435 --> 00:06:36,505
 They did not know exactly where.
 
-90
-00:06:11,628 --> 00:06:13,632
+87
+00:06:36,545 --> 00:06:38,548
 But they passed on two details.
 
-91
-00:06:13,672 --> 00:06:15,873
+88
+00:06:38,588 --> 00:06:40,790
 The target was a large cash depot.
 
-92
-00:06:15,913 --> 00:06:18,180
+89
+00:06:40,830 --> 00:06:43,097
 And the plan involved a helicopter.
 
-93
-00:06:19,130 --> 00:06:22,749
+90
+00:06:44,047 --> 00:06:47,665
 The man on the Swedish end of
 the line was Goran Bojovic.
 
-94
-00:06:22,789 --> 00:06:26,086
+91
+00:06:47,705 --> 00:06:51,003
 He was thirty-eight. He ran
 a construction business.
 
-95
-00:06:26,126 --> 00:06:30,579
+92
+00:06:51,043 --> 00:06:55,496
 His criminal record, at that point,
 amounted to a few traffic tickets.
 
-96
-00:06:31,529 --> 00:06:36,449
+93
+00:06:56,446 --> 00:07:01,365
 The national crime police tapped his
 phone, put a listening device in his car,
 
-97
-00:06:36,489 --> 00:06:37,974
+94
+00:07:01,405 --> 00:07:02,891
 and began to follow him.
 
-98
-00:06:39,314 --> 00:06:44,291
+95
+00:07:04,231 --> 00:07:09,208
 So on the second of September, an undercover
 officer was walking a small black
 
-99
-00:06:44,331 --> 00:06:49,308
+96
+00:07:09,248 --> 00:07:14,225
 dog along the waterfront at Skeppsholmen,
 an island in the middle of the city.
 
-100
-00:06:50,258 --> 00:06:52,998
+97
+00:07:15,175 --> 00:07:17,914
 On a bench, facing the water, sat two men.
 
-101
-00:06:53,038 --> 00:06:55,843
+98
+00:07:17,954 --> 00:07:20,760
 Bojovic arrived, and
 sat down between them.
 
-102
-00:06:56,793 --> 00:07:01,324
+99
+00:07:21,710 --> 00:07:26,241
 The officer was close enough to see
 their faces, but not to hear what was
 
-103
-00:07:01,364 --> 00:07:04,517
+100
+00:07:26,281 --> 00:07:29,434
 said. What you are seeing
 here is a reconstruction.
 
-104
-00:07:04,557 --> 00:07:08,274
+101
+00:07:29,474 --> 00:07:33,191
 No recording of that conversation
 has ever been made public.
 
-105
-00:07:09,224 --> 00:07:11,015
+102
+00:07:34,141 --> 00:07:35,931
 One of the men she recognised.
 
-106
-00:07:11,055 --> 00:07:14,737
+103
+00:07:35,971 --> 00:07:39,654
 The other, with a reddish beard
 and a grey suit, she did not.
 
-107
-00:07:14,777 --> 00:07:18,825
+104
+00:07:39,694 --> 00:07:43,742
 After five minutes, the three of
 them stood, shook hands, and left.
 
-108
-00:07:19,775 --> 00:07:22,313
+105
+00:07:44,692 --> 00:07:47,230
 The bearded man drove away in a Peugeot.
 
-109
-00:07:22,353 --> 00:07:26,890
+106
+00:07:47,270 --> 00:07:51,806
 A surveillance car followed him across
 the city, to an office building.
 
-110
-00:07:26,930 --> 00:07:29,017
+107
+00:07:51,846 --> 00:07:53,933
 And there, the police let him go.
 
-111
-00:07:29,967 --> 00:07:32,019
+108
+00:07:54,883 --> 00:07:56,936
 Bojovic seemed to know everybody.
 
-112
-00:07:32,059 --> 00:07:36,774
+109
+00:07:56,976 --> 00:08:01,691
 One investigator complained that he had
 five hundred contacts in his phone.
 
-113
-00:07:36,814 --> 00:07:41,720
-There were simply not enough officers to
-look into every person he ever shared
+110
+00:08:01,731 --> 00:08:04,544
+There were simply not
+enough officers to look
 
-114
-00:07:41,760 --> 00:07:42,544
-a bench with.
+111
+00:08:04,584 --> 00:08:07,461
+into every person he ever
+shared a bench with.
 
-115
-00:07:43,494 --> 00:07:46,836
+112
+00:08:08,411 --> 00:08:11,753
 So they wrote down the registration
 number of the Peugeot.
 
-116
-00:07:46,876 --> 00:07:48,760
+113
+00:08:11,793 --> 00:08:13,677
 They noted where its owner lived.
 
-117
-00:07:48,800 --> 00:07:49,810
+114
+00:08:13,717 --> 00:08:14,726
 And they filed it.
 
-118
-00:07:50,760 --> 00:07:53,897
+115
+00:08:15,676 --> 00:08:18,814
 Remember that number plate.
 It is going to matter.
 
-119
-00:07:56,537 --> 00:08:00,866
+116
+00:08:21,454 --> 00:08:25,783
 On the ninth of September, the police
 heard Bojovic say something new.
 
-120
-00:08:00,906 --> 00:08:03,488
+117
+00:08:25,823 --> 00:08:28,405
 This is done, he told the man in Belgrade.
 
-121
-00:08:03,528 --> 00:08:05,423
+118
+00:08:28,445 --> 00:08:30,340
 We don't need to look any more.
 
-122
-00:08:06,373 --> 00:08:09,708
+119
+00:08:31,290 --> 00:08:34,625
 To the officers listening, it
 could mean only one thing.
 
-123
-00:08:09,748 --> 00:08:11,095
+120
+00:08:34,665 --> 00:08:36,011
 He had found his pilot.
 
-124
-00:08:12,435 --> 00:08:16,771
+121
+00:08:37,351 --> 00:08:41,688
 For the prosecutor, Leif Görts,
 this was an uncomfortable position.
 
-125
-00:08:16,811 --> 00:08:18,665
+122
+00:08:41,728 --> 00:08:43,582
 He believed there was a plot.
 
-126
-00:08:18,705 --> 00:08:22,388
+123
+00:08:43,622 --> 00:08:47,305
 But a few cryptic phone calls
 would not hold up in court.
 
-127
-00:08:22,428 --> 00:08:25,393
+124
+00:08:47,345 --> 00:08:50,310
 If he moved too early,
 he would lose the case.
 
-128
-00:08:25,433 --> 00:08:27,941
+125
+00:08:50,350 --> 00:08:52,857
 If he waited, there might be a robbery.
 
-129
-00:08:28,891 --> 00:08:31,594
+126
+00:08:53,807 --> 00:08:56,511
 The police decided to
 wait, and to be ready.
 
-130
-00:08:31,634 --> 00:08:35,211
+127
+00:08:56,551 --> 00:09:00,128
 From what they had heard, they
 worked out a likely target.
 
-131
-00:08:35,251 --> 00:08:39,826
-It was a depot run by a different
-company, called Panaxia, near one of the
+128
+00:09:00,168 --> 00:09:02,747
+It was a depot run by a different company,
 
-132
-00:08:39,866 --> 00:08:40,823
-city's airports.
+129
+00:09:02,787 --> 00:09:05,740
+called Panaxia, near one
+of the city's airports.
 
-133
-00:08:41,773 --> 00:08:44,737
+130
+00:09:06,690 --> 00:09:09,838
 The two police helicopters
 were moved closer.
 
-134
-00:08:44,777 --> 00:08:48,877
+131
+00:09:09,878 --> 00:09:14,230
 The national tactical unit was
 put in position, heavily armed.
 
-135
-00:08:48,917 --> 00:08:53,350
+132
+00:09:15,870 --> 00:09:19,866
 In the middle of September, they
 lay in wait, ready for a gunfight.
 
-136
-00:08:55,730 --> 00:08:56,945
+133
+00:09:27,896 --> 00:09:29,112
 Nobody came.
 
-137
-00:09:00,105 --> 00:09:02,245
+134
+00:09:32,772 --> 00:09:34,912
 Perhaps the information was wrong.
 
-138
-00:09:02,285 --> 00:09:05,643
+135
+00:09:34,952 --> 00:09:38,309
 Perhaps the men had noticed
 they were being followed.
 
-139
-00:09:05,683 --> 00:09:08,848
+136
+00:09:38,349 --> 00:09:41,515
 Whatever the reason, the
 operation was stood down.
 
-140
-00:09:08,888 --> 00:09:13,721
+137
+00:09:41,555 --> 00:09:46,387
 The police helicopters were flown back
 to their usual base, at Myttinge, out
 
-141
-00:09:13,761 --> 00:09:15,965
+138
+00:09:46,427 --> 00:09:48,631
 among the forests east of the city.
 
-142
-00:09:16,915 --> 00:09:20,455
+139
+00:09:49,581 --> 00:09:53,095
 The national police had not
 told G4S about the threat.
 
-143
-00:09:20,495 --> 00:09:25,428
-And according to an official review,
-they had not told the Stockholm police
+140
+00:09:53,135 --> 00:09:58,558
+And according to an official review, they
+had not told the Stockholm police either.
 
-144
-00:09:25,468 --> 00:09:25,892
-either.
-
-145
-00:09:27,232 --> 00:09:29,746
+141
+00:09:59,898 --> 00:10:02,413
 About a week later, the helicopter came.
 
-146
-00:09:40,506 --> 00:09:43,411
+142
+00:10:16,256 --> 00:10:19,161
 It is the night of the
 twenty-second of September.
 
-147
-00:09:43,451 --> 00:09:46,298
+143
+00:10:19,201 --> 00:10:22,048
 It has been raining, and
 now the sky is clearing.
 
-148
-00:09:47,248 --> 00:09:52,025
+144
+00:10:22,998 --> 00:10:27,775
 What happens over the next few hours will
 take place in at least six different
 
-149
-00:09:52,065 --> 00:09:55,483
+145
+00:10:27,815 --> 00:10:31,233
 locations, spread across more
 than a hundred kilometres.
 
-150
-00:09:55,523 --> 00:09:59,868
-We know the order of events largely
-because of evidence that was pieced
+146
+00:10:31,273 --> 00:10:34,074
+We know the order of
+events largely because of
 
-151
-00:09:59,908 --> 00:10:01,103
+147
+00:10:34,114 --> 00:10:36,853
+evidence that was pieced
 together afterwards.
 
-152
-00:10:02,053 --> 00:10:05,601
+148
+00:10:37,803 --> 00:10:41,351
 We'll come to that evidence.
 For now, just watch the clock.
 
-153
-00:10:07,591 --> 00:10:09,476
+149
+00:10:43,341 --> 00:10:45,226
 Half past two in the morning.
 
-154
-00:10:09,516 --> 00:10:14,125
+150
+00:10:45,266 --> 00:10:49,875
 At Myttinge, a police helicopter
 returns from its last routine flight.
 
-155
-00:10:14,165 --> 00:10:18,308
+151
+00:10:49,915 --> 00:10:54,058
 The crew refuel it, roll it into
 the hangar, and set the alarm.
 
-156
-00:10:18,348 --> 00:10:23,222
-By twenty past three, they are in their
-bunks, in a building a few hundred
+152
+00:10:54,098 --> 00:10:57,113
+By twenty past three,
+they are in their bunks,
 
-157
-00:10:23,262 --> 00:10:24,484
+153
+00:10:57,153 --> 00:11:00,234
+in a building a few hundred
 metres up the road.
 
-158
-00:10:25,434 --> 00:10:27,731
+154
+00:11:01,184 --> 00:11:03,481
 They do not notice anything unusual.
 
-159
-00:10:27,771 --> 00:10:32,017
+155
+00:11:03,521 --> 00:11:07,767
 But a mobile phone, somewhere near
 the base, has just made a call.
 
-160
-00:10:33,877 --> 00:10:39,139
+156
+00:11:12,002 --> 00:11:17,264
 Around the same time, seventy kilometres
 north of Stockholm, someone else is
 
-161
-00:10:39,179 --> 00:10:43,256
+157
+00:11:17,304 --> 00:11:21,381
 waiting. This is an airfield
 outside the town of Norrtälje.
 
-162
-00:10:43,296 --> 00:10:46,744
+158
+00:11:21,421 --> 00:11:24,869
 In one of the hangars stands
 a Bell 206 JetRanger.
 
-163
-00:10:46,784 --> 00:10:51,070
+159
+00:11:24,909 --> 00:11:29,195
 A small, forgiving helicopter,
 often used to train new pilots.
 
-164
-00:10:52,020 --> 00:10:54,231
+160
+00:11:30,145 --> 00:11:32,356
 The walls of the hangar are canvas.
 
-165
-00:10:54,271 --> 00:10:56,354
+161
+00:11:32,396 --> 00:11:34,479
 A blade goes through them easily.
 
-166
-00:10:57,694 --> 00:11:02,708
+162
+00:11:39,110 --> 00:11:44,124
 Inside, someone switches on the lights,
 opens the main door, and rolls the
 
-167
-00:11:02,748 --> 00:11:04,688
+163
+00:11:44,164 --> 00:11:46,105
 helicopter out into the dark.
 
-168
-00:11:04,728 --> 00:11:09,674
+164
+00:11:46,145 --> 00:11:51,091
 At seventeen minutes to five, military
 radar picks up an aircraft leaving
 
-169
-00:11:09,714 --> 00:11:12,952
+165
+00:11:51,131 --> 00:11:54,369
 Norrtälje. Nobody has any
 reason to question it.
 
-170
-00:11:13,902 --> 00:11:16,903
+166
+00:11:55,319 --> 00:11:58,319
 In Västberga, other people
 are already at work.
 
-171
-00:11:16,943 --> 00:11:21,690
+167
+00:11:58,359 --> 00:12:03,106
 Chains fitted with steel spikes are
 being laid across the roads around the
 
-172
-00:11:21,730 --> 00:11:25,635
+168
+00:12:03,146 --> 00:12:07,052
 depot. Police will later find
 them on five different streets.
 
+169
+00:12:08,002 --> 00:12:10,480
+And at Myttinge, a
+security camera records a
+
+170
+00:12:10,520 --> 00:12:13,169
+man running clumsily
+towards the police hangar.
+
+171
+00:12:14,209 --> 00:12:18,379
+His face is covered. He is
+carrying a box under each arm.
+
+172
+00:12:18,419 --> 00:12:24,510
+He sets them down by the doors, hacks at
+the keypad, and runs back the way he came.
+
 173
-00:11:26,585 --> 00:11:31,751
-And at Myttinge, a security camera records
-a man running clumsily towards the
+00:12:25,460 --> 00:12:30,288
+A little way down the road, he stops, and
+tries to burn his gloves and his mask.
 
 174
-00:11:31,791 --> 00:11:34,117
-police hangar. His face is covered.
-
-175
-00:11:34,157 --> 00:11:36,550
-He is carrying a box under each arm.
-
-176
-00:11:36,590 --> 00:11:41,755
-He sets them down by the doors, hacks
-at the keypad, and runs back the way he
-
-177
-00:11:41,795 --> 00:11:42,093
-came.
-
-178
-00:11:43,043 --> 00:11:47,563
-A little way down the road, he stops,
-and tries to burn his gloves and his
-
-179
-00:11:47,603 --> 00:11:47,871
-mask.
-
-180
-00:11:48,821 --> 00:11:52,047
+00:12:31,238 --> 00:12:34,464
 He does not stay to check that
 the fire has done its job.
 
-181
-00:11:53,907 --> 00:11:58,549
+175
+00:12:37,490 --> 00:12:42,132
 At a meeting point that has never been
 officially identified in public, the
 
-182
-00:11:58,589 --> 00:12:02,856
+176
+00:12:42,172 --> 00:12:46,440
 helicopter picks up its passengers,
 two ladders, and their equipment.
 
-183
-00:12:02,896 --> 00:12:04,792
+177
+00:12:46,480 --> 00:12:48,375
 Then it turns towards the city.
 
-184
-00:12:07,692 --> 00:12:12,314
+178
+00:12:55,400 --> 00:13:00,023
 Shortly after five, on the sixth floor,
 the night shift has just come back
 
-185
-00:12:12,354 --> 00:12:16,095
+179
+00:13:00,063 --> 00:13:03,803
 from a break. The team leader
 is a man named Oskar Lindgren.
 
-186
-00:12:16,135 --> 00:12:17,670
+180
+00:13:03,843 --> 00:13:05,379
 He usually walks to work.
 
-187
-00:12:18,620 --> 00:12:21,522
+181
+00:13:06,329 --> 00:13:09,230
 It is one of the busiest
 nights of the month.
 
-188
-00:12:21,562 --> 00:12:25,312
+182
+00:13:09,270 --> 00:13:13,021
 Payday is on Friday. The depot
 is as full as it ever gets.
 
-189
-00:12:26,262 --> 00:12:30,049
+183
+00:13:13,971 --> 00:13:17,757
 Lindgren hears the windows of
 the atrium begin to rattle.
 
-190
-00:12:30,089 --> 00:12:32,331
+184
+00:13:17,797 --> 00:13:20,040
 He assumes it is a delivery truck.
 
-191
-00:12:33,281 --> 00:12:37,634
-But the sound doesn't pass. He asks his
-colleagues to turn off the counting
+185
+00:13:24,490 --> 00:13:26,255
+But the sound doesn't pass.
 
-192
-00:12:37,674 --> 00:12:39,333
-machines, so they can listen.
+186
+00:13:27,095 --> 00:13:31,796
+He asks his colleagues to turn off the
+counting machines, so they can listen.
 
-193
-00:12:39,373 --> 00:12:43,609
+187
+00:13:36,436 --> 00:13:40,353
 It had been a running joke among some
 of the staff, that one day somebody
 
-194
-00:12:43,649 --> 00:12:45,425
+188
+00:13:40,393 --> 00:13:42,033
 would come in through the roof.
 
-195
-00:12:46,375 --> 00:12:51,569
-At sixteen minutes past five, the alarm
-centre reports that the walls of the
+189
+00:13:45,458 --> 00:13:48,430
+At sixteen minutes past
+five, the alarm centre
 
-196
-00:12:51,609 --> 00:12:55,701
-building are vibrating. Moments
-later, the helicopter lands.
+190
+00:13:48,470 --> 00:13:51,899
+reports that the walls of
+the building are vibrating.
 
-197
-00:12:57,561 --> 00:13:02,139
+191
+00:13:53,539 --> 00:13:56,384
+Moments later, the helicopter lands.
+
+192
+00:13:58,811 --> 00:14:03,389
 The pilot has put it down between the
 glass pyramid and the edge of the roof.
 
-198
-00:13:02,179 --> 00:13:06,458
+193
+00:14:03,429 --> 00:14:07,708
 A few feet to one side, and the rotor
 would have struck a concrete wall.
 
-199
-00:13:07,408 --> 00:13:09,251
+194
+00:14:08,658 --> 00:14:10,501
 The men unload their ladders.
 
-200
-00:13:09,291 --> 00:13:13,471
+195
+00:14:10,541 --> 00:14:14,721
 One of them takes a sledgehammer
 to a corner pane of the pyramid.
 
-201
-00:13:13,511 --> 00:13:15,678
+196
+00:14:14,761 --> 00:14:16,928
 After several blows, it gives way.
 
-202
-00:13:16,628 --> 00:13:19,369
+197
+00:14:21,170 --> 00:14:23,911
 Then they lower a ladder
 into the building.
 
-203
-00:13:19,409 --> 00:13:21,762
+198
+00:14:23,951 --> 00:14:26,303
 It reaches the balcony below exactly.
 
-204
-00:13:22,712 --> 00:13:25,109
+199
+00:14:28,962 --> 00:14:31,359
 That detail would trouble investigators.
 
-205
-00:13:25,149 --> 00:13:27,791
+200
+00:14:31,399 --> 00:14:34,040
 The ladder had not been
 bought by guesswork.
 
-206
-00:13:27,831 --> 00:13:31,081
+201
+00:14:34,080 --> 00:14:37,331
 It had been measured to fit.
 Somebody knew the height.
 
-207
-00:13:33,201 --> 00:13:38,057
-Lindgren goes to look. Across the open
-shaft, he sees a man dressed entirely
+202
+00:14:39,451 --> 00:14:40,845
+Lindgren goes to look.
 
-208
-00:13:38,097 --> 00:13:42,952
-in black, climbing. For a second, he
-wonders why nobody told him there would
+203
+00:14:42,085 --> 00:14:47,496
+Across the open shaft, he sees a man
+dressed entirely in black, climbing.
 
-209
-00:13:42,992 --> 00:13:44,949
-be anyone else in the building.
+204
+00:14:51,736 --> 00:14:54,176
+For a second, he wonders
+why nobody told him
 
-210
-00:13:45,899 --> 00:13:47,939
+205
+00:14:54,216 --> 00:14:56,598
+there would be anyone
+else in the building.
+
+206
+00:15:00,440 --> 00:15:02,624
 Then he notices the broken glass.
 
-211
-00:13:47,979 --> 00:13:52,731
+207
+00:15:03,664 --> 00:15:06,041
 He runs back through the security doors,
-shouting that it is real, that they
 
-212
-00:13:52,771 --> 00:13:54,749
-are here. And he hits the alarm.
+208
+00:15:06,081 --> 00:15:08,760
+shouting that it is real,
+that they are here.
 
-213
-00:13:56,869 --> 00:13:59,728
+209
+00:15:10,000 --> 00:15:11,491
+And he hits the alarm.
+
+210
+00:15:15,119 --> 00:15:17,978
 The staff do what they
 have been trained to do.
 
-214
-00:13:59,768 --> 00:14:02,628
+211
+00:15:18,018 --> 00:15:20,878
 They send what money they
 can down in the lift.
 
-215
-00:14:02,668 --> 00:14:04,972
+212
+00:15:20,918 --> 00:15:23,222
 They lock the rest inside metal cages.
 
-216
-00:14:05,012 --> 00:14:09,722
+213
+00:15:23,262 --> 00:15:27,972
 Then they gather in a corner, behind the
 steel door, and wait for the police.
 
-217
-00:14:10,672 --> 00:14:13,526
+214
+00:15:29,005 --> 00:15:33,251
+The steel door in front of them had
+been built to hold for fifteen minutes.
+
+215
+00:15:33,291 --> 00:15:35,137
+All they could do now was listen.
+
+216
+00:15:41,797 --> 00:15:44,508
 Outside, the robbers are
 working their way in.
 
-218
-00:14:13,566 --> 00:14:17,994
+217
+00:15:45,548 --> 00:15:50,073
 They blow out a bulletproof window
 with a charge made to fit its frame.
 
-219
-00:14:18,034 --> 00:14:20,071
+218
+00:15:50,113 --> 00:15:52,195
 Then they turn to the steel door.
 
+219
+00:15:56,437 --> 00:15:58,257
+The first charge damages it.
+
 220
-00:14:21,021 --> 00:14:25,735
-The first charge damages it. The second
-sends fragments of metal across the
+00:16:02,697 --> 00:16:06,439
+The second sends fragments of
+metal across the counting room.
 
 221
-00:14:25,775 --> 00:14:26,622
-counting room.
-
-222
-00:14:28,482 --> 00:14:32,211
+00:16:09,066 --> 00:16:13,178
 Nobody inside has been hurt.
 But Lindgren has heard enough.
 
+222
+00:16:13,218 --> 00:16:14,515
+The rules say stay.
+
 223
-00:14:32,251 --> 00:14:35,724
-The rules say stay. He tells
-everyone they are leaving.
+00:16:16,355 --> 00:16:18,408
+He tells everyone they are leaving.
 
 224
-00:14:35,764 --> 00:14:40,450
+00:16:18,448 --> 00:16:22,833
 He takes them out by the main exit,
 and down the stairs towards the vault.
 
 225
-00:14:41,400 --> 00:14:45,965
+00:16:24,067 --> 00:16:28,538
 At thirty-eight minutes past five, by
 one account just thirty seconds after
 
 226
-00:14:46,005 --> 00:14:48,790
-the last of them has
-gone, the door gives way.
+00:16:28,578 --> 00:16:30,102
+the last of them has gone,
 
 227
-00:14:52,210 --> 00:14:56,452
-Down on the street, the first patrol
-had arrived about nine minutes into the
+00:16:39,342 --> 00:16:40,656
+the door gives way.
 
 228
-00:14:56,492 --> 00:14:56,902
-robbery.
+00:16:48,085 --> 00:16:50,298
+Down on the street, the first patrol had
 
 229
-00:14:57,852 --> 00:15:02,481
-They found the spikes. They heard
-explosions, somewhere near the top of the
+00:16:50,338 --> 00:16:52,777
+arrived about nine
+minutes into the robbery.
 
 230
-00:15:02,521 --> 00:15:07,149
-building. And they were told that the
-men inside had at least one automatic
+00:16:53,727 --> 00:16:55,116
+They found the spikes.
 
 231
-00:15:07,189 --> 00:15:07,523
-rifle.
+00:16:57,356 --> 00:17:01,148
+They heard explosions, somewhere
+near the top of the building.
 
 232
-00:15:08,473 --> 00:15:13,464
+00:17:01,188 --> 00:17:05,597
+And they were told that the men inside
+had at least one automatic rifle.
+
+233
+00:17:09,222 --> 00:17:14,214
 So they pulled back. A command post was
 set up at a petrol station, about six
 
-233
-00:15:13,504 --> 00:15:17,581
+234
+00:17:14,254 --> 00:17:18,331
 hundred metres away. And there,
 they waited for reinforcements.
 
-234
-00:15:18,531 --> 00:15:20,874
+235
+00:17:19,281 --> 00:17:21,624
 Everyone was asking the same question.
 
-235
-00:15:20,914 --> 00:15:23,006
+236
+00:17:21,664 --> 00:17:23,756
 Where were the police helicopters?
 
-236
-00:15:24,606 --> 00:15:27,783
+237
+00:17:26,398 --> 00:17:29,675
 At Myttinge, the two pilots
 had been woken by the call.
 
-237
-00:15:27,823 --> 00:15:30,357
+238
+00:17:29,715 --> 00:17:32,329
 They drove the short
 distance to the hangar.
 
-238
-00:15:30,397 --> 00:15:33,983
+239
+00:17:33,269 --> 00:17:36,675
 One of them ran round the corner
 of the building, and stopped.
 
-239
-00:15:34,933 --> 00:15:39,342
+240
+00:17:41,725 --> 00:17:45,996
 There, by the door, was a box with
 a red light flashing on its lid.
 
-240
-00:15:39,382 --> 00:15:41,533
+241
+00:17:46,036 --> 00:17:48,119
 There was another at the far end.
 
-241
-00:15:41,573 --> 00:15:46,513
-And right behind him was a tank filled
-with thousands of litres of aviation
-
 242
-00:15:46,553 --> 00:15:46,845
-fuel.
+00:17:50,159 --> 00:17:55,637
+And right behind him was a tank filled
+with thousands of litres of aviation fuel.
 
 243
-00:15:47,795 --> 00:15:49,786
+00:18:00,087 --> 00:18:02,078
 They did the only sensible thing.
 
 244
-00:15:49,826 --> 00:15:51,940
+00:18:02,118 --> 00:18:04,232
 They got back in the car, and left.
 
 245
-00:15:54,060 --> 00:15:57,883
+00:18:06,852 --> 00:18:10,674
 It would take hours to discover
 what was in those boxes.
 
 246
-00:15:57,923 --> 00:16:00,228
+00:18:10,714 --> 00:18:13,019
 They were cheap plastic toolboxes.
 
 247
-00:16:00,268 --> 00:16:04,918
+00:18:13,059 --> 00:18:17,710
 Each held a small red light, wired
 to an ordinary nine volt battery.
 
 248
-00:16:04,958 --> 00:16:06,987
+00:18:17,750 --> 00:18:19,779
 There was nothing else inside.
 
 249
-00:16:08,327 --> 00:16:13,087
+00:18:21,119 --> 00:18:25,878
 Many news reports later claimed that
 the word bomb had been written on the
 
 250
-00:16:13,127 --> 00:16:17,951
-side. It makes a good story. According
-to one detailed investigation of the
+00:18:25,918 --> 00:18:28,797
+side. It makes a good
+story. According to one
 
 251
-00:16:17,991 --> 00:16:19,313
-case, it wasn't true.
+00:18:28,837 --> 00:18:32,105
+detailed investigation of
+the case, it wasn't true.
 
 252
-00:16:20,263 --> 00:16:24,623
+00:18:33,055 --> 00:18:37,414
 Two toolboxes had grounded every
 police helicopter in the capital.
 
 253
-00:16:27,523 --> 00:16:31,318
+00:18:40,314 --> 00:18:44,109
 Back in Västberga, one man on
 the ground could see everything.
 
 254
-00:16:32,268 --> 00:16:36,110
+00:18:45,059 --> 00:18:48,901
 Johan Petersson had been woken
 at eighteen minutes past five.
 
 255
-00:16:36,150 --> 00:16:39,547
+00:18:48,941 --> 00:18:52,338
 He lived five minutes away.
 He had brought his laptop.
 
 256
-00:16:39,587 --> 00:16:44,193
+00:18:52,378 --> 00:18:56,984
 And from his laptop, he could open
 every security camera in the building.
 
 257
-00:16:45,143 --> 00:16:48,451
+00:18:57,934 --> 00:19:01,243
 He told the police exactly
 what he was looking at.
 
 258
-00:16:48,491 --> 00:16:52,335
+00:19:01,283 --> 00:19:05,127
 Three men. One rifle. No
 explosives blocking the entrance.
 
 259
-00:16:52,375 --> 00:16:57,224
+00:19:05,167 --> 00:19:10,015
 An empty roof. And his own staff,
 trapped between floors, outside a vault
 
 260
-00:16:57,264 --> 00:17:00,773
+00:19:10,055 --> 00:19:13,565
 whose occupants were too
 frightened to open the door.
 
 261
-00:17:01,723 --> 00:17:03,577
+00:19:15,223 --> 00:19:17,077
 He wanted the police to go in.
 
 262
-00:17:05,957 --> 00:17:10,100
+00:19:21,499 --> 00:19:25,641
 An official review would later call
 it regrettable, and difficult to
 
 263
-00:17:10,140 --> 00:17:14,282
+00:19:25,681 --> 00:19:29,824
 understand, that the commander on
 the scene did not make use of him.
 
 264
-00:17:15,232 --> 00:17:18,754
+00:19:30,774 --> 00:19:34,296
 On the sixth floor, the men
 had moved on to the cages.
 
 265
-00:17:18,794 --> 00:17:23,833
+00:19:34,336 --> 00:19:39,374
 They cut the padlocks with a circular
 saw, and began to fill grey canvas mail
 
 266
-00:17:23,873 --> 00:17:26,933
+00:19:39,414 --> 00:19:42,475
 sacks with bricks of five
 hundred kronor notes.
 
 267
-00:17:27,883 --> 00:17:32,315
+00:19:43,716 --> 00:19:48,148
 But the doors had held them up for
 longer than they seemed to have planned.
 
 268
-00:17:32,355 --> 00:17:35,416
+00:19:48,188 --> 00:19:51,249
 On the cameras, Petersson
 watched them grow hurried.
 
 269
-00:17:35,456 --> 00:17:38,516
+00:19:51,289 --> 00:19:54,350
 They skipped cages. They
 knocked money to the floor.
 
 270
-00:17:38,556 --> 00:17:40,186
+00:19:54,390 --> 00:19:56,019
 They left whole bins behind.
 
 271
-00:17:41,136 --> 00:17:43,822
+00:19:57,469 --> 00:20:00,155
 At eighteen minutes to
 six, they turned to go.
 
 272
-00:17:45,682 --> 00:17:50,392
-The way out was the way in. Down one
-ladder, up another, dragging sacks of
+00:20:04,182 --> 00:20:09,516
+The way out was the way in. Down one ladder,
+up another, dragging sacks of money.
 
 273
-00:17:50,432 --> 00:17:54,243
-money. And somewhere on that
-climb, one of them cut himself.
+00:20:10,756 --> 00:20:14,023
+And somewhere on that climb,
+one of them cut himself.
 
 274
-00:17:54,283 --> 00:17:57,131
+00:20:14,063 --> 00:20:16,831
 A few drops of blood
 fell on the bottom step.
 
 275
-00:17:58,081 --> 00:17:59,885
+00:20:21,081 --> 00:20:22,885
 They didn't stop to clean it up.
 
 276
-00:17:59,925 --> 00:18:01,440
+00:20:22,925 --> 00:20:24,440
 They probably never saw it.
 
 277
-00:18:03,560 --> 00:18:07,615
+00:20:27,268 --> 00:20:31,112
 A police patrol asked for permission
 to fire at the helicopter.
 
 278
-00:18:07,655 --> 00:18:12,684
-The answer was no. If it fell from the
-roof, nobody could say where the pieces
+00:20:36,152 --> 00:20:37,817
+The answer was no.
 
 279
-00:18:12,724 --> 00:18:16,584
-would land. The review would
-later agree with that decision.
+00:20:39,257 --> 00:20:43,677
+If it fell from the roof, nobody could
+say where the pieces would land.
 
 280
-00:18:17,534 --> 00:18:21,282
+00:20:43,717 --> 00:20:46,692
+The review would later
+agree with that decision.
+
+281
+00:20:49,325 --> 00:20:53,074
 Some of the sacks were left
 behind, at the foot of the ladder.
 
-281
-00:18:21,322 --> 00:18:23,054
+282
+00:20:53,114 --> 00:20:54,846
 The rest went into the cabin.
 
-282
-00:18:23,094 --> 00:18:27,698
+283
+00:20:54,886 --> 00:20:59,490
 And about half an hour after it arrived,
 the helicopter lifted off the roof,
 
-283
-00:18:27,738 --> 00:18:31,059
+284
+00:20:59,530 --> 00:21:02,850
 and flew away into the first
 grey light of the morning.
 
-284
-00:18:32,009 --> 00:18:33,973
+285
+00:21:04,509 --> 00:21:06,473
 A news crew filmed it leaving.
 
-285
-00:18:34,013 --> 00:18:38,383
+286
+00:21:06,513 --> 00:21:10,883
 Those pictures would be shown again
 and again, all over the world.
 
-286
-00:18:38,423 --> 00:18:43,127
+287
+00:21:10,923 --> 00:21:15,627
 What they did not show was a single
 police helicopter following behind.
 
-287
-00:18:54,407 --> 00:18:59,327
+288
+00:21:26,907 --> 00:21:31,827
 Two Swedish fighter jets were reported
 to be on standby over the Baltic that
 
-288
-00:18:59,367 --> 00:19:04,092
+289
+00:21:31,867 --> 00:21:36,592
 morning. There were roadblocks, patrol
 cars, and hundreds of thousands of
 
-289
-00:19:04,132 --> 00:19:08,922
-people waking up. And a helicopter
-carrying millions in stolen cash simply
-
 290
-00:19:08,962 --> 00:19:10,097
-flew out of sight.
+00:21:36,632 --> 00:21:39,398
+people waking up. And
+a helicopter carrying
 
 291
-00:19:11,437 --> 00:19:16,020
-Its route was put together later, from
-witnesses, from phone records, and from
+00:21:39,438 --> 00:21:42,597
+millions in stolen cash
+simply flew out of sight.
 
 292
-00:19:16,060 --> 00:19:17,147
-the machine itself.
+00:21:43,937 --> 00:21:46,801
+Its route was put together
+later, from witnesses,
 
 293
-00:19:18,097 --> 00:19:22,839
+00:21:46,841 --> 00:21:49,646
+from phone records, and
+from the machine itself.
+
+294
+00:21:50,596 --> 00:21:55,338
 First, it flew south-west, to a gravel
 pit near Norsborg, on the edge of the
 
-294
-00:19:22,879 --> 00:19:25,670
+295
+00:21:55,378 --> 00:21:58,170
 city. It was on the
 ground for only a moment.
 
-295
-00:19:25,710 --> 00:19:29,760
+296
+00:21:58,210 --> 00:22:02,260
 Investigators believe that at least
 one of the men got out there.
 
-296
-00:19:30,710 --> 00:19:35,391
-Then north, across the water, to a
-bathing beach called Kanaan, on the shore
-
 297
-00:19:35,431 --> 00:19:36,385
-of Lake Mälaren.
+00:22:03,210 --> 00:22:06,152
+Then north, across the
+water, to a bathing beach
 
 298
-00:19:37,335 --> 00:19:40,368
+00:22:06,192 --> 00:22:08,885
+called Kanaan, on the
+shore of Lake Mälaren.
+
+299
+00:22:09,835 --> 00:22:12,859
 Two people out for an early
 walk heard it come down.
 
-299
-00:19:40,408 --> 00:19:43,383
+300
+00:22:15,299 --> 00:22:18,278
 And a few minutes later,
 they heard something else.
 
-300
-00:19:43,423 --> 00:19:45,865
+301
+00:22:18,318 --> 00:22:20,765
 Boat engines, heading out across the lake.
 
-301
-00:19:46,815 --> 00:19:51,703
+302
+00:22:23,398 --> 00:22:28,286
 Lake Mälaren is a maze. It stretches
 more than a hundred kilometres inland.
 
-302
-00:19:51,743 --> 00:19:53,740
+303
+00:22:28,326 --> 00:22:30,323
 It has over a thousand islands.
 
-303
-00:19:53,780 --> 00:19:58,799
+304
+00:22:30,363 --> 00:22:35,382
 And at its eastern end, it opens, through
 the locks of Stockholm, to the sea.
 
-304
-00:19:59,749 --> 00:20:04,369
+305
+00:22:36,332 --> 00:22:40,953
 If the money was on those boats, this
 is where the trail goes into the water.
 
-305
-00:20:06,489 --> 00:20:08,799
+306
+00:22:43,073 --> 00:22:45,382
 The helicopter made one last flight.
 
-306
-00:20:08,839 --> 00:20:13,237
+307
+00:22:45,422 --> 00:22:49,821
 It came down in a field beside a
 wood at Arninge, north of the city.
 
-307
-00:20:13,277 --> 00:20:16,305
+308
+00:22:49,861 --> 00:22:52,888
 The pilot shut off the
 engine, and walked away.
 
-308
-00:20:17,255 --> 00:20:19,625
+309
+00:22:53,838 --> 00:22:56,209
 Police found it a little after eight.
 
-309
-00:20:19,665 --> 00:20:24,381
+310
+00:22:56,249 --> 00:23:00,964
 The doors were unlocked. On the floor
 of the cabin lay some loose plastic
 
-310
-00:20:24,421 --> 00:20:27,638
+311
+00:23:01,004 --> 00:23:04,222
 cable ties. And a small
 satellite navigation unit.
 
-311
-00:20:29,498 --> 00:20:34,083
-In the depot, it was only now becoming
-clear how little had actually been
-
 312
-00:20:34,123 --> 00:20:34,463
-taken.
+00:23:06,082 --> 00:23:11,047
+In the depot, it was only now becoming
+clear how little had actually been taken.
 
 313
-00:20:35,413 --> 00:20:38,963
+00:23:11,997 --> 00:23:15,546
 There had been around a billion
 kronor in that building.
 
 314
-00:20:39,003 --> 00:20:42,360
+00:23:15,586 --> 00:23:18,944
 This is one billion. And
 this is thirty-nine million.
 
 315
-00:20:42,400 --> 00:20:46,463
+00:23:18,984 --> 00:23:23,046
 The robbers had left behind more
 than ninety-six per cent of it.
 
 316
-00:20:48,583 --> 00:20:52,216
+00:23:25,166 --> 00:23:28,799
 It was still worth over five
 and a half million dollars.
 
 317
-00:20:52,256 --> 00:20:55,431
+00:23:28,839 --> 00:23:32,014
 And nearly all of it was
 in used, unmarked notes.
 
 318
-00:20:56,381 --> 00:20:59,757
+00:23:32,964 --> 00:23:36,340
 The staff had come through it
 alive, and physically unhurt.
 
 319
-00:20:59,797 --> 00:21:04,041
+00:23:36,380 --> 00:23:40,624
 But according to the official review,
 it took around four hours before the
 
 320
-00:21:04,081 --> 00:21:06,704
+00:23:40,664 --> 00:23:43,287
 last of them were brought
 out of the building.
 
 321
-00:21:08,044 --> 00:21:12,062
+00:23:44,627 --> 00:23:48,646
 The next day, G4S offered a
 reward of seven million kronor.
 
 322
-00:21:12,102 --> 00:21:15,295
+00:23:48,686 --> 00:23:51,878
 The newspapers offered
 something less generous.
 
 323
-00:21:16,245 --> 00:21:20,491
+00:23:52,828 --> 00:23:57,074
 Criminals, one columnist wrote, had
 managed to knock out the police with
 
 324
-00:21:20,531 --> 00:21:22,574
+00:23:57,114 --> 00:23:59,157
 tricks from a boys' adventure book.
 
 325
-00:21:24,174 --> 00:21:28,974
+00:24:00,757 --> 00:24:05,557
 But inside the national crime police,
 there was something more uncomfortable
 
 326
-00:21:29,014 --> 00:21:30,884
+00:24:05,597 --> 00:24:07,468
 still. Because they had known.
 
 327
-00:21:30,924 --> 00:21:34,897
+00:24:07,508 --> 00:24:11,480
 Not the place. Not the day. But
 a helicopter, and a cash depot.
 
 328
-00:21:34,937 --> 00:21:36,107
+00:24:11,520 --> 00:24:12,690
 They had been told.
 
 329
-00:21:46,867 --> 00:21:51,412
+00:24:23,950 --> 00:24:28,496
 The prosecutor, Leif Görts, was told
 to get dressed, get to the office, and
 
 330
-00:21:51,452 --> 00:21:53,736
+00:24:28,536 --> 00:24:30,819
 turn on the television on his way out.
 
 331
-00:21:53,776 --> 00:21:57,160
+00:24:30,859 --> 00:24:34,243
 He looked at the pictures of
 the helicopter on the roof.
 
 332
-00:21:57,200 --> 00:21:58,628
+00:24:34,283 --> 00:24:35,711
 They did it, he thought.
 
 333
-00:21:59,578 --> 00:22:02,588
+00:24:36,661 --> 00:24:39,671
 The case was taken over
 by the national police.
 
 334
-00:22:02,628 --> 00:22:06,807
+00:24:39,711 --> 00:24:43,890
 Dozens of their best investigators
 were assigned to it full time.
 
 335
-00:22:06,847 --> 00:22:09,792
+00:24:43,930 --> 00:24:46,875
 And they began with what
 had been left behind.
 
 336
-00:22:10,742 --> 00:22:13,025
+00:24:47,825 --> 00:24:50,108
 There was more than you might expect.
 
 337
-00:22:13,065 --> 00:22:15,661
+00:24:50,148 --> 00:24:52,745
 Spikes, on five roads. Blood, on a ladder.
 
 338
-00:22:15,701 --> 00:22:19,240
+00:24:52,785 --> 00:24:56,323
 A sledgehammer. A window charge
 that had never been used.
 
 339
-00:22:20,190 --> 00:22:24,006
+00:24:57,273 --> 00:25:01,089
 From the helicopter, the navigation
 unit and the cable ties.
 
 340
-00:22:24,046 --> 00:22:28,954
-From the woods at Myttinge, a mask that
-had not burned, a pair of gloves, and
+00:25:01,129 --> 00:25:04,109
+From the woods at Myttinge,
+a mask that had not
 
 341
-00:22:28,994 --> 00:22:30,047
-a melted lighter.
+00:25:04,149 --> 00:25:07,130
+burned, a pair of gloves,
+and a melted lighter.
 
 342
-00:22:30,997 --> 00:22:32,995
+00:25:08,080 --> 00:25:10,078
 All of it went to the laboratory.
 
 343
-00:22:33,035 --> 00:22:37,690
+00:25:10,118 --> 00:25:14,773
 But that would take weeks. And there
 was a faster kind of evidence, one that
 
 344
-00:22:37,730 --> 00:22:40,099
+00:25:14,813 --> 00:25:17,182
 the robbers could not have wiped clean.
 
 345
-00:22:40,139 --> 00:22:41,210
+00:25:17,222 --> 00:25:18,294
 It was in the air.
 
 346
-00:22:43,850 --> 00:22:48,050
+00:25:20,934 --> 00:25:25,133
 Every mobile phone is in constant
 contact with the nearest masts.
 
 347
-00:22:48,090 --> 00:22:51,246
+00:25:25,173 --> 00:25:28,329
 When it makes a call, the
 network keeps a record.
 
 348
-00:22:51,286 --> 00:22:53,529
+00:25:28,369 --> 00:25:30,612
 Which phone. Which mast. What time.
 
 349
-00:22:54,479 --> 00:22:58,529
+00:25:31,562 --> 00:25:35,612
 The man who was asked to read
 those records was Jonas Hildeby.
 
 350
-00:22:58,569 --> 00:23:02,421
+00:25:35,652 --> 00:25:39,504
 A profiler, he liked to say,
 will tell you who to look for.
 
 351
-00:23:02,461 --> 00:23:04,400
+00:25:39,544 --> 00:25:41,483
 His job was to tell you where.
 
 352
-00:23:05,350 --> 00:23:09,953
+00:25:42,433 --> 00:25:47,036
 He asked for every call that had passed
 through the masts around the depot in
 
 353
-00:23:09,993 --> 00:23:12,003
+00:25:47,076 --> 00:25:49,086
 the hours surrounding the robbery.
 
 354
-00:23:12,043 --> 00:23:15,560
+00:25:49,126 --> 00:25:52,644
 It was helpful that it had
 happened at five in the morning.
 
 355
-00:23:15,600 --> 00:23:20,143
+00:25:52,684 --> 00:25:57,226
 Even so, the database grew to eighteen
 thousand phone numbers, and more than
 
 356
-00:23:20,183 --> 00:23:21,892
+00:25:57,266 --> 00:25:58,975
 three hundred thousand calls.
 
 357
-00:23:22,842 --> 00:23:24,803
+00:25:59,925 --> 00:26:01,887
 Somewhere in there were the robbers.
 
 358
-00:23:24,843 --> 00:23:28,917
+00:26:01,927 --> 00:26:06,001
 But Hildeby knew they would not have
 been using phones in their own names.
 
 359
-00:23:30,257 --> 00:23:33,263
+00:26:07,341 --> 00:26:10,347
 They would have used prepaid
 phones, bought for the job.
 
 360
-00:23:33,303 --> 00:23:37,397
+00:26:10,387 --> 00:26:14,480
 And if they were careful, they would
 have used them only to call each other.
 
 361
-00:23:38,347 --> 00:23:42,150
+00:26:15,431 --> 00:26:19,233
 And that was the mistake. Because
 ordinary phones are messy.
 
 362
-00:23:42,190 --> 00:23:45,288
+00:26:19,273 --> 00:26:22,371
 People ring their mothers.
 They ring the dentist.
 
 363
-00:23:45,328 --> 00:23:49,130
+00:26:22,411 --> 00:26:26,213
 They order pizza. Their calls
 spread out in every direction.
 
 364
-00:23:50,080 --> 00:23:54,179
+00:26:27,163 --> 00:26:31,262
 A group of phones that only ever
 talks to itself is not hidden.
 
 365
-00:23:54,219 --> 00:23:57,529
+00:26:31,302 --> 00:26:34,612
 It is the most unusual thing
 in the entire network.
 
 366
-00:23:59,909 --> 00:24:01,799
+00:26:37,450 --> 00:26:39,303
 After four days, they found it.
 
 367
-00:24:01,839 --> 00:24:05,660
+00:26:41,343 --> 00:26:45,155
 Fourteen phones. They had called
 one another, and nobody else.
 
 368
-00:24:05,700 --> 00:24:07,652
+00:26:45,195 --> 00:26:47,143
 Many had been in use that night.
 
 369
-00:24:07,692 --> 00:24:12,260
-And after the morning of the robbery,
-not one of them was ever switched on
+00:26:47,183 --> 00:26:52,175
+And after the morning of the robbery, not
+one of them was ever switched on again.
 
 370
-00:24:12,300 --> 00:24:12,634
-again.
-
-371
-00:24:14,494 --> 00:24:18,231
+00:26:54,035 --> 00:26:57,773
 Now go back to that night, and
 look at it the way Hildeby could.
 
-372
-00:24:20,351 --> 00:24:22,192
+371
+00:26:59,893 --> 00:27:01,734
 Five to three in the morning.
 
-373
-00:24:22,232 --> 00:24:25,112
+372
+00:27:01,774 --> 00:27:04,653
 A phone at Myttinge calls
 one central number.
 
-374
-00:24:25,152 --> 00:24:29,134
+373
+00:27:04,693 --> 00:27:08,675
 The police helicopter has just
 come back from its last patrol.
 
-375
-00:24:29,174 --> 00:24:31,080
+374
+00:27:08,715 --> 00:27:10,622
 Somebody is watching the base.
 
-376
-00:24:32,030 --> 00:24:36,182
+375
+00:27:11,572 --> 00:27:15,724
 Thirteen minutes past three. A
 phone in Norrtälje, by the hangar.
 
-377
-00:24:37,132 --> 00:24:41,736
+376
+00:27:16,674 --> 00:27:21,278
 Between three and four. Four phones,
 in Västberga, close to the roads where
 
-378
-00:24:41,776 --> 00:24:43,284
+377
+00:27:21,318 --> 00:27:22,826
 the spikes will be found.
 
-379
-00:24:44,234 --> 00:24:47,257
+378
+00:27:23,776 --> 00:27:26,799
 Twenty-two minutes to
 five. Norrtälje again.
 
-380
-00:24:47,297 --> 00:24:52,340
+379
+00:27:26,839 --> 00:27:31,881
 Five minutes later, that same phone
 is moving south, faster than any car.
 
-381
-00:24:52,380 --> 00:24:53,523
+380
+00:27:31,921 --> 00:27:33,065
 It is in the air.
 
-382
-00:24:54,473 --> 00:24:58,934
+381
+00:27:34,015 --> 00:27:38,476
 At the gravel pit, and on the beach
 at Kanaan, two more phones report in.
 
-383
-00:24:59,884 --> 00:25:03,970
+382
+00:27:39,426 --> 00:27:43,512
 Thirteen minutes past five.
 Myttinge calls for the last time.
 
-384
-00:25:04,010 --> 00:25:07,149
+383
+00:27:43,552 --> 00:27:46,691
 The toolboxes, police
 concluded, were in place.
 
-385
-00:25:08,099 --> 00:25:12,899
+384
+00:27:47,641 --> 00:27:52,145
 And at twenty minutes to six, from the
 shore at Kanaan, there is one final
 
-386
-00:25:12,939 --> 00:25:15,580
+385
+00:27:52,185 --> 00:27:54,663
 call, to the phone inside the helicopter.
 
-387
-00:25:15,620 --> 00:25:16,888
+386
+00:27:56,103 --> 00:27:57,830
 After that, silence.
 
-388
-00:25:19,528 --> 00:25:21,357
+387
+00:28:01,487 --> 00:28:03,315
 It was an extraordinary thing.
 
-389
-00:25:21,397 --> 00:25:24,221
+388
+00:28:03,355 --> 00:28:06,179
 A complete map of the
 crime, minute by minute.
 
-390
-00:25:24,261 --> 00:25:26,089
+389
+00:28:06,219 --> 00:28:08,047
 It had only one thing missing.
 
-391
-00:25:26,129 --> 00:25:27,708
+390
+00:28:08,087 --> 00:28:09,666
 There were no names on it.
 
-392
-00:25:30,608 --> 00:25:33,857
+391
+00:28:12,566 --> 00:28:15,815
 So they started with the
 rarest skill involved.
 
-393
-00:25:33,897 --> 00:25:39,175
+392
+00:28:15,855 --> 00:28:21,133
 In 2009, there were just five hundred
 and fifty-two people in Sweden with an
 
-394
-00:25:39,215 --> 00:25:40,994
+393
+00:28:21,173 --> 00:28:22,953
 active helicopter licence.
 
-395
-00:25:41,944 --> 00:25:46,855
+394
+00:28:23,903 --> 00:28:28,813
 Investigators asked who among them
 knew that airfield, outside Norrtälje.
 
-396
-00:25:46,895 --> 00:25:50,450
+395
+00:28:28,853 --> 00:28:32,408
 One of the names that came
 up was Alexander Eriksson.
 
-397
-00:25:51,400 --> 00:25:55,655
+396
+00:28:33,358 --> 00:28:37,613
 He was thirty-four. He worked as a
 television producer and cameraman.
 
-398
-00:25:55,695 --> 00:26:00,510
+397
+00:28:37,653 --> 00:28:42,468
 He had filmed for some of the biggest
 entertainment programmes in the country.
 
-399
-00:26:00,550 --> 00:26:04,805
+398
+00:28:42,508 --> 00:28:46,764
 He had a family, a house near the
 coast, and a helicopter of his own.
 
-400
-00:26:05,755 --> 00:26:07,868
+399
+00:28:47,714 --> 00:28:49,812
 He kept it at the same airfield.
 
-401
-00:26:07,908 --> 00:26:11,029
+400
+00:28:49,852 --> 00:28:52,954
 He had flown the very
 aircraft that was stolen.
 
+401
+00:28:52,994 --> 00:28:58,233
+But none of that is a crime. He did not
+look like a man who robbed cash depots.
+
 402
-00:26:11,069 --> 00:26:15,804
-But none of that is a crime. He did
-not look like a man who robbed cash
-
-403
-00:26:15,844 --> 00:26:16,275
-depots.
-
-404
-00:26:17,875 --> 00:26:20,225
+00:28:59,833 --> 00:29:02,054
 And the police might well have moved on.
 
-405
-00:26:20,265 --> 00:26:24,766
+403
+00:29:03,494 --> 00:29:08,086
 Except that one officer, looking at
 Eriksson's address, had the feeling that
 
-406
-00:26:24,806 --> 00:26:26,678
+404
+00:29:08,126 --> 00:29:10,036
 he had read it somewhere before.
 
-407
-00:26:27,628 --> 00:26:31,935
+405
+00:29:13,294 --> 00:29:17,601
 He went back through the surveillance
 reports from the start of the month.
 
-408
-00:26:31,975 --> 00:26:35,341
+406
+00:29:17,641 --> 00:29:21,008
 The bench at Skeppsholmen. The
 man with the reddish beard.
 
-409
-00:26:35,381 --> 00:26:36,046
+407
+00:29:21,048 --> 00:29:21,713
 The Peugeot.
 
-410
-00:26:36,996 --> 00:26:39,037
+408
+00:29:22,663 --> 00:29:24,503
 They ran the number plate again.
 
-411
-00:26:39,077 --> 00:26:42,418
+409
+00:29:27,543 --> 00:29:31,085
 The car was registered to
 Alexander Eriksson's wife.
 
-412
-00:26:44,278 --> 00:26:48,950
+410
+00:29:33,528 --> 00:29:38,200
 Three weeks before the robbery, a
 helicopter pilot had sat down on a bench
 
-413
-00:26:48,990 --> 00:26:51,433
+411
+00:29:38,240 --> 00:29:40,683
 with the man the police were following.
 
-414
-00:26:51,473 --> 00:26:55,508
+412
+00:29:40,723 --> 00:29:44,758
 A week later, that man had said,
 we don't need to look any more.
 
-415
-00:26:55,548 --> 00:26:59,074
+413
+00:29:44,798 --> 00:29:48,324
 The connection had been lying
 in a file the entire time.
 
-416
-00:27:01,714 --> 00:27:03,659
+414
+00:29:50,380 --> 00:29:52,325
 There was one more place to look.
 
+415
+00:29:52,365 --> 00:29:55,092
+The abandoned helicopter
+had been found only a
+
+416
+00:29:55,132 --> 00:29:58,039
+couple of kilometres from
+a hamburger restaurant.
+
 417
-00:27:03,699 --> 00:27:08,109
-The abandoned helicopter had been found
-only a couple of kilometres from a
-
-418
-00:27:08,149 --> 00:27:09,373
-hamburger restaurant.
-
-419
-00:27:10,323 --> 00:27:13,748
+00:29:58,989 --> 00:30:02,415
 Acting on a tip, police asked
 for its security tapes.
 
-420
-00:27:13,788 --> 00:27:18,522
+418
+00:30:02,455 --> 00:30:07,189
 A few minutes before seven that morning,
 a bearded man in a dark suit had
 
-421
-00:27:18,562 --> 00:27:22,119
+419
+00:30:07,229 --> 00:30:10,785
 walked in. He borrowed a
 telephone, and ordered a taxi.
 
-422
-00:27:23,069 --> 00:27:24,731
+420
+00:30:11,735 --> 00:30:13,397
 He gave his name as John.
 
-423
-00:27:26,851 --> 00:27:31,847
+421
+00:30:15,434 --> 00:30:20,431
 On Sunday the twenty-seventh of September,
 four days after the robbery, police
 
-424
-00:27:31,887 --> 00:27:34,108
+422
+00:30:20,471 --> 00:30:22,691
 arrested Goran Bojovic at his flat.
 
-425
-00:27:35,058 --> 00:27:39,368
+423
+00:30:23,641 --> 00:30:27,951
 The next morning, they stopped Alexander
 Eriksson at Stockholm's airport.
 
-426
-00:27:39,408 --> 00:27:42,585
+424
+00:30:27,991 --> 00:30:31,169
 He was checking in for a
 flight to the Canary Islands.
 
-427
-00:27:43,925 --> 00:27:46,792
+425
+00:30:32,800 --> 00:30:35,667
 Bojovic said that the idea was idiotic.
 
-428
-00:27:46,832 --> 00:27:50,818
+426
+00:30:35,707 --> 00:30:39,693
 Eriksson said he had never
 heard of any Goran Bojovic.
 
-429
-00:27:50,858 --> 00:27:52,980
+427
+00:30:39,733 --> 00:30:41,854
 And besides, he had an alibi.
 
-430
-00:27:53,930 --> 00:27:58,553
+428
+00:30:42,804 --> 00:30:47,428
 At twenty-two minutes past five, he
 said, at the moment the robbers were on
 
-431
-00:27:58,593 --> 00:28:01,041
+429
+00:30:47,468 --> 00:30:49,915
 the roof, he had been in a car accident.
 
-432
-00:28:01,081 --> 00:28:02,968
+430
+00:30:49,955 --> 00:30:51,843
 On the other side of Stockholm.
 
-433
-00:28:03,918 --> 00:28:06,616
+431
+00:30:52,793 --> 00:30:55,491
 The other driver had
 even taken photographs.
 
-434
-00:28:06,656 --> 00:28:08,047
+432
+00:30:55,531 --> 00:30:56,922
 They were time-stamped.
 
-435
-00:28:09,387 --> 00:28:14,292
+433
+00:30:58,262 --> 00:31:03,143
 But the more closely anyone looked at
 this accident, the stranger it became.
 
-436
-00:28:14,332 --> 00:28:17,805
+434
+00:31:03,183 --> 00:31:06,639
 Two cars had met at a quiet
 junction, at walking pace.
 
-437
-00:28:17,845 --> 00:28:22,619
+435
+00:31:06,679 --> 00:31:11,820
 An expert said that the damage was the
-kind of thing you'd expect in a car
+kind of thing you'd expect in a car park.
 
-438
-00:28:22,659 --> 00:28:22,945
-park.
-
-439
-00:28:23,895 --> 00:28:28,194
+436
+00:31:12,770 --> 00:31:17,051
 And when the police mentioned the
 restaurant, Eriksson's story changed.
 
-440
-00:28:28,234 --> 00:28:30,821
+437
+00:31:17,091 --> 00:31:19,668
 He'd had a relapse, he
 said, into drug use.
 
-441
-00:28:30,861 --> 00:28:34,060
+438
+00:31:19,708 --> 00:31:22,894
 There had been a party that
 he could barely remember.
 
+439
+00:31:22,934 --> 00:31:27,946
+That was how he had ended up there, on the
+wrong side of the city, without his car.
+
+440
+00:31:38,706 --> 00:31:41,500
+Then came a stroke of
+luck. It is the kind that
+
+441
+00:31:41,540 --> 00:31:44,333
+a screenwriter would be
+too embarrassed to use.
+
 442
-00:28:34,100 --> 00:28:38,827
-That was how he had ended up there, on
-the wrong side of the city, without his
-
-443
-00:28:38,867 --> 00:28:39,071
-car.
-
-444
-00:28:49,831 --> 00:28:54,313
-Then came a stroke of luck. It is the
-kind that a screenwriter would be too
-
-445
-00:28:54,353 --> 00:28:55,458
-embarrassed to use.
-
-446
-00:28:56,798 --> 00:29:01,413
+00:31:45,673 --> 00:31:50,288
 On the evening of the twenty-seventh
 of September, two ordinary patrol
 
-447
-00:29:01,453 --> 00:29:05,735
+443
+00:31:50,328 --> 00:31:54,610
 officers saw a car stop outside a
 nightclub in central Stockholm.
 
-448
-00:29:05,775 --> 00:29:08,196
+444
+00:31:54,650 --> 00:31:57,070
 They recognised one of the men in it.
 
-449
-00:29:08,236 --> 00:29:12,717
+445
+00:31:57,110 --> 00:32:01,592
 His name was Charbel Charro. He was
 a familiar figure to the police.
 
-450
-00:29:12,757 --> 00:29:14,779
+446
+00:32:01,632 --> 00:32:03,654
 So they decided to have a look.
 
-451
-00:29:15,729 --> 00:29:17,578
+447
+00:32:04,604 --> 00:32:06,453
 There was nothing in the car.
 
-452
-00:29:17,618 --> 00:29:20,510
+448
+00:32:06,493 --> 00:32:09,385
 But in the boot, one
 officer found a receipt.
 
-453
-00:29:20,550 --> 00:29:24,876
+449
+00:32:09,425 --> 00:32:13,751
 It was from a phone shop in Malmö,
 at the other end of the country.
 
-454
-00:29:24,916 --> 00:29:28,264
+450
+00:32:13,791 --> 00:32:17,139
 It was for five prepaid
 phones, with five SIM cards.
 
-455
-00:29:28,304 --> 00:29:30,154
+451
+00:32:17,179 --> 00:32:19,029
 The numbers were in sequence.
 
-456
-00:29:31,104 --> 00:29:33,091
+452
+00:32:19,979 --> 00:32:21,966
 It is not illegal to buy phones.
 
-457
-00:29:33,131 --> 00:29:36,702
+453
+00:32:22,006 --> 00:32:25,577
 So he took a picture of it,
 put it back, and let them go.
 
-458
-00:29:38,302 --> 00:29:42,391
+454
+00:32:27,177 --> 00:32:31,266
 The next day, that report landed
 in front of the investigators.
 
-459
-00:29:42,431 --> 00:29:46,716
+455
+00:32:31,306 --> 00:32:35,591
 Hildeby's team typed the numbers
 into the database, one at a time.
 
-460
-00:29:47,666 --> 00:29:52,180
-And one of them lit up. It was the phone
-that had been inside the helicopter.
+456
+00:32:38,249 --> 00:32:39,592
+And one of them lit up.
 
-461
-00:29:54,300 --> 00:29:56,325
+457
+00:32:41,432 --> 00:32:44,564
+It was the phone that had
+been inside the helicopter.
+
+458
+00:32:46,384 --> 00:32:48,408
 The circle was no longer closed.
 
-462
-00:29:56,365 --> 00:30:01,228
+459
+00:32:48,448 --> 00:32:53,312
 Other numbers on the same receipt led
 to a second network, used in the weeks
 
-463
-00:30:01,268 --> 00:30:06,003
+460
+00:32:53,352 --> 00:32:58,086
 before the robbery. And one of those
 phones, investigators found, had been
 
-464
-00:30:06,043 --> 00:30:07,874
+461
+00:32:58,126 --> 00:32:59,957
 used to call Charro's mother.
 
-465
-00:30:09,734 --> 00:30:12,781
+462
+00:33:01,817 --> 00:33:04,864
 By October, the laboratory
 had begun to answer.
 
+463
+00:33:05,814 --> 00:33:12,309
+On a rubber band, used with the detonator
+wires, was the DNA of Mikael Södergran.
+
+464
+00:33:13,149 --> 00:33:16,304
+He already had a conviction
+involving explosives.
+
+465
+00:33:17,246 --> 00:33:23,015
+On the navigation unit, and on the cable
+ties, was the DNA of Alexander Eriksson.
+
 466
-00:30:13,731 --> 00:30:18,930
-On a rubber band, used with the
-detonator wires, was the DNA of Mikael
-
-467
-00:30:18,970 --> 00:30:23,421
-Södergran. He already had a
-conviction involving explosives.
-
-468
-00:30:24,371 --> 00:30:29,487
-On the navigation unit, and on the
-cable ties, was the DNA of Alexander
-
-469
-00:30:29,527 --> 00:30:30,140
-Eriksson.
-
-470
-00:30:31,090 --> 00:30:34,678
+00:33:24,674 --> 00:33:28,261
 And the blood on the ladder belonged
 to a man named Safa Kadhum.
 
-471
-00:30:36,538 --> 00:30:41,232
+467
+00:33:30,913 --> 00:33:35,607
 Kadhum was known. In the year 2000,
 armed men had walked into Sweden's
 
-472
-00:30:41,272 --> 00:30:46,441
+468
+00:33:35,647 --> 00:33:40,816
 National Museum, taken a Rembrandt and
 two Renoirs, and escaped by speedboat,
 
-473
-00:30:46,481 --> 00:30:49,890
+469
+00:33:40,856 --> 00:33:44,265
 while cars burned across
 the city as a distraction.
 
-474
-00:30:49,930 --> 00:30:52,663
+470
+00:33:44,305 --> 00:33:47,038
 He had gone to prison for his part in it.
 
-475
-00:30:53,613 --> 00:30:58,780
+471
+00:33:47,988 --> 00:33:53,155
 Now he had left the country. He was
 found in January 2010, in the Dominican
 
-476
-00:30:58,820 --> 00:31:02,251
+472
+00:33:53,195 --> 00:33:56,626
 Republic, after a tip from
 American investigators.
 
-477
-00:31:02,291 --> 00:31:06,346
+473
+00:33:56,666 --> 00:34:00,721
 Masked police officers surrounded
 him on his way to dinner.
 
-478
-00:31:06,386 --> 00:31:10,373
+474
+00:34:00,761 --> 00:34:04,748
 The next day, he was on a
 private plane back to Stockholm.
 
-479
-00:31:11,323 --> 00:31:13,710
+475
+00:34:05,698 --> 00:34:08,085
 By the summer, ten men had been charged.
 
-480
-00:31:16,610 --> 00:31:19,517
+476
+00:34:10,985 --> 00:34:13,877
 The trial opened on the
 second of August, 2010.
 
-481
-00:31:19,557 --> 00:31:24,031
+477
+00:34:13,917 --> 00:34:18,368
 It was heard by Södertörn District
 Court, but not in its own courthouse.
 
-482
-00:31:24,071 --> 00:31:28,858
+478
+00:34:18,408 --> 00:34:23,546
 According to one account, officials were
-worried that the building had a flat
+worried that the building had a flat roof.
 
-483
-00:31:28,898 --> 00:31:29,171
-roof.
-
-484
-00:31:30,121 --> 00:31:34,749
+479
+00:34:24,496 --> 00:34:29,124
 So one of the most closely watched
 trials in Swedish history was held in a
 
-485
-00:31:34,789 --> 00:31:38,156
+480
+00:34:29,164 --> 00:34:32,531
 secure courtroom at the
 Stockholm police headquarters.
 
-486
-00:31:38,196 --> 00:31:39,165
+481
+00:34:32,571 --> 00:34:33,540
 In the basement.
 
-487
-00:31:40,115 --> 00:31:42,476
+482
+00:34:34,490 --> 00:34:36,850
 For days, the court heard about phones.
 
-488
-00:31:42,516 --> 00:31:46,538
+483
+00:34:36,890 --> 00:34:40,913
 Which mast. Which minute. Reporters
 admitted that they were bored.
 
-489
-00:31:46,578 --> 00:31:49,984
+484
+00:34:40,953 --> 00:34:44,359
 Until, slowly, they realised
 what they were being shown.
 
-490
-00:31:50,934 --> 00:31:55,653
+485
+00:34:45,309 --> 00:34:50,028
 Hildeby had compared the secret phones
 with the private phones of the accused.
 
-491
-00:31:55,693 --> 00:32:00,167
+486
+00:34:50,068 --> 00:34:54,542
 And whenever two of the robbery phones
 were in use, the personal phones of
 
-492
-00:32:00,207 --> 00:32:02,729
+487
+00:34:54,582 --> 00:34:57,104
 Bojovic and Charro were in the same place.
 
-493
-00:32:03,679 --> 00:32:06,014
+488
+00:34:58,054 --> 00:35:00,388
 Charro was asked how he explained it.
 
-494
-00:32:06,054 --> 00:32:08,645
+489
+00:35:00,428 --> 00:35:03,020
 Maybe, he said, someone was following me.
 
-495
-00:32:10,505 --> 00:32:14,702
+490
+00:35:04,880 --> 00:35:09,077
 Bojovic was asked about the pilot
 he had been heard trying to hire.
 
-496
-00:32:14,742 --> 00:32:16,853
+491
+00:35:09,117 --> 00:35:11,228
 He said it was a misunderstanding.
 
-497
-00:32:16,893 --> 00:32:19,573
+492
+00:35:11,268 --> 00:35:13,947
 They had been looking
 for a crane operator.
 
-498
-00:32:19,613 --> 00:32:24,443
+493
+00:35:13,987 --> 00:35:18,818
 They called him the pilot, he told the
 court, because he wore a flying jacket
 
-499
-00:32:24,483 --> 00:32:27,162
+494
+00:35:18,858 --> 00:35:21,537
 and sunglasses, and
 looked like Tom Cruise.
 
-500
-00:32:28,502 --> 00:32:30,341
+495
+00:35:22,877 --> 00:35:24,716
 Kadhum had denied everything.
 
-501
-00:32:30,381 --> 00:32:35,393
+496
+00:35:24,756 --> 00:35:29,768
 Then, during the trial, he admitted that
 he was one of the men on the security
 
-502
-00:32:35,433 --> 00:32:39,474
+497
+00:35:29,808 --> 00:35:33,849
 film. He said that he'd been told
 there would be nobody inside.
 
-503
-00:32:39,514 --> 00:32:43,878
+498
+00:35:33,889 --> 00:35:38,253
 And he claimed that his rifle was
 not loaded, and did not even work.
 
-504
-00:32:45,478 --> 00:32:48,201
+499
+00:35:39,853 --> 00:35:42,576
 The hardest questions were about Eriksson.
 
-505
-00:32:48,241 --> 00:32:53,069
+500
+00:35:42,616 --> 00:35:47,444
 His lawyer was Leif Silbersky, perhaps
 the most famous defence attorney in
 
-506
-00:32:53,109 --> 00:32:55,634
+501
+00:35:47,484 --> 00:35:50,009
 Sweden. And he had real points to make.
 
-507
-00:32:56,584 --> 00:32:58,794
+502
+00:35:50,959 --> 00:35:53,169
 The DNA, he argued, proved little.
 
-508
-00:32:58,834 --> 00:33:01,574
+503
+00:35:53,209 --> 00:35:55,949
 Eriksson had flown that helicopter before.
 
-509
-00:33:01,614 --> 00:33:06,670
+504
+00:35:55,989 --> 00:36:01,044
 And there was a witness, a girl of
 seventeen, who said she had seen the pilot
 
-510
-00:33:06,710 --> 00:33:10,243
+505
+00:36:01,084 --> 00:36:04,618
 that morning as he flew in
 low over her neighbourhood.
 
-511
-00:33:10,283 --> 00:33:13,486
+506
+00:36:04,658 --> 00:36:07,861
 The man she described did
 not look like Eriksson.
 
-512
-00:33:14,436 --> 00:33:18,605
-The defence said the prosecutors had
-known about her, and had failed to
+507
+00:36:08,811 --> 00:36:13,691
+The defence said the prosecutors had known
+about her, and had failed to disclose it.
 
-513
-00:33:18,645 --> 00:33:19,316
-disclose it.
-
-514
-00:33:20,266 --> 00:33:22,759
+508
+00:36:14,641 --> 00:36:17,134
 The prosecutors answered with a logbook.
 
-515
-00:33:22,799 --> 00:33:27,636
+509
+00:36:17,174 --> 00:36:22,011
 It showed that Eriksson had not flown
 that aircraft since the summer of 2008.
 
-516
-00:33:27,676 --> 00:33:31,372
+510
+00:36:22,051 --> 00:36:25,747
 They called a passenger who had
 flown with him in the dark.
 
-517
-00:33:31,412 --> 00:33:34,982
+511
+00:36:25,787 --> 00:36:29,357
 And they called the officer
 who had been walking the dog.
 
-518
-00:33:35,932 --> 00:33:38,263
+512
+00:36:30,307 --> 00:36:32,638
 Both men now had to explain the bench.
 
-519
-00:33:38,303 --> 00:33:41,195
+513
+00:36:32,678 --> 00:36:35,570
 Eriksson said they had
 talked about wind power.
 
-520
-00:33:41,235 --> 00:33:44,377
+514
+00:36:35,610 --> 00:36:38,752
 Bojovic said that Eriksson
 had wanted to buy drugs.
 
-521
-00:33:44,417 --> 00:33:46,498
+515
+00:36:38,792 --> 00:36:40,873
 They had been at the same meeting.
 
-522
-00:33:46,538 --> 00:33:49,118
+516
+00:36:40,913 --> 00:36:43,493
 They could not agree on what it was about.
 
-523
-00:33:51,758 --> 00:33:56,140
+517
+00:36:46,133 --> 00:36:50,645
 On the seventh of October, 2010,
 the court delivered its judgment.
 
-524
-00:33:56,180 --> 00:34:00,697
+518
+00:36:51,685 --> 00:36:56,071
 It was two hundred and sixty-three
 pages long, and it was unanimous.
 
-525
-00:34:01,647 --> 00:34:05,430
+519
+00:36:59,313 --> 00:37:03,115
 Alexander Eriksson was convicted
 of aggravated robbery.
 
-526
-00:34:05,470 --> 00:34:10,436
+520
+00:37:04,155 --> 00:37:09,108
 Seven years. No single piece of evidence
 had decided it, the court said.
 
-527
-00:34:10,476 --> 00:34:12,869
+521
+00:37:09,148 --> 00:37:11,535
 It was all of them, taken together.
 
-528
-00:34:13,819 --> 00:34:16,502
+522
+00:37:12,485 --> 00:37:15,169
 The car accident, it
 found, had been staged.
 
-529
-00:34:16,542 --> 00:34:18,669
+523
+00:37:15,209 --> 00:37:17,336
 His car had been there. He had not.
 
-530
-00:34:20,009 --> 00:34:22,375
+524
+00:37:18,676 --> 00:37:21,042
 Safa Kadhum. Aggravated robbery.
 
-531
-00:34:22,415 --> 00:34:23,278
+525
+00:37:21,082 --> 00:37:21,944
 Seven years.
 
-532
-00:34:24,228 --> 00:34:29,079
+526
+00:37:22,894 --> 00:37:27,746
 Charbel Charro and Mikael Södergran
 were convicted of aiding the robbery.
 
-533
-00:34:29,119 --> 00:34:31,156
+527
+00:37:27,786 --> 00:37:29,823
 One had supplied the SIM cards.
 
-534
-00:34:31,196 --> 00:34:34,038
+528
+00:37:29,863 --> 00:37:32,704
 The other, the explosives.
 Five years each.
 
-535
-00:34:34,988 --> 00:34:38,038
+529
+00:37:33,654 --> 00:37:36,704
 Goran Bojovic was also
 convicted of aiding it.
 
-536
-00:34:38,078 --> 00:34:43,143
+530
+00:37:36,744 --> 00:37:41,810
 But the court did not find it fully
 proved that he had tried to hire a pilot
 
-537
-00:34:43,183 --> 00:34:45,561
+531
+00:37:41,850 --> 00:37:44,228
 in Serbia. He was given three years.
 
-538
-00:34:46,511 --> 00:34:50,333
+532
+00:37:45,178 --> 00:37:49,000
 A man who had arranged the false
 accident received two years.
 
-539
-00:34:50,373 --> 00:34:55,018
+533
+00:37:49,040 --> 00:37:53,684
 Another, who had helped Eriksson,
 received one, for protecting a criminal.
 
-540
-00:34:55,968 --> 00:35:00,788
+534
+00:37:54,634 --> 00:37:59,455
 And three men walked free. Two had been
 accused of laying the spikes, and one
 
-541
-00:35:00,828 --> 00:35:02,871
+535
+00:37:59,495 --> 00:38:01,538
 of placing the boxes at Myttinge.
 
-542
-00:35:02,911 --> 00:35:06,722
+536
+00:38:01,578 --> 00:38:05,389
 The evidence against them, the
 court decided, was not enough.
 
-543
-00:35:06,762 --> 00:35:10,194
+537
+00:38:05,429 --> 00:38:08,860
 In law, those parts of the
 plan still belong to nobody.
 
-544
-00:35:12,314 --> 00:35:17,267
+538
+00:38:10,897 --> 00:38:15,850
 Both sides appealed. On the sixteenth
 of February, 2011, the Svea Court of
 
-545
-00:35:17,307 --> 00:35:22,462
+539
+00:38:15,890 --> 00:38:21,045
 Appeal raised the sentences of Eriksson
 and Kadhum from seven years to eight.
 
-546
-00:35:22,502 --> 00:35:25,161
+540
+00:38:21,085 --> 00:38:23,744
 Bojovic's went from three years to four.
 
-547
-00:35:25,201 --> 00:35:28,265
+541
+00:38:23,784 --> 00:38:26,848
 The acquittal in the
 Myttinge case was upheld.
 
-548
-00:35:29,215 --> 00:35:32,833
+542
+00:38:27,798 --> 00:38:31,417
 Three of the men asked the
 Supreme Court to hear the case.
 
-549
-00:35:32,873 --> 00:35:37,691
-That summer, it declined. As far as the
-courts were concerned, the helicopter
+543
+00:38:31,457 --> 00:38:34,319
+That summer, it declined.
+As far as the courts
 
-550
-00:35:37,731 --> 00:35:38,701
-case was closed.
+544
+00:38:34,359 --> 00:38:37,284
+were concerned, the
+helicopter case was closed.
 
-551
-00:35:49,461 --> 00:35:51,471
+545
+00:38:48,044 --> 00:38:50,054
 But it did not stay closed for long.
 
-552
-00:35:52,811 --> 00:35:55,099
+546
+00:38:51,394 --> 00:38:53,683
 Eriksson never accepted the verdict.
 
-553
-00:35:55,139 --> 00:36:00,144
+547
+00:38:53,723 --> 00:38:58,728
 And his new lawyer went after the one
 thing that this whole case was built on.
 
-554
-00:36:00,184 --> 00:36:00,468
+548
+00:38:58,768 --> 00:38:59,051
 Time.
 
-555
-00:36:01,418 --> 00:36:06,171
+549
+00:39:00,001 --> 00:39:04,754
 At trial, it had been said that the
 helicopter landed at Arninge at around a
 
-556
-00:36:06,211 --> 00:36:11,090
+550
+00:39:04,794 --> 00:39:09,673
 quarter past six. The restaurant camera
 filmed Eriksson at about ten to seven.
 
-557
-00:36:11,130 --> 00:36:14,369
+551
+00:39:09,713 --> 00:39:12,952
 That left enough time to
 walk from one to the other.
 
-558
-00:36:15,319 --> 00:36:19,857
+552
+00:39:13,902 --> 00:39:18,411
 But the defence said that it had found
 six people who had never been heard in
 
-559
-00:36:19,897 --> 00:36:24,256
-court. And by their account, the
-helicopter did not come down until around
+553
+00:39:18,451 --> 00:39:23,196
+court. And by their account, the helicopter
+did not come down until around seven.
 
-560
-00:36:24,296 --> 00:36:24,613
-seven.
-
-561
-00:36:25,563 --> 00:36:29,841
+554
+00:39:24,146 --> 00:39:28,424
 If they were right, then Eriksson was
 being filmed inside a restaurant while
 
-562
-00:36:29,881 --> 00:36:31,886
+555
+00:39:28,464 --> 00:39:30,470
 the helicopter was still in the air.
 
-563
-00:36:33,746 --> 00:36:38,771
+556
+00:39:32,330 --> 00:39:37,331
 In the summer of 2012, a senior prosecutor
 took it seriously enough to have
 
-564
-00:36:38,811 --> 00:36:42,755
+557
+00:39:37,371 --> 00:39:41,296
 the investigation reopened. In
 October, he closed it again.
 
-565
-00:36:42,795 --> 00:36:47,685
-The new information, he concluded, did
-not carry the weight that would be
+558
+00:39:41,336 --> 00:39:46,741
+The new information, he concluded, did not
+carry the weight that would be needed.
 
-566
-00:36:47,725 --> 00:36:48,157
-needed.
-
-567
-00:36:49,107 --> 00:36:54,183
+559
+00:39:47,691 --> 00:39:52,766
 Eriksson tried once more, in 2013, asking
 the Supreme Court for a new trial.
 
-568
-00:36:54,223 --> 00:36:59,096
+560
+00:39:52,806 --> 00:39:57,679
 The court said that it had gone through
 all of the material, and found no
 
-569
-00:36:59,136 --> 00:37:02,327
+561
+00:39:57,719 --> 00:40:00,910
 grounds for one. It gave
 no further explanation.
 
-570
-00:37:03,277 --> 00:37:08,306
+562
+00:40:01,860 --> 00:40:06,890
 So the conviction stands. Legally, the
 question of who flew the helicopter has
 
-571
-00:37:08,346 --> 00:37:13,376
-been answered. The man who was convicted
-of it has always said that the answer
+563
+00:40:06,930 --> 00:40:09,684
+been answered. The man
+who was convicted of
 
-572
-00:37:13,416 --> 00:37:13,961
-is wrong.
+564
+00:40:09,724 --> 00:40:12,544
+it has always said that
+the answer is wrong.
 
-573
-00:37:16,601 --> 00:37:18,985
+565
+00:40:15,184 --> 00:40:17,568
 The police had questions to answer too.
 
-574
-00:37:20,195 --> 00:37:24,706
+566
+00:40:18,778 --> 00:40:23,289
 In October 2011, the national police
 board published its review of that
 
-575
-00:37:24,746 --> 00:37:28,872
+567
+00:40:23,329 --> 00:40:27,455
 morning. The hardest criticism was
 for the national crime police.
 
-576
-00:37:28,912 --> 00:37:33,038
+568
+00:40:27,495 --> 00:40:31,621
 They'd had a warning, and they had
 shared it with too few people.
 
-577
-00:37:33,988 --> 00:37:37,627
+569
+00:40:32,571 --> 00:40:36,210
 Had the Stockholm police been
 told, they could have prepared.
 
-578
-00:37:37,667 --> 00:37:40,523
+570
+00:40:36,250 --> 00:40:39,106
 Had the cash companies
 been told, so could they.
 
-579
-00:37:40,563 --> 00:37:44,986
+571
+00:40:39,146 --> 00:40:43,569
 We shared it with too few, the head of
 the national crime police admitted.
 
-580
-00:37:46,326 --> 00:37:50,794
+572
+00:40:44,909 --> 00:40:49,377
 The review found that a tactical team,
 equipped to enter the building, had
 
-581
-00:37:50,834 --> 00:37:55,363
+573
+00:40:49,417 --> 00:40:53,946
 reached the depot early. It was then
 sent away, to look for the helicopter.
 
-582
-00:37:55,403 --> 00:37:58,043
+574
+00:40:53,986 --> 00:40:56,627
 The staff were left
 waiting for another one.
 
-583
-00:37:58,993 --> 00:38:03,955
+575
+00:40:57,577 --> 00:41:02,538
 The law changed as well. Under new
 legislation, sites like this one could be
 
-584
-00:38:03,995 --> 00:38:08,364
+576
+00:41:02,578 --> 00:41:06,947
 given special protection, and their
 guards wider powers to step in.
 
-585
-00:38:09,314 --> 00:38:13,978
+577
+00:41:07,897 --> 00:41:12,562
 And on the roofs of its depots, G4S
 put up fences, and barbed wire.
 
-586
-00:38:16,358 --> 00:38:17,992
+578
+00:41:14,942 --> 00:41:16,576
 And then there is the money.
 
-587
-00:38:19,332 --> 00:38:21,955
+579
+00:41:17,916 --> 00:41:20,538
 Thirty-nine million kronor left that roof.
 
-588
-00:38:21,995 --> 00:38:26,773
+580
+00:41:20,578 --> 00:41:25,356
 Of that, less than one hundred thousand
 was reported to have been recovered.
 
-589
-00:38:28,113 --> 00:38:33,349
+581
+00:41:26,696 --> 00:41:31,932
 The seven convicted men were ordered
 to pay close to ten million kronor in
 
-590
-00:38:33,389 --> 00:38:36,415
+582
+00:41:31,972 --> 00:41:34,998
 damages to G4S. The
 rest is simply missing.
 
-591
-00:38:37,365 --> 00:38:41,752
+583
+00:41:35,948 --> 00:41:40,335
 Görts, who had spent years working on
 financial crime, thought that it had
 
-592
-00:38:41,792 --> 00:38:43,546
+584
+00:41:40,375 --> 00:41:42,130
 probably left Sweden long ago.
 
-593
-00:38:43,586 --> 00:38:46,358
+585
+00:41:42,170 --> 00:41:44,941
 It could have been moved
 through foreign banks.
 
-594
-00:38:46,398 --> 00:38:48,392
+586
+00:41:44,981 --> 00:41:46,975
 It could have been spent on drugs.
 
-595
-00:38:48,432 --> 00:38:53,058
+587
+00:41:47,015 --> 00:41:51,642
 And even if somebody had found it, there
 would have been no way to prove where
 
-596
-00:38:53,098 --> 00:38:55,930
+588
+00:41:51,682 --> 00:41:54,513
 it came from. The notes
 were used, and unmarked.
 
-597
-00:38:56,880 --> 00:38:59,517
+589
+00:41:55,463 --> 00:41:58,100
 It was, he said, the best money to steal.
 
-598
-00:39:10,277 --> 00:39:12,995
+590
+00:42:08,860 --> 00:42:11,578
 So how did it happen?
 And how was it solved?
 
-599
-00:39:13,035 --> 00:39:16,254
+591
+00:42:11,618 --> 00:42:14,837
 By now, the evidence can
 answer a good deal of that.
 
-600
-00:39:17,594 --> 00:39:22,257
+592
+00:42:16,177 --> 00:42:20,841
 It happened because someone understood
 that a building is only as strong as
 
-601
-00:39:22,297 --> 00:39:25,079
+593
+00:42:20,881 --> 00:42:23,662
 the direction you expect
 to be attacked from.
 
-602
-00:39:25,119 --> 00:39:27,901
+594
+00:42:23,702 --> 00:42:26,484
 The doors were strong.
 The walls were strong.
 
-603
-00:39:27,941 --> 00:39:29,594
+595
+00:42:26,524 --> 00:42:28,177
 The roof was made of glass.
 
-604
-00:39:30,544 --> 00:39:34,535
+596
+00:42:29,127 --> 00:42:33,119
 It happened because the plan was
 never really about the depot.
 
-605
-00:39:34,575 --> 00:39:39,347
+597
+00:42:33,159 --> 00:42:37,930
 It was about time. Two toolboxes and
 a few lengths of chain bought half an
 
-606
-00:39:39,387 --> 00:39:41,818
+598
+00:42:37,970 --> 00:42:40,401
 hour, in the middle of a capital city.
 
-607
-00:39:42,768 --> 00:39:46,359
+599
+00:42:41,351 --> 00:42:44,942
 And it was solved by the
 things nobody thought about.
 
-608
-00:39:46,399 --> 00:39:49,099
+600
+00:42:44,982 --> 00:42:47,682
 A cable tie. A receipt. A drop of blood.
 
-609
-00:39:49,139 --> 00:39:54,100
+601
+00:42:47,722 --> 00:42:52,683
 A number plate, written down by an
 officer who had no idea what it meant.
 
-610
-00:39:55,050 --> 00:39:57,820
+602
+00:42:53,633 --> 00:42:56,403
 The robbers had tried to
 leave nothing behind.
 
-611
-00:39:57,860 --> 00:40:00,508
+603
+00:42:56,443 --> 00:42:59,091
 They bought phones that
 could not be traced.
 
-612
-00:40:00,548 --> 00:40:04,784
+604
+00:42:59,131 --> 00:43:03,368
 And it was the very emptiness around
 those phones that gave them away.
 
-613
-00:40:07,164 --> 00:40:09,414
+605
+00:43:05,748 --> 00:43:07,997
 But the picture has never been complete.
 
-614
-00:40:10,754 --> 00:40:12,895
+606
+00:43:09,337 --> 00:43:11,479
 Three men went into that building.
 
-615
-00:40:12,935 --> 00:40:16,168
+607
+00:43:11,519 --> 00:43:14,751
 Only one of them has ever
 been identified in court.
 
-616
-00:40:17,118 --> 00:40:20,270
+608
+00:43:15,701 --> 00:43:18,836
 Someone laid the spikes.
 Someone put down the boxes.
 
-617
-00:40:20,310 --> 00:40:23,095
+609
+00:43:18,876 --> 00:43:21,645
 Someone was waiting on
 the shore, with a boat.
 
-618
-00:40:23,135 --> 00:40:27,638
-Görts believed that they had probably
-caught fewer than half of the people
+610
+00:43:21,685 --> 00:43:26,774
+Görts believed that they had probably caught
+fewer than half of the people involved.
 
-619
-00:40:27,678 --> 00:40:28,191
-involved.
-
-620
-00:40:29,531 --> 00:40:32,987
+611
+00:43:28,114 --> 00:43:31,570
 And someone, somewhere, knew
 the height of a balcony.
 
-621
-00:40:33,027 --> 00:40:37,935
+612
+00:43:31,610 --> 00:43:36,518
 Investigators were convinced that
 information had come from inside, or from
 
-622
-00:40:37,975 --> 00:40:40,507
+613
+00:43:36,558 --> 00:43:39,091
 someone who had worked on the building.
 
-623
-00:40:40,547 --> 00:40:44,861
+614
+00:43:39,131 --> 00:43:43,444
 The staff were questioned. No source
 was ever publicly identified.
 
-624
-00:40:46,721 --> 00:40:51,411
+615
+00:43:45,304 --> 00:43:49,994
 There is something else, too, which is
 easy to lose in a story like this one.
 
-625
-00:40:51,451 --> 00:40:55,834
+616
+00:43:50,034 --> 00:43:54,417
 There were people in that room, who
 huddled in a corner, and listened as
 
-626
-00:40:55,874 --> 00:40:59,396
+617
+00:43:54,457 --> 00:43:57,980
 someone blew their way in. The
 court awarded them damages.
 
-627
-00:40:59,436 --> 00:41:01,608
+618
+00:43:58,020 --> 00:44:00,191
 For them, it was never an adventure.
 
-628
-00:41:04,508 --> 00:41:08,394
+619
+00:44:03,091 --> 00:44:06,977
 More than seventeen years have passed
 since that night in Västberga.
 
-629
-00:41:09,994 --> 00:41:13,372
+620
+00:44:08,577 --> 00:44:11,955
 Cash has almost disappeared
 from daily life in Sweden.
 
-630
-00:41:13,412 --> 00:41:18,308
+621
+00:44:11,995 --> 00:44:16,891
 It may be that nobody will ever have a
 reason to do something like this again.
 
-631
-00:41:19,258 --> 00:41:23,649
+622
+00:44:17,841 --> 00:44:22,232
 And somewhere, perhaps, in a foreign
 account, or a buried bag, or at the
 
-632
-00:41:23,689 --> 00:41:26,971
+623
+00:44:22,272 --> 00:44:25,554
 bottom of a lake, are the
 last traces of that morning.
 
-633
-00:41:28,571 --> 00:41:31,973
+624
+00:44:27,154 --> 00:44:30,556
 Thirty-nine million kronor.
 Two men without a name.
 
-634
-00:41:32,013 --> 00:41:35,279
+625
+00:44:30,596 --> 00:44:33,862
 And one question that no
 court has ever answered.
 
-635
-00:41:37,919 --> 00:41:40,249
+626
+00:44:36,502 --> 00:44:38,832
 Who told them how long to make the ladder?

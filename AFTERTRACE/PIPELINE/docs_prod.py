@@ -62,12 +62,26 @@ json.dump(dict(title='THE HELICOPTER HEIST',fps=24,frames=N,shots=[dict(n=s['i']
 # --- subtitles from the narration timing
 def st(t): return f'{int(t//3600):02}:{int(t//60%60):02}:{int(t%60):02},{int(t%1*1000):03}'
 cues=[]
-for b,(t0,d) in B.items():
-    W=TX[b].split(); L=[]; c=''
+def parts(b,t0,d): # the stretches of speech between the pauses inside a line, each with its own text
+    J=json.load(open(NARR+b+'.json')); P=J.get('pauses',[]); x=TX[b]
+    if not P: return [(t0,d,x)]
+    cut=[]; sp=d-sum(q for _,q in P); done=0
+    for a,q in P:
+        c=[k for k,(t,_) in enumerate(J['cues']) if k and abs(t-a-q)<.3]; w=J['cues'][c[0]][1].split()[:4] if c else None; n=x.find(' '.join(w)) if w else -1
+        if n<0: n=min((m.end() for m in re.finditer(r'[.,?!] ',x)),key=lambda m:abs(m/len(x)-(a-done)/sp))
+        cut.append(n); done+=q
+    assert cut==sorted(cut),(b,cut); E=[0]+cut+[len(x)]; T_=[0]+[a+q for a,q in P]; U=[a for a,_ in P]+[d]
+    return [(t0+T_[k],U[k]-T_[k],x[E[k]:E[k+1]].strip()) for k in range(len(T_))]
+for t0,d,txt in [q for b,(t_,d_) in B.items() for q in parts(b,t_,d_)]:
+    W=txt.split(); L=[]; c=''
     for w in W:
         if len(c)+len(w)+1>78 or (c and c[-1] in '.?!' and len(c)>28): L.append(c); c=w
         else: c=(c+' '+w).strip()
-    L.append(c); n=sum(len(x) for x in L); t=t0
+    L.append(c)
+    for k in range(len(L)-1,0,-1): # no one-word leftovers: rebalance the last two lines of a sentence
+        if len(L[k])<24 and L[k-1][-1] not in '.?!':
+            x=L[k-1]+' '+L[k]; m=min((i for i,ch in enumerate(x) if ch==' '),key=lambda i:abs(i-len(x)/2)); L[k-1:k+1]=[x] if len(x)<=84 else [x[:m],x[m+1:]]
+    n=sum(len(x) for x in L); t=t0
     for x in L:
         q=d*len(x)/n
         if len(x)>42:
