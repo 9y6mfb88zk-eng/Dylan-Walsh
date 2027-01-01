@@ -1,6 +1,6 @@
 # AFTERTRACE · The Helicopter Heist
 
-Production folder for the first AFTERTRACE film: **THE HELICOPTER HEIST: The Robbery That Left Stockholm Stunned** (1920×1080, 24 fps, 42 minutes).
+Production folder for the first AFTERTRACE film: **THE HELICOPTER HEIST: The Robbery That Left Stockholm Stunned** (1920×1080, 24 fps, 45 minutes).
 
 *Every story leaves a trail.*
 
