@@ -24,7 +24,10 @@ async function cached(key, ttlMs, fn) {
 }
 async function getJson(source, url) {
   return timed(source, { url: url.replace(/\?.*/, "") }, async () => {
-    const r = await fetch(url, { headers: { accept: "application/json", "user-agent": "SABLE-OS (personal assistant)" }, signal: AbortSignal.timeout(12000) });
+    const name = source === "coingecko" ? "CoinGecko" : "Frankfurter";
+    let r;
+    try { r = await fetch(url, { headers: { accept: "application/json", "user-agent": "SABLE-OS (personal assistant)" }, signal: AbortSignal.timeout(12000) }); }
+    catch (e) { throw bad(e.name === "TimeoutError" ? `${name} didn't respond in time.` : `Couldn't reach ${name} — check the internet connection.`, 502); }
     if (r.status === 429) throw bad(`${source === "coingecko" ? "CoinGecko" : "Frankfurter"} is rate-limiting requests — try again in a minute.`, 503);
     if (!r.ok) throw bad(`${source === "coingecko" ? "CoinGecko" : "Frankfurter"} returned HTTP ${r.status}.`, 502);
     return r.json();

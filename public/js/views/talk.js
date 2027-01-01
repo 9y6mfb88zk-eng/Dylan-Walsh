@@ -7,29 +7,28 @@ import { $, esc, icon, fmtWhen, toast, confirmDialog } from "../util.js";
 
 let convId = null, CTX = null;
 
-const msgHtml = (m) => `<div class="msg ${m.role}" data-id="${m.id}">
-  <div class="who">${m.role === "user" ? esc(m.device_name || "You") : "SABLE"} · ${esc(fmtWhen(m.created_at.replace(" ", "T") + (m.created_at.includes("Z") ? "" : "Z")))}</div>${esc(m.content)}
-  ${m.sources?.length ? `<div class="sources">${m.sources.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join("")}</div>` : ""}</div>`;
+const msgHtml = (m) => `<div class="msg ${m.role}" data-id="${m.id}"><div class="who">${m.role === "user" ? esc(m.device_name || "You") : "SABLE"} · ${esc(fmtWhen(m.created_at.replace(" ", "T") + (m.created_at.includes("Z") ? "" : "Z")))}</div><div class="txt">${esc(m.content)}</div>${m.sources?.length ? `<div class="sources">${m.sources.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join("")}</div>` : ""}</div>`;
+const STARTERS = ["What's on my plate today?", "Give me three business ideas I could start this month", "Plan a short documentary about Cyprus", "Help me turn an idea into a project"];
 
 export async function render(root, ctx) {
   CTX = ctx;
   const s = ctx.settings.voice || {};
-  root.innerHTML = `<div class="convo">
-    <div class="spread wrap">
-      <div class="conv-state"><canvas id="miniCore"></canvas><div><b id="cState" class="label" style="color:var(--cyan-3)">${STATE_LABEL[core.state]}</b><div class="faint" style="font-size:12px" id="cMode">${s.continuous === false ? "Single question mode" : `Continuous conversation · ends after ${s.timeoutSec || 8}s of silence or “End conversation”`}</div></div></div>
-      <div class="row wrap"><select class="inp" id="convSel" style="max-width:240px" aria-label="Conversation"></select><button class="btn small" id="newC">${icon("plus")}New</button><button class="btn small ghost" id="delC" title="Delete this conversation">${icon("trash")}</button></div>
-    </div>
-    <div class="messages panel flat" id="msgs"></div>
-    <div class="stack" style="gap:8px">
-      <div class="composer" style="width:100%">
-        <form class="pill-input" id="f" autocomplete="off"><input id="t" placeholder="Message SABLE…" enterkeyhint="send" aria-label="Message"><button class="icon-btn" aria-label="Send">${icon("send")}</button></form>
+  root.innerHTML = `<div class="convo aic">
+    <header class="aic-head glass-card">
+      <div class="conv-state"><canvas id="miniCore"></canvas><div><div class="aic-name">SABLE <span class="aic-dot"></span><b id="cState" class="label">${STATE_LABEL[core.state]}</b></div><div class="faint aic-mode" id="cMode">${s.continuous === false ? "Single question mode" : `Continuous conversation · ends after ${s.timeoutSec || 8}s of silence or “End conversation”`}</div></div></div>
+      <div class="aic-conv"><select class="inp" id="convSel" aria-label="Conversation"></select><button class="btn small" id="newC">${icon("plus")}New</button><button class="btn small ghost" id="delC" title="Delete this conversation" aria-label="Delete this conversation">${icon("trash")}</button></div>
+    </header>
+    <div class="messages" id="msgs" aria-live="polite"></div>
+    <div class="aic-foot">
+      <div class="composer">
+        <form class="pill-input" id="f" autocomplete="off"><input id="t" placeholder="Ask SABLE anything…" enterkeyhint="send" aria-label="Message"><button class="icon-btn" aria-label="Send">${icon("send")}</button></form>
         <button class="mic" id="mic" aria-label="Speak">${icon("mic")}</button>
       </div>
-      <div class="row wrap" style="justify-content:center;font-size:12px" class="faint">
+      <div class="aic-ctl">
         <button class="btn tiny ghost" id="stop">${icon("stop")}Stop</button>
         <button class="btn tiny ghost" id="end">End conversation</button>
         <button class="btn tiny ghost" id="repeat">Repeat that</button>
-        <span class="faint">Voice commands: “Stop listening” · “End conversation” · “Stay with me” · “Listen again” · “Stop speaking” · “Repeat that”</span>
+        <span class="faint" title="Voice commands">Say “Stop listening”, “Stay with me”, “Stop speaking” or “Repeat that”</span>
       </div>
     </div></div>`;
   const mini = mountCore($("#miniCore", root), { animation: ctx.settings.appearance?.animation });
@@ -51,7 +50,7 @@ export async function render(root, ctx) {
   const offStream = ctx.conversation.onStream((ev) => {
     const box = $("#msgs", root); if (!box) return;
     let live = box.querySelector(".msg.live");
-    if (ev.type === "start") { live?.remove(); box.querySelector(".empty")?.remove(); box.insertAdjacentHTML("beforeend", `<div class="msg user live-user"><div class="who">You · now</div>${esc(ev.text)}</div><div class="msg assistant live"><div class="who">SABLE · thinking…</div><span class="txt"></span></div>`); }
+    if (ev.type === "start") { live?.remove(); box.querySelector(".empty")?.remove(); box.insertAdjacentHTML("beforeend", `<div class="msg user live-user"><div class="who">You · now</div><div class="txt">${esc(ev.text)}</div></div><div class="msg assistant live"><div class="who">SABLE · thinking…</div><div class="txt"><span class="aic-typing"><i></i><i></i><i></i></span></div></div>`); }
     if (ev.type === "delta" && live) { live.querySelector(".txt").textContent = ev.reply; live.querySelector(".who").textContent = "SABLE · speaking"; }
     if (ev.type === "done") setTimeout(load, 300);
     box.scrollTop = box.scrollHeight;
@@ -67,7 +66,8 @@ async function load() {
   sel.innerHTML = list.map((c) => `<option value="${c.id}" ${c.id === current ? "selected" : ""}>${esc(c.title)} (${c.count})</option>`).join("");
   const msgs = await api(`/api/conversations/${current}/messages?limit=200`);
   const box = $("#msgs");
-  box.innerHTML = msgs.length ? msgs.map(msgHtml).join("") : `<p class="empty">Nothing yet. Say hello — this conversation follows you between your laptop and your phone.</p>`;
+  box.innerHTML = msgs.length ? msgs.map(msgHtml).join("") : `<div class="empty aic-empty"><p>Nothing here yet. Ask anything — this conversation follows you between your laptop and your phone.</p><div class="aic-starters">${STARTERS.map((t) => `<button type="button" class="chip ws-ex" data-start="${esc(t)}">${esc(t)}</button>`).join("")}</div></div>`;
+  box.querySelectorAll("[data-start]").forEach((b) => b.addEventListener("click", () => { voice.ensureAudio(); CTX.converse(b.dataset.start); }));
   box.scrollTop = box.scrollHeight;
 }
 

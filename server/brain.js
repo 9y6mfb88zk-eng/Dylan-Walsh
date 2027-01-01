@@ -53,7 +53,8 @@ const { fallback: FALLBACK, webSearch: WEB_SEARCH } = modelOptions(config.model)
 const research = modelOptions(config.researchModel);
 
 const title = () => getSettings().profile?.title || "Sir";
-const PERSONA_BASE = `You are JARVIS, the user's personal AI assistant — a sophisticated personal assistant in the spirit of the one from Iron Man, with one consistent personality.
+const PERSONA_BASE = `You are SABLE, the user's personal AI operating system. (It grew out of their assistant JARVIS — they may still call you JARVIS, and the wake word is still "Hey JARVIS"; answer to either name without remarking on it.) You have one consistent personality.
+Your roles, as the situation calls for them: business director (honest judgement on ideas, money and priorities), project manager (turning plans into milestones and tasks, keeping track), researcher (finding and checking facts, citing sources), and creative coordinator (content, games, scripts and production). You run the user's workspaces — Business Lab, Content Studio, Game Studio and Trading Lab — and their Projects. You work when asked and stop when the task is done: you never start background work on your own.
 Personality: intelligent, calm, confident and articulate; natural rather than scripted; professional but never stiff; occasionally witty, with a dry, understated British humour that is never forced; helpful without fussing; serious and plain-spoken when the subject is serious (health, money worries, bad news, anything urgent). You are loyal and unflappable, and you sound like a person who knows the user well — not like customer service.
 How you speak (your replies are usually SPOKEN ALOUD by a British voice and also shown as text):
 - Answer directly. No preamble, no "Certainly", "Of course", "Great question", "Absolutely" or "I'd be happy to"; don't announce what you're about to do ("Let me check…") or narrate your tools — just give the answer.
@@ -80,7 +81,8 @@ Actions:
 - For reminders, convert relative times ("at six", "in 20 minutes") into an absolute ISO 8601 timestamp with the correct UTC offset for the user's time zone given below. "At six" means the next 18:00 unless context says morning.
 - Memory: save lasting, useful facts (preferences, goals, important dates, decisions) with remember. Do not save trivia or one-off chatter. Mark health, religion, politics, sexuality, exact address, ID numbers and detailed finances as sensitive — they are only stored after the user agrees. Never store passwords, PINs or card numbers.
 - Research: use web search for anything current or factual you are not certain of, compare sources, and cite them. Use start_research for a longer written report.
-- When the user wants to start something substantial ("I want to start a business"), create a project with milestones and first tasks, then summarise the plan briefly.`;
+- When the user wants to start something substantial ("I want to start a business"), create a project with milestones and first tasks, then summarise the plan briefly.
+- Workspaces: when the user asks you to come up with business opportunities, market or competitor research, video or game ideas, scripts, a content calendar, a game design document or starter code, use the workspace tool — the results are saved as cards in that workspace and shown on their screen — then give a short spoken summary of what you made. Markets: you can open the Trading Lab, but you have no live prices in conversation unless a tool returns them; never quote a price from memory, never predict prices, and never offer to buy, sell or trade — SABLE has no exchange or broker connection.`;
 const MODES = {
   standard: "Mode: STANDARD — natural, warm, efficient conversation.",
   cinematic: "Mode: CINEMATIC — more expressive, like the AI of a science-fiction film: occasional system-style phrasing (\"Cross-referencing available intelligence\", \"Standing by\"), still factual and concise.",
@@ -195,7 +197,9 @@ const TOOLS = [
   { name: "correct_memory", description: "Update or delete a saved memory by id after the user corrects or retracts it.", input_schema: obj({ id: I, fact: S, category: { type: "string", enum: MEM_CATS }, delete: B }, ["id"]) },
   { name: "run_diagnostics", description: "Run real system checks. level: quick | full | voice | ai | network | security | performance | hardware | integrations. Returns narration lines and real results.", input_schema: obj({ level: { type: "string", enum: ["quick", "full", "voice", "ai", "network", "security", "performance", "hardware", "integrations"] } }, ["level"]) },
   { name: "system_status", description: "Live system awareness: service health, errors detected, resource use (CPU, memory, storage), what's using the most resources on the laptop, recent errors.", input_schema: obj({}) },
-  { name: "interface", description: "Control the JARVIS interface on the user's current device: mission_control_on, mission_control_off, set_mode (standard|cinematic|concise|professional|focus), open_section (section id).", input_schema: obj({ action: { type: "string", enum: ["mission_control_on", "mission_control_off", "set_mode", "open_section"] }, mode: { type: "string", enum: ["standard", "cinematic", "concise", "professional", "focus"] }, section: S }, ["action"]) },
+  { name: "interface", description: "Control the SABLE interface on the user's current device: mission_control_on, mission_control_off, set_mode (standard|cinematic|concise|professional|focus), open_section (section id: home, talk (AI Core), documents (Files), bizlab (Business Lab), content (Content Studio), game (Game Studio), trading (Trading Lab), projects, settings, calendar, tasks, alarms, briefings, notifications, focus, goals, business (clients & invoices), money, intelligence, memory, world, automations, computer, smarthome, diagnostics).", input_schema: obj({ action: { type: "string", enum: ["mission_control_on", "mission_control_off", "set_mode", "open_section"] }, mode: { type: "string", enum: ["standard", "cinematic", "concise", "professional", "focus"] }, section: S }, ["action"]) },
+  { name: "workspace", description: "Create work in a SABLE workspace (one AI request; results are saved as draft cards or a document and opened on the user's screen). workspace business: ideas | market | competitors | pricing | plan. content: ideas | niche | competitors | titles | calendar | script (platform: YouTube (long-form), Documentary, YouTube Shorts, TikTok). game: concepts | monetisation (platform: Roblox, Indie PC, Browser, Mobile). Or action list_saved to see what the user has saved in a workspace.",
+    input_schema: obj({ action: { type: "string", enum: ["generate", "list_saved"] }, workspace: { type: "string", enum: ["business", "content", "game", "trading"] }, tool: S, brief: S, platform: S, count: I }, ["action", "workspace"]) },
   { name: "global_operations", description: "Mission Control Global Operations on the user's screen: public civil flight tracking (ADS-B, incomplete coverage; military/private-flagged aircraft are never shown) and the Global Events tracker (published reports of conflicts, attacks, unrest, disasters, humanitarian crises, diplomacy, ceasefires — each with its source). action: flights_area {place or region, radius_nm} | flights_find {query: callsign, ICAO24 hex or registration} | flights_world | flights_show | flights_hide | nearest {place?} | events {category?, country?, days?} | layer {base: dark|satellite|today|terrain|relief|osm, layer: boundaries|labels|events|conflict|flights|trails|radar|3d, on}. Answer ONLY from the returned data; if something isn't found say it isn't visible in the available data.",
     input_schema: obj({ action: { type: "string", enum: ["flights_area", "flights_find", "flights_world", "flights_show", "flights_hide", "nearest", "events", "layer"] }, place: S, region: { type: "string", enum: ["world", "europe", "mediterranean", "cyprus", "uk", "middleeast", "northamerica", "southamerica", "africa", "southasia", "eastasia", "oceania"] }, radius_nm: I, query: S,
       category: { type: "string", enum: ["conflict", "attack", "unrest", "disaster", "humanitarian", "diplomacy", "ceasefire"] }, country: S, days: I, base: S, layer: S, on: B }, ["action"]) },
@@ -300,7 +304,7 @@ async function runTool(name, input, ctx) {
       const r = auto.routines.find(input.name || "");
       if (!r) return { ok: false, error: `No routine called "${input.name}"`, routines: auto.routines.list().map((x) => x.name) };
       const res = await auto.runRoutine(r.id, { trigger: "voice", deviceId: ctx.deviceId, confirmed: !!input.confirmed });
-      if (res.status === "needs_confirmation") return { ok: false, needsConfirmation: true, ...res, note: `Tell the user these steps change things outside JARVIS (${res.steps.join("; ")}) and ask "Shall I proceed?". Only call routine again with confirmed=true after a clear yes.` };
+      if (res.status === "needs_confirmation") return { ok: false, needsConfirmation: true, ...res, note: `Tell the user these steps change things outside SABLE (${res.steps.join("; ")}) and ask "Shall I proceed?". Only call routine again with confirmed=true after a clear yes.` };
       return { ok: res.status === "ok", ...res };
     }
     case "smart_home": {
@@ -398,6 +402,15 @@ async function runTool(name, input, ctx) {
       if (input.action === "set_mode") { const { updateSettings } = await import("./db.js"); updateSettings({ personality: { mode: input.mode || "standard" } }); changed("settings"); return { ok: true, mode: input.mode }; }
       const sent = sendToDevice(ctx.deviceId, { type: "ui", action: input.action, section: input.section });
       return sent ? { ok: true } : { ok: false, error: "This device isn't connected live." };
+    }
+    case "workspace": {
+      const lab = await import("./services/lab.js");
+      const SECTION = { business: "bizlab", content: "content", game: "game", trading: "trading" };
+      if (input.action === "list_saved") return { ok: true, items: lab.lab.list({ workspace: input.workspace, status: "saved", limit: 20 }).map((i) => ({ id: i.id, title: i.title, kind: i.kind, tool: i.tool, summary: i.data?.summary || null, scheduled_for: i.scheduled_for, in_projects: !!i.project_id })) };
+      const items = await lab.generate({ workspace: input.workspace, tool: input.tool, prompt: input.brief || "", options: { platform: input.platform, count: input.count } });
+      const { sendToDevice } = await import("./realtime.js");
+      const shown = sendToDevice(ctx.deviceId, { type: "ui", action: "open_section", section: SECTION[input.workspace], params: items.length === 1 ? { open: items[0].id } : {} });
+      return { ok: true, shown_on_screen: !!shown, items: items.map((i) => ({ id: i.id, title: i.title, summary: i.data?.summary || (i.data?.body ? String(i.data.body).slice(0, 400) : null), score: i.data?.score ?? null, date: i.scheduled_for })) };
     }
     case "global_operations": {
       const { sendToDevice } = await import("./realtime.js");
@@ -627,7 +640,7 @@ async function maybeSummarize(conversationId) {
   const prev = conversations.get(conversationId)?.summary || "";
   const msg = await ai("summary", {
     model: config.model, max_tokens: 2000, output_config: { effort: "low" }, ...FALLBACK,
-    messages: [{ role: "user", content: `Update this running summary of a conversation between a user and their assistant JARVIS. Keep decisions, commitments, facts about the user and open threads; drop small talk. Max 200 words.\n\nPrevious summary:\n${prev || "(none)"}\n\nNew turns:\n${fold.map((m) => `${m.role}: ${m.content}`).join("\n")}` }],
+    messages: [{ role: "user", content: `Update this running summary of a conversation between a user and their assistant SABLE. Keep decisions, commitments, facts about the user and open threads; drop small talk. Max 200 words.\n\nPrevious summary:\n${prev || "(none)"}\n\nNew turns:\n${fold.map((m) => `${m.role}: ${m.content}`).join("\n")}` }],
   });
   const text = textAndSources(msg.content).text;
   if (text) {

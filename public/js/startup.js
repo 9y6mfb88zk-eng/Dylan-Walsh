@@ -73,11 +73,12 @@ function checkWebGL() {
 // ---------------------------------------------------------------- The screen
 function buildScreen(st) {
   const el = document.createElement("section");
-  el.className = `boot2 ${st.screen === "minimal" ? "minimal" : ""} ${st.skipAnimation ? "still" : ""} ${st.fullDiagnostics ? "" : "brief"}`;
+  el.className = `boot2 sable ${st.screen === "minimal" ? "minimal" : ""} ${st.skipAnimation ? "still" : ""} ${st.fullDiagnostics ? "" : "brief"}`;
   el.setAttribute("aria-label", "SABLE start-up");
-  el.innerHTML = `<canvas class="b2-fx" aria-hidden="true"></canvas><div class="b2-scan" aria-hidden="true"></div><div class="b2-pulse" aria-hidden="true"></div>
+  el.innerHTML = `<div class="b2-env" aria-hidden="true"></div><canvas class="b2-fx" aria-hidden="true"></canvas><div class="b2-pulse" aria-hidden="true"></div>
     <div class="b2-inner">
-      <header class="b2-brand"><div class="b2-title">SABLE</div><div class="b2-sub" id="b2Sub">INITIALISING</div></header>
+      <div class="b2-orb" aria-hidden="true"><i></i></div>
+      <header class="b2-brand"><div class="b2-title">SABLE<small>OS</small></div><div class="b2-sub" id="b2Sub">INITIALISING</div></header>
       <div class="b2-progress" role="progressbar" aria-label="Start-up progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
       <div class="b2-log" id="b2Log" aria-live="polite"></div>
       <div class="b2-final" id="b2Final" hidden></div>
@@ -86,23 +87,34 @@ function buildScreen(st) {
   document.body.append(el);
   return el;
 }
+// Flowing light trails that converge on the core — canvas 2D, 30 fps, and they stop on their own after a few seconds.
 function particles(canvas, still) {
   if (still) return () => {};
-  const g = canvas.getContext("2d"); let w = 0, h = 0, raf = 0, last = 0, stopped = false;
+  const g = canvas.getContext("2d"); let w = 0, h = 0, raf = 0, last = 0, stopped = false, cx = 0, cy = 0;
   const dpr = Math.min(devicePixelRatio || 1, 2);
-  const P = Array.from({ length: 48 }, () => ({ x: Math.random(), y: Math.random(), v: 0.004 + Math.random() * 0.012, r: 0.6 + Math.random() * 1.6, a: 0.15 + Math.random() * 0.5 }));
-  const size = () => { w = canvas.clientWidth; h = canvas.clientHeight; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  const orb = canvas.parentElement.querySelector(".b2-orb");
+  const T = Array.from({ length: 14 }, (_, i) => ({ side: i % 2 ? 1 : -1, y0: Math.random() * 1.3 - 0.15, bend: (Math.random() - 0.5) * 0.9, speed: 0.6 + Math.random() * 0.9, width: 0.6 + Math.random() * 1.6, hue: Math.random() < 0.3 ? "255,255,255" : "120,190,255", phase: Math.random() }));
+  const size = () => { w = canvas.clientWidth; h = canvas.clientHeight; canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const r = orb?.getBoundingClientRect(); cx = r?.width ? r.left + r.width / 2 : w / 2; cy = r?.width ? r.top + r.height / 2 : h * 0.3; };
   size(); addEventListener("resize", size);
+  const t0 = performance.now(), LIFE = 6500;
   const frame = (t) => {
     if (stopped) return; raf = requestAnimationFrame(frame);
-    if (t - last < 33) return;                       // 30 fps is plenty for drifting particles
-    const dt = Math.min(0.1, (t - last) / 1000); last = t;
+    if (t - last < 33) return; last = t;
+    const age = t - t0, fade = Math.min(1, age / 700) * Math.max(0, 1 - Math.max(0, age - LIFE + 1500) / 1500);
     g.clearRect(0, 0, w, h);
-    for (const p of P) {
-      p.y -= p.v * dt * 4; if (p.y < -0.02) { p.y = 1.02; p.x = Math.random(); }
-      g.globalAlpha = p.a * (0.6 + 0.4 * Math.sin(t / 900 + p.x * 9)); g.fillStyle = p.r > 1.6 ? "#e9d5ff" : "#a855f7";
-      g.beginPath(); g.arc(p.x * w, p.y * h, p.r, 0, 6.283); g.fill();
+    if (age > LIFE) { stopped = true; cancelAnimationFrame(raf); return; }
+    g.globalCompositeOperation = "lighter"; g.lineCap = "round";
+    for (const s of T) {
+      const x0 = s.side < 0 ? -40 : w + 40, y0 = s.y0 * h;
+      const mx = (x0 + cx) / 2, my = (y0 + cy) / 2 + s.bend * h * 0.5;
+      const grad = g.createLinearGradient(x0, y0, cx, cy);
+      grad.addColorStop(0, `rgba(${s.hue},0)`); grad.addColorStop(0.75, `rgba(${s.hue},${0.5 * fade})`); grad.addColorStop(1, `rgba(${s.hue},0)`);
+      g.strokeStyle = grad; g.lineWidth = s.width;
+      g.setLineDash([140 + s.width * 60, 420]); g.lineDashOffset = -((age / 1000) * 260 * s.speed + s.phase * 560);
+      g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(mx, my, cx, cy); g.stroke();
     }
+    g.setLineDash([]); g.globalCompositeOperation = "source-over";
   };
   raf = requestAnimationFrame(frame);
   return () => { stopped = true; cancelAnimationFrame(raf); removeEventListener("resize", size); };
@@ -286,7 +298,7 @@ export async function runStartup(ctx, hooks) {
       return { status: mic.status === "operational" || mic.status === "permission_required" ? "operational" : "degraded", detail: mic.status === "permission_required" ? "tap the core to talk · the browser will ask for the microphone" : mic.detail };
     }],
     ["neural", "Initialise neural energy core", async () => { const c = lines.get("core"); return { status: c.status, detail: c.detail }; }],
-    ["cc", "Prepare the Command Centre", async () => { await timeout(hooks.view, 20000, "The Command Centre"); const n = document.querySelectorAll("#view .panel").length; return { status: n ? "operational" : "degraded", detail: `${n} panels loaded with live data` }; }],
+    ["cc", "Prepare the Home dashboard", async () => { await timeout(hooks.view, 20000, "The Home dashboard"); const n = document.querySelectorAll("#view .panel").length; return { status: n ? "operational" : "degraded", detail: `${n} panels loaded with live data` }; }],
   ];
   const initRows = init.map(([k, label]) => line(`init-${k}`, label, { group: "init" }));
   await Promise.all(init.map(async ([, , fn], i) => { const t = performance.now(); let r; try { r = await fn(); } catch (e) { r = { status: e.status === 0 ? "offline" : "failed", detail: e.message }; } settle(initRows[i], { ...r, ms: Math.round(performance.now() - t) }); }));
