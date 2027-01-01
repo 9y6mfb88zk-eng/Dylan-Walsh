@@ -20,7 +20,10 @@ WHAT THIS FILM INVESTIGATES
 42:01 The final questions
 
 ABOUT THE RECONSTRUCTIONS
-Every scene is an original miniature world made for this film. Reconstructions, cutaways and documents are illustrative and labelled on screen. Figures have no faces and are not likenesses of anyone. The depot interior is not the real floor plan. No real recording, police audio or court document is reproduced. The narration is a synthetic voice.
+Every scene is an original miniature world made for this film. Reconstructions, cutaways and documents are illustrative and labelled on screen. Figures have no faces and are not likenesses of anyone. The depot interior is not the real floor plan. No real recording, police audio or court document is reproduced.
+
+HOW IT WAS MADE
+No AI image or video generators were used. Every scene was built as a 3D model and rendered with 3D software. The narration is a synthetic voice.
 
 Seven people were convicted in 2010 and three were acquitted. The acquitted men are not named here. Alexander Eriksson, convicted of flying the helicopter, has always maintained his innocence.
 
