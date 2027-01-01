@@ -94,6 +94,25 @@ export function startMock() {
     }
     if (/itinerary/.test(fmtSchema) && /estimatedCosts/.test(fmtSchema)) return text(JSON.stringify({ title: "Iceland — 5 days", itinerary: [1, 2, 3, 4, 5].map((d) => ({ day: d, title: `Day ${d}`, items: ["Explore"] })), places: [{ name: "Larnaca", why: "Test place" }], estimatedCosts: [{ item: "Car hire", amount: 400, currency: "ISK" }], equipment: ["Waterproof jacket"], notes: ["Test note"] }));
     if (/"summary"/.test(fmtSchema) && /situation report/i.test(body.messages[0].content)) return text(JSON.stringify({ summary: "Reported events and space weather were compiled from the listed sources." }));
+    // SABLE workspaces (Business Lab, Content Studio, Game Studio, Trading Lab)
+    const firstText = typeof body.messages[0]?.content === "string" ? body.messages[0].content : "";
+    if (/"cards"/.test(fmtSchema)) {
+      const n = Math.min(8, Number((firstText.match(/Produce (\d+) cards/) || [])[1]) || 3);
+      const tone = (firstText.match(/Default tone "(\w+)"/) || [])[1] || "blue";
+      const dated = /YYYY-MM-DD/.test(firstText);
+      return text(JSON.stringify({ cards: Array.from({ length: n }, (_, i) => ({ title: `${["Villa cleaning scheduler", "Ship crew visa assistant", "Greek menu translator", "Harbour tour booking", "Solar panel cleaner", "Exam revision planner", "Wedding photo sorter", "Boat hire marketplace"][i]}`,
+        summary: "A clear problem with customers who pay. Built lean with light code and AI.", tag: ["Service", "SaaS", "Marketplace"][i % 3], tone: i === n - 1 && n > 2 ? "red" : tone, score: 80 - i * 7,
+        facts: [{ label: "Customer", value: "Holiday-let owners" }, { label: "Startup cost", value: "£300 (estimate)" }, { label: "Revenue model", value: "Monthly subscription" }],
+        sections: [{ heading: "Why now", body: "Short-let regulation is tightening." }, { heading: "First three steps", body: "Interview owners. Build a form. Charge the first five." }],
+        date: dated ? new Date(Date.now() + (i + 2) * 3 * 86400_000).toISOString().slice(0, 10) : null, next: "Call five owners this week." })) }));
+    }
+    if (/"language"/.test(fmtSchema) && /"body"/.test(fmtSchema)) {
+      const code = /Starter code/.test(firstText);
+      return text(JSON.stringify({ title: code ? "Starter code — core loop" : "Working document", body: code ? "-- ServerScriptService/Main.server.lua\nlocal Players = game:GetService(\"Players\")\nprint(\"ready\")" : "# Plan\n\n## Summary\nA practical document.\n\n- First point\n- Second point", language: code ? "Luau" : null }));
+    }
+    if (/"recommendation"/.test(fmtSchema)) return text(JSON.stringify({ summary: "Two workable options with different risk.", criteria: [{ name: "Demand", values: ["High", "Medium"], best: 0 }, { name: "Startup cost", values: ["£300", "£1,200"], best: 0 }], recommendation: "Start with the first: cheaper to test and the demand is clearer." }));
+    if (/"milestones"/.test(fmtSchema) && /"goal"/.test(fmtSchema)) return text(JSON.stringify({ title: "Villa cleaning scheduler", goal: "Sign five paying owners in eight weeks.", milestones: [{ title: "Validate", tasks: [{ title: "Interview five owners", priority: 1 }, { title: "Price test", priority: 2 }] }, { title: "Build", tasks: [{ title: "Booking form", priority: 2 }] }] }));
+    if (/"headline"/.test(fmtSchema) && /"watch"/.test(fmtSchema)) return text(JSON.stringify({ headline: "Bitcoin is holding above its 50-day average with neutral momentum.", summary: "Price sits above the 50-day average. RSI is mid-range. Volatility is moderate.", signals: [{ label: "Trend", tone: "green", detail: "Above the 50-day average" }, { label: "Momentum", tone: "blue", detail: "RSI neutral" }], risks: ["A break below support"], watch: ["Support near the recent swing low"] }));
     if (body.output_config?.format) {
       ideaN++;
       return text(JSON.stringify({ title: `Idea ${ideaN}: ${["Villa cleaning scheduler", "Ship crew visa assistant", "Greek menu translator"][ideaN % 3]}`,
@@ -171,6 +190,24 @@ export function startMock() {
     if (p.startsWith("/v1/models/") && state.anthropicDown) return json(500, { type: "error", error: { type: "api_error", message: "Internal server error" } });
     if (p.startsWith("/v1/models/")) return json(200, { type: "model", id: decodeURIComponent(p.slice(11)), display_name: "Mock model", created_at: "2026-01-01T00:00:00Z" });
 
+    // CoinGecko and Frankfurter (ECB) stand-ins: deterministic daily prices
+    if (p === "/coingecko/simple/price") {
+      log.coingecko = (log.coingecko || 0) + 1;
+      const ids = (url.searchParams.get("ids") || "").split(",");
+      const base = { bitcoin: 52000, ethereum: 2600, solana: 120 };
+      return json(200, Object.fromEntries(ids.filter((i) => base[i]).map((i) => [i, { gbp: base[i], usd: base[i] * 1.27, gbp_24h_change: 1.84, gbp_market_cap: base[i] * 19e6, last_updated_at: Math.floor(Date.now() / 1000) - 30 }])));
+    }
+    if (p.startsWith("/coingecko/coins/") && p.endsWith("/market_chart")) {
+      const days = Number(url.searchParams.get("days") || 90), now = Date.now();
+      return json(200, { prices: Array.from({ length: days + 1 }, (_, i) => [now - (days - i) * 86400_000, 45000 + i * 40 + Math.sin(i / 6) * 1800]) });
+    }
+    if (p === "/coingecko/search") return json(200, { coins: [{ id: "bitcoin", symbol: "btc", name: "Bitcoin", market_cap_rank: 1 }, { id: "bitcoin-cash", symbol: "bch", name: "Bitcoin Cash", market_cap_rank: 20 }] });
+    if (p.startsWith("/frankfurter/")) {
+      const [from, to] = [url.searchParams.get("from"), url.searchParams.get("to")];
+      const start = new Date(p.split("/")[2].replace("..", "")), rates = {};
+      for (let d = new Date(start), i = 0; d <= new Date(); d = new Date(d.getTime() + 86400_000), i++) if (d.getUTCDay() % 6) rates[d.toISOString().slice(0, 10)] = { [to]: 1.25 + Math.sin(i / 9) * 0.02 };
+      return json(200, { amount: 1, base: from, rates });
+    }
     if (p === "/v1/forecast") {
       log.meteo++;
       const hours = Array.from({ length: 168 }, (_, i) => new Date(Date.now() + i * 3600_000).toISOString().slice(0, 13) + ":00");
@@ -364,6 +401,7 @@ export function startMock() {
         ELEVENLABS_API_KEY: "test-eleven", ELEVENLABS_BASE_URL: url,
         OPENAI_API_KEY: "test-openai", OPENAI_BASE_URL: url,
         OPEN_METEO_URL: `${url}/v1/forecast`, GEOCODE_URL: `${url}/v1/search`,
+        COINGECKO_BASE: `${url}/coingecko`, FRANKFURTER_BASE: `${url}/frankfurter`,
         MONZO_CLIENT_ID: "monzo-client", MONZO_CLIENT_SECRET: "monzo-secret", MONZO_AUTH_URL: `${url}/monzo-auth`, MONZO_API_URL: `${url}/monzo`,
         GOOGLE_CLIENT_ID: "g-client", GOOGLE_CLIENT_SECRET: "g-secret", GOOGLE_AUTH_URL: `${url}/google-auth`, GOOGLE_TOKEN_URL: `${url}/google/token`, GOOGLE_API_URL: `${url}/google`,
         NODE_EXTRA_CA_CERTS: tls.certPath,

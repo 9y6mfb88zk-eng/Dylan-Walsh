@@ -54,7 +54,7 @@ export const config = {
 
   // Scheduler
   ideasEveryMinutes: Number(env.IDEAS_EVERY_MINUTES || 30),
-  ideasEnabled: bool(env.IDEAS_ENABLED, true),
+  ideasEnabled: bool(env.IDEAS_ENABLED, false),   // SABLE is on demand: no background AI requests unless you turn this on
   briefingTime: env.BRIEFING_TIME || "07:00",
   reminderPollSeconds: Number(env.REMINDER_POLL_SECONDS || 20),
   financeSyncMinutes: Number(env.FINANCE_SYNC_MINUTES || 15),
