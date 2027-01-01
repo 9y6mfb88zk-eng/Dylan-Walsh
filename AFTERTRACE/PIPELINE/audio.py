@@ -186,7 +186,7 @@ def tsfx(k,n):
     for s in film.SH:
         a,b=s['f0']/24,s['f1']/24
         for tk in (s['o'].get('s') or '').split():
-            nme,_,o=tk.partition('@'); o=float(o) if o else 0.
+            nme,_,o=tk.partition('@'); o=(W(o)-a if o[0].isalpha() else float(o)) if o else 0.
             if nme in SING: seg.append((nme,a+o,0)); continue
             if nme in('low','tension','map'): continue
             if nme=='rotorin': seg.append((nme,a,b)); continue

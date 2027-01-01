@@ -77,6 +77,7 @@
 [c210] Lindgren goes to look. Across the open shaft, he sees a man dressed entirely in black, climbing. For a second, he wonders why nobody told him there would be anyone else in the building.
 [c211] Then he notices the broken glass. He runs back through the security doors, shouting that it is real, that they are here. And he hits the alarm.
 [c212] The staff do what they have been trained to do. They send what money they can down in the lift. They lock the rest inside metal cages. Then they gather in a corner, behind the steel door, and wait for the police.
+[c212b] The steel door in front of them had been built to hold for fifteen minutes. All they could do now was listen.
 [c213] Outside, the robbers are working their way in. They blow out a bulletproof window with a charge made to fit its frame. Then they turn to the steel door.
 [c214] The first charge damages it. The second sends fragments of metal across the counting room.
 [c215] Nobody inside has been hurt. But Lindgren has heard enough. The rules say stay. He tells everyone they are leaving. He takes them out by the main exit, and down the stairs towards the vault.

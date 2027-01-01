@@ -10,8 +10,12 @@ FPS=24
 NARR='/root/at/narr/'; OUT='/root/at/shots/'
 SCR='/root/at/pl/../SCRIPT/script.txt'
 # ---------------- timeline
-LEAD=2.6
+LEAD=13.85  # wordless opening at the steel door before the first line
 GAP=dict(a105=1.2,a106=2.2,a109=1.0,a111=1.0,a113=1.4,a114=2.2,b106=1.0,b109=1.2,b114=2.0,b205=1.0,b213=2.0,b302=1.0,b305=1.8,b306=2.4,b308=1.0,b309=2.4,c103=1.5,c105=1.4,c107=1.0,c112=1.4,c113=2.2,c205=1.4,c209=1.6,c211=1.6,c214=1.4,c216=2.6,c304=1.2,c307=1.6,c308=1.0,c310=2.2,c404=1.8,c408=1.4,c410=1.6,c413=2.8,d101=1.0,d107=1.6,d109=1.4,d111=1.6,d113=1.0,d115=1.2,d116=2.4,e105=2.0,e204=1.0,e207=1.8,e208=1.4,e209=1.6,e216=2.0,e217=2.2,e304=1.2,e307=1.4,e308=2.0,e403=1.6,e405=1.0,e408=1.0,e410=2.4,f101=1.0,f104=1.2,f106=1.6,f107=1.4,f111=1.4,f114=2.2,f205=1.4,f206=1.0,f207=1.2,f212=2.0,f303=1.0,f308=1.6,f310=2.4,g101=1.0,g105=1.4,g108=2.0,g201=.9,g203=1.0,g206=1.8,g301=1.0,g302=1.0,g305=2.4,h101=1.0,h105=1.8,h201=1.0,h203=1.0,h204=1.4,h205=2.2,h301=1.2,h303=1.2,h304=2.0,h305=3.0)
+# wordless suspense: seconds of silence after a line (replaces GAP*1.3)
+HOLD=dict(a105=6.4,a106=3.6,a108=3.6,a109=3.6,a110=4.0,b305=8.0,b306=3.6,b309=6.2,c105=4.2,c107=4.6,c112=3.0,c113=7.0,c203=4.4,c204=3.4,c205=2.4,c207=4.2,c208=2.6,c210=3.8,c211=3.6,c212=1.0,c212b=6.6,c213=4.2,c214=2.6,c215=1.2,c216=7.4,
+ c302=3.6,c304=2.6,c305=5.0,c306=4.4,c307=2.6,c403=1.6,c404=4.4,c406=1.2,c407=1.4,c408=4.0,c409=4.2,c410=2.8,c411=2.6,c412=1.6,d105=2.6,d116=3.6,e207=2.8,e216=3.6,e305=3.2,e307=2.4,e308=2.,e403=2.0,e405=1.6,f105=2.6,f106=1.8,f110=1.6,f111=2.6,f301=3.2,f308=2.0)
+NEWBEATS=('c212b',)
 def timeline():
     """returns beats{id:(start,dur)}, cards{key:(start,dur)}, total"""
     t=LEAD; B={};C={}; act=0; first=True
@@ -24,15 +28,20 @@ def timeline():
                 if act>2: C['CH%d'%act]=(t,7.); t+=7.6
                 elif act==2: C['CH2']=(t,7.); t+=7.6
         elif l.startswith('['):
-            i=l[1:l.index(']')]; d=json.load(open(NARR+i+'.json'))['dur']; B[i]=(t,d); t+=d+GAP.get(i,.70)*1.3
-    C['OUTRO']=(t,27.); t+=27.
+            i=l[1:l.index(']')]; j=json.load(open(NARR+i+'.json')); d=j['dur']; B[i]=(t,d); g0=GAP.get(i,.70)*1.3; g=HOLD.get(i,g0)
+            base=0. if i in NEWBEATS else d-sum(x[1] for x in j.get('pauses',[]))+g0; g+=(round((d+g-base)*FPS)/FPS+base)-(d+g)   # added time in whole frames: untouched shots keep their exact length
+            t+=d+g
+    C['OUTRO']=(t,27.); t+=27.; C['PRE']=(0.,LEAD)
     return B,C,t
 B,C,TOTAL=timeline()
 CUES={i:[c[0] for c in json.load(open(NARR+i+'.json'))['cues']] for i in B}
+PAUSES={i:json.load(open(NARR+i+'.json')).get('pauses',[]) for i in B}
 def when(k):
-    """'a104' | 'a104@2' (cue) | 'a104+3.2' | 'TITLE' | 'CH3' -> absolute seconds"""
+    """'a104' | 'a104@2' (cue) | 'a104+3.2' | 'a104>1' (1 s after the line ends) | 'c204~0+1' (1 s into its first inner pause) | 'TITLE' | 'CH3' -> absolute seconds"""
     off=0.; 
+    if '>' in k: k,o=k.split('>'); return B[k][0]+B[k][1]+float(o or 0)
     if '+' in k: k,o=k.split('+'); off=float(o)
+    if '~' in k: k,n=k.split('~'); return B[k][0]+PAUSES[k][int(n)][0]+off
     if '@' in k: k,c=k.split('@'); off+=CUES[k][int(c)]
     return (B[k][0] if k in B else C[k][0])+off-(.18 if k in B and off==0 else 0)
 SH=[]
@@ -219,7 +228,7 @@ def render(R,s):
     p.stdin.close(); assert p.wait()==0; os.replace(fn+'.tmp.mp4',fn); return n
 def load():
     import importlib
-    if not SH: importlib.import_module('shots'); finalize()
+    if not SH: importlib.import_module('shots'); importlib.import_module('tension'); finalize()
 if __name__=='__main__':
     sys.modules['film']=sys.modules['__main__']; load(); c=sys.argv[1]
     if c=='plan': print('total',TOTAL/60,'shots',len(SH)); 

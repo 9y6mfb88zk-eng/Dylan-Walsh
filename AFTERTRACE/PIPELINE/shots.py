@@ -59,7 +59,7 @@ def cutstaff(f):
     for i,(x,y) in enumerate(((7.4,-5.9),(9.4,-5.9),(11.4,-5.9),(13.4,-5.9),(7.4,-2.3),(9.4,-2.3),(11.4,-2.3),(7.4,1.3),(11.4,1.3),(13.4,1.3),(9.4,1.3))): f.who(('staff1','staff2','staff3','staff4')[i%4],typing(f.t,i,h=.5,tz=.84),(x,y,10.2),180,shadow=0)
 def lift(f,u): z=-3.4+13.6*V.io(u); f.grp('lift',1,(0,0,z)); f.light((3.65,3.2,z+1.2),WARM,3,.5); return z
 # =============================== ACT 1
-cut('a101','city','-70,-104,52;4,4,3;32|-58,-86,36;0,0,5;33',loc=('STOCKHOLM','23 SEPTEMBER 2009 · 05:15'),fi=1.6,s='wind city')
+cut('PRE+11.6','city','-70,-104,52;4,4,3;32|-58,-86,36;0,0,5;33',loc=('STOCKHOLM','23 SEPTEMBER 2009 · 05:15 · TWENTY-THREE MINUTES EARLIER'),fi=1.6,s='wind city')
 @sh('a102','city','-34,-30,9;-6,-4,7;36|-20,-34,7;4,-2,8;36',s='city')
 def _(f): f.car('van',(-60+f.t*4,10.5,1.7),75,head=1)
 @sh('a103','depot','-58,-60,40;0,-5,5;27|-44,-52,27;0,-5,6;27',loc=('VÄSTBERGA','INDUSTRIAL DISTRICT · SOUTH OF THE CENTRE'),s='city hum')
@@ -297,7 +297,7 @@ def _(f): d=V.io(f.t/3.); f.heli((RHP[0],RHP[1],RHP[2]+6*(1-d)),84,3*(1-d),3*n1(
 def _(f):
     roofheli(f); r=5.05; C_=[(RHP[0]+r*math.cos(a),RHP[1]+.15*0+r*math.sin(a),16.5) for a in np.linspace(0,2*math.pi,49)]; f.rib.append(dict(p=C_,w=.05,c=(1.8,.8,.28),m=3.))
     f.draw(lambda o:(V.call(o,f.t,f.P((-7,0,17.5)),'GLASS PYRAMID','',-150,-60,.6,f.T),V.call(o,f.t,f.P((2.1,-5.6,16.4)),'CONCRETE WALL','',130,-60,f.at('c206@1')-.2,f.T),V.call(o,f.t,f.P((-8,-8.7,13.7)),'ROOF EDGE','',-130,70,1.8,f.T)))
-@sh('c207','depot','-12.6,-8.2,14.9;-8.6,-3.4,14.7;40|-12.2,-7,14.8;-8.8,-3,14.8;36',s='rotor glasshit',rec=1,dof=12)
+@sh('c207','depot','-12.6,-8.2,14.9;-8.6,-3.4,14.7;40|-12.2,-7,14.8;-8.8,-3,14.8;36',s='rotor strike@c207@1+.24 strike@c207@1+1.29',rec=1,dof=12)
 def _(f):
     roofheli(f); t=f.t-f.at('c207@1'); ph=(max(0,t)*.95)%1; k=math.sin(math.pi*min(1,ph*2.2)) if t>0 else 0; f.who('robber1',stand(f.t,1,hR=(-.05,-.40-.18*k,1.75-.75*k),hl=(.05,-.40-.12*k,1.65-.75*k),lean=4+16*k,twist=12*k),(-10.4,-4.5,13.62),160,prop=('hammer','r',(0,0,-.04),0,20+80*k)); f.who('robber2',stand(f.t,3,hR=(-.24,-.18,1.1)),(-12.3,-3.2,13.62),120,prop=('ladder','r',(.0,.0,-1.05),0,0))
     if t>4.6:
@@ -314,8 +314,8 @@ def _(f):
     f.draw(lambda o:V.call(o,f.t,f.P(a+(b-a)*k*.6),'THE HEIGHT','WHO KNEW IT?',160,-60,1.8,f.T))
 @sh('c210','depotcut','1,-13,8.7;-4,-1,8.2;38|-.4,-11.4,8.6;-6,-1,8.4;36',s='rotormuf',rec=1)
 def _(f): opened(f); ladders(f); f.who('robber1',climb(f.t,.8),onladder(max(6.82,9.8-.42*f.t)),180,shadow=0); f.path('security',((3.2,-4.2,6.8),(-2.4,-3.9,6.8)),0,1.4)
-@sh('c211','depotcut','6,-18,10;-1,-2,8;38|9,-17,11;2,-2,8.4;38',s='foot rotormuf alarm',rec=1)
-def _(f): opened(f); f.path('security',((-2.6,-3.9,6.8),(4,-4.4,6.8),(4.2,-6.6,6.8)),.5,3.4,run=1); q=.5+.5*math.sin(f.t*9); f.light((0,-3,9.6),RED,16*q*V.io((f.t-5.6)/.3),.5) if f.t>5.4 else None; f.who('robber1',climb(f.t,.8),onladder(6.9),180,shadow=0); ladders(f)
+@sh('c211','depotcut','6,-18,10;-1,-2,8;38|9,-17,11;2,-2,8.4;38',s='foot rotormuf',rec=1)
+def _(f): opened(f); f.path('security',((-2.6,-3.9,6.8),(4,-4.4,6.8),(4.2,-6.6,6.8)),f.at('c211@1')-.3,3.4,run=1); f.who('robber1',climb(f.t,.8),onladder(6.9),180,shadow=0); ladders(f)
 @sh('c212','counting','-2,-5.4,2.4;4.2,.6,.9;40|.6,-5,2;4.8,.8,1.;38',s='alarm foot',rec=1)
 def _(f):
     q=.5+.5*math.sin(f.t*8); f.light((-6.1,-.6,2.7),RED,14*q,.4); f.x['tint']=(1.0,.80,.78)
@@ -324,18 +324,16 @@ def _(f):
 def _(f):
     q=.5+.5*math.sin(f.t*8); f.light((-6.1,-.6,2.7),RED,20*q,.4); f.x['tint']=(.9,.70,.68)
     for i,(n,x,y,a) in enumerate((('staff1',4.5,2.0,-30),('staff2',5.2,2.25,-20),('staff4',5.9,1.6,-60),('staff3',5.0,1.55,-40),('staff1',5.7,2.4,-30),('security',4.2,1.3,-50))): f.who(n,crouch(f.t,i) if i%3 else dict(crouch(f.t,i),hl=(.12,-.22,1.0),hR=(-.12,-.2,1.02),hp=20),(x,y,0),a)
-@sh('c213','counting','-1.4,-4,1.6;-6.4,-2.8,1.5;36|-1.8,-3.9,1.6;-6.4,-2.8,1.5;34',s='alarm boom@4.1',rec=1)
+@sh('c213','counting','-1.4,-4,1.6;-6.4,-2.8,1.5;36|-1.8,-3.9,1.6;-6.4,-2.8,1.5;34',s='alarm boom@c213@1+1.6',rec=1)
 def _(f): 
     q=.5+.5*math.sin(f.t*8); f.light((-6.1,-.6,2.7),RED,14*q,.4); b=f.blast((-6.1,-2.9,1.6),f.at('c213@1')+1.6,.9); f.x['shake']=6*b; f.x['tint']=(.95,.76,.74)
-@sh('c214','counting','-1.6,-2.6,1.45;-6.3,-.6,1.2;36|-1.9,-2.4,1.4;-6.3,-.6,1.2;34',s='boom@.9 boom@3.4 alarm',rec=1)
+@sh('c214','counting','-1.6,-2.6,1.45;-6.3,-.6,1.2;36|-1.9,-2.4,1.4;-6.3,-.6,1.2;34',s='boom@.9 alarm',rec=1)
 def _(f):
     q=.5+.5*math.sin(f.t*8); f.light((-6.1,-.6,2.7),RED,12*q,.4); a=f.blast((-6.05,-.6,1.1),.9,.6); b=f.blast((-6.0,-.6,1.2),3.4,1.15); f.x['shake']=6*(a+b); f.x['tint']=(.95,.76,.74); f.grp('door',1,(.05*(f.t>.9)+.10*(f.t>3.4),0,0),('z',-3*(f.t>.9)-6*(f.t>3.4)),(-6.3,.05,0))
-@sh('c215','depotcut','20,-22,13;11,0,10.8;36|17,-24,8;11,-2,8;38',s='foot alarm rotormuf',rec=1)
+@sh('c215@3','depotcut','20,-22,13;11,0,10.8;36|17,-24,8;11,-2,8;38',s='foot alarm rotormuf',rec=1)
 def _(f):
     opened(f)
-    for i in range(8): f.path(('staff1','staff2','staff3','staff4')[i%4] if i else 'security',((8+i*.7,3.4,10.2),(6.4,-3.4-.1*i,10.2),(6.2,-7.4,10.2),(4.4,-7.4,8.4),(3.2,-7.2,6.8)),f.at('c215@2')-.6+i*.55,2.3,s=i*.27,run=1)
-@sh('c216','counting','1.6,-3.4,1.8;-6.0,-.5,1.1;40|1.0,-3.0,1.6;-6.0,-.5,1.1;37',s='rumble boom@5.6',rec=1,fo=.4)
-def _(f): b=f.blast((-6.0,-.6,1.1),5.6,1.4); f.x['shake']=8*b; k=V.io((f.t-5.65)/.45); f.grp('door',1,(.0,0,0),('y',88*k),(-6.3,0,.05)); f.draw(lambda o:(V.clock(o,f.t,5+37.4/60,5+38.1/60,f.T,lab='COUNTING ROOM',sec=True),V.nightbar(o,f.t,5.635,f.T)))
+    for i in range(8): f.path(('staff1','staff2','staff3','staff4')[i%4] if i else 'security',((8+i*.7,3.4,10.2),(6.4,-3.4-.1*i,10.2),(6.2,-7.4,10.2),(4.4,-7.4,8.4),(3.2,-7.2,6.8)),-.2+i*.55,2.3,s=i*.27,run=1)
 @sh('c301','depot','-34,-20,2.2;-12,-15,1.6;38|-30,-20,2;-10,-15,1.8;36',s='rotorfar city',rec=1)
 def _(f): x=-34+16*V.io(f.t/3.2); f.car('police',(x,-14.2,0),90,blue=1); f.draw(lambda o:V.clock(o,f.t,5.40,5.42,f.T,lab='THE STREET'))
 @sh('c302','depot','-18.6,-20.8,1.4;-7,-11,6.;54|-17.4,-20.8,1.4;-6.6,-11,7;52',s='rotormuf boomfar@3.2 city',rec=1)
@@ -354,7 +352,7 @@ def _(f): f.box((-4.0,4.7,.0),10); f.path('pilotpol',((-3.2,-3.4,.03),(-5.4,.6,.
 @sh('c306','myttinge','-6.4,2.4,.55;-4.0,4.7,.32;34|-6.0,2.8,.5;-4.0,4.7,.30;30',s='beep low',dof=16)
 def _(f): f.box((-4.0,4.7,.0),18)
 @sh('c306@1','myttinge','-16,-8,4;-3,3,1.2;36|-13,-9,3.4;-2,3,1.2;36',s='beep forest',rec=1)
-def _(f): f.box((-4.0,4.7,.0),18,sc=1.2); f.box((14.6,2.9,.03),-10,sc=1.2); f.who('pilotpol',stand(f.t,1,lean=-3,hl=(.32,-.22,1.0),hR=(-.32,-.22,1.0),hy=50*V.io((f.t-3)/.8)),(-5.7,2.0,.03),160); f.draw(lambda o:V.call(o,f.t,f.P((-10.6,2.2,2.2)),'AVIATION FUEL','THOUSANDS OF LITRES',-130,-90,f.at('c306@2')-f.at('c306@1')+.9 if 0 else 3.6,f.T))
+def _(f): f.box((-4.0,4.7,.0),18,sc=1.2); f.box((14.6,2.9,.03),-10,sc=1.2); f.who('pilotpol',stand(f.t,1,lean=-3,hl=(.32,-.22,1.0),hR=(-.32,-.22,1.0),hy=50*V.io((f.t-3)/.8)),(-5.7,2.0,.03),160); f.draw(lambda o:V.call(o,f.t,f.P((-10.6,2.2,2.2)),'AVIATION FUEL','THOUSANDS OF LITRES',-130,-90,f.at('c306@2')+.9,f.T))
 @sh('c307','myttinge','-26,-20,2.4;-14,-10,1.;36|-28,-20,2.6;-20,-12,1.;36',s='engine forest',rec=1)
 def _(f): k=V.io((f.t-.2)/4.2); f.car('car_red',(-12-15*k,-12.2,0),-90)
 @sh('c308','lab','1.9,-1.6,1.55;1.36,.1,1.0;30|1.0,-1.5,1.5;1.36,.1,1.0;28',s='room tick',dof=17)
