@@ -30,8 +30,9 @@ def huddle(f,duck=0.,turn=0.,skip=()):
     for i,(n,x,y,a) in enumerate(HUD):
         if i not in skip: f.who(n,cower(f.t,i,duck),(x,y,0),a,shadow=0)
 BOLTS=[(y,z) for y in(-1.16,-.04) for z in(.30,.80,1.30,1.80,2.10)]
-def bolts(f,d=0.,tremble=0.): # turned bolt heads over the plain ones of the set
-    for i,(y,z) in enumerate(BOLTS): f.thing('boltcap',(-6.262+d,y,z+tremble*.004*n1(f.t*31,i)),90,90,0)
+def bolts(f,d=0.,tremble=0.,a=0.): # turned bolt heads over the plain ones of the set; d,a = how far the door has shifted and turned
+    V0=np.array((-6.3,.05,0.)); Q=R('z',a)
+    for i,(y,z) in enumerate(BOLTS): f.thing('boltcap',V0+np.array((d,0,0))+Q@(np.array((-6.262,y,z+tremble*.004*n1(f.t*31,i)))-V0),90+a,90,0)
 def boxc(f,pos,yaw=0,g=.11): # toolbox for close-ups: small, tight light
     on=1. if (f.gt*1.4)%1<.45 else 0.; m=f.thing('toolbox',pos,yaw,shadow=(.33,.24),emi=1+on*7); q=(m@[0,0,.36,1])[:3]; f.glow(q,g*(.5+on),(2.2*on+.1,.10*on,.03*on))
     if on: f.light(q+[0,0,.10],RED,.42,.10)
@@ -211,7 +212,7 @@ def _(f): f.x['dim']=.26; siren(f,9); huddle(f)
 @sh('c214~0+.3','counting','2.5,-.1,1.15;4.9,1.75,.66;36|2.6,0,1.15;4.9,1.75,.66;35',s='ring heart',dof=14)
 def _(f): f.x['dim']=.26; siren(f,8); huddle(f,duck=1-.55*V.io((f.t-.5)/1.5)); dust(f,(4.9,1.8,2.9),.8,-.5,110)
 @sh('c214~0+2.4','counting','-3.5,-1.9,1.0;-6.2,-.6,.95;30|-4.3,-1.5,.8;-6.2,-.6,.8;27',s='tremorlow boots',dof=14)
-def _(f): f.x['dim']=.22; siren(f,8); f.grp('door',1,(.05,0,0),('z',-3),(-6.3,.05,0)); bolts(f,.05); doorlight(f,pacing(f.t*1.2,2.),1.3,-6.16); f.smoke((-6.0,-.6,.5),f.t+4,16,.35,.5,.8,(.13,.11,.10),4.); f.rib.append(dict(p=[(-6.15,-1.22,.1),(-6.13,-1.24,1.2),(-6.15,-1.22,2.2)],w=.012,c=(2.4,1.7,.9),m=3.))
+def _(f): f.x['dim']=.22; siren(f,8); f.grp('door',1,(.05,0,0),('z',-3),(-6.3,.05,0)); bolts(f,.05,a=-3); doorlight(f,pacing(f.t*1.2,2.),1.3,-6.16); f.smoke((-6.0,-.6,.5),f.t+4,16,.35,.5,.8,(.13,.11,.10),4.); f.rib.append(dict(p=[(-6.15,-1.22,.1),(-6.13,-1.24,1.2),(-6.15,-1.22,2.2)],w=.012,c=(2.4,1.7,.9),m=3.))
 @sh('c214@1','counting','.4,-1.6,1.25;-6.1,-.6,1.15;40|.3,-1.6,1.25;-6.1,-.6,1.15;40',s='alarmsoft boom@.5',rec=1)
 def _(f):
     f.x['dim']=.45; siren(f,10); b=f.blast((-6.0,-.6,1.2),.5,1.2); f.x['shake']=7*b; f.grp('door',1,(.05+.10*(f.t>.5),0,0),('z',-3-6*(f.t>.5)),(-6.3,.05,0)); q=(f.t-.5)*.8
@@ -234,12 +235,12 @@ def _(f):
     f.draw(lambda o:(V.clock(o,f.t,5+37/60+.002,5+37/60+.004,f.T,lab='COUNTING ROOM'),V.nightbar(o,f.t,5.62,f.T)))
 @sh('c216~0+.1','counting','5.9,-3.6,1.9;-3.5,.2,.8;44|5.4,-3.5,1.8;-3.5,.1,.8;42',s='alarmfar',dof=8)
 def _(f): f.x['dim']=.34; siren(f,16); doorlight(f,(),1.2,-6.14); f.grp('door',1,(.15,0,0),('z',-9),(-6.3,.05,0))
-@sh('c216~0+3.1','counting','3.4,.2,.60;5.0,1.9,.35;34|3.6,.4,.56;5.0,1.9,.3;31',s='alarmfar',dof=14)
-def _(f): f.x['dim']=.30; siren(f,11)
+@sh('c216~0+3.1','counting','3.62,.62,.30;4.5,1.62,.10;34|3.70,.72,.27;4.5,1.62,.09;30',s='alarmfar',dof=15)
+def _(f): f.x['dim']=.34; siren(f,11); q=math.sin(f.t*3.4+.6)*math.exp(-f.t*.45); f.thing('cup',(4.28+.05*q,1.36,.043),40+34*q,90,0,shadow=(.07,.06))
 @sh('c216~0+5.2','counting','-4.5,-2.0,.24;-6.15,-.6,.34;30|-5.0,-1.6,.17;-6.15,-.6,.20;26',s='boots',dof=14)
-def _(f): f.x['dim']=.18; siren(f,6); k=f.t; f.grp('door',1,(.15,0,0),('z',-9),(-6.3,.05,0)); bolts(f,.16); doorlight(f,pacing(f.t*1.1) if f.t<1.5 else [(-.7-(f.t-1.5)*1.1,.06),(-.5-(f.t-1.5)*1.1,.055)],1.4,-6.08)
-@sh('c216~0+7.9','counting','-5.0,-1.9,1.36;-6.12,-1.12,1.30;26|-5.22,-1.74,1.34;-6.12,-1.12,1.30;23',s='',dof=18)
-def _(f): f.x['dim']=.18; siren(f,6); f.grp('door',1,(.15,0,0),('z',-9),(-6.3,.05,0)); f.thing('boltcap',(-6.20+.15,-1.14+.02,1.30),81,90,0)
+def _(f): f.x['dim']=.18; siren(f,6); k=f.t; f.grp('door',1,(.15,0,0),('z',-9),(-6.3,.05,0)); bolts(f,.15,a=-9); doorlight(f,pacing(f.t*1.1) if f.t<1.5 else [(-.7-(f.t-1.5)*1.1,.06),(-.5-(f.t-1.5)*1.1,.055)],1.4,-6.08)
+@sh('c216~0+7.9','counting','-5.1,-1.95,1.36;-6.28,-1.10,1.30;26|-5.32,-1.79,1.34;-6.28,-1.10,1.30;23',s='',dof=18)
+def _(f): f.x['dim']=.18; siren(f,6); f.grp('door',1,(.15,0,0),('z',-9),(-6.3,.05,0)); bolts(f,.15,a=-9)
 @sh('c216>.5','counting','1.2,-3.2,1.7;-6.0,-.5,1.1;40|.8,-3.0,1.6;-6.0,-.5,1.1;38',s='blast@.35 ring@.7',rec=1)
 def _(f): f.x['dim']=.40; siren(f,10); b=f.blast((-6.0,-.6,1.1),.35,1.6); f.x['shake']=10*b; k=V.io((f.t-.40)/.42); f.grp('door',1,(.15*(1-k),0,0),('y',88*k) if k>0 else ('z',-9),(-6.3,0,.05)); f.draw(lambda o:(V.clock(o,f.t,5+38.02/60,5+38.06/60,f.T,t0=1.1,lab='THE DOOR GIVES WAY'),V.nightbar(o,f.t,5.635,f.T,t0=1.1)))
 @sh('c216>3.5','counting','-.6,-1.2,1.05;-6.0,-.6,1.25;34|-.9,-1.1,1.0;-6.0,-.6,1.25;32',s='ring boots',rec=1,dof=10,fo=.5)
@@ -294,7 +295,9 @@ def _(f):
     opened(f); ladders(f); f.x['dim']=.62; f.light((-10.2,-4.5,8.0),(1,.86,.68),2.6,.2)
     if f.t<1.55: z=7.60-.55*max(0,f.t-.35)**1.6*.95; z=max(7.003,7.60-(.57)*(max(0,(f.t-.35))/1.2)**2); f.spr.append((np.array((-9.30,-3.515,z)),.020,(.30,.010,.008),1.)) if f.t>.35 else None
     else:
-        for i,(x,y,s_) in enumerate(((-9.30,-3.505,.017),(-9.245,-3.508,.010),(-9.36,-3.504,.008))): f.spr.append((np.array((x,y-.010,7.001)),s_*min(1,(f.t-1.55)/.08),(.20,.008,.006),1.))
+        for x,y,z,k,d in ((-9.30,-3.521,7.019,1.25,0),(-9.268,-3.524,7.018,.5,.03),(-9.327,-3.519,7.019,.42,.02)):
+            q=V.io((f.t-1.55-d)/.07)
+            if q>0: f.thing('drop1',(x,y,z),0,sc=k*q)
 # =============================== PERMISSION TO FIRE
 def riflemen(f,low=0.,x=-17.,y=-17.,n='officer'): a=stand(f.t*.3,2,hl=(.10,-.48,1.40),hR=(-.11,-.20,1.40),hp=-16,lean=-3); b=stand(f.t*.3,2,hl=(.16,-.34,1.02),hR=(-.14,-.20,.98),hp=-6); return f.who(n,mix(a,b,low),(x,y,0),129,prop=('rifle','r',(.06,-.14,.02),0,-38+44*low))
 @sh('c411~0+.1','depot','-14.7,-15.2,1.55;-17.0,-17.1,1.62;34|-15.0,-15.5,1.55;-17.0,-17.1,1.62;31',s='rotorfar heart',rec=1,dof=14)

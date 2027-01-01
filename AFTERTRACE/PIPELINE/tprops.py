@@ -1,4 +1,5 @@
 """Small close-up props for the suspense shots: cup, padlock, disc cutter (bone 1 = disc), rotating beacon (bone 1 = reflector), wall clock face, bolt."""
+from veh import ell
 from veh import B; import numpy as np
 one=lambda V:np.ones(len(V))
 def go():
@@ -18,4 +19,5 @@ def go():
     a=2*np.pi*5.27/12; b.box((.020*np.sin(a),.020*np.cos(a),.1050),(.0036,.030,.0008),'#101215',.2,rz=-np.degrees(a))
     b.box((0,.027,.1070),(.0026,.045,.0008),'#101215',.2,bone=1); b.box((0,.024,.1090),(.0011,.052,.0007),'#b5361c',.3,bone=2); b.cyl((0,0,.104),(0,0,.1105),.005,'#b5361c',.3,n=20,bone=2); b.save('wallclock',one)
     b=B(); b.cyl((0,0,0),(0,0,.030),.046,'#2c3137',.55,n=40); b.cyl((0,0,.030),(0,0,.048),.027,'#4a5159',.6,n=6); b.cyl((0,0,.048),(0,0,.052),.012,'#1a1d21',.4,n=24); b.save('boltcap',one)
+    b=B(); b.lay(lambda P: ell(P,(0,0,0),(.0115,.0088,.0042)),(-.015,-.013,-.007),(.015,.013,.007),.0010,'#5a0a08',.8,keep=600); b.save('drop1',one)
 if __name__=='__main__': go()
