@@ -1,0 +1,2 @@
+248 g107 OFF REFUSED | 6.0 s from 8.0 of 14.2 (-37, -19, 127, 18) (-37, -19, 127, 18)
+shots 284 errors 0 issues 1

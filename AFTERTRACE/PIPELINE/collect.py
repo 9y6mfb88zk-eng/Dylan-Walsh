@@ -15,7 +15,7 @@ for k in z.files:
     elif t.ndim==3 and t.dtype!='<U10':
         for i,q in enumerate(t): Image.fromarray((np.clip(q,0,1)*255 if q.dtype.kind=='f' else q).astype('uint8')).save(A+f'ASSETS/TEXTURES/{z["n"][i]}.png')
 for w,n,br in (('voice','narration','128k'),('music','music','160k'),('sfx','sound_design','160k'),('mix','final_mix','224k')):
-    src=W+f'aud/{w}.flac' if w!='mix' else W+'aud/mix.wav'; subprocess.run(['ffmpeg','-y','-loglevel','error','-i',src,'-c:a','aac','-b:a',br,'-ar','48000',A+f'AUDIO/{n}.m4a'],check=True)
+    src=W+f'aud/{w}.flac' if w!='mix' else W+'aud/mix_tp.wav'; subprocess.run(['ffmpeg','-y','-loglevel','error','-i',src,'-c:a','aac','-b:a',br,'-ar','48000',A+f'AUDIO/{n}.m4a'],check=True)
 for b in film.B: 
     f=W+f'narr/{b}.wav'
     if os.path.exists(f): subprocess.run(['ffmpeg','-y','-loglevel','error','-i',f,'-c:a','flac',A+f'AUDIO/narration_beats/{b}.flac'],check=True)

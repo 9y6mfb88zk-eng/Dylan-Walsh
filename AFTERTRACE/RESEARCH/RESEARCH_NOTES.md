@@ -6,7 +6,7 @@ Primary court documents and the full National Police Board review were **not** o
 The film names people convicted of principal roles (Eriksson, Kadhum, Charro, Södergran, Bojovic), officials, and people who were interviewed by name in published reporting. It does not name the three acquitted men, the two men with minor convictions, or the contact in Belgrade. Eriksson has always said that he is innocent, and the film says so three times.
 
 ## What is reconstructed
-Room layouts, clothing, faces, gestures, vehicles' colours and most camera positions are invented for illustration. The cutaway is labelled on screen. No figure is a likeness. Texts on screen in quotation marks are published statements, translated or paraphrased as labelled.
+Room layouts, clothing, gestures, vehicles' colours and most camera positions are invented for illustration. The cutaway is labelled on screen. No figure is a likeness. Texts on screen in quotation marks are published statements, translated or paraphrased as labelled.
 
 ## Conflicts between sources
 | Point | What the sources say | How the film handles it |
