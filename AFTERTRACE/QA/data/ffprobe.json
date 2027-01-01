@@ -1,284 +1,41 @@
 {
+    "programs": [
+
+    ],
     "streams": [
         {
-            "index": 0,
             "codec_name": "h264",
-            "codec_long_name": "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
             "profile": "High",
-            "codec_type": "video",
-            "codec_tag_string": "avc1",
-            "codec_tag": "0x31637661",
             "width": 1920,
             "height": 1080,
-            "coded_width": 1920,
-            "coded_height": 1080,
-            "closed_captions": 0,
-            "film_grain": 0,
-            "has_b_frames": 2,
             "pix_fmt": "yuv420p",
-            "level": 40,
-            "color_range": "tv",
             "color_space": "bt709",
-            "color_transfer": "bt709",
-            "color_primaries": "bt709",
-            "chroma_location": "left",
-            "field_order": "progressive",
-            "refs": 1,
-            "is_avc": "true",
-            "nal_length_size": "4",
-            "id": "0x1",
             "r_frame_rate": "24/1",
-            "avg_frame_rate": "24/1",
-            "time_base": "1/24000",
-            "start_pts": 0,
-            "start_time": "0.000000",
-            "duration_ts": 60749000,
-            "duration": "2531.208333",
-            "bit_rate": "8248415",
-            "bits_per_raw_sample": "8",
-            "nb_frames": "60749",
-            "extradata_size": 50,
-            "disposition": {
-                "default": 1,
-                "dub": 0,
-                "original": 0,
-                "comment": 0,
-                "lyrics": 0,
-                "karaoke": 0,
-                "forced": 0,
-                "hearing_impaired": 0,
-                "visual_impaired": 0,
-                "clean_effects": 0,
-                "attached_pic": 0,
-                "timed_thumbnails": 0,
-                "non_diegetic": 0,
-                "captions": 0,
-                "descriptions": 0,
-                "metadata": 0,
-                "dependent": 0,
-                "still_image": 0
-            },
-            "tags": {
-                "language": "und",
-                "handler_name": "VideoHandler",
-                "vendor_id": "[0][0][0][0]",
-                "encoder": "Lavc60.31.102 libx264"
-            }
+            "duration": "2709.791667",
+            "bit_rate": "8310071",
+            "nb_frames": "65035"
         },
         {
-            "index": 1,
             "codec_name": "aac",
-            "codec_long_name": "AAC (Advanced Audio Coding)",
             "profile": "LC",
-            "codec_type": "audio",
-            "codec_tag_string": "mp4a",
-            "codec_tag": "0x6134706d",
-            "sample_fmt": "fltp",
             "sample_rate": "48000",
             "channels": 2,
-            "channel_layout": "stereo",
-            "bits_per_sample": 0,
-            "initial_padding": 0,
-            "id": "0x2",
             "r_frame_rate": "0/0",
-            "avg_frame_rate": "0/0",
-            "time_base": "1/48000",
-            "start_pts": 0,
-            "start_time": "0.000000",
-            "duration_ts": 121497072,
-            "duration": "2531.189000",
-            "bit_rate": "315092",
-            "nb_frames": "118651",
-            "extradata_size": 5,
-            "disposition": {
-                "default": 1,
-                "dub": 0,
-                "original": 0,
-                "comment": 0,
-                "lyrics": 0,
-                "karaoke": 0,
-                "forced": 0,
-                "hearing_impaired": 0,
-                "visual_impaired": 0,
-                "clean_effects": 0,
-                "attached_pic": 0,
-                "timed_thumbnails": 0,
-                "non_diegetic": 0,
-                "captions": 0,
-                "descriptions": 0,
-                "metadata": 0,
-                "dependent": 0,
-                "still_image": 0
-            },
-            "tags": {
-                "language": "und",
-                "handler_name": "SoundHandler",
-                "vendor_id": "[0][0][0][0]"
-            }
+            "duration": "2709.773000",
+            "bit_rate": "313767",
+            "nb_frames": "127022"
         },
         {
-            "index": 2,
             "codec_name": "bin_data",
-            "codec_long_name": "binary data",
-            "codec_type": "data",
-            "codec_tag_string": "text",
-            "codec_tag": "0x74786574",
-            "id": "0x3",
             "r_frame_rate": "0/0",
-            "avg_frame_rate": "0/0",
-            "time_base": "1/1000",
-            "start_pts": 0,
-            "start_time": "0.000000",
-            "duration_ts": 2531208,
-            "duration": "2531.208000",
-            "nb_frames": "9",
-            "extradata_size": 43,
-            "disposition": {
-                "default": 0,
-                "dub": 0,
-                "original": 0,
-                "comment": 0,
-                "lyrics": 0,
-                "karaoke": 0,
-                "forced": 0,
-                "hearing_impaired": 0,
-                "visual_impaired": 0,
-                "clean_effects": 0,
-                "attached_pic": 0,
-                "timed_thumbnails": 0,
-                "non_diegetic": 0,
-                "captions": 0,
-                "descriptions": 0,
-                "metadata": 0,
-                "dependent": 0,
-                "still_image": 0
-            },
-            "tags": {
-                "language": "eng",
-                "handler_name": "SubtitleHandler"
-            }
-        }
-    ],
-    "chapters": [
-        {
-            "id": 0,
-            "time_base": "1/1000",
-            "start": 0,
-            "start_time": "0.000000",
-            "end": 146000,
-            "end_time": "146.000000",
-            "tags": {
-                "title": "A quarter past five"
-            }
-        },
-        {
-            "id": 1,
-            "time_base": "1/1000",
-            "start": 146000,
-            "start_time": "146.000000",
-            "end": 161000,
-            "end_time": "161.000000",
-            "tags": {
-                "title": "The Helicopter Heist"
-            }
-        },
-        {
-            "id": 2,
-            "time_base": "1/1000",
-            "start": 161000,
-            "start_time": "161.000000",
-            "end": 572916,
-            "end_time": "572.916000",
-            "tags": {
-                "title": "Before the robbery"
-            }
-        },
-        {
-            "id": 3,
-            "time_base": "1/1000",
-            "start": 572916,
-            "start_time": "572.916000",
-            "end": 1126791,
-            "end_time": "1126.791000",
-            "tags": {
-                "title": "The robbery"
-            }
-        },
-        {
-            "id": 4,
-            "time_base": "1/1000",
-            "start": 1126791,
-            "start_time": "1126.791000",
-            "end": 1299250,
-            "end_time": "1299.250000",
-            "tags": {
-                "title": "The disappearing money"
-            }
-        },
-        {
-            "id": 5,
-            "time_base": "1/1000",
-            "start": 1299250,
-            "start_time": "1299.250000",
-            "end": 1722250,
-            "end_time": "1722.250000",
-            "tags": {
-                "title": "The investigation"
-            }
-        },
-        {
-            "id": 6,
-            "time_base": "1/1000",
-            "start": 1722250,
-            "start_time": "1722.250000",
-            "end": 2141875,
-            "end_time": "2141.875000",
-            "tags": {
-                "title": "Arrests and trial"
-            }
-        },
-        {
-            "id": 7,
-            "time_base": "1/1000",
-            "start": 2141875,
-            "start_time": "2141.875000",
-            "end": 2342666,
-            "end_time": "2342.666000",
-            "tags": {
-                "title": "The aftermath"
-            }
-        },
-        {
-            "id": 8,
-            "time_base": "1/1000",
-            "start": 2342666,
-            "start_time": "2342.666000",
-            "end": 2531208,
-            "end_time": "2531.208000",
-            "tags": {
-                "title": "The final questions"
-            }
+            "duration": "2709.791000",
+            "nb_frames": "9"
         }
     ],
     "format": {
-        "filename": "AFTERTRACE_The_Helicopter_Heist_1080p24.mp4",
-        "nb_streams": 3,
-        "nb_programs": 0,
-        "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
-        "format_long_name": "QuickTime / MOV",
-        "start_time": "0.000000",
-        "duration": "2531.208333",
-        "size": "2711247925",
-        "bit_rate": "8569023",
-        "probe_score": 100,
-        "tags": {
-            "major_brand": "isom",
-            "minor_version": "512",
-            "compatible_brands": "isomiso2avc1mp41",
-            "title": "THE HELICOPTER HEIST: The Robbery That Left Stockholm Stunned",
-            "artist": "AFTERTRACE",
-            "encoder": "Lavf60.16.101",
-            "comment": "Every story leaves a trail. Illustrative reconstructions. Map data © OpenStreetMap contributors."
-        }
+        "duration": "2709.791667",
+        "size": "2922960256",
+        "bit_rate": "8629328"
     }
 }
+

@@ -33,7 +33,7 @@ C=[
 ('Police had been warned about a helicopter robbery beforehand','A1 S2 S3','2010-2011','High','Established (police review)','a113 b201-b203 d116 g202'),
 ('Building formerly an ambulance dispatch centre; G4S moved in in 2006','A1','2011','Medium','Reported','b105'),
 ('Vault on second floor, cash room on sixth, linked by a lift; glass pyramid over atrium','A1','2011','High','Reported. Film layout is illustrative','b106-b109'),
-('Petersson, 29, former army captain; doors designed to withstand 15 minutes','A1','2011','High','Reported','b110'),
+('Petersson, 29, former army captain; doors designed to withstand 15 minutes','A1','2011','High','Reported','b110 c212b'),
 ('224 large attacks in Sweden 1998–2004; four in Finland','A1','2011','Medium','Reported','b111'),
 ('Arlanda runway robbery 2002; Gothenburg airport robbery','A1','2011','High','Reported','b112'),
 ('27 August 2009 warning from Serbia through diplomatic channels','A1 S2 S3','2010-2011','High','Established','b201-b203'),
