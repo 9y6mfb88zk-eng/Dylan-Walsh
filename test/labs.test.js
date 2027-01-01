@@ -147,3 +147,28 @@ test("document Markdown is rendered safely", () => {
   assert.ok(!/href="javascript/.test(h)); assert.match(h, /href="https:\/\/example.org"/);
   assert.match(h, /<table>/); assert.match(h, /print\(&#39;&lt;hi&gt;&#39;\)|print\('&lt;hi&gt;'\)/);
 });
+
+test("a database with migration 011 recorded but lab_items missing is repaired on start (the 6.9 → 7.0 upgrade bug)", async () => {
+  const { DatabaseSync } = await import("node:sqlite");
+  const path = await import("node:path");
+  const a = await startServer(mock, {});
+  const dev = new Device(a.base);
+  await dev.call("/api/setup", { method: "POST", body: { code: "SETUP-1234", password: "correct horse battery" } });
+  await a.stop();
+  const raw = new DatabaseSync(path.join(a.dataDir, "jarvis.db"));
+  const cols = raw.prepare("PRAGMA table_info(tasks)").all().map((c) => c.name).join(",");
+  raw.exec("DROP TABLE lab_items; DROP TABLE tasks;");
+  raw.close();
+  const b = await startServer(mock, { JARVIS_DATA_DIR: a.dataDir, NODE_ENV: "production", JARVIS_HOSTING: "laptop" });
+  try {
+    dev.base = b.base;
+    assert.equal((await dev.call("/api/lab/items?workspace=business&status=draft,saved")).status, 200);
+    assert.equal((await dev.call("/api/lab/items", { method: "POST", body: { workspace: "game", title: "Saved after repair" } })).status, 201);
+    assert.equal((await dev.call("/api/tasks", { method: "POST", body: { title: "Task after repair" } })).status, 201);
+    assert.match(b.output(), /recreated missing table\(s\): tasks, lab_items/);
+  } finally { await b.stop(); }
+  const chk = new DatabaseSync(path.join(a.dataDir, "jarvis.db"));
+  assert.equal(chk.prepare("PRAGMA table_info(tasks)").all().map((c) => c.name).join(","), cols, "later ADD COLUMNs are re-applied");
+  assert.deepEqual(chk.prepare("SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='lab_items' ORDER BY name").all().map((r) => r.name), ["lab_items_parent", "lab_items_ws"]);
+  chk.close();
+});

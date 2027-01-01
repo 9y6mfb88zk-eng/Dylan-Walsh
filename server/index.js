@@ -3,7 +3,7 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { config, isProd } from "./config.js";
-import { kvGet } from "./db.js";
+import { kvGet, ensureSchema } from "./db.js";
 import { authenticate, csrf, isSetupComplete, setupCode } from "./security/auth.js";
 import { rateLimit } from "./security/ratelimit.js";
 import { attachRealtime, closeRealtime } from "./realtime.js";
@@ -68,6 +68,8 @@ app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
 app.use((err, req, res, _next) => {
   const status = err.status && err.status >= 400 && err.status < 600 ? err.status : err.type === "entity.too.large" ? 413 : 500;
   if (status >= 500) { console.error("[error]", err); logError("http", err.message, { path: req.path, method: req.method, status }); }
+  // A table that should exist but doesn't: rebuild what's missing so the next try works without a restart.
+  if (/no such table/i.test(err.message || "")) { try { ensureSchema(); } catch (e) { console.error("[db] repair failed", e); } }
   // Deliberate, user-facing errors (err.expose) always show their message; unexpected ones are hidden in production.
   // On a laptop-hosted install the only caller is the signed-in owner, so the real reason is shown (it is what they need
   // to report a problem); a public server keeps unexpected details in its log.

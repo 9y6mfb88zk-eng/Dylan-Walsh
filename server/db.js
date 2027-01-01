@@ -44,6 +44,64 @@ export function migrate() {
 }
 migrate();
 
+// ---------------- Schema repair: every table the migrations create must exist.
+// A database can end up with a migration recorded as applied while its table is missing (seen on a 6.9 → 7.0 upgrade:
+// "no such table: lab_items"). Rather than depend on how that happened, each start checks the tables and recreates any
+// that are missing from their original CREATE statement, then re-applies later column additions and indexes for them.
+// Nothing that exists is touched, and no migration drops or renames tables, so this only ever adds what should be there.
+function statementAt(sql, start) {
+  let depth = 0;
+  for (let i = start; i < sql.length; i++) {
+    const c = sql[i];
+    if (c === "-" && sql[i + 1] === "-") { const nl = sql.indexOf("\n", i); i = nl < 0 ? sql.length : nl; continue; }
+    if (c === "'") { i = sql.indexOf("'", i + 1); if (i < 0) return null; continue; }
+    if (c === "(") depth++;
+    else if (c === ")") depth--;
+    else if (c === ";" && depth === 0) return sql.slice(start, i + 1);
+  }
+  return null;
+}
+export function ensureSchema() {
+  const exists = (name) => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name);
+  const files = fs.readdirSync(path.join(here, "migrations")).filter((f) => /^\d+_.*\.sql$/.test(f)).sort();
+  const texts = files.map((f) => fs.readFileSync(path.join(here, "migrations", f), "utf8"));
+  const repaired = [];
+  texts.forEach((sql, fi) => {
+    for (const m of sql.matchAll(/CREATE TABLE\s+(?:IF NOT EXISTS\s+)?(\w+)\s*\(/gi)) {
+      const table = m[1];
+      if (exists(table)) continue;
+      const create = statementAt(sql, m.index);
+      if (!create) { console.error(`[db] ${table} is missing and its definition in ${files[fi]} couldn't be read`); continue; }
+      try {
+        db.exec("BEGIN");
+        db.exec(create.replace(/CREATE TABLE\s+(?:IF NOT EXISTS\s+)?/i, "CREATE TABLE IF NOT EXISTS "));
+        // Later migrations that added columns to this table, then every index on it.
+        for (const later of texts.slice(fi + 1)) {
+          for (const a of later.matchAll(new RegExp(`ALTER TABLE\\s+${table}\\s+ADD COLUMN\\s+(\\w+)`, "gi"))) {
+            const cols = db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
+            const stmt = statementAt(later, a.index);
+            if (stmt && !cols.includes(a[1])) db.exec(stmt);
+          }
+        }
+        for (const t of texts) {
+          for (const ix of t.matchAll(new RegExp(`CREATE\\s+(?:UNIQUE\\s+)?INDEX\\s+(?:IF NOT EXISTS\\s+)?\\w+\\s+ON\\s+${table}\\s*\\(`, "gi"))) {
+            const stmt = statementAt(t, ix.index);
+            if (stmt) db.exec(stmt.replace(/INDEX\s+(?:IF NOT EXISTS\s+)?/i, "INDEX IF NOT EXISTS "));
+          }
+        }
+        db.exec("COMMIT");
+        repaired.push(table);
+      } catch (e) {
+        try { db.exec("ROLLBACK"); } catch {}
+        console.error(`[db] couldn't recreate missing table ${table}: ${e.message}`);
+      }
+    }
+  });
+  if (repaired.length) console.warn(`[db] recreated missing table(s): ${repaired.join(", ")}`);
+  return repaired;
+}
+ensureSchema();
+
 export function tx(fn) {
   db.exec("BEGIN");
   try { const r = fn(); db.exec("COMMIT"); return r; } catch (e) { db.exec("ROLLBACK"); throw e; }
