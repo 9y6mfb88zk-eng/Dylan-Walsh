@@ -30,8 +30,8 @@ class Overlay:
         import cv2
         glow = cv2.resize(cv2.GaussianBlur(cv2.resize(a[..., 3], (480, 270), interpolation=cv2.INTER_AREA), (0, 0), 4.5), (W, H))[..., None]/255; sa = np.clip(glow*.75, 0, .42)*(1-al); out = np.concatenate([a[..., :3]*al, (al+sa)*255], -1); s.k = k; s.r = (hash(k), out.astype('u1')); return s.r
 class Item:
-    def __init__(s, t0, t1, fn, live=False): s.t0, s.t1, s.fn, s.live = t0, t1, fn, live
-    def key(s, t): return (t,) if s.live or t < s.t0+2.4 or t > s.t1-1. else (1e3,)
+    def __init__(s, t0, t1, fn, live=False, settle=2.4): s.t0, s.t1, s.fn, s.live, s.settle = t0, t1, fn, live, settle
+    def key(s, t): return (t,) if s.live or t < s.t0+s.settle or t > s.t1-1. else (1e3,)
     def draw(s, im, t): s.fn(ImageDraw.Draw(im, 'RGBA'), im, t, s)
 def era(t0, t1, num, unit, frac):
     """bottom-left era counter with a five-billion-year rule"""
@@ -48,11 +48,11 @@ def panel(t0, t1, rows, x=1240, y=330, dy=82, head=None):
         if head: a = env(t, t0, t1); text(d, (x, y-70), head.upper(), font('Jost-Light', 62), CREAM, a, 16)
         for i, (k, v) in enumerate(rows):
             b = t0+.5+i*.42; a = env(t, b, t1); g = ss(b, b+.9, t); yy = y+i*dy; d.line((x, yy+50, x+520*g, yy+50), fill=(*CREAM, int(60*a)), width=1); text(d, (x, yy+30), k.upper(), font('Jost-Medium', 20), TEAL, a, 4); text(d, (x+520, yy+32), v, font('Jost-Light', 34), CREAM, a, 1, 'r')
-    return Item(t0, t1, f)
+    return Item(t0, t1, f, settle=2.2+.42*len(rows))
 def title(t0, t1, big, small, y=560, size=128, track=46, cx=W/2):
     def f(d, im, t, it):
         a = env(t, t0, t1, 1.6, 1.0); k = ss(t0, t1, t); text(d, (cx, y), big, font('Jost-Light', size), CREAM, a, track*(1+.10*k), 'm'); g = ss(t0+.6, t0+2.2, t); d.line((cx-250*g, y+44, cx+250*g, y+44), fill=(*TEAL, int(220*a)), width=2); text(d, (cx, y+100), small, font('Jost-Regular', 29), CREAM, a*ss(t0+1., t0+2.2, t), 9, 'm')
-    return Item(t0, t1, f)
+    return Item(t0, t1, f, True)
 def logo_mark(d, cx, cy, r, a, t=1.):
     """brand mark: a seed inside an orbit"""
     d.arc((cx-r, cy-r, cx+r, cy+r), -90, -90+360*t, fill=(*CREAM, int(255*a)), width=max(2, int(r*.045))); q = r*.46; pts = []
@@ -60,5 +60,5 @@ def logo_mark(d, cx, cy, r, a, t=1.):
     for i in range(41): u = i/40*math.pi; pts.append((cx-q*.62*math.sin(u), cy+q*math.cos(u)-q*.08*math.sin(u)))
     d.polygon(pts, fill=(*TEAL, int(255*a))); an = -math.pi/2+2*math.pi*t*.13; d.ellipse((cx+r*math.cos(an)-r*.10, cy+r*math.sin(an)-r*.10, cx+r*math.cos(an)+r*.10, cy+r*math.sin(an)+r*.10), fill=(*AMBER, int(255*a)))
 def endcard(t0, t1):
-    def f(d, im, t, it): a = env(t, t0, t1, 1.5, 1.2); logo_mark(d, W/2, 392, 74, a, ss(t0, t0+2.5, t)); text(d, (W/2, 590), 'WORLDSEED', font('Jost-Light', 118), CREAM, a, 44, 'm'); text(d, (W/2, 660), 'IMAGINE A WORLD.  WATCH IT EVOLVE.', font('Jost-Regular', 28), TEAL, a*ss(t0+1.2, t0+2.6, t), 9, 'm')
+    def f(d, im, t, it): a = env(t, t0, t1, 1.5, 1.2); logo_mark(d, W/2, 322, 74, a, ss(t0, t0+2.5, t)); text(d, (W/2, 520), 'WORLDSEED', font('Jost-Light', 118), CREAM, a, 44, 'm'); text(d, (W/2, 590), 'IMAGINE A WORLD.  WATCH IT EVOLVE.', font('Jost-Regular', 28), TEAL, a*ss(t0+1.2, t0+2.6, t), 9, 'm')
     return Item(t0, t1, f, True)
