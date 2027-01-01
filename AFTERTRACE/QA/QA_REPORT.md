@@ -69,3 +69,7 @@ Data: `QA/data/`. The sheets `walkthrough_every_5_seconds_*.jpg` show the whole 
 - Listen to the whole film once: voice, pronunciation of Swedish names, music level.
 - A legal read before publishing is sensible, because the film names convicted people.
 - On YouTube, answer the altered or synthetic content question according to its current rules.
+
+## The smaller viewing copy
+
+`AFTERTRACE_The_Helicopter_Heist_1080p24_viewing.mp4`: 387 MiB, 60,749 frames, decodes fully without errors, −15.2 LUFS, −1.4 dBFS true peak. Similarity to the master in five test passages: SSIM 0.986 to 0.992.
