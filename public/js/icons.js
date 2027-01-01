@@ -58,5 +58,20 @@ export const ICONS = {
   timer: C(12, 13.5, 7) + P("M12 10v3.5l2.5 1.5M9.5 2.5h5"),
   fire: P("M12 21c3.6 0 6-2.4 6-5.8 0-3.3-2.3-5.1-3.4-7.7-.4 1.9-1.3 3-2.6 3.5.3-3.2-.9-5.9-3.5-8-.2 3.4-4.5 6.2-4.5 11.8C4 18.6 7.2 21 12 21z"),
   wave: P("M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"),
+  // SABLE OS
+  sable: C(12, 12, 4) + P("M12 3.5a8.5 8.5 0 0 1 8.5 8.5M12 20.5A8.5 8.5 0 0 1 3.5 12", 'opacity=".7"') + P("M8.6 9.4l2 1.2M15.4 14.6l-2-1.2M13.4 9.2l1.6-1.6", 'opacity=".55"'),
+  bulb: P("M9 17.5h6M10 21h4") + P("M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2v.5h5V16c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"),
+  game: P("M7.5 8h9a4.5 4.5 0 0 1 4.4 5.4l-.7 3.4a2.4 2.4 0 0 1-4.1 1.1L14 16h-4l-2.1 1.9a2.4 2.4 0 0 1-4.1-1.1l-.7-3.4A4.5 4.5 0 0 1 7.5 8z") + P("M8 11v3M6.5 12.5h3M15.5 11.5h.01M17 13.5h.01", 'stroke-width="2"'),
+  film: '<rect x="3.5" y="5" width="17" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/>' + P("M3.5 9h17M8 5l-1.5 4M13 5l-1.5 4M18 5l-1.5 4") + P("M10.5 12.5v4l3.5-2z"),
+  chart: P("M4 4v16h16") + P("M7.5 15l3.5-4 3 2.5 5-6.5") + P("M16 7h3v3", 'opacity=".7"'),
+  folder: P("M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"),
+  spark: P("M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z") + P("M18.5 16l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z", 'opacity=".7"'),
+  grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/>',
+  bookmark: P("M6.5 4h11v16.5L12 16.5l-5.5 4z"),
+  compare: P("M8 4v16M16 4v16") + P("M4 8h4M16 12h4M4 14h4M16 17h4", 'opacity=".65"'),
+  code: P("M8.5 7.5 4 12l4.5 4.5M15.5 7.5 20 12l-4.5 4.5M13.5 5l-3 14"),
+  pen: P("M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19z") + P("M13.5 7l3.5 3.5", 'opacity=".65"'),
+  target: C(12, 12, 8.5) + C(12, 12, 4.5, 'opacity=".7"') + C(12, 12, 1),
+  layers: P("M12 3.5 20.5 8 12 12.5 3.5 8z") + P("M3.5 12 12 16.5 20.5 12M3.5 16 12 20.5 20.5 16", 'opacity=".65"'),
 };
 export const icon = (name, cls = "") => `<svg viewBox="0 0 24 24" aria-hidden="true"${cls ? ` class="${cls}"` : ""}>${ICONS[name] || ICONS.home}</svg>`;

@@ -42,7 +42,7 @@ async function load() {
     <div class="grow"><div><b>${esc(a.label)}</b> <span class="pill">${esc(repeatText(a))}</span>${a.snoozed_until ? ' <span class="pill warn">snoozed</span>' : ""}</div>
       <div class="meta">${a.enabled && a.effective_next ? `${esc(a.next_local)} · <span data-count="${esc(a.effective_next)}">${esc(fmtRel(a.effective_next))}</span>` : a.enabled ? "not scheduled" : "off"} · ${esc(a.sound_name)} · ${a.volume}%${a.gradual ? " rising" : ""}</div></div>
     <label class="switch" title="On/off"><input type="checkbox" data-en="${a.id}" ${a.enabled ? "checked" : ""}><span></span></label>
-    <button class="btn tiny ghost" data-edit="${a.id}">${icon("edit")}</button><button class="x" data-del="${a.id}" aria-label="Delete">×</button></li>`).join("") : '<li class="empty">No alarms yet. Tell JARVIS “Wake me at seven”, or press New alarm.</li>';
+    <button class="btn tiny ghost" data-edit="${a.id}">${icon("edit")}</button><button class="x" data-del="${a.id}" aria-label="Delete">×</button></li>`).join("") : '<li class="empty">No alarms yet. Tell SABLE “Wake me at seven”, or press New alarm.</li>';
   $$("[data-en]").forEach((c) => c.onchange = () => api(`/api/alarms/${c.dataset.en}`, { method: "PATCH", body: { enabled: c.checked } }).catch((e) => toast(e.message)));
   $$("[data-edit]").forEach((b) => b.onclick = () => edit(d.alarms.find((a) => String(a.id) === b.dataset.edit)));
   $$("[data-del]").forEach((b) => b.onclick = async () => { if (await confirmDialog("Delete this alarm?", "It won't ring again.", { ok: "Delete", danger: true })) api(`/api/alarms/${b.dataset.del}`, { method: "DELETE" }); });
@@ -56,13 +56,13 @@ async function load() {
     ${CTX.desktop ? `<div class="row">${ag?.ready ? '<span class="dot ok"></span>' : '<span class="dot warn"></span>'}<span>${ag?.ready ? `This laptop's alarm agent has ${ag.scheduled} alarm${ag.scheduled === 1 ? "" : "s"} loaded${ag.lastSync ? ` (synced ${esc(fmtRel(ag.lastSync))})` : ""}.` : "This laptop's alarm agent is starting…"}</span></div>
       <div class="row">${ag?.wakeTask === "ok" ? '<span class="dot ok"></span>' : ag?.wakeTask === "error" ? '<span class="dot bad"></span>' : '<span class="dot unknown"></span>'}<span>${ag?.wakeTask === "ok" ? `Windows will wake the laptop for the next alarm${ag.wakeAt ? ` (${esc(fmtWhen(ag.wakeAt))})` : ""}.` : ag?.wakeTask === "error" ? `Couldn't schedule the wake-up: ${esc(ag.wakeError || "unknown error")}` : "Wake-from-sleep scheduling not reported yet."}</span></div>
       <div class="row">${ag?.audioVerifiedAt ? '<span class="dot ok"></span>' : '<span class="dot unknown"></span>'}<span>${ag?.audioVerifiedAt ? `Alarm audio verified playing ${esc(fmtRel(ag.audioVerifiedAt))}.` : "Press Test alarm to verify the speakers."}</span></div>`
-    : '<div class="row"><span class="dot warn"></span><span>On this device alarms ring while JARVIS is open, and arrive as notifications otherwise. For guaranteed alarms keep the Windows app installed on your laptop.</span></div>'}
+    : '<div class="row"><span class="dot warn"></span><span>On this device alarms ring while SABLE is open, and arrive as notifications otherwise. For guaranteed alarms keep the Windows app installed on your laptop.</span></div>'}
     <details><summary class="faint" style="cursor:pointer">What works when</summary><ul class="muted" style="font-size:12.5px;padding-left:18px">
-      <li><b>Window closed:</b> alarms still ring — JARVIS keeps running in the tray.</li>
+      <li><b>Window closed:</b> alarms still ring — SABLE keeps running in the tray.</li>
       <li><b>Laptop asleep:</b> Windows wakes the laptop for the alarm (needs “Allow wake timers” on in Power Options, which is the default when plugged in).</li>
       <li><b>Laptop off or hibernating, or battery dead:</b> no software alarm can ring. Your phone still gets the notification if it's connected.</li>
-      <li><b>JARVIS quit from the tray:</b> the scheduled wake-up still starts JARVIS for the next alarm.</li>
-      <li>If JARVIS was off and an alarm is more than 15 minutes late, it's logged as missed instead of ringing late.</li></ul></details></div>`;
+      <li><b>SABLE quit from the tray:</b> the scheduled wake-up still starts SABLE for the next alarm.</li>
+      <li>If SABLE was off and an alarm is more than 15 minutes late, it's logged as missed instead of ringing late.</li></ul></details></div>`;
   const ev = { rang: ["rang", "info"], snoozed: ["snoozed", "warn"], dismissed: ["dismissed", "ok"], missed: ["missed", "bad"], test: ["test", ""], audio_verified: ["audio verified", "ok"], audio_failed: ["audio failed", "bad"], spoken: ["spoken", ""] };
   $("#hist").innerHTML = `<thead><tr><th>When</th><th>Alarm</th><th>Event</th><th>Device</th><th>Detail</th></tr></thead><tbody>${hist.map((h) => `<tr><td class="mono faint">${esc(fmtWhen(h.at))}</td><td>${esc(h.label || "")}</td><td><span class="pill ${ev[h.event]?.[1] || ""}">${esc(ev[h.event]?.[0] || h.event)}</span></td><td class="faint">${esc(h.device_id === "server" ? "server" : h.device_id ? "laptop/phone" : "")}</td><td class="faint">${esc(h.detail || "")}</td></tr>`).join("") || '<tr><td colspan="5" class="empty">No alarm activity yet.</td></tr>'}</tbody>`;
 }

@@ -1,6 +1,6 @@
-// JARVIS start-up sound design: every sound is synthesised live with the Web Audio API (original, royalty-free,
+// SABLE start-up sound design: every sound is synthesised live with the Web Audio API (original, royalty-free,
 // no files, no paid services). Quiet by design. Plays through the system's default output (in Windows: the
-// default playback device), or the speaker chosen in JARVIS when the browser supports choosing one.
+// default playback device), or the speaker chosen in SABLE when the browser supports choosing one.
 // Honest about autoplay: `state()` says whether sound is actually playing or was blocked until a tap.
 let ctx = null, master = null, verb = null, meter = null, blocked = false, failed = null;
 const opts = { volume: 0.6, reduced: false, enabled: true };
@@ -73,7 +73,7 @@ export const sounds = {
     blocked = ctx.state !== "running";
     return blocked ? "blocked" : "playing";
   },
-  /** Peak level actually leaving JARVIS over the next `ms` (0 = silence). Proof that a sound played, not just that code ran. */
+  /** Peak level actually leaving SABLE over the next `ms` (0 = silence). Proof that a sound played, not just that code ran. */
   async measure(ms = 500) {
     if (!meter || !ctx || ctx.state !== "running") return 0;
     const buf = new Float32Array(meter.fftSize); let peak = 0; const end = performance.now() + ms;
@@ -126,7 +126,7 @@ export const sounds = {
     utone("sine", 988, t, 0.16, 0.035, { a: 0.01 });
     utone("sine", 740, t + 0.11, 0.26, 0.03, { a: 0.01 });
   },
-  /** JARVIS stopped because you spoke over it: one short, quiet acknowledgement. */
+  /** SABLE stopped because you spoke over it: one short, quiet acknowledgement. */
   interrupted() {
     if (!uiLive() || ui.reduced) return;
     const t = ctx.currentTime + 0.01;

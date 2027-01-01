@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>JARVIS</title>
+  <title>SABLE OS</title>
   <meta name="theme-color" content="#01040a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="JARVIS">
+  <meta name="apple-mobile-web-app-title" content="SABLE">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icons/icon-192.png">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -16,15 +16,17 @@
   <link rel="preload" href="/vendor/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/mission808.css">
+  <link rel="stylesheet" href="/sable.css">
 </head>
 <body>
+  <div class="env" id="env" aria-hidden="true"><div class="env-layer" data-slot="0"></div><div class="env-layer" data-slot="1"></div><div class="env-shade"></div></div>
   <div class="bg" aria-hidden="true"><div class="layer stars"></div><div class="layer rings"></div><div class="layer grid"></div><div class="layer scan"></div><div class="layer vignette"></div></div>
 
   <!-- Sign-in / setup / pairing -->
   <section id="auth" class="auth" hidden>
     <div class="panel auth-card">
       <canvas class="auth-core" id="authCore" aria-hidden="true"></canvas>
-      <h1 id="authTitle" class="glowtext">JARVIS</h1>
+      <h1 id="authTitle" class="glowtext">SABLE</h1>
       <p class="muted" id="authLead">Secure sign-in</p>
       <form id="authForm" class="stack" autocomplete="on">
         <label class="field" id="codeField" hidden><span>Setup code</span><input id="authCode" autocomplete="one-time-code" placeholder="From the server log or JARVIS_SETUP_TOKEN"></label>
@@ -40,21 +42,23 @@
   </section>
 
   <div id="app" class="app" hidden>
-    <aside class="sidebar" aria-label="JARVIS sections">
-      <div class="logo"><span class="logo-mark" aria-hidden="true"></span><span class="logo-text">J.A.R.V.I.S<small>Personal AI system</small></span></div>
+    <aside class="sidebar" aria-label="SABLE sections">
+      <div class="logo"><span class="logo-mark" aria-hidden="true"></span><span class="logo-text">SABLE<small>Operating system</small></span></div>
       <nav class="nav" id="nav"></nav>
       <div class="side-foot"><button class="icon-btn" id="collapse" title="Collapse sidebar" aria-label="Collapse sidebar"></button><span class="txt" id="version"></span></div>
     </aside>
 
     <div class="main">
       <header class="sysbar" id="sysbar">
+        <button class="brand" id="brand" type="button" aria-label="SABLE OS — Home"><span class="brand-mark" aria-hidden="true"></span><span class="brand-text">SABLE<i>OS</i></span></button>
+        <nav class="toptabs" id="topTabs" aria-label="Main"></nav>
         <span class="page" id="pageTitle"></span>
         <div class="clock" id="clock" aria-live="off"><b id="clockTime">--:--</b><span id="clockDate"></span></div>
         <div class="right">
           <span class="sys-chip hide-m" id="locChip" title="Location and weather"></span>
           <button class="sys-chip hide-m" id="aiChip" title="AI connection"></button>
           <button class="sys-chip" id="sysChip" title="System status — open Diagnostics"></button>
-          <button class="sys-chip mc-chip" id="mcBtn" title="Mission Control — or say “JARVIS, activate Mission Control”" aria-label="Mission Control"></button>
+          <button class="sys-chip mc-chip" id="mcBtn" title="Mission Control — or say “SABLE, activate Mission Control”" aria-label="Mission Control"></button>
           <button class="icon-btn hide-m" id="searchBtn" title="Command palette (Ctrl+K)" aria-label="Command palette"></button>
           <button class="icon-btn" id="muteBtn" title="Mute microphone" aria-label="Mute microphone" hidden></button>
           <button class="icon-btn" id="bellBtn" title="Notifications" aria-label="Notifications"></button>
@@ -63,10 +67,14 @@
       </header>
       <div id="banner" class="banner" hidden></div>
       <main id="view" class="view"></main>
+      <nav class="dock" id="dock" aria-label="Dock" hidden></nav>
     </div>
 
     <nav class="mobile-nav" id="mobileNav" aria-label="Sections"></nav>
   </div>
+
+  <!-- Workspaces menu -->
+  <div class="ws-menu" id="wsMenu" role="menu" aria-label="Workspaces" hidden></div>
 
   <!-- Notification centre -->
   <div class="scrim" id="scrim" hidden></div>
@@ -78,9 +86,9 @@
 
   <!-- Command palette -->
   <dialog id="palette" class="palette" aria-label="Command palette">
-    <input id="palInput" placeholder="Search JARVIS or type a command…" autocomplete="off" spellcheck="false">
+    <input id="palInput" placeholder="Search SABLE or type a command…" autocomplete="off" spellcheck="false">
     <ul id="palList" role="listbox"></ul>
-    <div class="foot"><span><span class="kbd">↑↓</span> move</span><span><span class="kbd">Enter</span> open</span><span><span class="kbd">Esc</span> close</span><span style="margin-left:auto">Anything else is sent to JARVIS</span></div>
+    <div class="foot"><span><span class="kbd">↑↓</span> move</span><span><span class="kbd">Enter</span> open</span><span><span class="kbd">Esc</span> close</span><span style="margin-left:auto">Anything else is sent to SABLE</span></div>
   </dialog>
 
   <!-- Voice HUD (other screens) -->
@@ -96,6 +104,10 @@
       <div class="acts"><button class="btn" id="alarmSnooze">Snooze</button><button class="btn primary" id="alarmDismiss">Dismiss</button></div></div>
   </div>
 
+  <!-- Liquid Glass refraction (used only when Settings → Appearance → Glass is "High") -->
+  <svg class="refract-defs" aria-hidden="true" focusable="false"><filter id="sableRefract" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.006 0.012" numOctaves="2" seed="7" result="n"/><feGaussianBlur in="n" stdDeviation="2" result="nb"/>
+    <feDisplacementMap in="SourceGraphic" in2="nb" scale="22" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
   <div class="toast glass" id="toast" role="status"></div>
   <dialog id="modal" class="modal"></dialog>
   <script type="module" src="/js/app.js"></script>

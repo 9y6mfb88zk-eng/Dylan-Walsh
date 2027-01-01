@@ -1,8 +1,8 @@
-// The single source of truth for what the JARVIS core shows. Every state comes from a real event:
+// The single source of truth for what the SABLE core shows. Every state comes from a real event:
 //   alarm       — an alarm is ringing (server or Windows agent said so)
-//   offline     — the live connection to JARVIS is down
+//   offline     — the live connection to SABLE is down
 //   listening   — the microphone is capturing a command (real mic level drives the core)
-//   speaking    — JARVIS is talking (real output audio drives the core)
+//   speaking    — SABLE is talking (real output audio drives the core)
 //   researching — a web search / research tool is running
 //   executing   — any other tool (alarm, task, laptop action…) is running
 //   thinking    — waiting for the AI's reply

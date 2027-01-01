@@ -53,7 +53,7 @@ async function draw() {
     }
   } else if (tab === "proposals") {
     const [ps, clients] = await Promise.all([api("/api/proposals"), api("/api/clients")]);
-    el.innerHTML = `<div class="row end" style="margin-bottom:10px"><button class="btn small" id="np">${icon("plus")}Proposal</button></div><div class="stack">${ps.map((p) => `<article class="panel"><div class="spread"><div><b>${esc(p.title)}</b><div class="meta muted" style="font-size:12px">${esc(clients.find((c) => c.id === p.client_id)?.name || "No client")} · ${gbp(p.amount)} · ${esc(p.status)}</div></div><div class="row"><button class="btn tiny" data-draft="${p.id}">${icon("bolt")}Draft with JARVIS</button><button class="btn tiny ghost" data-ep="${p.id}">${icon("edit")}</button></div></div>${p.body ? `<details style="margin-top:8px"><summary class="faint" style="cursor:pointer;font-size:12.5px">Read</summary><p style="white-space:pre-wrap;font-size:13.5px">${esc(p.body)}</p></details>` : ""}</article>`).join("") || '<p class="empty">No proposals yet.</p>'}</div>`;
+    el.innerHTML = `<div class="row end" style="margin-bottom:10px"><button class="btn small" id="np">${icon("plus")}Proposal</button></div><div class="stack">${ps.map((p) => `<article class="panel"><div class="spread"><div><b>${esc(p.title)}</b><div class="meta muted" style="font-size:12px">${esc(clients.find((c) => c.id === p.client_id)?.name || "No client")} · ${gbp(p.amount)} · ${esc(p.status)}</div></div><div class="row"><button class="btn tiny" data-draft="${p.id}">${icon("bolt")}Draft with SABLE</button><button class="btn tiny ghost" data-ep="${p.id}">${icon("edit")}</button></div></div>${p.body ? `<details style="margin-top:8px"><summary class="faint" style="cursor:pointer;font-size:12.5px">Read</summary><p style="white-space:pre-wrap;font-size:13.5px">${esc(p.body)}</p></details>` : ""}</article>`).join("") || '<p class="empty">No proposals yet.</p>'}</div>`;
     $("#np", el).onclick = () => editProposal();
     $$("[data-ep]", el).forEach((b) => b.onclick = () => editProposal(ps.find((p) => String(p.id) === b.dataset.ep)));
     $$("[data-draft]", el).forEach((b) => b.onclick = async () => { b.disabled = true; b.textContent = "Drafting…"; try { await api(`/api/proposals/${b.dataset.draft}/draft`, { method: "POST" }); toast("Draft written — review it before sending anything."); } catch (e) { toast(e.message); } draw(); });
@@ -94,7 +94,7 @@ async function editProposal(p = {}) {
     { name: "client_id", label: "Client", type: "select", value: String(p.client_id || ""), options: [["", "None"], ...clients.map((c) => [String(c.id), c.name])] },
     { name: "amount", label: "Amount (£)", type: "number", step: "0.01", value: pounds(p.amount) },
     { name: "status", label: "Status", type: "select", value: p.status || "draft", options: [["draft", "Draft"], ["sent", "Sent"], ["accepted", "Accepted"], ["rejected", "Rejected"]] },
-    { name: "body", label: "Notes / text (JARVIS can draft it from these)", type: "textarea", value: p.body || "" },
+    { name: "body", label: "Notes / text (SABLE can draft it from these)", type: "textarea", value: p.body || "" },
   ]);
   if (!v) return;
   const body = { ...v, client_id: v.client_id ? Number(v.client_id) : null, amount: v.amount ? toPence(v.amount) : 0 };

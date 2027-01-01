@@ -10,8 +10,8 @@ let CTX = null;
 export async function render(root, ctx, params = {}) {
   CTX = ctx;
   if (params.error) toast(params.error, 7000);
-  if (params.connected === "monzo") toast(params.status === "pending_approval" ? "Almost there: approve JARVIS in your Monzo app." : `Monzo connected, ${ctx.settings.profile?.title || "Sir"}.`, 6000);
-  root.innerHTML = `<div class="page-head"><div><h2 class="title">Money</h2><p>Read-only. JARVIS never moves money or makes payments.</p></div><div class="row wrap"><button class="btn small primary" id="record">+ Record spending</button><span class="row" id="finActions"></span></div></div><div id="fin"><p class="empty">Loading…</p></div><div id="finExtra"></div>`;
+  if (params.connected === "monzo") toast(params.status === "pending_approval" ? "Almost there: approve SABLE in your Monzo app." : `Monzo connected, ${ctx.settings.profile?.title || "Sir"}.`, 6000);
+  root.innerHTML = `<div class="page-head"><div><h2 class="title">Money</h2><p>Read-only. SABLE never moves money or makes payments.</p></div><div class="row wrap"><button class="btn small primary" id="record">+ Record spending</button><span class="row" id="finActions"></span></div></div><div id="fin"><p class="empty">Loading…</p></div><div id="finExtra"></div>`;
   $("#record", root).onclick = () => recordDialog();
   await load(root);
   if (params.record) recordDialog();
@@ -27,7 +27,7 @@ async function recordDialog() {
     { name: "income", label: "This is money I received", type: "checkbox", value: false },
   ], { ok: "Record" });
   if (!v) return;
-  try { await api("/api/finance/manual", { method: "POST", body: { ...v, amount: toPence(v.amount) } }); toast("Recorded. If your bank later shows the same payment, JARVIS counts it once."); }
+  try { await api("/api/finance/manual", { method: "POST", body: { ...v, amount: toPence(v.amount) } }); toast("Recorded. If your bank later shows the same payment, SABLE counts it once."); }
   catch (e) { toast(e.message); }
 }
 
@@ -98,15 +98,15 @@ function tile(label, value, src, sub) {
 
 function connectionBody(f, conn) {
   if (!conn) {
-    return `<p style="margin-top:0">Connect your Monzo account so JARVIS can answer money questions from real data. Access is read-only, and your bank login never touches JARVIS.</p>
+    return `<p style="margin-top:0">Connect your Monzo account so SABLE can answer money questions from real data. Access is read-only, and your bank login never touches SABLE.</p>
       ${f.monzoConfigured ? '<button class="btn primary" id="connect">Connect Monzo</button>' : '<p class="faint">Monzo isn\'t configured on the server yet: add MONZO_CLIENT_ID and MONZO_CLIENT_SECRET (see the README).</p>'}
       ${f.demoAvailable ? '<button class="btn ghost" id="demo" style="margin-left:6px">Load labelled test data</button>' : ""}`;
   }
   const status = { active: ["Connected", "ok"], pending_approval: ["Waiting for approval in the Monzo app", "warn"], expired: ["Access expired — reconnect", "bad"], error: ["Error", "bad"] }[conn.status] || [conn.status, "warn"];
   return `<div class="row" style="margin-bottom:8px"><span class="dot ${status[1]}"></span><b>${conn.provider === "demo" ? "Test data" : "Monzo"}</b> · ${status[0]}</div>
     <div class="muted" style="font-size:13px">Last sync: ${ago(conn.last_sync_at)}${conn.last_error ? `<br><span style="color:var(--warn)">${esc(conn.last_error)}</span>` : ""}</div>
-    ${conn.status === "pending_approval" ? '<p style="font-size:14px">Open the Monzo app and approve “JARVIS” (Monzo asks for this extra security step). Then tap Sync now.</p>' : ""}
-    ${f.accounts.length ? `<div style="margin-top:10px"><span class="label">Accounts shared with JARVIS</span>${f.accounts.map((a) => `<div class="set-row" style="padding:8px 0"><div><div>${esc(a.name)}</div><div class="muted">${a.type}${a.balance != null ? ` · ${gbp(a.balance)}` : ""}</div></div><label class="switch"><input type="checkbox" data-share="${esc(a.id)}" ${a.shared ? "checked" : ""}><span></span></label></div>`).join("")}</div>` : ""}
+    ${conn.status === "pending_approval" ? '<p style="font-size:14px">Open the Monzo app and approve “SABLE” (Monzo asks for this extra security step). Then tap Sync now.</p>' : ""}
+    ${f.accounts.length ? `<div style="margin-top:10px"><span class="label">Accounts shared with SABLE</span>${f.accounts.map((a) => `<div class="set-row" style="padding:8px 0"><div><div>${esc(a.name)}</div><div class="muted">${a.type}${a.balance != null ? ` · ${gbp(a.balance)}` : ""}</div></div><label class="switch"><input type="checkbox" data-share="${esc(a.id)}" ${a.shared ? "checked" : ""}><span></span></label></div>`).join("")}</div>` : ""}
     <div class="row wrap" style="margin-top:10px">${["expired", "error"].includes(conn.status) && conn.provider === "monzo" ? '<button class="btn primary small" id="connect">Reconnect Monzo</button>' : ""}<button class="btn danger small" id="disconnect" data-provider="${conn.provider}">Disconnect</button></div>`;
 }
 
@@ -121,7 +121,7 @@ function wire(el, f) {
   });
   $("#demo", el)?.addEventListener("click", async () => { try { await api("/api/finance/demo", { method: "POST" }); } catch (e) { toast(e.message); } });
   $("#disconnect", el)?.addEventListener("click", async (e) => {
-    if (!(await confirmDialog("Disconnect your bank?", "JARVIS will revoke its access and delete all stored balances and transactions from this connection.", { ok: "Disconnect", danger: true }))) return;
+    if (!(await confirmDialog("Disconnect your bank?", "SABLE will revoke its access and delete all stored balances and transactions from this connection.", { ok: "Disconnect", danger: true }))) return;
     await api("/api/finance/disconnect", { method: "POST", body: { provider: e.target.dataset.provider } }); toast("Disconnected and data deleted.");
   });
   $$("[data-share]", el).forEach((c) => c.onchange = () => api(`/api/finance/accounts/${c.dataset.share}`, { method: "PATCH", body: { shared: c.checked } }));
@@ -164,7 +164,7 @@ async function loadExtra(root) {
     <article class="panel"><div class="panel-head"><span class="label">Savings goals</span><button class="btn small" id="addGoal">+ Goal</button></div>
       ${rep.goals.length ? `<ul class="list">${rep.goals.map((g) => `<li class="item"><div class="grow"><div class="spread"><b>${esc(g.name)}</b><span class="num">${gbp(g.saved)} / ${gbp(g.target)}</span></div><div class="bar" style="margin:6px 0"><i style="width:${g.percent}%"></i></div>
         <div class="meta">${g.deadline ? `by ${fmtDay(g.deadline)}${g.monthlyNeeded ? ` · ${gbp(g.monthlyNeeded)} a month needed` : ""}` : "no deadline"}${g.monthsAtAverage ? ` · ~${g.monthsAtAverage} months at your average saving <span class="pill est">estimate</span>` : ""}</div></div>
-        <button class="btn tiny" data-contrib="${g.id}">+ Add</button><button class="x" data-delgoal="${g.id}" aria-label="Delete">×</button></li>`).join("")}</ul>` : '<p class="muted">No savings goals yet. Add one and JARVIS will track progress and the monthly amount needed.</p>'}
+        <button class="btn tiny" data-contrib="${g.id}">+ Add</button><button class="x" data-delgoal="${g.id}" aria-label="Delete">×</button></li>`).join("")}</ul>` : '<p class="muted">No savings goals yet. Add one and SABLE will track progress and the monthly amount needed.</p>'}
       <p class="faint" style="font-size:12px;margin-bottom:0">Tracking only — adding to a goal doesn't move any money.</p></article>
     <article class="panel"><div class="panel-head"><span class="label">Debts</span><button class="btn small" id="addDebt">+ Debt</button></div>
       ${rep.debts.length ? `<ul class="list">${rep.debts.map((d) => `<li class="item"><div class="grow"><div class="spread"><b>${esc(d.name)}</b><span class="num">${gbp(d.balance)}</span></div><div class="meta">${d.apr}% APR · ${gbp(d.min_payment)} a month · ${d.payoffMonths == null ? '<span style="color:var(--warn)">the payment doesn\'t cover the interest</span>' : `clear in ~${d.payoffMonths} months <span class="pill est">estimate</span>`}</div></div><button class="btn tiny ghost" data-editdebt="${d.id}">Edit</button><button class="x" data-deldebt="${d.id}" aria-label="Delete">×</button></li>`).join("")}</ul><p class="muted" style="font-size:13px;margin-bottom:0">Total owed: <b class="num">${gbp(rep.totalDebt)}</b></p>` : '<p class="muted">No debts recorded.</p>'}</article>
@@ -183,7 +183,7 @@ async function loadExtra(root) {
       ${rep.projection.monthlyNet != null ? `<div class="grid cols-3"><div class="stat"><b>${gbp(rep.projection.in3Months, { sign: true })}</b><span>in 3 months</span></div><div class="stat"><b>${gbp(rep.projection.in6Months, { sign: true })}</b><span>in 6 months</span></div><div class="stat"><b>${gbp(rep.projection.in12Months, { sign: true })}</b><span>in 12 months</span></div></div>` : ""}
       <p class="muted" style="font-size:13px">${esc(rep.projection.note)}</p>
       <div class="panel-head" style="margin-top:14px"><span class="label">Recorded by hand</span><span class="faint" style="font-size:12px">${rep.manualCount} entries</span></div>
-      ${manual.length ? `<ul class="list">${manual.slice(0, 12).map((t) => `<li class="item"><div class="grow"><div>${esc(t.description)}${t.matched_id ? ' <span class="pill ok">matched to bank</span>' : ""}</div><div class="meta">${fmtDay(t.created)} · ${esc(CAT_LABEL[t.category] || t.category)}</div></div><b class="num">${gbp(t.amount, { sign: true })}</b><button class="x" data-delman="${esc(t.id)}" aria-label="Delete">×</button></li>`).join("")}</ul>` : '<p class="muted">Tell JARVIS “I just spent £12.50 on food”, or press Record spending.</p>'}
+      ${manual.length ? `<ul class="list">${manual.slice(0, 12).map((t) => `<li class="item"><div class="grow"><div>${esc(t.description)}${t.matched_id ? ' <span class="pill ok">matched to bank</span>' : ""}</div><div class="meta">${fmtDay(t.created)} · ${esc(CAT_LABEL[t.category] || t.category)}</div></div><b class="num">${gbp(t.amount, { sign: true })}</b><button class="x" data-delman="${esc(t.id)}" aria-label="Delete">×</button></li>`).join("")}</ul>` : '<p class="muted">Tell SABLE “I just spent £12.50 on food”, or press Record spending.</p>'}
     </article>
   </div>`;
   $("#addGoal", el).onclick = async () => {

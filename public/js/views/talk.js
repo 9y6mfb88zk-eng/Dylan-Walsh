@@ -8,7 +8,7 @@ import { $, esc, icon, fmtWhen, toast, confirmDialog } from "../util.js";
 let convId = null, CTX = null;
 
 const msgHtml = (m) => `<div class="msg ${m.role}" data-id="${m.id}">
-  <div class="who">${m.role === "user" ? esc(m.device_name || "You") : "JARVIS"} · ${esc(fmtWhen(m.created_at.replace(" ", "T") + (m.created_at.includes("Z") ? "" : "Z")))}</div>${esc(m.content)}
+  <div class="who">${m.role === "user" ? esc(m.device_name || "You") : "SABLE"} · ${esc(fmtWhen(m.created_at.replace(" ", "T") + (m.created_at.includes("Z") ? "" : "Z")))}</div>${esc(m.content)}
   ${m.sources?.length ? `<div class="sources">${m.sources.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join("")}</div>` : ""}</div>`;
 
 export async function render(root, ctx) {
@@ -22,7 +22,7 @@ export async function render(root, ctx) {
     <div class="messages panel flat" id="msgs"></div>
     <div class="stack" style="gap:8px">
       <div class="composer" style="width:100%">
-        <form class="pill-input" id="f" autocomplete="off"><input id="t" placeholder="Message JARVIS…" enterkeyhint="send" aria-label="Message"><button class="icon-btn" aria-label="Send">${icon("send")}</button></form>
+        <form class="pill-input" id="f" autocomplete="off"><input id="t" placeholder="Message SABLE…" enterkeyhint="send" aria-label="Message"><button class="icon-btn" aria-label="Send">${icon("send")}</button></form>
         <button class="mic" id="mic" aria-label="Speak">${icon("mic")}</button>
       </div>
       <div class="row wrap" style="justify-content:center;font-size:12px" class="faint">
@@ -47,12 +47,12 @@ export async function render(root, ctx) {
   $("#delC", root).addEventListener("click", async () => { if (await confirmDialog("Delete this conversation?", "Its messages are removed from every device. Saved memories stay.", { ok: "Delete", danger: true })) { await api(`/api/conversations/${convId}`, { method: "DELETE" }); await load(); } });
   $("#convSel", root).addEventListener("change", async (e) => { await api(`/api/conversations/${e.target.value}/current`, { method: "POST" }); await load(); });
   const offState = core.on((st) => { const el = $("#cState", root); if (el) el.textContent = STATE_LABEL[st]; $("#mic", root)?.classList.toggle("live", st === "listening"); });
-  // Live bubble while JARVIS's reply streams in.
+  // Live bubble while SABLE's reply streams in.
   const offStream = ctx.conversation.onStream((ev) => {
     const box = $("#msgs", root); if (!box) return;
     let live = box.querySelector(".msg.live");
-    if (ev.type === "start") { live?.remove(); box.querySelector(".empty")?.remove(); box.insertAdjacentHTML("beforeend", `<div class="msg user live-user"><div class="who">You · now</div>${esc(ev.text)}</div><div class="msg assistant live"><div class="who">JARVIS · thinking…</div><span class="txt"></span></div>`); }
-    if (ev.type === "delta" && live) { live.querySelector(".txt").textContent = ev.reply; live.querySelector(".who").textContent = "JARVIS · speaking"; }
+    if (ev.type === "start") { live?.remove(); box.querySelector(".empty")?.remove(); box.insertAdjacentHTML("beforeend", `<div class="msg user live-user"><div class="who">You · now</div>${esc(ev.text)}</div><div class="msg assistant live"><div class="who">SABLE · thinking…</div><span class="txt"></span></div>`); }
+    if (ev.type === "delta" && live) { live.querySelector(".txt").textContent = ev.reply; live.querySelector(".who").textContent = "SABLE · speaking"; }
     if (ev.type === "done") setTimeout(load, 300);
     box.scrollTop = box.scrollHeight;
   });

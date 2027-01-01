@@ -9,7 +9,7 @@ const STEP_FIELDS = {
   ui: (s) => (s.action === "set_mode" ? `${s.mode} mode` : s.action === "open_section" ? `open ${s.section}` : s.action.replace(/_/g, " ")), diagnostics: (s) => `${s.level || "quick"} systems check`,
 };
 const stepLine = (a) => a.type === "ui" ? `ui: ${a.action}${a.section ? ` ${a.section}` : ""}${a.mode ? ` ${a.mode}` : ""}` : a.type === "diagnostics" ? `diagnostics: ${a.level || "quick"}` : [a.type, a.kind || a.target || a.title || a.text || a.action || a.minutes || ""].join(": ");
-const schedText = (r) => r.schedule.type === "manual" ? (r.trigger_phrase ? `Say “JARVIS, ${r.trigger_phrase}”` : "Run by hand or by voice") : `${SCHED[r.schedule.type] || r.schedule.type}${["weekly", "custom"].includes(r.schedule.type) ? ` (${r.schedule.days.map((d) => DAYS[d]).join(", ")})` : ""} at ${r.schedule.time}`;
+const schedText = (r) => r.schedule.type === "manual" ? (r.trigger_phrase ? `Say “SABLE, ${r.trigger_phrase}”` : "Run by hand or by voice") : `${SCHED[r.schedule.type] || r.schedule.type}${["weekly", "custom"].includes(r.schedule.type) ? ` (${r.schedule.days.map((d) => DAYS[d]).join(", ")})` : ""} at ${r.schedule.time}`;
 
 export async function render(root) {
   root.innerHTML = `<div class="page-head"><div><h2 class="title">Automations</h2><p>Routines run on the server on schedule, even when no app is open. Missed by more than two hours (laptop off) → skipped and logged.</p></div><button class="btn small primary" id="add">${icon("plus")}Routine</button></div>
@@ -56,7 +56,7 @@ async function edit(r = null) {
     if (t === "focus") return { type: t, minutes: Number(arg) || 25 };
     if (t === "diagnostics") return { type: t, level: arg || "quick" };
     if (t === "ui") { const [action, x] = arg.split(/\s+/); return { type: t, action, ...(action === "set_mode" ? { mode: x } : action === "open_section" ? { section: x } : {}) }; }
-    // Laptop / smart-home steps keep their saved details (they're created by JARVIS or the API, not typed here).
+    // Laptop / smart-home steps keep their saved details (they're created by SABLE or the API, not typed here).
     const orig = (r?.actions || []).find((a) => a.type === t && (a.action || a.service || "") === (arg.split(" ")[0] || a.action || a.service || ""));
     return orig || { type: t };
   });

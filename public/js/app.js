@@ -1,4 +1,4 @@
-// JARVIS client shell: auth, 21-section navigation, system bar, command palette, notification centre, voice HUD,
+// SABLE OS client shell (the SABLE engine underneath): auth, navigation, environments, system bar, command palette, notification centre, voice HUD,
 // alarm overlay, live sync and the Windows-app bridge.
 import { api, onAuthEvent, outboxSize } from "./api.js";
 import * as sync from "./sync.js";
@@ -11,41 +11,47 @@ import { handleUi, tryMacro } from "./commands.js";
 import { runStartup } from "./startup.js";
 import { showInstallGuide, offerNotifications, isIOS } from "./iphone.js";
 import { $, $$, esc, toast, icon, fmtWhen, debounce, setDisplayTz } from "./util.js";
+import { setRoom, roomFor, prefetch } from "./sable/env.js";
+import { leave, enter } from "./sable/motion.js";
 
 const desktop = window.jarvisDesktop || null;           // present only inside the Windows app
 const isPhone = () => matchMedia("(max-width: 900px)").matches;
 
-// ---------------------------------------------------------------- Sections (21)
+// ---------------------------------------------------------------- Sections
+// SABLE OS: nine primary places (sidebar), then every other section under "More". Nothing was removed — the
+// Command Centre became Home, Conversation became the AI Core, Documents became Files, and Business (clients,
+// proposals, invoices) sits beside the new Business Lab.
 export const SECTIONS = [
-  { group: "Core" },
-  { id: "home", label: "Command Centre", icon: "home", load: () => import("./views/home.js") },
-  { id: "talk", label: "Conversation", icon: "talk", load: () => import("./views/talk.js") },
-  { id: "briefings", label: "Briefings", icon: "briefing", load: () => import("./views/briefings.js") },
-  { id: "notifications", label: "Notifications", icon: "notifications", load: () => import("./views/notifications.js") },
-  { group: "Time" },
-  { id: "alarms", label: "Alarm Centre", icon: "alarm", load: () => import("./views/alarms.js") },
+  { group: "SABLE", primary: true },
+  { id: "home", label: "Home", icon: "home", load: () => import("./views/home.js") },
+  { id: "talk", label: "AI Core", icon: "sable", load: () => import("./views/talk.js") },
+  { id: "documents", label: "Files", icon: "folder", load: () => import("./views/documents.js") },
+  { id: "bizlab", label: "Business Lab", icon: "bulb", ws: true, load: () => import("./views/bizlab.js") },
+  { id: "game", label: "Game Studio", icon: "game", ws: true, load: () => import("./views/game.js") },
+  { id: "content", label: "Content Studio", icon: "film", ws: true, load: () => import("./views/content.js") },
+  { id: "trading", label: "Trading Lab", icon: "chart", ws: true, load: () => import("./views/trading.js") },
+  { id: "projects", label: "Projects", icon: "projects", ws: true, load: () => import("./views/projects.js") },
+  { id: "settings", label: "Settings", icon: "settings", load: () => import("./views/settings.js") },
+  { group: "More" },
   { id: "calendar", label: "Calendar", icon: "calendar", load: () => import("./views/calendar.js") },
   { id: "tasks", label: "Tasks & Reminders", icon: "tasks", load: () => import("./views/tasks.js") },
+  { id: "alarms", label: "Alarm Centre", icon: "alarm", load: () => import("./views/alarms.js") },
+  { id: "briefings", label: "Briefings", icon: "briefing", load: () => import("./views/briefings.js") },
+  { id: "notifications", label: "Notifications", icon: "notifications", load: () => import("./views/notifications.js") },
   { id: "focus", label: "Focus", icon: "focus", load: () => import("./views/focus.js") },
   { id: "goals", label: "Goals & Habits", icon: "goals", load: () => import("./views/goals.js") },
-  { group: "Work" },
-  { id: "projects", label: "Projects", icon: "projects", load: () => import("./views/projects.js") },
-  { id: "business", label: "Business", icon: "business", load: () => import("./views/business.js") },
+  { id: "business", label: "Clients & Invoices", icon: "business", load: () => import("./views/business.js") },
   { id: "money", label: "Money", icon: "money", load: () => import("./views/money.js") },
-  { group: "Knowledge" },
   { id: "intelligence", label: "Intelligence", icon: "intel", load: () => import("./views/intelligence.js") },
-  { id: "documents", label: "Documents", icon: "documents", load: () => import("./views/documents.js") },
   { id: "memory", label: "Memory & Notes", icon: "memory", load: () => import("./views/memory.js") },
   { id: "world", label: "World", icon: "world", load: () => import("./views/world.js") },
-  { group: "Systems" },
   { id: "automations", label: "Automations", icon: "automations", load: () => import("./views/automations.js") },
   { id: "computer", label: "Computer", icon: "computer", load: () => import("./views/computer.js") },
   { id: "smarthome", label: "Smart Home", icon: "smarthome", load: () => import("./views/smarthome.js") },
   { id: "diagnostics", label: "Diagnostics", icon: "diagnostics", load: () => import("./views/diagnostics.js") },
-  { id: "settings", label: "Settings", icon: "settings", load: () => import("./views/settings.js") },
 ];
 const VIEWS = Object.fromEntries(SECTIONS.filter((s) => s.id).map((s) => [s.id, s]));
-const ALIASES = { agenda: "calendar", finance: "money", intel: "intelligence", research: "intelligence", ideas: "intelligence", reminders: "tasks", more: "home" };
+const ALIASES = { ai: "talk", core: "talk", conversation: "talk", files: "documents", lab: "bizlab", "business-lab": "bizlab", studio: "content", trade: "trading", markets: "trading", agenda: "calendar", finance: "money", intel: "intelligence", research: "intelligence", ideas: "intelligence", reminders: "tasks", more: "home" };
 const MOBILE = ["home", "talk", "alarms", "calendar"];
 let current = null, currentMod = null, cleanup = null, homeCache = null, diagCache = null;
 const badges = { notifications: 0, alarms: 0, talk: 0 };
@@ -82,45 +88,122 @@ conversation.onInterrupted = () => uiSound("interrupted");
 const shouldSpeakTyped = () => (ctx.settings.voice?.speakReplies ?? true) && (!!desktop || !!voice.cfg.tts);
 
 // ---------------------------------------------------------------- Navigation
+const WS = ["bizlab", "content", "game", "trading"];
+const TOP_TABS = [["home", "Home"], ["ws", "Workspaces"], ["talk", "AI Core"], ["projects", "Projects"]];
+const DOCK = [
+  ["mic", "Speak to SABLE", () => startListening("dock")],
+  ["search", "Search", () => openPalette()],
+  ["calendar", "Calendar", () => go("calendar")],
+  ["tasks", "Tasks", () => go("tasks")],
+  ["alarm", "Alarms", () => go("alarms")],
+  ["folder", "Files", () => go("documents")],
+  ["cpu", "Mission Control", () => ctx.handleUi({ kind: "mission", on: true }, { speak: shouldSpeakTyped() })],
+  ["settings", "Settings", () => go("settings")],
+];
+const navBtn = (s) => `<button class="nav-btn" data-tab="${s.id}" title="${esc(s.label)}">${icon(s.icon)}<span>${esc(s.label)}</span><i class="badge" data-badge="${s.id}" hidden></i></button>`;
 function buildNav() {
-  $("#nav").innerHTML = SECTIONS.map((s) => s.group ? `<div class="nav-group">${s.group}</div>`
-    : `<button class="nav-btn" data-tab="${s.id}" title="${esc(s.label)}">${icon(s.icon)}<span>${esc(s.label)}</span><i class="badge" data-badge="${s.id}" hidden></i></button>`).join("");
-  $("#mobileNav").innerHTML = MOBILE.map((id) => `<button data-tab="${id}">${icon(VIEWS[id].icon)}<span>${id === "home" ? "Home" : id === "talk" ? "Talk" : VIEWS[id].label.split(" ")[0]}</span><i class="badge" data-badge="${id}" hidden></i></button>`).join("")
+  const more = SECTIONS.findIndex((s) => s.group === "More");
+  const primary = SECTIONS.slice(1, more), rest = SECTIONS.slice(more + 1);
+  let moreOpen = false; try { moreOpen = localStorage.getItem("sable.more") === "open"; } catch {}
+  $("#nav").innerHTML = primary.map(navBtn).join("")
+    + `<button class="nav-group nav-more" id="navMore" aria-expanded="${moreOpen}" aria-controls="navRest">${icon("chevron")}<span>More</span></button>`
+    + `<div class="nav-rest" id="navRest" ${moreOpen ? "" : "hidden"}>${rest.map(navBtn).join("")}</div>`;
+  $("#navMore").onclick = () => setMore($("#navRest").hidden);
+  $("#mobileNav").innerHTML = MOBILE.map((id) => `<button data-tab="${id}">${icon(VIEWS[id].icon)}<span>${id === "home" ? "Home" : id === "talk" ? "AI" : VIEWS[id].label.split(" ")[0]}</span><i class="badge" data-badge="${id}" hidden></i></button>`).join("")
     + `<button id="moreBtn">${icon("menu")}<span>More</span><i class="badge" data-badge="more" hidden></i></button>`;
-  $$("[data-tab]").forEach((b) => b.addEventListener("click", () => go(b.dataset.tab)));
+  $("#topTabs").innerHTML = TOP_TABS.map(([id, l]) => id === "ws"
+    ? `<button class="tt" id="wsBtn" data-top="ws" aria-haspopup="menu" aria-expanded="false">${esc(l)}${icon("chevron", "tt-caret")}</button>`
+    : `<button class="tt" data-top="${id}" data-tab="${id}">${esc(l)}</button>`).join("") + '<i class="tt-ink" aria-hidden="true"></i>';
+  $("#wsMenu").innerHTML = [...WS, "projects"].map((id) => `<button role="menuitem" class="ws-item" data-tab="${id}" data-ws="${id}">${icon(VIEWS[id].icon)}<span><b>${esc(VIEWS[id].label)}</b><small>${esc(WS_BLURB[id])}</small></span></button>`).join("")
+    + `<button role="menuitem" class="ws-item all" id="wsAll">${icon("grid")}<span><b>All sections</b><small>Everything else in SABLE</small></span></button>`;
+  $("#dock").innerHTML = DOCK.map(([ic, l], i) => `<button class="dock-btn" data-dock="${i}" title="${esc(l)}" aria-label="${esc(l)}">${icon(ic)}</button>`).join("");
+  $$("[data-dock]").forEach((b) => b.addEventListener("click", () => DOCK[Number(b.dataset.dock)][2]()));
+  $$("[data-tab]").forEach((b) => {
+    b.addEventListener("click", () => { closeWsMenu(); go(b.dataset.tab); });
+    b.addEventListener("pointerenter", () => prefetch(b.dataset.tab), { passive: true });
+  });
+  $("#wsBtn").addEventListener("click", (e) => { e.stopPropagation(); $("#wsMenu").hidden ? openWsMenu() : closeWsMenu(); });
+  $("#wsAll").addEventListener("click", () => { closeWsMenu(); openPalette({ sectionsOnly: true }); });
+  $("#brand").onclick = () => go("home");
   $("#moreBtn").addEventListener("click", () => openPalette({ sectionsOnly: true }));
   $("#collapse").innerHTML = icon("sidebar");
   $("#collapse").onclick = () => { $("#app").classList.toggle("collapsed"); try { localStorage.setItem("jarvis.sidebar", $("#app").classList.contains("collapsed") ? "collapsed" : "expanded"); } catch {} };
   try { if (localStorage.getItem("jarvis.sidebar") === "collapsed") $("#app").classList.add("collapsed"); } catch {}
   const ver = ctx.session?.version || desktop?.version || "";
-  $("#version").textContent = ver ? `JARVIS v${String(ver).replace(/^(\d+\.\d+)\.0$/, "$1")}` : "";
+  $("#version").textContent = ver ? `SABLE OS v${String(ver).replace(/^(\d+\.\d+)\.0$/, "$1")}` : "";
 }
+const WS_BLURB = { bizlab: "Opportunities, research and plans", content: "Ideas, scripts and production", game: "Concepts, design documents and code", trading: "Markets, charts and analysis", projects: "Everything you're building" };
+function setMore(open) {
+  $("#navRest").hidden = !open; $("#navMore").setAttribute("aria-expanded", String(open));
+  try { localStorage.setItem("sable.more", open ? "open" : "closed"); } catch {}
+}
+function openWsMenu() {
+  const m = $("#wsMenu"), b = $("#wsBtn").getBoundingClientRect();
+  m.style.left = `${Math.max(12, Math.min(innerWidth - 332, b.left + b.width / 2 - 160))}px`; m.style.top = `${b.bottom + 10}px`;
+  m.hidden = false; $("#wsBtn").setAttribute("aria-expanded", "true");
+  m.animate?.([{ opacity: 0, transform: "translateY(-6px) scale(.98)", filter: "blur(6px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }], { duration: 260, easing: "cubic-bezier(.2,.9,.25,1.05)" });
+  m.querySelector(`[data-ws="${current}"]`)?.classList.add("active");
+  setTimeout(() => m.querySelector(".ws-item")?.focus({ preventScroll: true }), 0);
+}
+function closeWsMenu() { const m = $("#wsMenu"); if (!m || m.hidden) return; m.hidden = true; $("#wsBtn")?.setAttribute("aria-expanded", "false"); $$(".ws-item.active").forEach((x) => x.classList.remove("active")); }
+addEventListener("click", (e) => { if (!e.target.closest?.("#wsMenu, #wsBtn")) closeWsMenu(); });
+addEventListener("keydown", (e) => { if (e.key === "Escape") closeWsMenu(); });
+/** Top tabs: the active tab's glass "ink" slides to it. */
+function markTop(tab) {
+  const key = WS.includes(tab) ? "ws" : ["home", "talk", "projects"].includes(tab) ? tab : null;
+  $$("#topTabs .tt").forEach((b) => b.classList.toggle("active", b.dataset.top === key));
+  const ink = $("#topTabs .tt-ink"), a = $("#topTabs .tt.active");
+  if (!ink) return;
+  if (!a) { ink.style.opacity = "0"; return; }
+  ink.style.opacity = "1"; ink.style.width = `${a.offsetWidth}px`; ink.style.transform = `translateX(${a.offsetLeft}px)`;
+}
+addEventListener("resize", debounce(() => markTop(current), 150));
+// The top bar gains a soft shade once content scrolls beneath it.
+addEventListener("scroll", () => document.documentElement.classList.toggle("scrolled", scrollY > 8), { passive: true });
 
+let navSeq = 0;
 export async function go(tab, params = {}, { push = true } = {}) {
   if (mission.open) await mission.hide({ instant: true });
   tab = ALIASES[tab] || tab;
   if (!VIEWS[tab]) tab = "home";
+  const seq = ++navSeq, first = current === null;
   cleanup?.(); cleanup = null;
   current = tab;
   $$("[data-tab]").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+  if (MORE_IDS.has(tab) && $("#navRest")?.hidden) setMore(true);
+  markTop(tab);
   $("#pageTitle").textContent = VIEWS[tab].label;
-  document.title = tab === "home" ? "JARVIS" : `${VIEWS[tab].label} · JARVIS`;
+  document.title = tab === "home" ? "SABLE OS" : `${VIEWS[tab].label} · SABLE`;
+  document.documentElement.dataset.section = tab;
   if (push) { const u = new URL(location.href); u.search = tab === "home" ? "" : `?tab=${tab}`; history.pushState({ tab }, "", u); }
   const root = $("#view");
-  root.innerHTML = '<p class="empty">Loading…</p>';
-  root.style.animation = "none"; void root.offsetWidth; root.style.animation = "";
+  // Start loading the new view while the old one dissolves; the room changes at the same moment.
+  const mod = VIEWS[tab].load();
+  setRoom(roomFor(tab), { instant: first });
+  $("#dock").hidden = tab !== "home" || isPhone();
+  if (!first && root.childElementCount) await leave(root);
+  if (seq !== navSeq) return;
+  const slow = setTimeout(() => { if (seq === navSeq) root.innerHTML = '<p class="empty">Loading…</p>'; }, 160);
+  root.innerHTML = "";
+  root.classList.toggle("view-ws", !!VIEWS[tab].ws);
   try {
-    currentMod = await VIEWS[tab].load();
-    if (current !== tab) return;
-    cleanup = (await currentMod.render(root, ctx, params)) || null;
+    currentMod = await mod;
+    if (current !== tab || seq !== navSeq) { clearTimeout(slow); return; }
+    clearTimeout(slow);
+    root.innerHTML = "";
+    const rendered = currentMod.render(root, ctx, params);
+    scrollTo({ top: 0 });
+    enter(root);
+    cleanup = (await rendered) || null;
   } catch (e) {
+    clearTimeout(slow);
     console.error(e);
     root.innerHTML = `<div class="panel"><p class="error">${esc(e.message)}</p></div>`;
   }
   closeDrawer();
   updateHud();
-  scrollTo({ top: 0 });
 }
+const MORE_IDS = new Set(SECTIONS.slice(SECTIONS.findIndex((s) => s.group === "More") + 1).map((s) => s.id));
 addEventListener("popstate", (e) => { if (!ctx.session?.signedIn) return; const t = e.state?.tab || new URL(location.href).searchParams.get("tab") || "home"; go(t, {}, { push: false }); });
 
 // ---------------------------------------------------------------- System bar
@@ -220,12 +303,12 @@ const ACTIONS = [
   { label: "Record spending", icon: "money", run: () => go("money", { record: "1" }) },
   { label: "New note", icon: "memory", run: () => go("memory", { note: "1" }) },
   { label: "Session history", icon: "memory", run: () => go("memory", { history: "1" }) },
-  { label: "Set up JARVIS on my iPhone", icon: "mic", run: () => (isIOS() && !desktop ? showInstallGuide({ force: true }) : go("settings", { section: "devices" })) },
-  { label: "Personal profile (what JARVIS knows about you)", icon: "memory", run: () => go("memory") },
+  { label: "Set up SABLE on my iPhone", icon: "mic", run: () => (isIOS() && !desktop ? showInstallGuide({ force: true }) : go("settings", { section: "devices" })) },
+  { label: "Personal profile (what SABLE knows about you)", icon: "memory", run: () => go("memory") },
   { label: "Run diagnostics", icon: "diagnostics", run: () => go("diagnostics") },
   { label: "Run full system diagnostics (spoken)", icon: "diagnostics", run: () => ctx.handleUi({ kind: "diagnostics", level: "full" }, { speak: shouldSpeakTyped() }) },
   { label: "Mission Control", icon: "cpu", run: () => ctx.handleUi({ kind: "mission", on: !mission.open }, { speak: shouldSpeakTyped() }) },
-  { label: "Talk to JARVIS", icon: "mic", run: () => startListening("palette") },
+  { label: "Talk to SABLE", icon: "mic", run: () => startListening("palette") },
   { label: "Stop speaking", icon: "stop", run: () => { conversation.interrupt(); conversation.endSession(); } },
 ];
 let palItems = [], palSel = 0, palSectionsOnly = false;
@@ -242,7 +325,7 @@ function drawPalette(remote) {
   const acts = palSectionsOnly && !q ? [] : ACTIONS.filter((a) => !q || a.label.toLowerCase().includes(q)).map((a) => ({ ...a, k: "Action" }));
   const found = remote.map((r) => ({ label: r.title, icon: { task: "tasks", note: "memory", project: "projects", client: "business", event: "calendar", memory: "memory", research: "intel", alarm: "alarm" }[r.type] || "search", k: r.sub, run: () => go(r.tab, { focus: r.id }) }));
   palItems = [...(q ? found : []), ...sec, ...acts];
-  if (q.length > 1) palItems.push({ label: `Ask JARVIS: “${$("#palInput").value.trim()}”`, icon: "talk", k: "Enter", run: () => { go("home"); ctx.converse($("#palInput").value.trim()); } });
+  if (q.length > 1) palItems.push({ label: `Ask SABLE: “${$("#palInput").value.trim()}”`, icon: "talk", k: "Enter", run: () => { go("home"); ctx.converse($("#palInput").value.trim()); } });
   palSel = Math.min(palSel, Math.max(0, palItems.length - 1));
   $("#palList").innerHTML = palItems.map((it, i) => `<li role="option" class="${i === palSel ? "sel" : ""}" data-i="${i}">${icon(it.icon)}<span>${esc(it.label)}</span><span class="k">${esc(it.k || "")}</span></li>`).join("") || '<li class="empty">Nothing found.</li>';
   $$("#palList [data-i]").forEach((li) => li.onclick = () => runPal(Number(li.dataset.i)));
@@ -260,7 +343,7 @@ $("#palInput").addEventListener("keydown", (e) => {
   if (e.key === "Enter") { e.preventDefault(); runPal(palSel); }
 });
 $("#searchBtn").addEventListener("click", () => openPalette());
-// Mission Control button (also: "JARVIS, activate Mission Control").
+// Mission Control button (also: "SABLE, activate Mission Control").
 $("#mcBtn").innerHTML = `${icon("cpu")}<span class="hide-m">Mission Control</span>`;
 // A click while Mission Control is closing reopens it once the close finishes (never needs a second click).
 $("#mcBtn").addEventListener("click", () => { if (mission.phase === "activating") return; ctx.handleUi({ kind: "mission", on: mission.phase === "deactivating" ? true : !mission.open }, { speak: shouldSpeakTyped() }); });
@@ -376,7 +459,7 @@ addEventListener("pointermove", (e) => {
     if (t) { const r = t.getBoundingClientRect(); t.style.setProperty("--ry", (((lastPtr.clientX - r.left) / r.width - 0.5) * 5).toFixed(2)); t.style.setProperty("--rx", ((0.5 - (lastPtr.clientY - r.top) / r.height) * 5).toFixed(2)); }
   });
 }, { passive: true });
-// Idle mode: after 15 s without input (or 3 s after switching to another window) while JARVIS is idle, decorative
+// Idle mode: after 15 s without input (or 3 s after switching to another window) while SABLE is idle, decorative
 // animations pause — every animated frame re-composites all the blurred glass panels. Any activity resumes them.
 let idleTimer = 0;
 function wake() {
@@ -395,6 +478,8 @@ wake();
 function applyAppearance() {
   const a = ctx.settings.appearance || {};
   document.documentElement.classList.toggle("reduce-motion", a.animation === "off" || a.animation === "reduced" || !!a.reduceMotion);
+  // Glass: "high" adds backdrop refraction to the dock (Chromium); "balanced" (default) is blur and tint only.
+  document.documentElement.classList.toggle("glass-hi", a.glass === "high");
 }
 
 // ---------------------------------------------------------------- Desktop bridge
@@ -403,7 +488,7 @@ function wireDesktop() {
   desktop.onStatus((s) => { ctx.agent = s; sync.sendWs({ type: "agent.status", status: s }); renderSysbar(); });
   // Wake word heard. If the laptop is already recording the command (it always is in newer versions), just show it.
   desktop.onWake((w) => {
-    // "Wait"/"Hold on" heard while JARVIS talks: ignore it if JARVIS itself was just saying a similar word (its own
+    // "Wait"/"Hold on" heard while SABLE talks: ignore it if SABLE itself was just saying a similar word (its own
     // voice coming back through the speakers), otherwise stop at once and listen.
     if (w?.interruptWord && /\b(wait|weight|await|hold)/i.test(`${voice.lastSpoken || ""} ${voice.currentText}`)) { ignoreWakeAudio = true; return; }
     if (current !== "talk") go("home");
@@ -449,7 +534,7 @@ let authMode = "login", authCore = null;
 function showAuth(mode, { pairCode } = {}) {
   authMode = mode;
   $("#app").hidden = true; $("#hud").hidden = true; $("#auth").hidden = false;
-  const titles = { setup: ["Welcome, Sir", "First-time setup. Enter the setup code shown in the server log, then choose a password."], login: ["JARVIS", "Sign in to continue."], pair: ["Pair this device", "Scan the QR code on a signed-in device, or type its pairing code."] };
+  const titles = { setup: ["Welcome, Sir", "First-time setup. Enter the setup code shown in the server log, then choose a password."], login: ["SABLE", "Sign in to continue."], pair: ["Pair this device", "Scan the QR code on a signed-in device, or type its pairing code."] };
   $("#authTitle").textContent = titles[mode][0];
   $("#authLead").textContent = titles[mode][1];
   $("#codeField").hidden = mode !== "setup";
@@ -462,7 +547,7 @@ function showAuth(mode, { pairCode } = {}) {
   $("#authPairToggle").textContent = mode === "pair" ? "Sign in with password instead" : "Pair with a code instead";
   if (desktop && !$("#authDevice").value) $("#authDevice").value = "Windows laptop";
   if (mode === "setup" && desktop?.mode === "local") {
-    desktop.setupCode().then((c) => { if (c) { $("#authCode").value = c; $("#codeField").hidden = true; $("#authLead").textContent = "JARVIS runs on this laptop. Choose a password to protect it (you'll use it if you ever sign in from a browser)."; } });
+    desktop.setupCode().then((c) => { if (c) { $("#authCode").value = c; $("#codeField").hidden = true; $("#authLead").textContent = "SABLE runs on this laptop. Choose a password to protect it (you'll use it if you ever sign in from a browser)."; } });
   }
   if (pairCode) $("#authPair").dataset.full = pairCode;
   if (!authCore) authCore = mountCore($("#authCore"));
@@ -544,7 +629,7 @@ async function coreReady() {
   const c = await warmCore(ctx.settings);
   return { kind: c.kind, tier: c.tier || "2d", ...(await c.firstFrame) };
 }
-/** Entering JARVIS: wake the core, say hello, and surface problems the start-up found. */
+/** Entering SABLE: wake the core, say hello, and surface problems the start-up found. */
 function afterStartup(r) {
   const c = document.querySelector("#core")?.__core;
   c?.pulse?.(1.4);
@@ -564,7 +649,7 @@ function partOfDayLocal() { const h = Number(new Date().toLocaleString("en-GB", 
 async function boot() {
   let s;
   try { s = await api("/api/session"); }
-  catch (e) { document.body.insertAdjacentHTML("beforeend", `<p class="error" style="position:fixed;top:20px;left:20px;z-index:99">Can't reach JARVIS: ${esc(e.message)}</p>`); return; }
+  catch (e) { document.body.insertAdjacentHTML("beforeend", `<p class="error" style="position:fixed;top:20px;left:20px;z-index:99">Can't reach SABLE: ${esc(e.message)}</p>`); return; }
   ctx.session = s;
   if (location.pathname === "/pair" && location.hash.length > 10 && !s.signedIn) {
     showAuth("pair", { pairCode: location.hash.slice(1) });

@@ -1,4 +1,4 @@
-// Notification centre: everything JARVIS has told you, with read / snooze / dismiss and full history.
+// Notification centre: everything SABLE has told you, with read / snooze / dismiss and full history.
 import { api } from "../api.js";
 import { $, $$, esc, toast, fmtWhen } from "../util.js";
 

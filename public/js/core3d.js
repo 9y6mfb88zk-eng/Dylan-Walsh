@@ -1,5 +1,5 @@
-// The JARVIS core in 3D (Three.js, vendored). Every visual state is driven by core.state (real events) and by
-// real audio levels: the microphone while listening, JARVIS's own voice while speaking.
+// The SABLE core in 3D (Three.js, vendored). Every visual state is driven by core.state (real events) and by
+// real audio levels: the microphone while listening, SABLE's own voice while speaking.
 // Quality adapts to the machine; "reduced" slows everything down and "off" renders a still frame.
 import { core } from "./corestate.js";
 
@@ -215,6 +215,72 @@ export async function mountCore3D(canvas, { quality = "auto", animation = "full"
   // Status indicators: eight small markers outside the bezel that follow the core's state
   const indMat = keep(new THREE.MeshBasicMaterial({ color: "#7fd6e8", transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false }));
   const indicators = Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2 + Math.PI / 8; const m = new THREE.Mesh(keep(new THREE.PlaneGeometry(0.1, 0.04)), indMat); m.position.set(Math.cos(a) * 3.12, Math.sin(a) * 3.12, 0); m.rotation.z = a; g808.add(m); return m; });
+  // ---------------- SABLE neural sphere (Home): a glossy deep-blue glass orb carrying a living network of nodes and
+  // connections, signals travelling along them. Normal (not additive) blending for the body so it reads over a bright
+  // sky as well as a dark room. Same states and audio as the other designs; built once, shown only in "sable" mode.
+  const gS = new THREE.Group(); gS.visible = false; gS.rotation.x = 0.32; root.add(gS);
+  const sUni = { uTime: { value: 0 }, uLevel: { value: 0 }, uC1: { value: new THREE.Color("#8cc8ff") }, uC2: { value: new THREE.Color("#1f5fb8") }, uDeep: { value: new THREE.Color("#06163a") }, uIntensity: { value: 1 }, uPulse: { value: 1 } };
+  const orbMat = keep(new THREE.ShaderMaterial({
+    uniforms: sUni, transparent: true, depthWrite: false,
+    vertexShader: `${NOISE}
+      uniform float uTime, uLevel; varying vec3 vN; varying vec3 vView; varying vec3 vP;
+      void main(){ float n = snoise(normal*1.4 + vec3(uTime*0.22)); vec3 p = position + normal*n*(0.012 + uLevel*0.09); vP = position;
+        vec4 mv = modelViewMatrix*vec4(p,1.0); vView = -mv.xyz; vN = normalMatrix*normal; gl_Position = projectionMatrix*mv; }`,
+    fragmentShader: `${NOISE}
+      uniform vec3 uC1, uC2, uDeep; uniform float uTime, uLevel, uIntensity; varying vec3 vN; varying vec3 vView; varying vec3 vP;
+      void main(){ vec3 n = normalize(vN), v = normalize(vView); float ndv = max(dot(n,v),0.0); float f = pow(1.0 - ndv, 2.4);
+        vec3 L = normalize(vec3(-0.55, 0.75, 0.6)); float spec = pow(max(dot(reflect(-L, n), v), 0.0), 38.0); float soft = pow(max(dot(reflect(-L, n), v), 0.0), 6.0);
+        float swirl = snoise(vP*2.1 + vec3(0.0, uTime*0.18, uTime*0.11))*0.5 + 0.5; float core = pow(ndv, 1.7);
+        vec3 c = mix(uDeep, uC2, 0.5 + swirl*0.4);
+        c += uC1*core*(0.62 + swirl*0.25 + uLevel*0.9)*uIntensity;   // inner light
+        c = mix(c, uC1*1.25, f*0.85);                              // luminous rim
+        c += vec3(1.0)*(spec*0.9 + soft*0.12);                     // glossy highlight
+        float a = clamp(0.78 + f*0.22 + spec, 0.0, 1.0);
+        gl_FragColor = vec4(c, a); }`,
+  }));
+  const orb = new THREE.Mesh(keep(new THREE.SphereGeometry(1, tier === "low" ? 40 : 64, tier === "low" ? 28 : 48)), orbMat);
+  gS.add(orb);
+  // Halo: a soft light behind the orb (readable on bright and dark backgrounds)
+  const haloMat = keep(new THREE.ShaderMaterial({ uniforms: sUni, transparent: true, depthWrite: false,
+    vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
+    fragmentShader: "uniform vec3 uC1; uniform float uLevel, uIntensity; varying vec2 vUv; void main(){ float d = length(vUv-0.5)*2.0; float g = smoothstep(1.0, 0.32, d); gl_FragColor = vec4(uC1, g*g*(0.32 + uLevel*0.35)*uIntensity); }" }));
+  const halo = new THREE.Mesh(keep(new THREE.PlaneGeometry(4.6, 4.6)), haloMat); halo.position.z = -1.2; gS.add(halo);
+  // Network: nodes on a Fibonacci sphere, each joined to its nearest neighbours; signals run along the links
+  const NN = tier === "low" ? 96 : tier === "medium" ? 130 : 170, R = 1.012;
+  const nodes = [];
+  for (let i = 0; i < NN; i++) { const y = 1 - (i / (NN - 1)) * 2, r = Math.sqrt(1 - y * y), th = i * 2.399963 + (Math.random() - 0.5) * 0.5; nodes.push(new THREE.Vector3(Math.cos(th) * r, y, Math.sin(th) * r).normalize().multiplyScalar(R)); }
+  const edges = new Set();
+  nodes.forEach((a, i) => nodes.map((b, j) => [j, a.distanceToSquared(b)]).filter(([j]) => j !== i).sort((x, y) => x[1] - y[1]).slice(0, 3).forEach(([j]) => edges.add(i < j ? `${i}-${j}` : `${j}-${i}`)));
+  const SEG = 6, ePos = [], eT = [], ePh = [];
+  for (const e of edges) {
+    const [i, j] = e.split("-").map(Number), ph = Math.random();
+    for (let k = 0; k < SEG; k++) {                       // each link follows the sphere's surface (a short great-circle arc)
+      const a = nodes[i].clone().lerp(nodes[j], k / SEG).normalize().multiplyScalar(R), b = nodes[i].clone().lerp(nodes[j], (k + 1) / SEG).normalize().multiplyScalar(R);
+      ePos.push(a.x, a.y, a.z, b.x, b.y, b.z); eT.push(k / SEG, (k + 1) / SEG); ePh.push(ph, ph);
+    }
+  }
+  const netGeo = keep(new THREE.BufferGeometry());
+  netGeo.setAttribute("position", new THREE.Float32BufferAttribute(ePos, 3)); netGeo.setAttribute("aT", new THREE.Float32BufferAttribute(eT, 1)); netGeo.setAttribute("aPh", new THREE.Float32BufferAttribute(ePh, 1));
+  const netMat = keep(new THREE.ShaderMaterial({ uniforms: sUni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: "attribute float aT; attribute float aPh; varying float vT; varying float vPh; varying float vFace; void main(){ vT = aT; vPh = aPh; vec3 n = normalize(normalMatrix*normalize(position)); vFace = smoothstep(-0.2, 0.55, n.z); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
+    fragmentShader: "uniform vec3 uC1; uniform float uTime, uLevel, uIntensity, uPulse; varying float vT; varying float vPh; varying float vFace; void main(){ float p = fract(uTime*0.22*uPulse + vPh); float sig = smoothstep(0.16, 0.0, abs(vT - p)) * step(0.55, fract(vPh*7.31)); float a = (0.42 + sig*1.3 + uLevel*0.45)*(0.16 + vFace*0.84)*uIntensity; gl_FragColor = vec4(mix(uC1, vec3(1.0), 0.45 + sig*0.5)*a, a); }" }));
+  gS.add(new THREE.LineSegments(netGeo, netMat));
+  const nodeGeo = keep(new THREE.BufferGeometry()); nodeGeo.setAttribute("position", new THREE.Float32BufferAttribute(nodes.flatMap((v) => [v.x, v.y, v.z]), 3));
+  nodeGeo.setAttribute("aPh", new THREE.Float32BufferAttribute(nodes.map(() => Math.random()), 1));
+  const nodeMat = keep(new THREE.ShaderMaterial({ uniforms: { ...sUni, uPixel: pUni.uPixel }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: "uniform float uPixel, uTime, uLevel; attribute float aPh; varying float vFace; varying float vTw; void main(){ vec3 n = normalize(normalMatrix*normalize(position)); vFace = smoothstep(-0.2, 0.55, n.z); vTw = 0.5 + 0.5*sin(uTime*1.7 + aPh*40.0); vec4 mv = modelViewMatrix*vec4(position,1.0); gl_PointSize = (4.4 + vTw*3.0 + uLevel*5.0)*uPixel*(0.6 + vFace*0.6); gl_Position = projectionMatrix*mv; }",
+    fragmentShader: "uniform vec3 uC1; uniform float uIntensity; varying float vFace; varying float vTw; void main(){ float d = length(gl_PointCoord-0.5); float a = smoothstep(0.5, 0.0, d); a *= (0.2 + vFace*0.8)*(0.55 + vTw*0.45)*uIntensity; gl_FragColor = vec4(mix(uC1, vec3(1.0), 0.55)*a, a); }" }));
+  gS.add(new THREE.Points(nodeGeo, nodeMat));
+  // A glass ring around it, gently inclined, and a fainter counter-ring
+  const sRingMat = keep(new THREE.MeshBasicMaterial({ color: "#d8ecff", transparent: true, opacity: 0.55, depthWrite: false }));
+  const sRing = new THREE.Mesh(keep(new THREE.TorusGeometry(1.5, 0.015, 8, 220)), sRingMat); sRing.rotation.set(1.32, 0.18, 0);
+  const sRing2Mat = keep(new THREE.MeshBasicMaterial({ color: "#9fd0ff", transparent: true, opacity: 0.22, depthWrite: false }));
+  const sRing2 = new THREE.Mesh(keep(new THREE.TorusGeometry(1.74, 0.006, 6, 220)), sRing2Mat); sRing2.rotation.set(1.18, -0.42, 0.3);
+  const sRings = new THREE.Group(); sRings.add(sRing, sRing2); gS.add(sRings);
+  // SABLE colours by state: calm sky blue at rest, brighter cyan listening, white-blue thinking, warm amber faults.
+  const PS = { idle: ["#8cc8ff", "#1f5fb8"], listening: ["#a8e6ff", "#2a86d8"], thinking: ["#e2f1ff", "#3d6fd0"], speaking: ["#9fdcff", "#2878d0"], researching: ["#b9d4ff", "#4a5fd0"], executing: ["#eaf4ff", "#5a86b8"], error: ["#f5c08a", "#8a5a34"], alarm: ["#ffffff", "#3aa0ff"], offline: ["#8a9bb0", "#34465c"] };
+  const PULSE = { idle: 1, listening: 1.6, thinking: 3.4, speaking: 2.2, researching: 3, executing: 2.6, alarm: 4, offline: 0.3, error: 0.8 };
+
   const classic = [shell, ringA, ringBPivot, dashes, ticks];
   let design = "classic";
   // Assembly: p goes 0 → 1; each element has its own window in the sequence (see assemble()).
@@ -301,7 +367,7 @@ export async function mountCore3D(canvas, { quality = "auto", animation = "full"
     lastFrame = now;
     t += dt;
     const S = STATES[state] || STATES.idle;
-    const P = design === "808" ? (P808[state] || P808.idle) : palette?.[state];
+    const P = design === "808" ? (P808[state] || P808.idle) : design === "sable" ? (PS[state] || PS.idle) : palette?.[state];
     boost += (boostTarget - boost) * Math.min(1, dt * 4);
     tgt.c1.set(P ? P[0] : S[0]); tgt.c2.set(P ? P[1] : S[1]);
     const k = 1 - Math.pow(0.0015, dt);              // frame-rate independent easing
@@ -378,6 +444,21 @@ export async function mountCore3D(canvas, { quality = "auto", animation = "full"
       w.m.material.color.copy(cur.c1);
     }
 
+    // ---------------- SABLE neural sphere motion
+    if (design === "sable") {
+      sUni.uTime.value = t; sUni.uLevel.value = level; sUni.uC1.value.copy(cur.c1); sUni.uC2.value.copy(cur.c2);
+      sUni.uIntensity.value = Math.min(1.5, 0.75 + cur.intensity * 0.3) * strobe * boost;
+      sUni.uPulse.value += ((PULSE[state] || 1) - sUni.uPulse.value) * k;
+      gS.rotation.y += dt * (0.08 + cur.spin * 0.08);
+      orb.scale.setScalar(1 + level * 0.06 + 0.008 * Math.sin(t * 1.1));
+      sRings.rotation.z += dt * 0.05 * (0.6 + cur.spin);
+      sRing.rotation.z += dt * 0.12 * (0.5 + cur.spin);
+      sRingMat.opacity = 0.42 + level * 0.4 + (state === "listening" ? 0.15 : 0);
+      sRingMat.color.copy(cur.c1).lerp(WHITE, 0.6);
+      halo.quaternion.copy(camera.quaternion);
+      barMat.opacity *= 0.55;
+      pUni.uIntensity.value = 0;
+    }
     // ---------------- Core 808 motion (and its assembly)
     if (design === "808") {
       if (asmDur) { asm = Math.min(1, (now - asmFrom) / asmDur); if (asm >= 1) { asmDur = 0; asmResolve?.(); asmResolve = null; } }
@@ -451,7 +532,7 @@ export async function mountCore3D(canvas, { quality = "auto", animation = "full"
   function idleInterval(now) {
     if (state !== "idle" || core.levels().level != null) return 0;
     const quiet = now - lastActivity;
-    if (!windowFocused && quiet > 3000) return 1000 / BACKGROUND_FPS;   // JARVIS visible behind another window
+    if (!windowFocused && quiet > 3000) return 1000 / BACKGROUND_FPS;   // SABLE visible behind another window
     if (quiet > IDLE_AFTER_MS) return 1000 / IDLE_FPS;
     return 0;
   }
@@ -489,11 +570,13 @@ export async function mountCore3D(canvas, { quality = "auto", animation = "full"
     pulse: (strength = 1.2) => emitWave(strength),
     /** "mission" (violet) or null (normal colours); colours blend over about a second. */
     setPalette(name) { palette = PALETTES[name] || null; if (still) draw(performance.now()); },
-    /** "808" (Mission Control's Core 808) or "classic" (the Command Centre core). Same instance, same canvas. */
+    /** "sable" (Home's neural sphere), "808" (Mission Control's Core 808) or "classic". Same instance, same canvas. */
     setDesign(name) {
-      design = name === "808" ? "808" : "classic";
+      design = name === "808" ? "808" : name === "sable" ? "sable" : "classic";
       g808.visible = design === "808";
-      classic.forEach((o) => { o.visible = design !== "808"; });
+      gS.visible = design === "sable";
+      classic.forEach((o) => { o.visible = design === "classic"; });
+      coreMesh.visible = nucleus.visible = points.visible = design !== "sable";
       if (design !== "808") { asm = 1; asmDur = 0; asmResolve?.(); asmResolve = null; coreMesh.scale.setScalar(1); }
       if (still) draw(performance.now());
     },
