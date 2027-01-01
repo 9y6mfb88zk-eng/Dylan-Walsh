@@ -395,7 +395,7 @@ Generated from the final edit: 353 shots, 45.16 minutes, 29 miniature sets. Fram
 - `00:17:33:10` shot 163 (3.5 s, 35 mm, push in)
 - `00:17:36:23` shot 164 (4.6 s, 45 mm, static, slight float)
 - `00:17:41:13` shot 165 (4.6 s, 39 mm, push in): “There, by the door, was a box with a red light flashing on its lid. There was another at the far end. And righ…”
-- `00:17:46:03` shot 166 (9.8 s, 37 mm, arc right 7°)
+- `00:17:46:03` shot 166 (9.8 s, 36 mm, push in, arc right 8°)
 - `00:17:55:23` shot 167 (4.0 s, 37 mm, push in)
 - `00:17:59:22` shot 168 (6.8 s, 37 mm, push in, arc right 5°, travelling target): “They did the only sensible thing. They got back in the car, and left.”
 
