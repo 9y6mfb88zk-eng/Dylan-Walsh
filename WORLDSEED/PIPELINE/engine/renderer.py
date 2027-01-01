@@ -2,7 +2,7 @@
 import os, math, time
 import numpy as np, moderngl
 from . import shaders as S
-SM = 1536
+SM = 1536; HALF = True
 V3 = lambda *a: np.array(a, np.float64)
 
 def norm(v): v = np.asarray(v, np.float64); return v / max(np.linalg.norm(v), 1e-12)
@@ -181,9 +181,10 @@ class Renderer:
             # shadows
             SMs = []; sun = np.array(u['uSun'])
             if E['uShadowOn'] > .5:
-                s.fsh.use(); c.enable(moderngl.DEPTH_TEST); keep = not sc.dyn and not s.first and s.fi % 4 != 0 and len(getattr(s, 'SMs', [])) == 3
+                s.fsh.use(); c.enable(moderngl.DEPTH_TEST); have = HALF and not sc.dyn and not s.first and len(getattr(s, 'SMs', [])) == 3; keep = (have or not HALF) and not sc.dyn and not s.first and s.fi % 4 != 0 and len(getattr(s, 'SMs', [])) == 3
                 for i, r in enumerate(sc.casc):
                     if i == 2 and keep: SMs.append(s.SMs[2]); continue   # the far shadow layer is refreshed every 4th frame
+                    if i == 1 and have and sc.casc[1] >= 55 and s.fi % 2: SMs.append(s.SMs[1]); continue   # middle layer: every 2nd frame (not in fast, close shots)
                     s.fsh.clear(depth=1., viewport=(i*SM, 0, SM, SM))
                     ctr = eye + F*r*.72; M = look(ctr+sun, ctr)[0]; q = (M @ np.append(ctr, 1))[:3]; B = M.copy(); tx = 2*r/SM; o = M[:3, :3] @ ctr; B[:3, 3] = -o + np.array([o[0] % tx, o[1] % tx, 0]); m = ortho(r, r*sc.smdepth) @ B; SMs.append(m)
                     s.fsh.viewport = (i*SM, 0, SM, SM); s.view['S'] = lambda c, q, m=m, r=r: (np.abs(c @ m[0, :3]+m[0, 3])*r < r+q) & (np.abs(c @ m[1, :3]+m[1, 3])*r < r+q)
