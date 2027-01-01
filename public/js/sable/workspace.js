@@ -26,6 +26,11 @@ const TOOL_ICON = { ideas: "bulb", market: "intel", competitors: "target", prici
 const excerpt = (s, n = 170) => { const t = String(s || "").replace(/[#*_`>|[\]-]+/g, " ").replace(/\s+/g, " ").trim(); return t.length > n ? `${t.slice(0, n).trim()}…` : t; };
 const fmtDate = (d) => new Date(`${d}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 
+// Evidence labels: every generated fact says what kind of statement it is.
+const BASIS = { verified: ["Verified", "A well-established, checkable fact"], estimate: ["Estimate", "A figure from general knowledge — check before relying on it"], assumption: ["Assumption", "Taken as given — worth checking"], prediction: ["Prediction", "What might happen — not certain"], recommendation: ["Advice", "SABLE's recommendation"] };
+const basisTag = (b) => (BASIS[b] ? `<span class="basis b-${b}" title="${esc(BASIS[b][1])}">${BASIS[b][0]}</span>` : "");
+const BASIS_KEY = Object.keys(BASIS).map(basisTag).join("") + "<span>Hover a label for what it means. Deep research adds sources.</span>";
+
 export function workspaceView(cfg) {
   const S = { view: "studio", tool: cfg.defaultTool, platform: cfg.platforms?.[0] || null, count: 4, picked: new Set(), month: null, busy: false, toolFilter: "" };
   let ROOT = null, CTX = null, M = null;
@@ -51,6 +56,7 @@ export function workspaceView(cfg) {
     let items;
     try { M = await meta(cfg.ws); items = await call(`/api/lab/items?workspace=${cfg.ws}&status=draft,saved`); }
     catch (e) { console.error(e); failPanel(body, e, () => draw(true)); return; }
+    if (!body?.isConnected) return;                        // the page changed while loading (e.g. “Open project”)
     const saved = items.filter((i) => i.status === "saved"), drafts = items.filter((i) => i.status === "draft");
     const n = $('[data-n="saved"]', ROOT); if (n) n.textContent = saved.length ? ` ${saved.length}` : "";
     if (S.view === "studio") drawStudio(body, drafts, saved);
@@ -246,7 +252,8 @@ export function workspaceView(cfg) {
         </div>
         <p class="faint ws-small lab-cost">Develop, Deep research and Make it a project each ask the AI (Deep research also searches the web). Nothing runs until you press one.</p>
         <p class="error" id="dErr" hidden></p>
-        ${(d.facts || []).length ? `<dl class="lab-d-facts">${d.facts.map((f) => `<div><dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd></div>`).join("")}</dl>` : ""}
+        ${(d.facts || []).length ? `<dl class="lab-d-facts">${d.facts.map((f) => `<div><dt>${esc(f.label)}${basisTag(f.basis)}</dt><dd>${esc(f.value)}</dd></div>`).join("")}</dl>
+          ${d.facts.some((f) => f.basis) ? `<p class="basis-key faint ws-small">${BASIS_KEY}</p>` : ""}` : ""}
         ${(d.sections || []).map((s) => `<section class="lab-d-sec"><h4>${esc(s.heading)}</h4><p>${esc(s.body)}</p></section>`).join("")}
         ${d.next ? `<div class="glass-card tint-green lab-next"><span class="label">Next step</span><p>${esc(d.next)}</p></div>` : ""}
         <div id="dChildren">${childrenHtml(it.children || [])}</div>

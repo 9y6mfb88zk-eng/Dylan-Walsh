@@ -11,10 +11,10 @@ export const conversations = {
     if (!id || !db.prepare("SELECT 1 FROM conversations WHERE id = ?").get(id)) id = conversations.create().id;
     return id;
   },
-  create(title = "Conversation") {
+  create(title = "Conversation", { current = true } = {}) {
     const id = randomId();
     db.prepare("INSERT INTO conversations (id, title) VALUES (?, ?)").run(id, title);
-    kvSet("currentConversation", id);
+    if (current) kvSet("currentConversation", id);
     changed("conversations");
     return { id, title };
   },

@@ -15,6 +15,7 @@ import { config } from "../config.js";
 const bad = (m, status = 400) => Object.assign(new Error(m), { status, expose: true });
 const clean = (v, n) => String(v ?? "").trim().slice(0, n);
 const TONES = ["blue", "gold", "purple", "green", "red"];
+const BASES = ["verified", "estimate", "assumption", "prediction", "recommendation"];
 
 // ---------------------------------------------------------------- Shapes the AI fills in
 const Card = z.object({
@@ -23,7 +24,7 @@ const Card = z.object({
   tag: z.string(),
   tone: z.enum(["blue", "gold", "purple", "green", "red"]),
   score: z.number().nullable(),
-  facts: z.array(z.object({ label: z.string(), value: z.string() })),
+  facts: z.array(z.object({ label: z.string(), value: z.string(), basis: z.enum(["verified", "estimate", "assumption", "prediction", "recommendation"]) })),
   sections: z.array(z.object({ heading: z.string(), body: z.string() })),
   date: z.string().nullable(),
   next: z.string(),
@@ -53,7 +54,7 @@ export const WORKSPACES = {
         ask: "business opportunities",
         spec: `Each card is one distinct business opportunity. tone "gold" (use "red" only if the main point is a serious risk). score = your honest 0–100 opportunity score.
 facts (in this order): Customer · Problem · Revenue model · Price point · Startup cost · First revenue (how soon) · Risk level.
-sections: "Why now", "How it works", "First three steps", "Main risks". next = one concrete action for this week.` },
+sections, exactly these headings in this order: "Customer problem" (who has it and how they cope today), "Competition" (the kinds of alternatives that exist; name specific companies only if you're sure they exist, and never call a market unsaturated without evidence), "Pricing" (what to charge and why), "Revenue" (a simple month-by-month picture for the first year, marked as estimates), "Risks", "Next steps" (three concrete steps). next = one concrete action for this week.` },
       market: { label: "Market research", mode: "cards", from: "either", count: 5,
         ask: "a market research briefing",
         spec: `Cards, in this order: "Market overview" (blue), "Customer problems" (blue), "Trends" (blue), "Opportunities" (gold), "Risks & barriers" (red).
@@ -76,7 +77,7 @@ facts: Positioning · Pricing (or "not public") · Strengths · Weaknesses. sect
       ideas: { label: "Video ideas", mode: "cards", from: "either", count: 5, tone: "purple",
         ask: "video ideas",
         spec: `One card per video idea for the chosen platform. tone "purple". score = your honest 0–100 potential.
-facts: Platform · Format · Length · Audience · Hook (first 5 seconds). sections: "Outline", "Why it could work". next = first production step.` },
+facts: Platform · Format · Length · Audience · Hook (first 5 seconds). sections: "Outline", "Why it could appeal" (the human reason people would click and stay — never invent view counts or audience statistics), "Thumbnail concept". next = first production step.` },
       niche: { label: "Niche research", mode: "cards", from: "either", count: 4, tone: "blue",
         ask: "content niches",
         spec: `One card per niche. facts: Audience · Competition level · Monetisation · Content gap. sections: "Angle to own", "Example videos". score = 0–100 fit.` },
@@ -104,7 +105,7 @@ facts: Platform · Format · Length · Audience · Hook (first 5 seconds). secti
       concepts: { label: "Game concepts", mode: "cards", from: "either", count: 4, tone: "blue",
         ask: "game concepts",
         spec: `One card per game concept for the chosen platform. tone "blue" (or "purple" for a strongly narrative/artistic concept). score = 0–100 potential for a small team.
-facts: Platform · Genre · Core loop · Session length · Monetisation · Scope (small/medium/large). sections: "Hook", "Mechanics", "Progression". next = the first prototype step.` },
+facts: Platform · Genre · Core loop · Session length · Monetisation · Scope (small/medium/large). sections: "Hook", "Why players might enjoy it" (the feeling it gives and who it's for — no invented player numbers), "Mechanics", "Progression". next = the first prototype step.` },
       monetisation: { label: "Monetisation research", mode: "cards", from: "either", count: 4,
         ask: "monetisation strategies",
         spec: `One card per strategy (e.g. premium, cosmetics, battle pass, game passes, ads). tone "gold", or "red" if it risks being predatory or against platform rules. facts: Fit · Revenue potential (estimate) · Player goodwill · Platform rules. sections: "How to do it fairly".` },
@@ -169,7 +170,7 @@ function preamble() {
   return `You are SABLE, the user's personal AI operating system, working as their ${"business director, researcher and creative production coordinator"}.
 The user lives in ${s.home?.place || "the UK"}; use GBP (£) unless they say otherwise. Today is ${today()}.
 Be specific, practical and honest. Write like a sharp, experienced person — no filler, no hype, no robotic phrasing.
-Truthfulness: do not invent statistics, company facts, prices, subscriber counts or sources. When a figure comes from general knowledge rather than a verified source, mark it "(estimate)". You have NOT searched the web in this step — never claim you have.`;
+Truthfulness: do not invent statistics, company facts, prices, subscriber counts or sources. Never claim a market is unsaturated, growing or in high demand without evidence, and never invent audience or player numbers: say what would need checking instead. Keep verified facts, estimates, assumptions, predictions and recommendations clearly distinct. When a figure comes from general knowledge rather than a verified source, mark it "(estimate)". You have NOT searched the web in this step — never claim you have.`;
 }
 const describe = (it) => {
   if (!it) return "";
@@ -177,7 +178,7 @@ const describe = (it) => {
   return [`Title: ${it.title}`, d.summary && `Summary: ${d.summary}`, ...(d.facts || []).map((f) => `${f.label}: ${f.value}`), ...(d.sections || []).map((s) => `${s.heading}: ${s.body}`), d.body && `Document:\n${String(d.body).slice(0, 6000)}`].filter(Boolean).join("\n");
 };
 
-export async function generate({ workspace, tool, prompt = "", options = {}, parentId = null } = {}) {
+export async function generate({ workspace, tool, prompt = "", options = {}, parentId = null, projectId = null } = {}) {
   const W = WORKSPACES[workspace], T = W?.tools?.[tool];
   if (!T) throw bad("Unknown workspace tool");
   if (!brainReady()) throw bad("The AI isn't set up yet — add an Anthropic key in API keys.", 503);
@@ -194,7 +195,7 @@ export async function generate({ workspace, tool, prompt = "", options = {}, par
     prompt && `The user's brief: ${prompt}`,
     parent && `Build on this existing item:\n${describe(parent)}`,
     T.mode === "cards"
-      ? `Produce ${count} cards of ${T.ask}.${T.tone ? ` Default tone "${T.tone}".` : ""}\n${T.spec}\ntag = a 1–3 word category label. date = null unless the task asks for dates. Keep summary to two sentences; facts values short; each section 1–4 sentences.`
+      ? `Produce ${count} cards of ${T.ask}.${T.tone ? ` Default tone "${T.tone}".` : ""}\n${T.spec}\nEvery fact has a basis: "verified" only for well-established, checkable facts (you have not searched the web here, so use it sparingly); "estimate" for figures from general knowledge; "assumption" for things taken as given that the user should check; "prediction" for what might happen; "recommendation" for your advice. tag = a 1–3 word category label. date = null unless the task asks for dates. Keep summary to two sentences; facts values short; each section 1–4 sentences.`
       : `Write the document.\n${T.spec}\ntitle = a clear document title. body = the full document${T.code ? " (code only, with explanatory comments)" : " in Markdown"}.${T.code ? "" : " language = null."}`,
   ].filter(Boolean).join("\n\n");
   const out = await structured(`lab:${workspace}:${tool}`, T.mode === "cards" ? Cards : Doc, brief, { effort: "medium", maxTokens: T.mode === "doc" ? 20000 : 9000 });
@@ -207,12 +208,20 @@ export async function generate({ workspace, tool, prompt = "", options = {}, par
       workspace, kind: "card", tool, status: "draft", batch, parent_id: parent?.id || null, title: c.title || "Untitled",
       tone: TONES.includes(c.tone) ? c.tone : T.tone || "blue", scheduled_for: c.date,
       data: { summary: clean(c.summary, 1200), tag: clean(c.tag, 40), score: Number.isFinite(c.score) ? Math.max(0, Math.min(100, Math.round(c.score))) : null,
-        facts: (c.facts || []).slice(0, 8).map((f) => ({ label: clean(f.label, 40), value: clean(f.value, 300) })),
+        facts: (c.facts || []).slice(0, 8).map((f) => ({ label: clean(f.label, 40), value: clean(f.value, 300), basis: BASES.includes(f.basis) ? f.basis : "estimate" })),
         sections: (c.sections || []).slice(0, 6).map((s) => ({ heading: clean(s.heading, 80), body: clean(s.body, 2000) })), next: clean(c.next, 300), ...meta },
     }));
   } else {
     rows = [lab.create({ workspace, kind: "doc", tool, status: "draft", batch, parent_id: parent?.id || null, title: out.title || T.label, tone: workspace === "business" ? "gold" : workspace === "content" ? "purple" : "blue",
       data: { body: String(out.body || "").slice(0, 200_000), language: out.language || null, code: !!T.code, ...meta } })];
+  }
+  // Work developed from a project's idea (or asked for from inside a project) belongs to that project.
+  const pid = Number(projectId) || parent?.project_id || null;
+  if (pid && projects.get(pid)) {
+    db.prepare(`UPDATE lab_items SET project_id = ?, status = 'saved' WHERE id IN (${rows.map(() => "?").join(",")})`).run(pid, ...rows.map((r) => r.id));
+    db.prepare("UPDATE projects SET updated_at = datetime('now') WHERE id = ?").run(pid);
+    changed("lab", "projects");
+    rows = rows.map((r) => lab.get(r.id));
   }
   return rows;
 }
@@ -240,16 +249,25 @@ export async function compare(ids = []) {
   return { items: items.map((i) => ({ id: i.id, title: i.title, tone: i.tone })), ...out, criteria: out.criteria.map((c) => ({ ...c, values: items.map((_, i) => c.values[i] ?? "—") })) };
 }
 
+// Production stages used as milestones when a game or video idea becomes a project.
+const STAGES = {
+  game: ["Concept", "Prototype", "Vertical slice", "Alpha", "Beta", "Launch"],
+  content: ["Research", "Script", "Pre-production", "Filming", "Editing", "Publishing"],
+  business: ["Validate", "Set up", "Launch", "First customers", "Grow"],
+};
 /** Turn an item into a real project with milestones and first tasks (one AI request). */
 export async function toProject(id) {
   const it = lab.get(id); if (!it) throw bad("Not found", 404);
   if (it.project_id && projects.get(it.project_id)) return { item: it, project: projects.get(it.project_id), existed: true };
   if (!brainReady()) throw bad("The AI isn't set up yet — add an Anthropic key in API keys.", 503);
-  const plan = await structured("lab:project", Plan, `${preamble()}\n\nTurn this into a practical project plan: a short title, a one-sentence goal, 3–5 milestones in order, each with 2–5 concrete tasks (priority 1 = high, 2 = normal, 3 = low). Realistic for one person.\n\n${describe(it)}`, { effort: "medium", maxTokens: 6000 });
+  const plan = await structured("lab:project", Plan, `${preamble()}\n\nTurn this into a practical project plan: a short title, a one-sentence goal, ${STAGES[it.workspace] ? `milestones that are exactly these production stages in this order: ${STAGES[it.workspace].join(", ")}` : "3–5 milestones in order"}, each with 2–5 concrete tasks (priority 1 = high, 2 = normal, 3 = low). Realistic for one person.\n\n${describe(it)}`, { effort: "medium", maxTokens: 6000 });
   if (!plan) throw bad("The AI declined to plan that.", 422);
-  const kind = { business: "business", content: "creative", game: "creative", trading: "plan" }[it.workspace] || "plan";
+  const kind = { business: "business", content: it.tool === "niche" || it.tool === "competitors" ? "channel" : "video", game: "game", trading: "research" }[it.workspace] || "plan";
   const p = projects.create({ title: plan.title || it.title, goal: plan.goal, kind, milestones: (plan.milestones || []).map((m) => ({ title: m.title, tasks: (m.tasks || []).map((t) => ({ title: t.title, priority: [1, 2, 3].includes(t.priority) ? t.priority : 2 })) })) });
   db.prepare("UPDATE lab_items SET project_id = ?, status = CASE WHEN status = 'draft' THEN 'saved' ELSE status END, updated_at = datetime('now') WHERE id = ?").run(p.id, it.id);
+  if (p.milestones[0]) db.prepare("UPDATE projects SET stage = ? WHERE id = ?").run(p.milestones[0].title.slice(0, 60), p.id);
+  // Carry the idea's earlier work (documents developed from it) into the project too.
+  db.prepare("UPDATE lab_items SET project_id = ? WHERE parent_id = ? AND project_id IS NULL").run(p.id, it.id);
   changed("lab");
-  return { item: lab.get(it.id), project: p, existed: false };
+  return { item: lab.get(it.id), project: projects.get(p.id), existed: false };
 }

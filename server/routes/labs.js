@@ -8,6 +8,9 @@ import * as markets from "../services/markets.js";
 import { structured, brainReady, friendlyAiError, webResearch } from "../brain.js";
 import { analyse, bestGuess, withLive } from "../../public/js/sable/ta.js";
 import { config } from "../config.js";
+import { db } from "../db.js";
+import { changed } from "../realtime.js";
+import { projects } from "../services/work.js";
 
 export const router = express.Router();
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch((e) => next(e.status ? e : friendlyAiError(e)));
@@ -23,10 +26,19 @@ router.delete("/api/lab/items/:id", (req, res) => { auditFromReq(req, "lab.delet
 router.post("/api/lab/:workspace/clear-drafts", (req, res) => res.json({ removed: lab.clearDrafts(req.params.workspace) }));
 router.post("/api/lab/:workspace/generate", aiLimit, wrap(async (req, res) => {
   const b = req.body || {};
-  res.status(201).json({ items: await generate({ workspace: req.params.workspace, tool: b.tool, prompt: b.prompt, options: b.options || {}, parentId: b.parentId || null }) });
+  res.status(201).json({ items: await generate({ workspace: req.params.workspace, tool: b.tool, prompt: b.prompt, options: b.options || {}, parentId: b.parentId || null, projectId: b.projectId || null }) });
 }));
 router.post("/api/lab/items/:id/research", rateLimit({ name: "lab-research", limit: 8, windowMs: 10 * 60_000 }), wrap(async (req, res) => res.json(await deepResearch(req.params.id))));
 router.post("/api/lab/compare", aiLimit, wrap(async (req, res) => res.json(await compare(req.body?.ids || []))));
+// Link an existing item to a project (or unlink with projectId null) — no AI involved.
+router.put("/api/lab/items/:id/project", (req, res) => {
+  const it = lab.get(req.params.id); if (!it) return res.status(404).json({ error: "Not found" });
+  const pid = req.body?.projectId == null ? null : Number(req.body.projectId);
+  if (pid && !projects.get(pid)) return res.status(404).json({ error: "That project no longer exists." });
+  db.prepare("UPDATE lab_items SET project_id = ?, status = CASE WHEN ? IS NOT NULL THEN 'saved' ELSE status END, updated_at = datetime('now') WHERE id = ?").run(pid, pid, it.id);
+  changed("lab", "projects");
+  res.json(lab.get(it.id));
+});
 router.post("/api/lab/items/:id/project", aiLimit, wrap(async (req, res) => res.json(await toProject(req.params.id))));
 
 // ---------------------------------------------------------------- Trading Lab (read-only market data)

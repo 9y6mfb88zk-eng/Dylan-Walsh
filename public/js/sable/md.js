@@ -19,7 +19,7 @@ export function md(src = "") {
     if (/^```/.test(l)) {
       const lang = l.slice(3).trim(); const buf = [];
       i++; while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]);
-      i++; out.push(`<pre class="md-code"${lang ? ` data-lang="${esc(lang)}"` : ""}><code>${esc(buf.join("\n"))}</code></pre>`); continue;
+      i++; out.push(`<div class="md-codewrap"><div class="md-codebar"><span>${esc(lang || "code")}</span><button type="button" class="md-copy" data-md-copy>Copy</button></div><pre class="md-code"${lang ? ` data-lang="${esc(lang)}"` : ""}><code>${esc(buf.join("\n"))}</code></pre></div>`); continue;
     }
     const h = l.match(/^(#{1,4})\s+(.*)/);
     if (h) { out.push(`<h${h[1].length + 1} class="md-h">${inline(h[2])}</h${h[1].length + 1}>`); i++; continue; }
@@ -47,3 +47,14 @@ export function md(src = "") {
   return out.join("\n");
 }
 export const words = (s) => (String(s).match(/[A-Za-z0-9'’-]+/g) || []).length;
+
+// One delegated handler for every code block's Copy button, wherever Markdown is shown.
+if (typeof document !== "undefined" && !globalThis.__mdCopy) {
+  globalThis.__mdCopy = true;
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest?.("[data-md-copy]"); if (!b) return;
+    const code = b.closest(".md-codewrap")?.querySelector("code")?.textContent ?? "";
+    try { await navigator.clipboard.writeText(code); b.textContent = "Copied"; } catch { b.textContent = "Couldn't copy"; }
+    setTimeout(() => { if (b.isConnected) b.textContent = "Copy"; }, 1600);
+  });
+}

@@ -126,7 +126,7 @@ export const reminders = {
 };
 
 // ---------------- Projects
-export const PROJECT_KINDS = ["personal", "business", "idea", "goal", "plan", "learning", "client", "creative"];
+export const PROJECT_KINDS = ["personal", "business", "game", "channel", "video", "software", "research", "idea", "goal", "plan", "learning", "client", "creative"];
 function hydrate(p) {
   if (!p) return null;
   const ms = db.prepare("SELECT * FROM milestones WHERE project_id = ? ORDER BY sort, id").all(p.id);
@@ -171,17 +171,31 @@ export const projects = {
   update(id, patch) {
     const p = db.prepare("SELECT * FROM projects WHERE id = ?").get(id);
     if (!p) return null;
+    if (patch.stage !== undefined) db.prepare("UPDATE projects SET stage = ? WHERE id = ?").run(clean(patch.stage, 60) || null, id);
     db.prepare("UPDATE projects SET title = ?, goal = ?, status = ?, notes = ?, kind = ?, deadline = ?, updated_at = datetime('now') WHERE id = ?").run(
       patch.title !== undefined ? clean(patch.title, 200) || p.title : p.title,
       patch.goal !== undefined ? clean(patch.goal, 2000) : p.goal,
       ["active", "paused", "done"].includes(patch.status) ? patch.status : p.status,
-      patch.notes !== undefined ? clean(patch.notes, 5000) : p.notes,
+      patch.notes !== undefined ? clean(patch.notes, 20000) : p.notes,
       PROJECT_KINDS.includes(patch.kind) ? patch.kind : p.kind,
       patch.deadline !== undefined ? isoDate(patch.deadline) : p.deadline, id);
     changed("projects");
     return projects.get(id);
   },
-  remove(id) { const ok = tx(() => { db.prepare("DELETE FROM tasks WHERE project_id = ?").run(id); return db.prepare("DELETE FROM projects WHERE id = ?").run(id).changes > 0; }); changed("projects", "tasks"); return ok; },
+  /** Delete a project with its milestones, tasks and its own SABLE conversation. Workspace items it came from are kept
+   * (unlinked), so the original idea is still in its studio. */
+  remove(id) {
+    const p = db.prepare("SELECT * FROM projects WHERE id = ?").get(id);
+    const ok = tx(() => {
+      db.prepare("DELETE FROM tasks WHERE project_id = ?").run(id);
+      db.prepare("DELETE FROM milestones WHERE project_id = ?").run(id);
+      db.prepare("UPDATE lab_items SET project_id = NULL WHERE project_id = ?").run(id);
+      if (p?.conversation_id) { db.prepare("DELETE FROM messages WHERE conversation_id = ?").run(p.conversation_id); db.prepare("DELETE FROM conversations WHERE id = ?").run(p.conversation_id); }
+      return db.prepare("DELETE FROM projects WHERE id = ?").run(id).changes > 0;
+    });
+    changed("projects", "tasks", "lab", "conversations");
+    return ok;
+  },
   addMilestone(projectId, { title, due }) {
     const sort = db.prepare("SELECT COALESCE(MAX(sort),0)+1 AS s FROM milestones WHERE project_id = ?").get(projectId).s;
     db.prepare("INSERT INTO milestones (project_id, title, due, sort) VALUES (?, ?, ?, ?)").run(projectId, clean(title, 200), isoDate(due), sort);

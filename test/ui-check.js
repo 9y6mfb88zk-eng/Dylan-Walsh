@@ -110,8 +110,21 @@ try {
   await L.click(".lab-card:not(.skel) h3");
   check("an opportunity expands into its research view", await L.waitForSelector(".sheet .lab-detail", { timeout: 5000 }).then(() => true, () => false) && await L.isVisible("#dResearch") && await L.isVisible("#dProject"));
   await L.screenshot({ path: path.join(out, "laptop-bizlab-detail.png") });
+  check("facts carry evidence labels (estimate, assumption…)", (await L.locator(".sheet .lab-d-facts .basis").count()) >= 1);
   await L.click("#dSave"); await sleep(500);
-  await L.keyboard.press("Escape"); await L.waitForSelector(".sheet", { state: "detached" });
+  // Project continuity: the opportunity becomes a project with its own memory and assistant
+  await L.click("#dProject"); await L.waitForFunction(() => /Open project/.test(document.querySelector("#dProject")?.textContent || ""), null, { timeout: 15000 }).catch(() => {});
+  await L.click("#dProject");
+  check("“Open project” goes to the project with its stages and original idea", await L.waitForSelector(".pj-hero .pj-stage", { timeout: 10000 }).then(() => true, () => false) && /Original idea/.test(await L.textContent("#pjMain")));
+  await L.fill("#pjText", "What should I do first this week?"); await L.press("#pjText", "Enter");
+  const pjReply = await L.waitForFunction(() => document.querySelectorAll("#pjMsgs .msg.assistant:not(.live)").length >= 1, null, { timeout: 20000 }).then(() => true, () => false);
+  const pjSys = JSON.stringify(mock.log.anthropic.at(-1)?.system || "");
+  check("the project assistant replies with the project's own memory", pjReply && /PROJECT CONTEXT/.test(pjSys));
+  await L.screenshot({ path: path.join(out, "laptop-project.png") });
+  await L.reload({ waitUntil: "networkidle" });
+  check("the project conversation is still there after a reload", await L.waitForSelector("#pjMsgs .msg.user", { timeout: 10000 }).then(() => true, () => false));
+  await L.click('.sidebar [data-tab="bizlab"]'); await L.waitForSelector("#wsBody");
+  await L.keyboard.press("Escape").catch(() => {});
   check("saved ideas appear in Saved", (await L.evaluate(async () => (await (await fetch("/api/lab/items?workspace=business&status=saved")).json()).length)) >= 1);
   await L.click('.sidebar [data-tab="trading"]');
   check("Trading Lab draws a price chart from real history", await L.waitForSelector("#chart svg .tl-line", { timeout: 15000 }).then(() => true, () => false) && /CoinGecko/.test(await L.textContent("#chartCard")));

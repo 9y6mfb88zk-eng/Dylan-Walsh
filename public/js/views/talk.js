@@ -4,10 +4,11 @@ import { voice } from "../voice.js";
 import { core, STATE_LABEL } from "../corestate.js";
 import { mountCore } from "../core.js";
 import { $, esc, icon, fmtWhen, toast, confirmDialog } from "../util.js";
+import { md } from "../sable/md.js";
 
 let convId = null, CTX = null;
 
-const msgHtml = (m) => `<div class="msg ${m.role}" data-id="${m.id}"><div class="who">${m.role === "user" ? esc(m.device_name || "You") : "SABLE"} · ${esc(fmtWhen(m.created_at.replace(" ", "T") + (m.created_at.includes("Z") ? "" : "Z")))}</div><div class="txt">${esc(m.content)}</div>${m.sources?.length ? `<div class="sources">${m.sources.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join("")}</div>` : ""}</div>`;
+const msgHtml = (m) => `<div class="msg ${m.role}" data-id="${m.id}"><div class="who">${m.role === "user" ? esc(m.device_name || "You") : "SABLE"} · ${esc(fmtWhen(m.created_at.replace(" ", "T") + (m.created_at.includes("Z") ? "" : "Z")))}</div><div class="txt ${m.role === "assistant" ? "md" : ""}">${m.role === "assistant" ? md(m.content) : esc(m.content)}</div>${m.role === "assistant" ? `<button class="btn tiny ghost msg-copy" data-copy title="Copy reply">${icon("documents")}Copy</button>` : ""}${m.sources?.length ? `<div class="sources">${m.sources.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>`).join("")}</div>` : ""}</div>`;
 const STARTERS = ["What's on my plate today?", "Give me three business ideas I could start this month", "Plan a short documentary about Cyprus", "Help me turn an idea into a project"];
 
 export async function render(root, ctx) {
@@ -39,6 +40,7 @@ export async function render(root, ctx) {
     ctx.converse(v);
   });
   $("#mic", root).addEventListener("click", () => ctx.listen());
+  $("#msgs", root).addEventListener("click", async (e) => { const b = e.target.closest("[data-copy]"); if (!b) return; try { await navigator.clipboard.writeText(b.closest(".msg")?.querySelector(".txt")?.innerText || ""); toast("Copied."); } catch { toast("Couldn't reach the clipboard."); } });
   $("#stop", root).addEventListener("click", () => ctx.conversation.interrupt());
   $("#end", root).addEventListener("click", () => ctx.conversation.endSession());
   $("#repeat", root).addEventListener("click", async () => { const r = ctx.conversation.lastReply; if (!r) return toast("Nothing to repeat yet."); const sp = voice.createSpeaker(); sp.push(r); sp.finish(); });

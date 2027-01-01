@@ -102,7 +102,7 @@ export function startMock() {
       const dated = /YYYY-MM-DD/.test(firstText);
       return text(JSON.stringify({ cards: Array.from({ length: n }, (_, i) => ({ title: `${["Villa cleaning scheduler", "Ship crew visa assistant", "Greek menu translator", "Harbour tour booking", "Solar panel cleaner", "Exam revision planner", "Wedding photo sorter", "Boat hire marketplace"][i]}`,
         summary: "A clear problem with customers who pay. Built lean with light code and AI.", tag: ["Service", "SaaS", "Marketplace"][i % 3], tone: i === n - 1 && n > 2 ? "red" : tone, score: 80 - i * 7,
-        facts: [{ label: "Customer", value: "Holiday-let owners" }, { label: "Startup cost", value: "£300 (estimate)" }, { label: "Revenue model", value: "Monthly subscription" }],
+        facts: [{ label: "Customer", value: "Holiday-let owners", basis: "assumption" }, { label: "Startup cost", value: "£300", basis: "estimate" }, { label: "Revenue model", value: "Monthly subscription", basis: "recommendation" }],
         sections: [{ heading: "Why now", body: "Short-let regulation is tightening." }, { heading: "First three steps", body: "Interview owners. Build a form. Charge the first five." }],
         date: dated ? new Date(Date.now() + (i + 2) * 3 * 86400_000).toISOString().slice(0, 10) : null, next: "Call five owners this week." })) }));
     }

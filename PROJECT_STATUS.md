@@ -1,6 +1,18 @@
 # JARVIS — Project status
 
-_Last updated: 2027-01-01 — SABLE OS 7.1 (studio database repair, Trading Lab best guess and news, smoothness and Auto glass). 7.0 notes follow._
+_Last updated: 2027-01-01 — SABLE OS 7.2 (project memory and continuity, evidence labels, price freshness, refined glass and sphere). 7.1 and 7.0 notes follow._
+
+### 7.2 verification (1 January 2027)
+
+Storage reuses the existing tables: migration 012 adds `projects.conversation_id` and `projects.stage`; project conversations live in `conversations`/`messages`; linked material is `lab_items.project_id`. No new storage system, no background work.
+
+| Check | Result |
+|---|---|
+| `npm test` | 140 tests: 138 pass, 0 fail, 2 skipped by design. New `test/projects.test.js`: idea → project (stages, first stage set), project chat gets the project briefing (idea, facts, plan ids), developed work auto-links, the main chat's current conversation is unchanged, **server restart on the same data keeps the project, its conversation and material, and the next turn carries the earlier messages**, edit stage/notes, delete (project, plan and conversation gone; original idea kept, unlinked), game concept → game project with production stages, manual link/unlink. |
+| `npm run test:ui` | 180 / 180 pass, no JavaScript errors. Adds: evidence labels on facts, *Make it a project* → *Open project* shows stages and the original idea, the project assistant replies with the project's memory, the conversation is still there after a reload. A race this flow exposed (a studio redraw finishing after the page had changed) was fixed. |
+| Projects page in the browser | Stage click sets the current stage; material opens the original in Business Lab; streamed reply saved with the project. |
+| Sphere | Inner light first rendered as an opaque disc over a bright sky (it added to the canvas alpha); fixed with colour-only blending. Home frame pacing before/after in software rendering: identical (core paced at ~30 fps there in both). |
+| Not testable here | Replies from the real AI model (tests use a stand-in); live voice on the laptop. |
 
 ### 7.1 verification (1 January 2027)
 

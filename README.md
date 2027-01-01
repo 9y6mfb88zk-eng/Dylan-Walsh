@@ -1,4 +1,4 @@
-# SABLE OS 7.1
+# SABLE OS 7.2
 
 SABLE OS (formerly JARVIS) is your personal AI operating system. It's the same engine, model, memory, voice and integrations as before, with a new identity and two environments: a bright mountain **Home** and luxury **Workspaces** (Business Lab, Content Studio, Game Studio, Trading Lab and Projects). Everything runs on demand. The wake word is still **"Hey JARVIS"**, and SABLE answers to either name. The full design and workspace guide is in [`docs/sable.md`](docs/sable.md).
 
@@ -27,6 +27,20 @@ It is your personal AI system. It runs **entirely on your Windows laptop**, with
 - **Speech recognition** is free and runs on the laptop (NVIDIA Parakeet: 2.6 % word errors vs 11.4 % for the previous model in our benchmark — `docs/performance.md`).
 - **ElevenLabs voice** is optional and has a free tier.
 - **Weather** is free (Open-Meteo).
+
+## What's new in 7.2 — projects that remember, clearer information, refined glass
+
+| | |
+|---|---|
+| **Projects remember** | Every project keeps its own memory: goal, current stage, plan, notes and decisions, the studio material it came from (the original opportunity, pricing, scripts, design documents, research) and **its own conversation with SABLE**. Open a project, type in its assistant, and SABLE carries on with that exact idea, even after a restart. Your main AI Core conversation is untouched. |
+| **Ideas become staged projects** | *Make it a project* on a game concept plans it as Concept → Prototype → Vertical slice → Alpha → Beta → Launch; a video as Research → Script → Pre-production → Filming → Editing → Publishing; a business as Validate → Set up → Launch → First customers → Grow. Anything you develop from the idea afterwards joins the project automatically. |
+| **New Projects page** | Stage pipeline (click a stage to make it current), plan with tasks, linked material (opens the original in its studio), notes that save as you type and that SABLE reads, and the project assistant with formatted replies. New types: Game, Channel, Video, Software, Research. Deleting a project removes its plan and conversation but keeps the original ideas in their studios. |
+| **Evidence labels** | Every fact on an idea says what it is: Verified, Estimate, Assumption, Prediction or Advice. SABLE is told never to call a market unsaturated or quote audience or player numbers without evidence. Business opportunities now have fixed sections: customer problem, competition, pricing, revenue, risks, next steps. |
+| **Trading Lab labels** | Every price shows **Live** (updated in the last 10 minutes), **Delayed** (older, or a daily reference rate such as the ECB's) or **Historical** (a past close), with its source and time. |
+| **Glass and sphere** | Neutral charcoal glass with less blue, a finer light rim, a layered shadow and a soft lower reflection; keyboard focus lifts cards like hover. The neural sphere gains an inner light that flows faster while SABLE thinks or researches, and small lights that orbit its rings. Frame pacing measured unchanged. |
+| **Better replies** | AI Core and project replies render formatting (headings, lists, tables, code) with a Copy button on each reply and each code block. Spoken replies stay plain. |
+
+Nothing new runs in the background: each project message, idea and research is still one request you start.
 
 ## What's new in 7.1 — working studios, a best guess on the markets, and smoothness
 
@@ -105,8 +119,8 @@ Details and measurements: `PROJECT_STATUS.md` → "JARVIS 6.7" and `docs/perform
 
 ## The 15 things to know
 
-### 1. Install or update to 7.1
-Download **`JARVIS-Setup-7.1.exe`** from **[Releases → "JARVIS for Windows (latest)"](https://github.com/9y6mfb88zk-eng/Dylan-Walsh/releases/tag/desktop-latest)** and run it.
+### 1. Install or update to 7.2
+Download **`JARVIS-Setup-7.2.exe`** from **[Releases → "JARVIS for Windows (latest)"](https://github.com/9y6mfb88zk-eng/Dylan-Walsh/releases/tag/desktop-latest)** and run it.
 - **Updating:** quit JARVIS from the tray icon first (right-click → Quit). Your data, keys and settings are kept.
   - Before the database is upgraded, JARVIS saves a full copy to `%APPDATA%\JARVIS\data\backups\pre-migration-007-….db`.
 - **SmartScreen or Smart App Control** may block the unsigned installer:

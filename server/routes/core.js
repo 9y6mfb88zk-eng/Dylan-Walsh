@@ -21,6 +21,7 @@ import { connections } from "../services/oauth.js";
 import { ACTIONS, APPS, FOLDERS } from "../shared/computer-actions.js";
 import { localAsrStatus } from "../local-asr.js";
 import { onSettingsChanged } from "./upgrade.js";
+import { projectContext } from "../services/projectmemory.js";
 
 export const router = express.Router();
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -30,7 +31,7 @@ const id = (req) => Number(req.params.id);
 router.post("/api/chat", rateLimit({ name: "chat", limit: 30, windowMs: 60_000 }), wrap(async (req, res) => {
   const text = String(req.body?.text || "").trim().slice(0, 4000);
   if (!text) return res.status(400).json({ error: "Say something, sir." });
-  try { res.json(await chat({ text, conversationId: req.body?.conversationId, clientId: req.body?.clientId || null, deviceId: req.auth.deviceId, deviceKind: req.auth.kind, loc: req.body?.loc })); }
+  try { res.json(await chat({ text, conversationId: req.body?.conversationId, projectId: Number(req.body?.projectId) || null, clientId: req.body?.clientId || null, deviceId: req.auth.deviceId, deviceKind: req.auth.kind, loc: req.body?.loc })); }
   catch (e) { throw friendlyAiError(e); }
 }));
 router.get("/api/conversations", (req, res) => res.json({ current: conversations.currentId(), list: conversations.list() }));
@@ -150,6 +151,7 @@ router.delete("/api/reminders/:id", (req, res) => res.json({ ok: reminders.remov
 
 router.get("/api/projects", (req, res) => res.json(projects.list()));
 router.get("/api/projects/:id", (req, res) => { const p = projects.get(id(req)); p ? res.json(p) : res.status(404).json({ error: "Not found" }); });
+router.get("/api/projects/:id/context", (req, res) => { const c = projectContext(id(req)); c ? res.json(c) : res.status(404).json({ error: "Not found" }); });
 router.get("/api/projects/:id/report", (req, res) => res.json(projects.report(id(req))));
 router.post("/api/projects", (req, res) => res.status(201).json(projects.create(req.body || {})));
 router.patch("/api/projects/:id", (req, res) => res.json(projects.update(id(req), req.body || {})));
@@ -218,7 +220,7 @@ router.post("/api/push/test", wrap(async (req, res) => res.json({ sent: await no
 router.get("/api/health", (req, res) => {
   const conns = connections.all().map(connections.view);
   res.json({
-    server: { ok: true, uptime: Math.round(process.uptime()), version: process.env.JARVIS_VERSION || process.env.npm_package_version || "7.1.0", env: config.env, node: process.version, hosting: config.hosting },
+    server: { ok: true, uptime: Math.round(process.uptime()), version: process.env.JARVIS_VERSION || process.env.npm_package_version || "7.2.0", env: config.env, node: process.version, hosting: config.hosting },
     services: healthReport(),
     desktops: desktopAgents(),
     connectedDevices: connectedDevices().length,

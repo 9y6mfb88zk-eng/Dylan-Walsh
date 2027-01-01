@@ -235,11 +235,27 @@ export async function mountCore3D(canvas, { quality = "auto", animation = "full"
         c += uC1*core*(0.62 + swirl*0.25 + uLevel*0.9)*uIntensity;   // inner light
         c = mix(c, uC1*1.25, f*0.85);                              // luminous rim
         c += vec3(1.0)*(spec*0.9 + soft*0.12);                     // glossy highlight
-        float a = clamp(0.78 + f*0.22 + spec, 0.0, 1.0);
+        float a = clamp(0.72 + f*0.26 + spec, 0.0, 1.0);             // slightly clearer than before, so the inner light reads through
         gl_FragColor = vec4(c, a); }`,
   }));
   const orb = new THREE.Mesh(keep(new THREE.SphereGeometry(1, tier === "low" ? 40 : 64, tier === "low" ? 28 : 48)), orbMat);
-  gS.add(orb);
+  gS.add(orb); orb.renderOrder = 1;
+  // Inner light (7.2): a smaller core inside the glass with bands of light flowing through it. It brightens with the
+  // voice level and flows faster while thinking or researching (uPulse), so the sphere has depth, not just a surface.
+  // Light is added to the colour only (alpha untouched): the canvas is see-through, and adding to alpha made the core
+  // an opaque disc that hid the sky behind the glass.
+  const innerMat = keep(new THREE.ShaderMaterial({ uniforms: sUni, transparent: true, depthWrite: false, blending: THREE.CustomBlending,
+    blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+    vertexShader: "varying vec3 vN; varying vec3 vView; varying vec3 vP; void main(){ vP = position; vec4 mv = modelViewMatrix*vec4(position,1.0); vView = -mv.xyz; vN = normalMatrix*normal; gl_Position = projectionMatrix*mv; }",
+    fragmentShader: `${NOISE}
+      uniform vec3 uC1; uniform float uTime, uLevel, uIntensity, uPulse; varying vec3 vN; varying vec3 vView; varying vec3 vP;
+      void main(){ float ndv = max(dot(normalize(vN), normalize(vView)), 0.0); float glow = pow(ndv, 1.6);
+        float n = snoise(vP*2.6 + vec3(0.0, uTime*0.28*uPulse, uTime*0.17));
+        float bands = 0.5 + 0.5*sin((vP.y + n*0.55)*8.0 - uTime*1.2*uPulse);
+        vec3 c = mix(uC1, vec3(1.0), 0.3)*(0.34 + bands*0.5 + uLevel*0.9)*glow*uIntensity;
+        gl_FragColor = vec4(c, 1.0); }` }));
+  const inner = new THREE.Mesh(keep(new THREE.SphereGeometry(0.56, tier === "low" ? 24 : 36, tier === "low" ? 18 : 26)), innerMat);
+  inner.renderOrder = 0; gS.add(inner);
   // Halo: a soft light behind the orb (readable on bright and dark backgrounds)
   const haloMat = keep(new THREE.ShaderMaterial({ uniforms: sUni, transparent: true, depthWrite: false,
     vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
@@ -277,6 +293,11 @@ export async function mountCore3D(canvas, { quality = "auto", animation = "full"
   const sRing2Mat = keep(new THREE.MeshBasicMaterial({ color: "#9fd0ff", transparent: true, opacity: 0.22, depthWrite: false }));
   const sRing2 = new THREE.Mesh(keep(new THREE.TorusGeometry(1.74, 0.006, 6, 220)), sRing2Mat); sRing2.rotation.set(1.18, -0.42, 0.3);
   const sRings = new THREE.Group(); sRings.add(sRing, sRing2); gS.add(sRings);
+  // Orbiting lights (7.2): three small lights travel the rings; they brighten while SABLE researches or works.
+  const orbGeo = keep(new THREE.BufferGeometry()); orbGeo.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(9), 3));
+  const orbDotMat = keep(new THREE.PointsMaterial({ color: "#eaf6ff", size: 0.07, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }));
+  const orbDotsA = new THREE.Points(orbGeo, orbDotMat); sRing.add(orbDotsA);
+  const ORBITS = [[1.5, 0.0, 0.31], [1.5, 2.6, 0.31], [1.5, 4.4, -0.22]];
   // SABLE colours by state: calm sky blue at rest, brighter cyan listening, white-blue thinking, warm amber faults.
   const PS = { idle: ["#8cc8ff", "#1f5fb8"], listening: ["#a8e6ff", "#2a86d8"], thinking: ["#e2f1ff", "#3d6fd0"], speaking: ["#9fdcff", "#2878d0"], researching: ["#b9d4ff", "#4a5fd0"], executing: ["#eaf4ff", "#5a86b8"], error: ["#f5c08a", "#8a5a34"], alarm: ["#ffffff", "#3aa0ff"], offline: ["#8a9bb0", "#34465c"] };
   const PULSE = { idle: 1, listening: 1.6, thinking: 3.4, speaking: 2.2, researching: 3, executing: 2.6, alarm: 4, offline: 0.3, error: 0.8 };
@@ -459,6 +480,11 @@ export async function mountCore3D(canvas, { quality = "auto", animation = "full"
       sRing.rotation.z += dt * 0.12 * (0.5 + cur.spin);
       sRingMat.opacity = 0.42 + level * 0.4 + (state === "listening" ? 0.15 : 0);
       sRingMat.color.copy(cur.c1).lerp(WHITE, 0.6);
+      const op = orbGeo.attributes.position.array, busyO = cur.sats + cur.scan * 0.5;
+      ORBITS.forEach(([r, ph, sp], i) => { const an = ph + t * sp * (1 + busyO * 1.8); op[i * 3] = Math.cos(an) * r; op[i * 3 + 1] = Math.sin(an) * r; op[i * 3 + 2] = 0; });
+      orbGeo.attributes.position.needsUpdate = true;
+      orbDotMat.opacity = 0.35 + busyO * 0.55 + level * 0.3; orbDotMat.color.copy(cur.c1).lerp(WHITE, 0.7);
+      inner.rotation.y -= dt * (0.1 + cur.spin * 0.15);
       halo.quaternion.copy(camera.quaternion);
       barMat.opacity *= 0.55;
       pUni.uIntensity.value = 0;

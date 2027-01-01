@@ -7,6 +7,17 @@ import { sma, bollinger, rsi, macd, bestGuess, withLive } from "../sable/ta.js";
 import { reveal, expand } from "../sable/motion.js";
 import { md } from "../sable/md.js";
 
+// Every price says how fresh it is: Live (source updated within 10 minutes), Delayed (older, or a daily reference rate)
+// or Historical (a past daily close). Shown with the source and the time the source published it.
+function freshness(q, h) {
+  if (!q) return { cls: "hist", label: "Historical", title: `Last daily close from ${h?.source || "the data source"}${h?.points?.at(-1)?.t ? ` on ${h.points.at(-1).t}` : ""}. Not a live price.` };
+  const age = q.asOf ? Date.now() - new Date(q.asOf).getTime() : Infinity;
+  if (q.type === "fx") return { cls: "delayed", label: "Delayed", title: `${q.source} daily reference rate${q.asOf ? ` published ${new Date(q.asOf).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}` : ""}. Live currency prices move during the day.` };
+  if (age < 10 * 60_000) return { cls: "live", label: "Live", title: `${q.source} price updated ${Math.max(1, Math.round(age / 60_000))} min ago. Free data, refreshed when you ask.` };
+  return { cls: "delayed", label: "Delayed", title: `${q.source} price last updated ${Number.isFinite(age) ? ago(q.asOf) : "at an unknown time"}.` };
+}
+const freshTag = (q, h) => { const f = freshness(q, h); return `<span class="tl-fresh f-${f.cls}" title="${esc(f.title)}">${f.label}</span>`; };
+
 const RANGES = [["30D", 30], ["90D", 90], ["6M", 180], ["1Y", 365]];
 const OVER = [["sma20", "SMA 20"], ["sma50", "SMA 50"], ["sma200", "SMA 200"], ["bb", "Bollinger"]];
 const S = { view: "markets", sel: null, range: 180, over: new Set(JSON.parse(localStorage.getItem("sable.ta") || '["sma50","bb"]')), quotes: null, hist: {}, ai: null, news: {} };
@@ -84,7 +95,7 @@ async function loadQuotes(force) {
   el.innerHTML = list.map((a) => { const x = q[key(a)]; return `<div class="tl-q ${S.sel && key(S.sel) === key(a) ? "active" : ""}" role="button" tabindex="0" data-k="${esc(key(a))}">
       <span class="tl-sym tint-${a.type === "fx" ? "blue" : "green"}">${esc(a.symbol.split("/")[0].slice(0, 4))}</span>
       <span class="tl-name"><b>${esc(a.symbol)}</b><small>${esc(a.name)}</small></span>
-      <span class="tl-px"><b>${x ? esc(money(x.price, x.currency)) : "—"}</b><small class="${tone(x?.change24h)}">${x ? esc(pct(x.change24h)) : "unavailable"}</small></span>
+      <span class="tl-px"><b>${x ? esc(money(x.price, x.currency)) : "—"}</b><small class="${tone(x?.change24h)}">${x ? `${freshTag({ ...x, type: a.type })} ${esc(pct(x.change24h))}` : "unavailable"}</small></span>
       <button class="tl-x" data-rm="${esc(key(a))}" title="Remove from watchlist" aria-label="Remove ${esc(a.symbol)}">×</button></div>`; }).join("") || `<p class="muted ws-small">Your watchlist is empty — search above to add something.</p>`;
   $("#qMeta", ROOT).innerHTML = [`Fetched ${esc(ago(S.quotes.fetchedAt || new Date(S.quotes.at).toISOString()))}. Crypto 24 h change; currencies since the previous ECB fixing.`, ...S.quotes.errors.map((e) => `<span class="tl-err">${esc(e)}</span>`)].join("<br>");
   $$(".tl-q[data-k]", el).forEach((r) => {
@@ -129,7 +140,7 @@ async function select(a) {
   const q = S.quotes?.quotes.find((x) => key(x) === key(a));
   card.innerHTML = `<div class="tl-chart-head">
       <div><span class="label">${esc(a.name)}</span><div class="tl-big">${esc(money(q?.price ?? h.points.at(-1)?.v, h.currency))} <small class="${tone(q?.change24h)}">${q ? esc(pct(q.change24h)) : ""}</small></div>
-        <span class="faint ws-small">${esc(q ? `${q.source} · ${q.asOf ? new Date(q.asOf).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : ""}` : `${h.source} · last close ${h.points.at(-1)?.t}`)}</span></div>
+        <span class="faint ws-small tl-srcline">${freshTag(q && { ...q, type: a.type }, h)} ${esc(q ? `${q.source} · ${q.asOf ? new Date(q.asOf).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" }) : "time not given"}` : `${h.source} · last close ${h.points.at(-1)?.t}`)}</span></div>
       <div class="tl-ctl"><div class="seg mini" id="rng">${RANGES.map(([l, d]) => `<button type="button" data-d="${d}">${l}</button>`).join("")}</div>
         <div class="tl-over">${OVER.map(([k, l]) => `<label class="tl-chk k-${k}"><input type="checkbox" data-o="${k}" ${S.over.has(k) ? "checked" : ""}><span>${l}</span></label>`).join("")}</div></div></div>
     <div class="tl-chart" id="chart"></div>

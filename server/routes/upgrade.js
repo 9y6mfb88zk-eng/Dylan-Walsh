@@ -54,7 +54,7 @@ router.post("/api/chat/stream", rateLimit({ name: "chat", limit: 30, windowMs: 6
   const session = body.session && typeof body.session === "object" ? { brief: !!body.session.brief } : null;
   const interrupted = body.interrupted && typeof body.interrupted === "object" && body.interrupted.clientId ? { clientId: String(body.interrupted.clientId).slice(0, 80), heard: String(body.interrupted.heard || "").slice(0, 4000) } : null;
   try {
-    const out = await chat({ text, conversationId: body.conversationId, clientId: body.clientId || null, deviceId: req.auth.deviceId, deviceKind: req.auth.kind, loc: body.loc, voice: !!body.voice, screen: body.screen && typeof body.screen === "object" ? body.screen : null, onEvent: send, signal: ac.signal, session, interrupted });
+    const out = await chat({ text, conversationId: body.conversationId, projectId: Number(body.projectId) || null, clientId: body.clientId || null, deviceId: req.auth.deviceId, deviceKind: req.auth.kind, loc: body.loc, voice: !!body.voice, screen: body.screen && typeof body.screen === "object" ? body.screen : null, onEvent: send, signal: ac.signal, session, interrupted });
     send({ type: "done", ...out });
   } catch (e) {
     const err = friendlyAiError(e);

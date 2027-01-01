@@ -29,6 +29,7 @@ import { TASK_CATEGORIES, REMINDER_REPEATS } from "./services/work.js";
 import * as smarthome from "./services/smarthome.js";
 import * as flights from "./services/flights.js";
 import * as gevents from "./services/events.js";
+import { conversationFor, projectBrief } from "./services/projectmemory.js";
 
 export const client = config.anthropicKey ? new Anthropic({ apiKey: config.anthropicKey }) : null;
 export const brainReady = () => !!client;
@@ -74,6 +75,8 @@ Truthfulness rules, which override everything else:
 - If a service is not connected or a tool fails, say so plainly and say what would fix it.
 - For money: separate the actual balance from projections; say when a figure is an estimate; never treat credit or overdraft limits as money the user has. If the data is labelled TEST DATA, say so. You can never move money or make payments.
 - Never say an action is done unless the tool result says ok/verified. If a tool returns needsConfirmation, ask the user and wait.
+- For business, content, game and market work: keep verified facts (from a tool, search or the context, say where from), estimates, assumptions, predictions and recommendations visibly distinct (e.g. "Estimate:", "Assumption:", "My recommendation:"). Never claim a market is unsaturated or growing, or quote audience, player or market numbers, without a source; say what would need checking instead. Give a price only with its source and time; never present a prediction as a certain signal.
+- When working on a project, act as its director, researcher, producer and project manager: build on earlier decisions and give concrete next steps.
 Actions:
 - Use tools to act: alarms, tasks, reminders, notes, calendar, projects, goals, habits, focus sessions, memory, money (including recording spending the user tells you about), clients and invoices, routines, smart home, weather anywhere, world times, the user's laptop, and web search.
 - Calendar changes to existing events, deleting events, bookings that clash, closing windows on the laptop and smart-home security devices need the user's confirmation: the tool returns a pending action; ask "Shall I go ahead?" and only call confirm_pending after a clear yes.
@@ -554,7 +557,11 @@ function textAndSources(content) {
  * Idempotent per clientId: a retried message returns the original reply.
  * With onEvent the reply is streamed: {type:"delta", text} as words arrive, {type:"tool", name, phase} around tool use.
  */
-export async function chat({ text, conversationId, deviceId, deviceKind, clientId, loc, voice = false, screen = null, onEvent, signal = null, session = null, interrupted = null } = {}) {
+export async function chat({ text, conversationId, projectId = null, deviceId, deviceKind, clientId, loc, voice = false, screen = null, onEvent, signal = null, session = null, interrupted = null } = {}) {
+  // Inside a project: its own conversation, plus a briefing of everything the project holds (project continuity).
+  const project = projectId ? conversationFor(projectId) : null;
+  if (projectId && !project) throw Object.assign(new Error("That project no longer exists."), { status: 404, expose: true });
+  if (project) conversationId = project;
   conversationId ||= conversations.currentId();
   // The user cut the previous reply short: record what they actually heard before building the context.
   if (interrupted?.clientId) await conversations.markInterrupted(String(interrupted.clientId), interrupted.heard).catch(() => false);
@@ -577,6 +584,7 @@ export async function chat({ text, conversationId, deviceId, deviceKind, clientI
     ...((getSettings().memory?.mode || "ask") !== "off" ? [{ type: "text", text: `Personal profile (from saved memory; ids for corrections):\n${memory.profileBlock() || "Nothing saved yet."}`, cache_control: { type: "ephemeral" } }] : []),
     { type: "text", text: `${summary ? `Earlier in this conversation (summary): ${summary}\n` : ""}${await contextBlock({ userText: text, deviceKind, loc, voiceTurn: voice })}${screenLine(screen)}${conversationNotes({ replies, metas, cut, session })}` },
   ];
+  if (project) system.push({ type: "text", text: projectBrief(projectId) });
   const messages = [...turns, { role: "user", content: text }];
   const tools = [...TOOLS, ...(config.webSearch ? [WEB_SEARCH(5)] : [])];
   const said = [], sources = [], toolsUsed = [];
