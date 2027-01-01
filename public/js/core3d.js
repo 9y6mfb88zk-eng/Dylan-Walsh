@@ -323,11 +323,15 @@ export async function mountCore3D(canvas, { quality = "auto", animation = "full"
   // in between. Reallocating the renderer and bloom targets is the costly part, so: the layout size (not the
   // transformed size the move animations produce), no change while parked at zero size, unchanged sizes skipped, and
   // at most one reallocation per frame however many layout changes there were.
-  function resize() { if (!resizeQ) resizeQ = requestAnimationFrame(applySize); }
+  // (Not requestAnimationFrame(applySize): that passed the frame time as `force`, so every layout change, even to the
+  // same size, reallocated everything: measured at 1.1 s of work on one page switch in software rendering.)
+  function resize() { if (!resizeQ) resizeQ = requestAnimationFrame(() => applySize()); }
   function applySize(force = false) {
     if (resizeQ) { cancelAnimationFrame(resizeQ); resizeQ = 0; }
     const w = canvas.clientWidth, h = canvas.clientHeight;
-    if (!w || !h || (!force && w === W && h === H)) return;
+    if (!w || !h || (force !== true && w === W && h === H)) return;
+    // Parked off screen between pages: it isn't drawn there, so keep the buffers at the size it will most likely return to.
+    if (force !== true && W && H && canvas.parentElement?.id === "coreHold" && canvas.parentElement.style.left !== "0px") return;
     W = w; H = h;
     const pr = Math.min(devicePixelRatio || 1, tier === "high" ? 1.75 : tier === "medium" ? 1.25 : 1);
     renderer.setPixelRatio(pr);
@@ -550,7 +554,7 @@ export async function mountCore3D(canvas, { quality = "auto", animation = "full"
     if (!drawnOnce) { drawnOnce = true; timings.firstDrawMs = Math.round(performance.now() - now); timings.totalMs = Math.round(performance.now() - T0); stats.timings = timings; firstFrameResolve({ ms: Math.round(performance.now() - mountAt), tier, timings }); }
     if (quality === "auto" && tier === "high" && !minGap) {
       frames++; if (ft > 34) slow++;
-      if (frames >= 180 || (frames >= 20 && now - (evalAt ||= now) > 6000)) { evalAt = 0; if (slow / frames > 0.5) { tier = "low"; composer = null; bloom = null; applySize(true); console.info("[core] switched to the light quality tier"); } frames = 0; slow = 0; }
+      if (frames >= 180 || (frames >= 20 && now - (evalAt ||= now) > 6000)) { evalAt = 0; if (slow / frames > 0.35) { tier = "low"; composer = null; bloom = null; applySize(true); console.info("[core] switched to the light quality tier"); } frames = 0; slow = 0; }
     }
   }
   drawable = true;

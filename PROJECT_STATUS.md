@@ -1,6 +1,16 @@
 # JARVIS — Project status
 
-_Last updated: 2027-01-01 — SABLE OS 7.0 (new identity, Liquid Glass, two environments, Business Lab, Content Studio, Game Studio, Trading Lab; same engine, model, memory and voice). Design and workspace guide: `docs/sable.md`._
+_Last updated: 2027-01-01 — SABLE OS 7.1 (studio database repair, Trading Lab best guess and news, smoothness and Auto glass). 7.0 notes follow._
+
+### 7.1 verification (1 January 2027)
+
+| Check | Result |
+|---|---|
+| Cause of "no such table: lab_items" | Reproduced with a database that has migration 011 recorded and its table missing; start-up repair recreates it (and any other missing table, with later ADD COLUMNs and indexes). Regression test in `test/labs.test.js`. |
+| `npm test` | 138 tests: 136 pass, 0 fail, 2 skipped by design |
+| `npm run test:ui` | 176 / 176 pass, no JavaScript errors (adds best guess, news and plan checks) |
+| Best guess on live data | Bitcoin: Sell, confidence lowered to low (sell signal right 40% of 104 times over the year). GBP/USD: Lean sell, low (61% vs 57% base rate). |
+| Frame pacing (`docs/perf-7.1.json`, software rendering at 1536×864 @1.25) | Page switch script 1.86 s → 35 ms; worst frame 363 → 148 ms. Idle workspace with full glass: 29/72 → 2/118 janky frames; style recalculation ~130 → 1 ms. Solid glass holds 60 fps almost everywhere. |
 
 ### 7.0 verification (1 January 2027)
 

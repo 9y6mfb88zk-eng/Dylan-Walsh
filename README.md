@@ -1,4 +1,4 @@
-# SABLE OS 7.0
+# SABLE OS 7.1
 
 SABLE OS (formerly JARVIS) is your personal AI operating system. It's the same engine, model, memory, voice and integrations as before, with a new identity and two environments: a bright mountain **Home** and luxury **Workspaces** (Business Lab, Content Studio, Game Studio, Trading Lab and Projects). Everything runs on demand. The wake word is still **"Hey JARVIS"**, and SABLE answers to either name. The full design and workspace guide is in [`docs/sable.md`](docs/sable.md).
 
@@ -27,6 +27,18 @@ It is your personal AI system. It runs **entirely on your Windows laptop**, with
 - **Speech recognition** is free and runs on the laptop (NVIDIA Parakeet: 2.6 % word errors vs 11.4 % for the previous model in our benchmark — `docs/performance.md`).
 - **ElevenLabs voice** is optional and has a free tier.
 - **Weather** is free (Open-Meteo).
+
+## What's new in 7.1 — working studios, a best guess on the markets, and smoothness
+
+| | |
+|---|---|
+| **Studios fixed** | On some upgraded laptops every studio showed "no such table: lab_items": the database had the 7.0 upgrade recorded but its table was missing. SABLE now checks on every start that every table exists and rebuilds any that are missing (with their later columns and indexes). A "no such table" error while running triggers the same repair, so **Try again** works without a restart. |
+| **SABLE's best guess (Trading Lab)** | For any coin or currency pair: **Buy, Lean buy, Wait, Lean sell or Sell**, a score from −100 to +100, and price levels: buy zone, first target, stop and reward : risk (or sell zone, re-buy and "wrong above"). It comes from six indicators on the real price history, measured from the live price, and costs no AI request. |
+| **Honest confidence** | The same rule is replayed over the past year with no look-ahead, and its track record is shown ("the buy signal was right 43% of the time… price rose from 46% of all days"). Confidence drops to low when the rule hasn't beaten a coin flip, or simply buying on any day, for that asset. |
+| **What's happening?** | One button, one web-search request, only when pressed: dated news from the last two weeks, what's coming up, SABLE's best guess of what it could mean, and the sources. |
+| **Ask SABLE for a plan** | The AI turns the best guess (and the news, if fetched) into plain English: when it would buy, when it would sell, and what would prove it wrong. It can only use the computed levels, never invented prices. SABLE still never trades. |
+| **Smoother** | Switching pages reallocated the 3D core's graphics buffers on every layout change (a bug: measured at 1.1 s of work per page change in software rendering); fixed. Mouse movement no longer recalculates every element's style or slides the background under the glass (that made every blurred panel re-blur for over a second after each movement). |
+| **Auto glass** | New default. SABLE measures how fast frames are really drawn while something moves and, on a laptop that can't keep up, steps the glass down: Balanced (full blur) → Light (glass on the sidebar and top bar, frosted cards) → Solid (no live blur). The choice is remembered; Settings → Appearance shows what Auto picked and why, with **Check again**. |
 
 ## What's new in 7.0 — SABLE OS
 
@@ -93,9 +105,9 @@ Details and measurements: `PROJECT_STATUS.md` → "JARVIS 6.7" and `docs/perform
 
 ## The 15 things to know
 
-### 1. Install or update to 7.0
-Download **`JARVIS-Setup-7.0.exe`** from **[Releases → "JARVIS for Windows (latest)"](https://github.com/9y6mfb88zk-eng/Dylan-Walsh/releases/tag/desktop-latest)** and run it.
-- **Updating from 3.x:** your data, keys and settings are kept.
+### 1. Install or update to 7.1
+Download **`JARVIS-Setup-7.1.exe`** from **[Releases → "JARVIS for Windows (latest)"](https://github.com/9y6mfb88zk-eng/Dylan-Walsh/releases/tag/desktop-latest)** and run it.
+- **Updating:** quit JARVIS from the tray icon first (right-click → Quit). Your data, keys and settings are kept.
   - Before the database is upgraded, JARVIS saves a full copy to `%APPDATA%\JARVIS\data\backups\pre-migration-007-….db`.
 - **SmartScreen or Smart App Control** may block the unsigned installer:
   - SmartScreen: choose **More info → Run anyway**.

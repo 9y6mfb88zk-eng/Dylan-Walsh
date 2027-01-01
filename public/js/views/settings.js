@@ -1,5 +1,6 @@
 // Settings & security centre: devices/pairing, laptop voice, preferences, integrations, notifications, privacy, health.
 import { api } from "../api.js";
+import * as smooth from "../smooth.js";
 import { voice } from "../voice.js";
 import { renderMicSetup, stopLive } from "./micsetup.js";
 import { $, $$, esc, toast, confirmDialog, formDialog, ago, fmtWhen } from "../util.js";
@@ -367,11 +368,21 @@ Object.assign(SECTIONS, {
     const a = s.appearance || {};
     el.innerHTML = `<article class="panel" style="max-width:760px"><div class="panel-head"><span class="label">Appearance</span></div>
       ${row("Animation", "Reduced slows the core and turns off parallax; Off shows a still core", `<div class="seg" id="anim">${["full", "reduced", "off"].map((k) => `<button data-a="${k}" class="${(a.animation || "full") === k ? "active" : ""}">${k[0].toUpperCase() + k.slice(1)}</button>`).join("")}</div>`)}
-      ${row("Liquid Glass", "Balanced: blur and reflections tuned for speed. High: adds light refraction on supported displays. Solid: no blur — the fastest, for older graphics", `<div class="seg" id="glass">${[["balanced", "Balanced"], ["high", "High"], ["solid", "Solid"]].map(([k, l]) => `<button data-g="${k}" class="${(a.glass || "balanced") === k ? "active" : ""}">${l}</button>`).join("")}</div>`)}
+      ${row("Liquid Glass", "Auto measures how smoothly this laptop draws and lightens the glass if it needs to. Light keeps glass on the sidebar and top bar only; Solid is the fastest", `<div class="seg" id="glass" style="flex-wrap:nowrap;white-space:nowrap">${[["auto", "Auto"], ["balanced", "Balanced"], ["light", "Light"], ["solid", "Solid"], ["high", "High"]].map(([k, l]) => `<button data-g="${k}" class="${(a.glass || "auto") === k ? "active" : ""}">${l}</button>`).join("")}</div>`)}
+      <p class="faint" id="smoothNow" style="font-size:12.5px;margin:-4px 0 12px"></p>
       ${row("Sidebar", "", `<div class="seg" id="side"><button data-sb="expanded">Expanded</button><button data-sb="collapsed">Collapsed</button></div>`)}
       <p class="faint" style="font-size:12.5px">Your system's “reduce motion” setting is always respected.</p></article>`;
     $$("[data-a]", el).forEach((x) => x.onclick = async () => { await P({ appearance: { animation: x.dataset.a } }); location.reload(); });
-    $$("[data-g]", el).forEach((x) => x.onclick = async () => { await P({ appearance: { glass: x.dataset.g } }); $$("[data-g]", el).forEach((b) => b.classList.toggle("active", b === x)); document.documentElement.classList.toggle("glass-hi", x.dataset.g === "high"); document.documentElement.classList.toggle("glass-solid", x.dataset.g === "solid"); });
+    const now = () => {
+      const st = smooth.status(), o = $("#smoothNow", el); if (!o) return;
+      const name = { high: "High", balanced: "Balanced", light: "Light", solid: "Solid" }[st.level];
+      o.innerHTML = st.pref !== "auto" ? "" : st.reason
+        ? `On this laptop Auto is using <b>${name}</b>: frames were taking ${st.reason.median} ms (smooth is under 17). <button class="btn tiny ghost" id="smoothRe" type="button">Check again</button>`
+        : `On this laptop Auto is using <b>${name}</b>, and frames are keeping up.`;
+      $("#smoothRe", el)?.addEventListener("click", () => { smooth.recheck(); now(); toast("SABLE will check again as you use it."); });
+    };
+    now();
+    $$("[data-g]", el).forEach((x) => x.onclick = async () => { await P({ appearance: { glass: x.dataset.g } }); $$("[data-g]", el).forEach((b) => b.classList.toggle("active", b === x)); smooth.applyGlass(x.dataset.g); now(); });
     $$("[data-sb]", el).forEach((x) => x.onclick = () => { document.getElementById("app").classList.toggle("collapsed", x.dataset.sb === "collapsed"); try { localStorage.setItem("jarvis.sidebar", x.dataset.sb); } catch {} });
   },
   async alarmprefs(el) {

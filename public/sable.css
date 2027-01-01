@@ -24,7 +24,7 @@
   /* Glass (dark rooms, default) */
   --g-tint: rgba(14, 18, 28, .5);
   --g-tint-2: rgba(30, 38, 54, .42);
-  --g-blur: 26px;
+  --g-blur: calc(26px * var(--g-k, 1));
   --g-sat: 150%;
   --g-rim: rgba(255, 255, 255, .34);
   --g-rim-2: rgba(255, 255, 255, .06);
@@ -37,7 +37,7 @@ html[data-tone="light"] {
   --s-faint: rgba(226, 236, 248, .64);
   --g-tint: rgba(16, 34, 60, .3);
   --g-tint-2: rgba(40, 70, 110, .24);
-  --g-blur: 28px;
+  --g-blur: calc(28px * var(--g-k, 1));
   --g-sat: 175%;
   --g-rim: rgba(255, 255, 255, .55);
   --g-rim-2: rgba(255, 255, 255, .12);
@@ -178,11 +178,11 @@ html:not(.mc-mode) #app .bar > i { background: linear-gradient(90deg, rgba(var(-
 html:not(.mc-mode) #app .switch input:checked + span { background: rgba(var(--acc-rgb), .4); border-color: rgba(var(--acc-rgb), .6); }
 html:not(.mc-mode) #app .switch input:checked + span::after { background: #fff; }
 html:not(.mc-mode) #app table.tbl th { color: var(--s-faint); }
-html:not(.mc-mode) .modal { border-radius: 22px; background: linear-gradient(160deg, rgba(34, 44, 62, .82), rgba(16, 22, 34, .86)); -webkit-backdrop-filter: blur(30px) saturate(150%); backdrop-filter: blur(30px) saturate(150%); border: 1px solid rgba(255, 255, 255, .14); color: var(--s-text); font-family: var(--s-font); }
-html:not(.mc-mode) .modal::backdrop, html:not(.mc-mode) .palette::backdrop { background: rgba(4, 8, 14, .35); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-html:not(.mc-mode) .palette { border-radius: 22px; background: linear-gradient(160deg, rgba(34, 44, 62, .8), rgba(14, 20, 32, .86)); -webkit-backdrop-filter: blur(34px) saturate(160%); backdrop-filter: blur(34px) saturate(160%); border: 1px solid rgba(255, 255, 255, .14); box-shadow: 0 30px 80px rgba(0, 0, 0, .45); font-family: var(--s-font); }
+html:not(.mc-mode) .modal { border-radius: 22px; background: linear-gradient(160deg, rgba(34, 44, 62, .82), rgba(16, 22, 34, .86)); -webkit-backdrop-filter: blur(calc(30px * var(--g-k, 1))) saturate(150%); backdrop-filter: blur(calc(30px * var(--g-k, 1))) saturate(150%); border: 1px solid rgba(255, 255, 255, .14); color: var(--s-text); font-family: var(--s-font); }
+html:not(.mc-mode) .modal::backdrop, html:not(.mc-mode) .palette::backdrop { background: rgba(4, 8, 14, .35); -webkit-backdrop-filter: blur(calc(6px * var(--g-k, 1))); backdrop-filter: blur(calc(6px * var(--g-k, 1))); }
+html:not(.mc-mode) .palette { border-radius: 22px; background: linear-gradient(160deg, rgba(34, 44, 62, .8), rgba(14, 20, 32, .86)); -webkit-backdrop-filter: blur(calc(34px * var(--g-k, 1))) saturate(160%); backdrop-filter: blur(calc(34px * var(--g-k, 1))) saturate(160%); border: 1px solid rgba(255, 255, 255, .14); box-shadow: 0 30px 80px rgba(0, 0, 0, .45); font-family: var(--s-font); }
 html:not(.mc-mode) .palette li.sel { background: rgba(255, 255, 255, .1); border-radius: 12px; }
-html:not(.mc-mode) .drawer { background: linear-gradient(160deg, rgba(30, 40, 58, .78), rgba(12, 18, 30, .86)); -webkit-backdrop-filter: blur(34px) saturate(150%); backdrop-filter: blur(34px) saturate(150%); border-left: 1px solid rgba(255, 255, 255, .12); font-family: var(--s-font); }
+html:not(.mc-mode) .drawer { background: linear-gradient(160deg, rgba(30, 40, 58, .78), rgba(12, 18, 30, .86)); -webkit-backdrop-filter: blur(calc(34px * var(--g-k, 1))) saturate(150%); backdrop-filter: blur(calc(34px * var(--g-k, 1))) saturate(150%); border-left: 1px solid rgba(255, 255, 255, .12); font-family: var(--s-font); }
 html:not(.mc-mode) .toast.glass { border-radius: 16px; }
 
 /* ---------------------------------------------------------------- Shell: floating rail, top bar islands, dock */
@@ -254,7 +254,7 @@ html:not(.mc-mode) #muteBtn { border: 0; border-radius: 16px; background: transp
 /* Workspaces menu */
 .ws-menu { position: fixed; z-index: 40; width: 320px; padding: 8px; border-radius: 22px; display: grid; gap: 2px;
   background: linear-gradient(160deg, rgba(40, 52, 72, .78), rgba(14, 20, 32, .84)); border: 1px solid rgba(255, 255, 255, .14);
-  -webkit-backdrop-filter: blur(34px) saturate(170%); backdrop-filter: blur(34px) saturate(170%); box-shadow: 0 30px 70px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .1); font-family: var(--s-font); color: var(--s-text); }
+  -webkit-backdrop-filter: blur(calc(34px * var(--g-k, 1))) saturate(170%); backdrop-filter: blur(calc(34px * var(--g-k, 1))) saturate(170%); box-shadow: 0 30px 70px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .1); font-family: var(--s-font); color: var(--s-text); }
 .ws-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 15px; text-align: left; transition: background .2s; }
 .ws-item svg { width: 20px; height: 20px; flex: none; color: var(--s-muted); }
 .ws-item b { display: block; font: 600 13.5px var(--s-font); }
@@ -270,7 +270,7 @@ html:not(.mc-mode) .dock:not([hidden]) { position: fixed; left: 50%; bottom: 16p
   background: linear-gradient(170deg, var(--g-tint-2), var(--g-tint) 70%); border: 1px solid var(--g-line);
   -webkit-backdrop-filter: blur(var(--g-blur)) saturate(var(--g-sat)); backdrop-filter: blur(var(--g-blur)) saturate(var(--g-sat));
   box-shadow: var(--g-shadow), inset 0 1px 0 var(--g-inner); animation: dockin .7s var(--s-spring) .15s backwards; }
-html:not(.mc-mode).glass-hi .dock:not([hidden]) { -webkit-backdrop-filter: blur(14px) saturate(var(--g-sat)) url(#sableRefract); backdrop-filter: url(#sableRefract) blur(14px) saturate(var(--g-sat)); }
+html:not(.mc-mode).glass-hi .dock:not([hidden]) { -webkit-backdrop-filter: blur(calc(14px * var(--g-k, 1))) saturate(var(--g-sat)) url(#sableRefract); backdrop-filter: url(#sableRefract) blur(calc(14px * var(--g-k, 1))) saturate(var(--g-sat)); }
 .dock-btn { width: 46px; height: 46px; border-radius: 17px; display: grid; place-items: center; color: rgba(240, 246, 252, .86); position: relative;
   background: linear-gradient(180deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .03)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14);
   transition: transform .4s var(--s-spring), background .25s, color .25s; }
@@ -279,7 +279,7 @@ html:not(.mc-mode).glass-hi .dock:not([hidden]) { -webkit-backdrop-filter: blur(
 .dock-btn:active { transform: scale(.94); transition-duration: .1s; }
 .dock-btn:first-child { color: #dff0ff; background: linear-gradient(180deg, rgba(120, 190, 255, .5), rgba(60, 120, 220, .28)); }
 .dock-btn::after { content: attr(title); position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translate(-50%, 4px); white-space: nowrap; pointer-events: none; opacity: 0;
-  font: 500 12px var(--s-font); color: #fff; padding: 5px 10px; border-radius: 10px; background: rgba(14, 20, 32, .85); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); transition: opacity .2s, transform .25s var(--s-ease); }
+  font: 500 12px var(--s-font); color: #fff; padding: 5px 10px; border-radius: 10px; background: rgba(14, 20, 32, .85); -webkit-backdrop-filter: blur(calc(12px * var(--g-k, 1))); backdrop-filter: blur(calc(12px * var(--g-k, 1))); transition: opacity .2s, transform .25s var(--s-ease); }
 .dock-btn:hover::after, .dock-btn:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
 @keyframes dockin { from { opacity: 0; transform: translate(-50%, 24px) scale(.96); filter: blur(8px); } }
 
@@ -288,11 +288,11 @@ html:not(.mc-mode) .view { padding: 10px 24px 44px; animation: none; max-width: 
 html:not(.mc-mode)[data-section="home"] .view { padding-bottom: 92px; }
 html:not(.mc-mode) .page-head { margin-bottom: 18px; }
 html:not(.mc-mode) .page-head p { color: var(--s-muted); }
-.sheet-scrim { position: fixed; inset: 0; z-index: 60; background: rgba(4, 8, 14, .38); -webkit-backdrop-filter: blur(8px) saturate(120%); backdrop-filter: blur(8px) saturate(120%); }
+.sheet-scrim { position: fixed; inset: 0; z-index: 60; background: rgba(4, 8, 14, .38); -webkit-backdrop-filter: blur(calc(8px * var(--g-k, 1))) saturate(120%); backdrop-filter: blur(calc(8px * var(--g-k, 1))) saturate(120%); }
 .sheet { position: fixed; z-index: 61; left: 50%; top: 50%; width: min(920px, calc(100vw - 48px)); max-height: calc(100vh - 64px); translate: -50% -50%; transform-origin: 0 0;
   display: flex; flex-direction: column; border-radius: 26px; overflow: hidden; color: var(--s-text); font-family: var(--s-font);
   background: linear-gradient(160deg, rgba(38, 48, 68, .8), rgba(14, 19, 30, .88) 60%); border: 1px solid rgba(255, 255, 255, .15);
-  -webkit-backdrop-filter: blur(38px) saturate(160%); backdrop-filter: blur(38px) saturate(160%); box-shadow: 0 40px 110px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .12); }
+  -webkit-backdrop-filter: blur(calc(38px * var(--g-k, 1))) saturate(160%); backdrop-filter: blur(calc(38px * var(--g-k, 1))) saturate(160%); box-shadow: 0 40px 110px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .12); }
 .sheet.wide { width: min(1180px, calc(100vw - 48px)); }
 .sheet[data-accent="gold"] { background: linear-gradient(160deg, rgba(92, 70, 34, .62), rgba(24, 20, 16, .88) 55%); border-color: rgba(var(--acc-gold-rgb), .28); }
 .sheet[data-accent="purple"] { background: linear-gradient(160deg, rgba(70, 56, 112, .62), rgba(18, 16, 30, .88) 55%); border-color: rgba(var(--acc-purple-rgb), .28); }
@@ -543,7 +543,7 @@ html:not(.mc-mode) #app .ws-ex:hover { background: rgba(255, 255, 255, .12); col
 .lab-dev { position: relative; }
 .lab-dev .caret { width: 12px !important; height: 12px !important; transform: rotate(90deg); margin-left: 2px; opacity: .7; }
 .lab-dev-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 5; width: 270px; padding: 6px; display: grid; gap: 2px; border-radius: 16px;
-  background: rgba(14, 20, 32, .92); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: 0 22px 60px rgba(0, 0, 0, .5); }
+  background: rgba(14, 20, 32, .92); -webkit-backdrop-filter: blur(calc(20px * var(--g-k, 1))); backdrop-filter: blur(calc(20px * var(--g-k, 1))); box-shadow: 0 22px 60px rgba(0, 0, 0, .5); }
 .lab-dev-menu[hidden] { display: none; }
 .lab-dev-menu button { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 11px; text-align: left; font-size: 13.5px; transition: background .15s; }
 .lab-dev-menu button:hover, .lab-dev-menu button:focus-visible { background: rgba(255, 255, 255, .1); outline: none; }
@@ -656,7 +656,7 @@ html:not(.mc-mode) #app .ws-ex:hover { background: rgba(255, 255, 255, .12); col
 .tl-last { filter: drop-shadow(0 0 6px currentColor); }
 .tl-hover line { stroke: rgba(255, 255, 255, .35); stroke-dasharray: 3 3; }
 .tl-hover circle { fill: #fff; }
-.tl-tip { position: absolute; z-index: 2; pointer-events: none; padding: 7px 10px; border-radius: 10px; display: grid; font-size: 12px; min-width: 130px; background: rgba(12, 18, 28, .86); border: 1px solid rgba(255, 255, 255, .16); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 10px 30px rgba(0, 0, 0, .35); }
+.tl-tip { position: absolute; z-index: 2; pointer-events: none; padding: 7px 10px; border-radius: 10px; display: grid; font-size: 12px; min-width: 130px; background: rgba(12, 18, 28, .86); border: 1px solid rgba(255, 255, 255, .16); -webkit-backdrop-filter: blur(calc(12px * var(--g-k, 1))); backdrop-filter: blur(calc(12px * var(--g-k, 1))); box-shadow: 0 10px 30px rgba(0, 0, 0, .35); }
 .tl-tip[hidden] { display: none; }
 .tl-tip span { color: var(--s-faint); font-size: 11px; }
 .tl-sub { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
@@ -733,7 +733,7 @@ html:not(.mc-mode) .aic { max-width: 1080px; margin: 0 auto; width: 100%; gap: 1
 html:not(.mc-mode) .aic .messages { padding: 18px 8px 24px; gap: 14px; background: none; border: 0; scroll-padding-bottom: 20px;
   -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 22px, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(180deg, transparent 0, #000 22px, #000 calc(100% - 22px), transparent); }
 html:not(.mc-mode) .aic .msg { white-space: normal; padding: 12px 16px 13px; border-radius: 20px; font-size: 15px; line-height: 1.55; max-width: min(720px, 86%);
-  -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%); box-shadow: 0 10px 30px rgba(0, 0, 0, .18), inset 0 1px 0 rgba(255, 255, 255, .12); animation: msgIn .42s var(--s-spring) both; }
+  -webkit-backdrop-filter: blur(calc(18px * var(--g-k, 1))) saturate(150%); backdrop-filter: blur(calc(18px * var(--g-k, 1))) saturate(150%); box-shadow: 0 10px 30px rgba(0, 0, 0, .18), inset 0 1px 0 rgba(255, 255, 255, .12); animation: msgIn .42s var(--s-spring) both; }
 html:not(.mc-mode) .aic .msg .txt { white-space: pre-wrap; }
 html:not(.mc-mode) .aic .msg .who { font: 500 11px var(--s-font); letter-spacing: .04em; text-transform: none; color: var(--s-faint); margin-bottom: 3px; }
 html:not(.mc-mode) .aic .msg.user { border-radius: 20px 20px 6px 20px; background: linear-gradient(160deg, rgba(90, 160, 255, .42), rgba(40, 90, 170, .34)); border: 1px solid rgba(150, 200, 255, .32); }
@@ -785,14 +785,14 @@ html:not(.mc-mode) .aic .msg.live { border-color: rgba(120, 200, 255, .5); box-s
 .boot2.sable .b2-progress > i { background: linear-gradient(90deg, #3a8bff, #e6f3ff); box-shadow: 0 0 12px #6fb6ff; }
 .boot2.sable .b2-log { max-height: 36vh; flex: none; padding: 14px 18px; border-radius: 22px; text-shadow: none;
   background: linear-gradient(160deg, rgba(20, 40, 70, .5), rgba(6, 14, 28, .62)); border: 1px solid rgba(255, 255, 255, .14);
-  -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%); box-shadow: 0 30px 80px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .16);
+  -webkit-backdrop-filter: blur(calc(24px * var(--g-k, 1))) saturate(150%); backdrop-filter: blur(calc(24px * var(--g-k, 1))) saturate(150%); box-shadow: 0 30px 80px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .16);
   animation: b2rise .8s ease .9s both; -webkit-mask-image: linear-gradient(180deg, #000 85%, transparent); mask-image: linear-gradient(180deg, #000 85%, transparent); }
 .boot2.sable .b2-head { color: #e3f1ff; letter-spacing: .16em; font-size: 11px; }
 .boot2.sable .b2-name { color: #dbeafe; }
 .boot2.sable .b2-line.ok .b2-status { color: #bfe3ff; }
 .boot2.sable .b2-final { border-top: 0; justify-items: center; text-align: center; padding: 16px 20px; border-radius: 22px;
   background: linear-gradient(160deg, rgba(30, 60, 100, .42), rgba(8, 18, 34, .5)); border: 1px solid rgba(255, 255, 255, .14);
-  -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+  -webkit-backdrop-filter: blur(calc(20px * var(--g-k, 1))); backdrop-filter: blur(calc(20px * var(--g-k, 1))); }
 .boot2.sable .b2-summary { font-family: var(--s-font, system-ui); letter-spacing: .2em; }
 .boot2.sable .b2-summary.ok { text-shadow: 0 0 18px rgba(140, 200, 255, .7); }
 .boot2.sable .b2-problems { text-align: left; color: #dbe8fb; }
@@ -810,6 +810,25 @@ html:not(.mc-mode) .aic .msg.live { border-color: rgba(120, 200, 255, .5); box-s
 @media (max-height: 760px) { .boot2.sable .b2-log { max-height: 30vh; } .b2-orb { width: 96px; } }
 
 /* Glass quality "Solid": no backdrop blur anywhere (fastest on older graphics); panels get a denser tint so text stays readable */
+/* Light glass: the sidebar, top bar and dock keep real Liquid Glass; the cards and panels inside pages use a frosted
+   tint with no live blur. Each blurred surface is re-blurred whenever anything behind or inside it changes, and pages
+   hold many cards, so this removes most of the cost while keeping the look where it matters. Chosen automatically on
+   laptops that can't draw the full glass at a steady frame rate. */
+html.glass-light:not(.mc-mode) #view :is(.glass, .panel, .glass-card),
+html.glass-solid:not(.mc-mode) #view :is(.glass, .panel, .glass-card) {
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+  background: linear-gradient(160deg, rgba(34, 42, 58, .84), rgba(16, 20, 30, .86) 55%);
+}
+/* Solid: no live blur anywhere, so the chrome and overlays get the same frosted fill (the rooms' own tints would
+   otherwise leave them see-through over a sharp background). */
+html.glass-solid:not(.mc-mode) :is(.sidebar, .brand, .toptabs, .sysbar .right, .sysbar .clock, .dock, .ws-menu, .mobile-nav, #app .pill-input, .sheet, .modal, .palette, .drawer, .toast, .hud) {
+  background: linear-gradient(160deg, rgba(34, 42, 58, .9), rgba(16, 20, 30, .92) 60%);
+}
+/* Hover fades inside the blurred sidebar and top bar re-blur them on every frame of the fade: instant in Light. */
+html.glass-light:not(.mc-mode) :is(.sidebar, .sysbar, .dock) :is(button, a, .nav-btn, .lift, .dock-btn) { transition: none !important; }
+html:is(.glass-light, .glass-solid)[data-tone="light"]:not(.mc-mode) #view :is(.glass, .panel, .glass-card) { background: linear-gradient(160deg, rgba(48, 74, 110, .8), rgba(22, 38, 62, .82) 55%); }
+/* The background only follows the mouse at High: every parallax frame makes each blurred panel re-blur. */
+html:not(.parallax):not(.mc-mode) .env-layer, html:not(.parallax):not(.mc-mode) .env-layer.on { --px: 0; --py: 0; }
 html.glass-solid:not(.mc-mode) { --g-tint: rgba(14, 22, 36, .9); --g-tint-2: rgba(30, 44, 66, .86); }
 html.glass-solid:not(.mc-mode) *, html.glass-solid:not(.mc-mode) *::before, html.glass-solid:not(.mc-mode) *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 .linkish { display: inline; padding: 0; background: none; border: 0; color: #a9d6ff; font: inherit; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: rgba(169, 214, 255, .4); cursor: pointer; }

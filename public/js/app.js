@@ -13,6 +13,7 @@ import { showInstallGuide, offerNotifications, isIOS } from "./iphone.js";
 import { $, $$, esc, toast, icon, fmtWhen, debounce, setDisplayTz } from "./util.js";
 import { setRoom, roomFor, prefetch } from "./sable/env.js";
 import { leave, enter } from "./sable/motion.js";
+import { applyGlass, watch as watchFrames } from "./smooth.js";
 
 const desktop = window.jarvisDesktop || null;           // present only inside the Windows app
 const isPhone = () => matchMedia("(max-width: 900px)").matches;
@@ -159,7 +160,7 @@ function markTop(tab) {
 }
 addEventListener("resize", debounce(() => markTop(current), 150));
 // The top bar gains a soft shade once content scrolls beneath it.
-addEventListener("scroll", () => document.documentElement.classList.toggle("scrolled", scrollY > 8), { passive: true });
+addEventListener("scroll", () => { document.documentElement.classList.toggle("scrolled", scrollY > 8); watchFrames(700); }, { passive: true });
 
 let navSeq = 0;
 export async function go(tab, params = {}, { push = true } = {}) {
@@ -168,6 +169,8 @@ export async function go(tab, params = {}, { push = true } = {}) {
   if (!VIEWS[tab]) tab = "home";
   const seq = ++navSeq, first = current === null;
   cleanup?.(); cleanup = null;
+  // Page changes (and the core on Home) are what show a slow laptop; the first page is watched once it has settled.
+  if (!first) watchFrames(tab === "home" ? 3000 : 1600); else setTimeout(() => watchFrames(3000), 1500);
   current = tab;
   $$("[data-tab]").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
   if (MORE_IDS.has(tab) && $("#navRest")?.hidden) setMore(true);
@@ -445,15 +448,20 @@ sync.on("computer.request", async (m) => {
 });
 
 // ---------------------------------------------------------------- Dimensional UI: parallax background + tilting panels
+// Cost matters here: this runs on every mouse move. The variables go on the background elements only (on <html> they
+// made every element recalculate its style), SABLE's normal look does no parallax unless the glass is on High, and the
+// panel tilt (switched off in SABLE's CSS) is only worked out in Mission Control, where it is drawn.
 let raf = 0, lastPtr = null;
+const parallaxEls = () => [document.getElementById("env"), document.querySelector(".bg")].filter(Boolean);
 addEventListener("pointermove", (e) => {
   lastPtr = e;
-  if (raf || document.documentElement.classList.contains("reduce-motion")) return;
+  const html = document.documentElement, mc = html.classList.contains("mc-mode");
+  if (raf || html.classList.contains("reduce-motion") || (!mc && !html.classList.contains("parallax"))) return;
   raf = requestAnimationFrame(() => {
     raf = 0;
     const x = (lastPtr.clientX / innerWidth - 0.5) * 2, y = (lastPtr.clientY / innerHeight - 0.5) * 2;
-    document.documentElement.style.setProperty("--px", (-x).toFixed(3));
-    document.documentElement.style.setProperty("--py", (-y).toFixed(3));
+    for (const el of parallaxEls()) { el.style.setProperty("--px", (-x).toFixed(3)); el.style.setProperty("--py", (-y).toFixed(3)); }
+    if (!mc) return;
     const t = lastPtr.target.closest?.(".tilt");
     $$(".tilt[style*='--rx']").forEach((el) => { if (el !== t) { el.style.removeProperty("--rx"); el.style.removeProperty("--ry"); } });
     if (t) { const r = t.getBoundingClientRect(); t.style.setProperty("--ry", (((lastPtr.clientX - r.left) / r.width - 0.5) * 5).toFixed(2)); t.style.setProperty("--rx", ((0.5 - (lastPtr.clientY - r.top) / r.height) * 5).toFixed(2)); }
@@ -478,9 +486,9 @@ wake();
 function applyAppearance() {
   const a = ctx.settings.appearance || {};
   document.documentElement.classList.toggle("reduce-motion", a.animation === "off" || a.animation === "reduced" || !!a.reduceMotion);
-  // Glass: "high" adds backdrop refraction to the dock (Chromium); "balanced" (default) is blur and tint only.
-  document.documentElement.classList.toggle("glass-hi", a.glass === "high");
-  document.documentElement.classList.toggle("glass-solid", a.glass === "solid");
+  // Glass: "auto" (default) starts at Balanced and steps down on a laptop that can't draw it smoothly (smooth.js);
+  // "high" adds refraction and background parallax; "light" halves the blur; "solid" has no live blur.
+  applyGlass(a.glass);
 }
 
 // ---------------------------------------------------------------- Desktop bridge

@@ -132,7 +132,7 @@ export const DEFAULT_SETTINGS = {
   // `timeoutSec` of silence; "Stay with me" extends that to `stayWithMeSec`.
   voice: { continuous: true, timeoutSec: 8, stayWithMeSec: 120, bargeIn: true, rate: 1, voiceName: "", speakReplies: true, speakBriefings: true, speakNotifications: true, chime: true, provider: "auto", speed: 1, volume: 1, pronunciations: [], interruptWords: true },
   personality: { style: "jarvis", humour: "dry", verbosity: "brief", sir: "occasionally" },
-  appearance: { animation: "full", glass: "balanced", quality: "auto", reduceMotion: false, accent: "cyan", sidebar: "expanded", particles: 1, bloom: 1, updates: "normal", mapQuality: "auto" },
+  appearance: { animation: "full", glass: "auto", quality: "auto", reduceMotion: false, accent: "cyan", sidebar: "expanded", particles: 1, bloom: 1, updates: "normal", mapQuality: "auto" },
   interface: { transitions: true, transitionSpeed: "normal", sound: true, soundVolume: 0.5, silent: false, reducedSound: false, reducedEffects: false, mapAutoResize: true, mapAnimate: true, activation: "full" },
   startup: { screen: "cinematic", skipAnimation: false, sound: true, volume: 0.6, silent: false, reducedAudio: false, autoOpen: false, fullDiagnostics: true },
   alarms: { defaultSound: "chime", defaultVolume: 80, gradual: true, snoozeMinutes: 10, speak: true, wakeComputer: true },
@@ -146,6 +146,13 @@ function deepMerge(a, b) {
 }
 export function getSettings() { return deepMerge(DEFAULT_SETTINGS, kvGet("settings", {})); }
 export function updateSettings(patch) { const s = deepMerge(getSettings(), patch); kvSet("settings", s); return s; }
+// 7.1: glass "auto" became the default. Saving any setting used to store every default too, so a stored "balanced"
+// almost always means "never chosen": move it to "auto" once (Auto starts at Balanced and only lightens when needed).
+{
+  const st = kvGet("settings", null);
+  if (st?.appearance?.glass === "balanced" && !kvGet("migrated.glassAuto", false)) { st.appearance.glass = "auto"; kvSet("settings", st); }
+  kvSet("migrated.glassAuto", true);
+}
 
 // Compatibility with the prototype's push module
 export const pushSubs = {

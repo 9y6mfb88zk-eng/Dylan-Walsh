@@ -93,7 +93,7 @@ router.patch("/api/settings", (req, res) => {
   if (patch.appearance?.animation && !["full", "reduced", "off"].includes(patch.appearance.animation)) return res.status(400).json({ error: "Animation must be full, reduced or off" });
   if (patch.appearance?.startup && !["cinematic", "instant"].includes(patch.appearance.startup)) return res.status(400).json({ error: "Startup must be cinematic or instant" });
   if (patch.appearance?.quality && !["auto", "high", "medium", "low", "2d"].includes(patch.appearance.quality)) return res.status(400).json({ error: "Graphics quality must be auto, high, medium, low or 2d" });
-  if (patch.appearance?.glass && !["balanced", "high", "solid"].includes(patch.appearance.glass)) return res.status(400).json({ error: "Glass must be balanced, high or solid" });
+  if (patch.appearance?.glass && !["auto", "balanced", "light", "high", "solid"].includes(patch.appearance.glass)) return res.status(400).json({ error: "Glass must be auto, balanced, light, high or solid" });
   if (patch.appearance?.particles != null) patch.appearance.particles = clamp(patch.appearance.particles, 0.25, 1.5, 1);
   if (patch.appearance?.bloom != null) patch.appearance.bloom = clamp(patch.appearance.bloom, 0, 1.5, 1);
   if (patch.appearance?.updates && !["normal", "reduced"].includes(patch.appearance.updates)) return res.status(400).json({ error: "Background updates must be normal or reduced" });
@@ -218,7 +218,7 @@ router.post("/api/push/test", wrap(async (req, res) => res.json({ sent: await no
 router.get("/api/health", (req, res) => {
   const conns = connections.all().map(connections.view);
   res.json({
-    server: { ok: true, uptime: Math.round(process.uptime()), version: process.env.JARVIS_VERSION || process.env.npm_package_version || "7.0.0", env: config.env, node: process.version, hosting: config.hosting },
+    server: { ok: true, uptime: Math.round(process.uptime()), version: process.env.JARVIS_VERSION || process.env.npm_package_version || "7.1.0", env: config.env, node: process.version, hosting: config.hosting },
     services: healthReport(),
     desktops: desktopAgents(),
     connectedDevices: connectedDevices().length,

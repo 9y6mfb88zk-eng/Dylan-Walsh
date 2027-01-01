@@ -115,6 +115,14 @@ try {
   check("saved ideas appear in Saved", (await L.evaluate(async () => (await (await fetch("/api/lab/items?workspace=business&status=saved")).json()).length)) >= 1);
   await L.click('.sidebar [data-tab="trading"]');
   check("Trading Lab draws a price chart from real history", await L.waitForSelector("#chart svg .tl-line", { timeout: 15000 }).then(() => true, () => false) && /CoinGecko/.test(await L.textContent("#chartCard")));
+  {
+    const lean = await L.textContent(".tl-lean b").catch(() => "");
+    check("Trading Lab shows SABLE's best guess with levels and a track record", /^(Buy|Lean buy|Wait|Lean sell|Sell)$/.test(lean.trim()) && (await L.locator(".tl-lvl").count()) >= 2 && /confidence/.test(await L.textContent(".tl-conf")) && /Track record/.test(await L.textContent(".tl-why")), lean);
+    await L.click("#newsGo"); const news = await L.waitForSelector("#newsCard:not([hidden]) .tl-src", { state: "attached", timeout: 10000 }).then(() => true, () => false);
+    check("“What's happening?” fetches news with sources, only when pressed", news);
+    await L.click("#planGo"); const plan = await L.waitForSelector(".tl-plan-call p", { timeout: 10000 }).then(() => true, () => false);
+    check("“Ask SABLE for a plan” gives when to buy, when to sell and what would prove it wrong", plan && (await L.locator(".tl-plan-c").count()) === 3);
+  }
   await L.screenshot({ path: path.join(out, "laptop-trading.png") });
 
   // Alarm Centre: create through the dialog
