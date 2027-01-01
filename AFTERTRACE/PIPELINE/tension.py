@@ -36,6 +36,8 @@ def boxc(f,pos,yaw=0,g=.11): # toolbox for close-ups: small, tight light
     on=1. if (f.gt*1.4)%1<.45 else 0.; m=f.thing('toolbox',pos,yaw,shadow=(.33,.24),emi=1+on*7); q=(m@[0,0,.36,1])[:3]; f.glow(q,g*(.5+on),(2.2*on+.1,.10*on,.03*on))
     if on: f.light(q+[0,0,.10],RED,.42,.10)
     return m
+def climbr(t,rate): # the ladder leans away at the top: hands and body follow it
+    p=climb(t,rate); a=p['hl'][2]-1.42; return dict(p,lean=12,hl=(.19,-.56,1.50+a),hR=(-.19,-.56,1.50-a))
 def dust(f,c,sp,t0=0.,n=70,seed=1,col=(.30,.26,.22),v=.55,s=.020):
     r=np.random.default_rng(seed)
     for i in range(n):
@@ -48,18 +50,18 @@ def rings(f,p,t,amp=1.): # vibration rings on the surface of a drink
         a=((t*1.9+k/3)%1); r=.036*a; c=(1-a)*amp
         if r>.003: f.rib.append(dict(p=[(p[0]+r*math.cos(q),p[1]+r*math.sin(q),p[2]+.0978) for q in np.linspace(0,2*math.pi,25)],w=.0011,c=(.95*c,.72*c,.45*c),m=3.))
 PU,PV=np.array([1.,0,0]),np.array([0,.586,.810]); PC=np.array([-8.95,-2.66,14.52])
-def crack(f,k,seed=4,c0=PC,R_=.62,w=.0015):
+def crack(f,k,seed=4,c0=PC,R_=.62,w=.0010):
     """star fracture in the corner pane of the pyramid, k 0..1"""
     if k<=0: return
     r=np.random.default_rng(seed); n=19; A=[i*2*math.pi/n+r.uniform(-.13,.13) for i in range(n)]; q=lambda a,d:c0+PU*(d*math.cos(a))+PV*(d*math.sin(a))
     for a in A:
         L=R_*r.uniform(.55,1.)*k; P=[c0]; a_=a
         for j in range(1,6): a_+=r.uniform(-.10,.10); P.append(q(a_,L*j/5))
-        f.rib.append(dict(p=P,w=w,c=(.62,.84,.98),m=3.))
+        f.rib.append(dict(p=P,w=w*np.array([1.5,1.15,.9,.7,.5,.25]),c=(.40,.55,.66),m=3.))
     for d in (.05,.11,.19,.30,.42):
         if d<R_*k*.8:
             for i in range(n):
-                if r.random()<.62: f.rib.append(dict(p=[q(A[i],d*r.uniform(.9,1.1)),q(A[(i+1)%n]+(2*math.pi if i==n-1 else 0),d*r.uniform(.9,1.1))],w=w*.7,c=(.42,.58,.68),m=3.))
+                if r.random()<.62: f.rib.append(dict(p=[q(A[i],d*r.uniform(.9,1.1)),q(A[(i+1)%n]+(2*math.pi if i==n-1 else 0),d*r.uniform(.9,1.1))],w=w*.55,c=(.26,.37,.44),m=3.))
 def breath(f,p,s,d=(0,-.1)): # breath fog
     a=((f.t+s)*.30)%1
     if a<.55: 
@@ -151,20 +153,20 @@ def _(f):
 @sh('c204>.4','counting','-1.2,-2.9,1.1;0,.4,3.25;44|-1.1,-2.6,1.1;0,.4,3.25;40',s='tremorup',dof=9)
 def _(f): f.x['shake']=.5+1.1*f.u; f.x['dim']=.9-.28*max(0,n1(f.t*17)*f.u); dust(f,(0,.2,3.2),1.1,.5,90)
 # =============================== THE HAMMER AND THE LADDER
-@sh('c207@1+2.3','depot','-8.5,-3.55,14.72;-8.95,-2.66,14.52;46|-8.6,-3.42,14.68;-8.95,-2.66,14.52;42',s='rotor strike@.45 strike@1.55',rec=1,dof=16)
+@sh('c207@1+2.3','depot','-8.5,-3.55,14.72;-8.95,-2.66,14.52;46|-8.6,-3.42,14.68;-8.95,-2.66,14.52;42',s='rotor strike@.45 strike@1.55',rec=1,dof=.3)
 def _(f):
     roofheli(f); H_=[.45,1.55]; n=sum(f.t>h for h in H_); k=[0,.45,.85][n]; crack(f,k); d=min([abs(f.t-h) for h in H_]); f.x['shake']=3.*math.exp(-max(0,max([f.t-h if f.t>h else -1 for h in H_]))*9) if n else 0
     a=min(1,d/.38); z=V.io(a); p=PC+np.array([-.05,-.10,.05])+np.array([-.25,-.55,.55])*z; f.act.append(dict(mesh=f.mesh('hammer'),B=np.array([T4(R('z',20)@R('x',118-46*z),p-(R('z',20)@R('x',118-46*z))@np.array([0,0,.88]))]*3),pp=p))
     if n and d<.5 and f.t>H_[n-1]:
         r=np.random.default_rng(n); q=f.t-H_[n-1]
         for i in range(26): v=r.normal(0,1,3); f.spr.append((PC+np.array([0,-.05,0])+v*np.array([.5,.3,.5])*q+[0,-.5*q,-2.4*q*q],.012,(.8,1.05,1.2)))
-@sh('c207@2','depotcut','-7.9,-.4,9.4;-8.7,-2.4,14.4;40|-8.0,-.6,10.2;-8.8,-2.5,14.45;36',s='rotormuf strikemuf@.5 strikemuf@1.7',rec=1)
+@sh('c207@2','depotcut','-7.9,-.4,9.4;-8.7,-2.4,14.4;40|-8.0,-.6,10.2;-8.8,-2.5,14.45;36',s='rotormuf strikemuf@.5 strikemuf@1.7',rec=1,dof=.3)
 def _(f):
-    opened(f); f.light((-9.6,-5,16.2),(.8,.9,1.),70,.4); n=sum(f.t>h for h in(.5,1.7)); crack(f,[.85,.95,1.][n],w=.0042); f.who('robber1',stand(f.t,1,hR=(-.05,-.50,1.2+.7*abs(math.cos((f.t-.5)*math.pi/1.2))),hl=(.05,-.44,1.15+.7*abs(math.cos((f.t-.5)*math.pi/1.2))),lean=16),(-9.2,-4.0,13.62),180,shadow=0)
-@sh('c207>.1','depotcut','-8.1,-.9,10.4;-8.8,-2.5,14.45;38|-8.1,-.8,10.2;-8.75,-2.3,13.4;44',s='glassburst@1.1',rec=1,focus=(-8.9,-2.4,14.2),dof=6)
+    opened(f); f.light((-9.6,-5,16.2),(.8,.9,1.),70,.4); n=sum(f.t>h for h in(.5,1.7)); crack(f,[.85,.95,1.][n],w=.0045); f.who('robber1',stand(f.t,1,hR=(-.05,-.50,1.2+.7*abs(math.cos((f.t-.5)*math.pi/1.2))),hl=(.05,-.44,1.15+.7*abs(math.cos((f.t-.5)*math.pi/1.2))),lean=16),(-9.2,-4.0,13.62),180,shadow=0)
+@sh('c207>.1','depotcut','-8.1,-.9,10.4;-8.8,-2.5,14.45;38|-8.1,-.8,10.2;-8.75,-2.3,13.4;44',s='glassburst@1.1',rec=1,focus=(-8.9,-2.4,14.2),dof=.3)
 def _(f):
     opened(f); f.light((-9.6,-5,16.2),(.8,.9,1.),90 if f.t<1.1 else 150,.4); q=(f.t-1.1)*.25; f.who('robber1',stand(f.t*.3,1,lean=14),(-9.2,-4.0,13.62),180,shadow=0)
-    if q<0: crack(f,1.,w=.0042)
+    if q<0: crack(f,1.,w=.0045)
     else:
         f.x['shake']=3*math.exp(-q*8); r=np.random.default_rng(3)
         for i in range(170):
@@ -173,13 +175,13 @@ def _(f):
 @sh('c208>.2','depotcut','-10.9,-5.3,7.25;-9.3,-3.5,8.0;34|-10.8,-5.2,7.25;-9.3,-3.5,7.7;32',s='rotormuf ladder',rec=1,dof=12)
 def _(f): opened(f); ladders(f); f.x['dim']=.75; f.light((-9,-2,13),(.7,.85,1.),14,1); f.who('robber1',climb(f.t,.9),onladder(9.1-.75*f.t),180,shadow=0)
 @sh('c210@1','depotcut','-2.3,-4.35,8.42;-9.3,-3.6,9.0;24|-2.6,-4.3,8.42;-9.3,-3.6,8.6;21',s='rotormuf',rec=1,dof=8)
-def _(f): opened(f); ladders(f); f.x['dim']=.62; f.light((-9,-2,13),(.7,.85,1.),16,1); f.who('robber1',climb(f.t,.8),onladder(max(7.3,9.9-.5*f.t)),180,shadow=0); f.who('security',stand(f.t*.3,1),(-3.15,-3.78,6.8),-90)
+def _(f): opened(f); ladders(f); f.x['dim']=.62; f.light((-9,-2,13),(.7,.85,1.),16,1); f.who('robber1',climbr(f.t,.8),onladder(max(7.3,9.9-.5*f.t)),180,shadow=0); f.who('security',stand(f.t*.3,1),(-3.15,-3.78,6.8),-90)
 @sh('c210~1+.1','depotcut','-5.2,-4.2,8.42;-3.2,-3.9,8.36;24|-4.9,-4.1,8.42;-3.2,-3.9,8.38;20',s='heartslow',dof=18)
 def _(f): opened(f); f.x['dim']=.55; f.light((-6,-3.5,9.4),(.7,.85,1.),2.2,.2); f.who('security',stand(f.t*.12,1,hy=2,hp=0),(-3.2,-3.9,6.8),-90)
 @sh('c210~1+2.5','depotcut','-3.2,-4.1,8.42;-9.3,-3.6,8.75;13|-3.2,-4.1,8.42;-9.3,-3.6,8.55;11',s='heartslow',rec=1,dof=9)
-def _(f): opened(f); ladders(f); f.x['dim']=.5; f.light((-9,-2,13),(.7,.85,1.),13,1); f.who('robber1',climb(f.t*.7,.8),onladder(8.0-.34*f.t),180,shadow=0)
+def _(f): opened(f); ladders(f); f.x['dim']=.5; f.light((-9,-2,13),(.7,.85,1.),13,1); f.who('robber1',climbr(f.t*.7,.8),onladder(8.0-.34*f.t),180,shadow=0)
 @sh('c210@2','depotcut','-1.5,-4.7,8.62;-6.5,-3.7,8.1;34|-1.9,-4.5,8.55;-6.8,-3.7,8.0;30',s='heartslow rotormuf',rec=1,dof=11)
-def _(f): opened(f); ladders(f); f.x['dim']=.6; f.light((-9,-2,13),(.7,.85,1.),14,1); f.who('security',stand(f.t*.3,1),(-3.0,-3.9,6.8),-90); f.who('robber1',climb(f.t,.6),onladder(max(6.9,7.9-.22*f.t)),180,shadow=0)
+def _(f): opened(f); ladders(f); f.x['dim']=.6; f.light((-9,-2,13),(.7,.85,1.),14,1); f.who('security',stand(f.t*.3,1),(-3.0,-3.9,6.8),-90); f.who('robber1',climbr(f.t,.6),onladder(max(6.9,7.9-.22*f.t)),180,shadow=0)
 def shards(f):
     r=np.random.default_rng(8)
     for i in range(120):
