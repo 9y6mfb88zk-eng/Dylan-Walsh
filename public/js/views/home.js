@@ -1,5 +1,5 @@
-// SABLE Home: the neural core at the centre of a bright mountain pavilion, a conversational input, and a few calm
-// glass widgets — every figure real (weather, calendar, tasks, activity, saved ideas, system, conversations,
+// SABLE Home: the neural core at the centre of a panoramic room, a conversational input, and a rail of small
+// glass widget tiles that open into full panels — every figure real (weather, calendar, tasks, activity, saved ideas, system, conversations,
 // notifications). Anything not connected says so; nothing is invented. Confirmations the AI is waiting for appear
 // above the input so they can't be missed.
 import { api, send } from "../api.js";
@@ -23,21 +23,17 @@ export async function render(root, ctx, params = {}) {
   CTX = ctx;
   const d = ctx.desktop;
   calDay = todayStr();
+  // Minimal Home (7.4): the room is the dashboard. Widgets sit as small glass tiles on the right, each showing one
+  // real figure; selecting a tile slides its full panel out beside the rail (one at a time), so nothing is lost.
+  const TILES = [["pWeather", "sun", "Weather"], ["pCal", "calendar", "Calendar"], ["pTasks", "tasks", "Tasks"], ["pRecent", "layers", "Recent"],
+    ["pDiag", "diagnostics", "System"], ["pConv", "talk", "Chats"], ["pNotify", "notifications", "Alerts"]];
   root.innerHTML = `
-  <div class="sh-home pano">
-    <div class="sh-col sh-left">
-      <article class="panel g-clear sh-w lift" id="pWeather" data-go="world"><div class="panel-head"><span class="label">Weather</span><span class="faint sh-small" id="wxPlace"></span></div><div class="body"><p class="empty">Fetching forecast…</p></div></article>
-      <article class="panel g-smoke sh-w sh-flex" id="pCal"><div class="panel-head"><span class="label">Calendar</span><div class="sh-calnav"><button class="icon-btn sm" id="calPrev" aria-label="Previous day">${icon("chevronLeft")}</button><button class="btn tiny ghost" id="calToday">Today</button><button class="icon-btn sm" id="calNext" aria-label="Next day">${icon("chevron")}</button></div></div><div class="body"><p class="empty">…</p></div></article>
-      <article class="panel g-char sh-w sh-flex" id="pTasks"><div class="panel-head"><span class="label">Today's tasks</span><button class="btn tiny ghost" data-go="tasks">All</button></div><div class="body"><p class="empty">…</p></div></article>
-      <article class="panel g-cyan sh-w sh-flex" id="pRecent"><div class="panel-head"><span class="label">Recent</span>${seg("recent", [["activity", "Activity"], ["ideas", "Ideas"], ["projects", "Projects"]], tabs.recent)}</div><div class="body"><p class="empty">…</p></div></article>
-    </div>
+  <div class="sh-home pano mini">
     <section class="sh-centre">
       <div class="core-stage sh-stage"><div class="core-state" id="coreState">${STATE_LABEL[core.state]}</div></div>
-      <div class="sh-brand" aria-hidden="true">SABLE</div>
-      <div class="sh-sub" aria-hidden="true">Personal Intelligence System</div>
+      <div class="sh-sub">SABLE · Personal Intelligence System</div>
       <h1 class="greeting" id="greet">${esc(greet(ctx))}</h1>
-      <p class="sh-ready" id="ready">I'm ready when you are.</p>
-      <p class="subline" id="subline">SABLE is online. Checking systems…</p>
+      <p class="sh-ready" id="ready">I'm ready when you are — speak to me.</p>
       <div id="pPending" class="sh-pending" hidden></div>
       <div class="composer sh-composer">
         <form class="pill-input" id="composer" autocomplete="off"><input id="say" placeholder="Ask SABLE anything…" enterkeyhint="send" aria-label="Message SABLE"><button class="icon-btn send" aria-label="Send">${icon("send")}</button></form>
@@ -45,30 +41,57 @@ export async function render(root, ctx, params = {}) {
       </div>
       <p class="caption" id="caption" aria-live="polite">${d ? "Say “Hey JARVIS”, press Ctrl+Shift+Space, or tap the core." : "Tap the core or the microphone to speak."}</p>
       <div class="voice-ctl">
-        <button class="btn tiny ghost" id="stopBtn">${icon("stop")}Stop speaking</button>
+        <button class="btn tiny ghost" id="stopBtn">${icon("stop")}Stop</button>
         ${d ? `<button class="btn tiny ghost" id="muteMic">${icon("micoff")}<span>Mute</span></button>` : ""}
         <button class="btn tiny ghost" id="briefBtn">${icon("briefing")}Briefing</button>
         <button class="btn tiny ghost" id="newConv">${icon("plus")}New topic</button>
       </div>
+      <p class="subline" id="subline">SABLE is online. Checking systems…</p>
     </section>
-    <div class="sh-col sh-right">
-      <article class="panel g-char sh-w lift" id="pDiag" data-go="diagnostics"><div class="panel-head"><span class="label">System</span><span id="diagAll"></span></div><div class="body"><p class="empty">Running checks…</p></div></article>
-      <article class="panel g-smoke sh-w sh-flex" id="pConv"><div class="panel-head"><span class="label">Conversations</span><button class="btn tiny ghost" data-go="talk">AI Core</button></div><div class="body"><p class="empty">…</p></div></article>
-      <article class="panel g-clear sh-w sh-flex" id="pNotify"><div class="panel-head"><span class="label">Notifications</span><button class="btn tiny ghost" id="openBell">All</button></div><div class="body"><p class="empty">…</p></div></article>
+    <nav class="sh-rail" aria-label="Home widgets">${TILES.map(([id, ic, label]) => `<button type="button" class="sh-tile" data-open="${id}" aria-expanded="false" aria-controls="${id}"><span class="ic">${icon(ic)}</span><b data-tv="${id}">—</b><small>${label}</small></button>`).join("")}</nav>
+    <div class="sh-fly" id="shFly" hidden>
+      <article class="panel g-clear sh-w" id="pWeather" hidden><div class="panel-head"><span class="label">Weather</span><span class="faint sh-small" id="wxPlace"></span></div><div class="body"><p class="empty">Fetching forecast…</p></div></article>
+      <article class="panel g-smoke sh-w" id="pCal" hidden><div class="panel-head"><span class="label">Calendar</span><div class="sh-calnav"><button class="icon-btn sm" id="calPrev" aria-label="Previous day">${icon("chevronLeft")}</button><button class="btn tiny ghost" id="calToday">Today</button><button class="icon-btn sm" id="calNext" aria-label="Next day">${icon("chevron")}</button></div></div><div class="body"><p class="empty">…</p></div></article>
+      <article class="panel g-char sh-w" id="pTasks" hidden><div class="panel-head"><span class="label">Today's tasks</span><button class="btn tiny ghost" data-go="tasks">All</button></div><div class="body"><p class="empty">…</p></div></article>
+      <article class="panel g-cyan sh-w" id="pRecent" hidden><div class="panel-head"><span class="label">Recent</span>${seg("recent", [["activity", "Activity"], ["ideas", "Ideas"], ["projects", "Projects"]], tabs.recent)}</div><div class="body"><p class="empty">…</p></div></article>
+      <article class="panel g-char sh-w" id="pDiag" hidden><div class="panel-head"><span class="label">System</span><span id="diagAll"></span><button class="btn tiny ghost" data-go="diagnostics">Details</button></div><div class="body"><p class="empty">Running checks…</p></div></article>
+      <article class="panel g-smoke sh-w" id="pConv" hidden><div class="panel-head"><span class="label">Conversations</span><button class="btn tiny ghost" data-go="talk">AI Core</button></div><div class="body"><p class="empty">…</p></div></article>
+      <article class="panel g-clear sh-w" id="pNotify" hidden><div class="panel-head"><span class="label">Notifications</span><button class="btn tiny ghost" id="openBell">All</button></div><div class="body"><p class="empty">…</p></div></article>
     </div>
   </div>`;
   // Panoramic: on Home the sidebar folds to its icon rail (unless it already is, or the user opens it here).
+  const ls = new AbortController();
   const app = document.getElementById("app");
   const railed = !!app && !app.classList.contains("collapsed") && innerWidth > 1100;
   if (railed) app.classList.add("collapsed");
+  app?.classList.add("home-min");
   $("#calPrev", root).onclick = () => { calDay = addDay(calDay, -1); drawCalendar(root, true); };
   $("#calNext", root).onclick = () => { calDay = addDay(calDay, 1); drawCalendar(root, true); };
   $("#calToday", root).onclick = () => { calDay = todayStr(); drawCalendar(root, true); };
+  const home = $(".sh-home", root), fly = $("#shFly", root);
+  const openPanel = (id) => {
+    const tile = id && $(`.sh-tile[data-open="${id}"]`, root);
+    $$(".sh-tile", root).forEach((t) => { const on = t === tile; t.classList.toggle("on", on); t.setAttribute("aria-expanded", String(on)); });
+    $$("#shFly > .panel", root).forEach((p) => { p.hidden = p.id !== id; });
+    fly.hidden = !tile;
+    if (!tile) return;
+    fly.classList.remove("in"); void fly.offsetWidth; fly.classList.add("in");
+    if (innerWidth > 1100) {                      // line the panel up with its tile, kept inside the room
+      const h = home.getBoundingClientRect(), t = tile.getBoundingClientRect();
+      fly.style.top = `${Math.max(0, Math.min(t.top - h.top - 10, h.height - fly.offsetHeight))}px`;
+    } else fly.style.removeProperty("top");
+  };
+  root.addEventListener("click", (e) => {
+    const t = e.target.closest(".sh-tile");
+    if (t) { openPanel(t.classList.contains("on") ? null : t.dataset.open); return; }
+    if (!fly.hidden && e.target.isConnected && !e.target.closest("#shFly")) openPanel(null);
+  }, { signal: ls.signal });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !fly.hidden) openPanel(null); }, { signal: ls.signal });
+
 
   // Core: the app's single persistent core (corehost.js), shown here as the SABLE neural sphere.
   const anim = ctx.settings.appearance?.animation || "full";
   const stage = $(".core-stage", root);
-  const ls = new AbortController();
   const mc = () => document.documentElement.classList.contains("mc-mode");
   if (!mc()) attachCore(stage, ctx.settings);
   ensureCore({ ...ctx.settings, appearance: { ...(ctx.settings.appearance || {}), animation: anim } }).then((c) => { if (!mc()) { attachCore(stage, ctx.settings); c.setPalette?.(null); c.setBoost?.(1); c.setDesign?.("sable"); } });
@@ -104,18 +127,14 @@ export async function render(root, ctx, params = {}) {
   loadConversations(root);
   const tick = setInterval(() => { const g = $("#greet", root); if (g) g.textContent = greet(ctx); drawCountdowns(root); }, 30_000);
   const diagT = setInterval(() => drawDiag(root), 15_000);
+  const diagSoon = setTimeout(() => drawDiag(root), 2500);
   if (params.briefing) { try { briefingPending = await api(`/api/briefings/${Number(params.briefing)}`); ctx.caption(`Your ${briefingPending.kind} briefing is ready, ${ctx.settings.profile?.title || "Sir"}. Tap the core to hear it.`); } catch {} }
   // The dock floats under the centre column (sphere and composer), not the middle of the window, so on narrower
   // laptops it never covers the widget columns either side.
   const dock = document.getElementById("dock"), centre = $(".sh-centre", root);
   const placeDock = () => { if (!dock || !centre) return; const r = centre.getBoundingClientRect(); if (r.width) dock.style.left = `${Math.round(r.left + r.width / 2)}px`; };
   const dockRO = new ResizeObserver(placeDock); if (centre) dockRO.observe(centre); placeDock();
-  // Shorter desktop windows: four panels don't fit the left column comfortably, so Recent moves to the top of the right.
-  const balance = () => { const r = $("#pRecent", root), L = $(".sh-left", root), R = $(".sh-right", root); if (!r || !L || !R) return;
-    const short = innerHeight < 960 && innerWidth > 1100;
-    if (short && r.parentElement !== R) R.prepend(r); else if (!short && r.parentElement !== L) L.append(r); };
-  balance(); addEventListener("resize", balance, { signal: ls.signal });
-  return () => { if (railed) app.classList.remove("collapsed"); offCore(); offCap(); clearInterval(tick); clearInterval(diagT); ls.abort(); dockRO.disconnect(); if (dock) dock.style.removeProperty("left"); if (stage.contains(document.getElementById("core"))) parkCore(); };
+  return () => { if (railed) app.classList.remove("collapsed"); app?.classList.remove("home-min"); offCore(); offCap(); clearInterval(tick); clearInterval(diagT); clearTimeout(diagSoon); ls.abort(); dockRO.disconnect(); if (dock) dock.style.removeProperty("left"); if (stage.contains(document.getElementById("core"))) parkCore(); };
 }
 
 const reload = debounce(() => load(document), 400);
@@ -130,13 +149,30 @@ async function load(root) {
   try { [H, saved, projectsList] = await Promise.all([api("/api/home"), api("/api/lab/items?status=saved&limit=6").catch(() => []), api("/api/projects").catch(() => [])]); }
   catch (e) { const s = $("#subline", root); if (s) s.textContent = e.status === 0 ? "Offline — reconnecting to SABLE…" : e.message; return; }
   if (!$("#pWeather", root)) return;
-  drawWeather(root); drawCalendar(root); drawTasks(root); drawRecent(root); drawNotifications(root); drawPending(root); drawDiag(root); drawCountdowns(root);
+  drawWeather(root); drawCalendar(root); drawTasks(root); drawRecent(root); drawNotifications(root); drawPending(root); drawDiag(root); drawCountdowns(root); drawTiles(root);
+}
+
+/** The one figure each Home tile shows — always from the same real data as its panel. */
+function tile(root, id, value, tone = "") { const b = $(`[data-tv="${id}"]`, root); if (!b) return; b.textContent = value; b.closest(".sh-tile").dataset.tone = tone; }
+function drawTiles(root) {
+  if (!H) return;
+  const tz = H.timezone, today = todayStr(), t = H.tasks;
+  tile(root, "pWeather", H.weather ? `${H.weather.current.temp}°` : "—");
+  const next = H.events.find((e) => !e.all_day && new Date(e.start) > new Date() && new Date(e.start).toLocaleDateString("en-CA", { timeZone: tz }) === today);
+  tile(root, "pCal", next ? hm(next.start, tz) : "Free");
+  const focus = new Set([...t.overdue, ...t.dueToday].map((x) => x.id)).size;
+  tile(root, "pTasks", focus ? `${focus} left` : `${t.total} open`, t.overdue.length ? "bad" : "");
+  tile(root, "pRecent", String(H.activity.length));
+  const u = H.notifications.unread || 0;
+  tile(root, "pNotify", u ? `${u} new` : "Quiet", u ? "live" : "");
 }
 
 function drawDiag(root) {
   const d = CTX.diag(), el = $("#pDiag .body", root), sub = $("#subline", root);
   if (!el) return;
   if (!d) { el.innerHTML = '<p class="empty">Running checks…</p>'; return; }
+  const bad = d.checks.filter((c) => c.status === "error").length, warn = d.checks.filter((c) => c.status === "warn").length;
+  tile(root, "pDiag", bad ? `${bad} fault${bad === 1 ? "" : "s"}` : warn ? `${warn} to check` : "All good", bad ? "bad" : warn ? "warn" : "");
   const issues = d.checks.filter((c) => c.status === "error" || c.status === "warn");
   const bootIssues = (window.__jarvisBoot?.problems || []).filter((p) => !issues.some((c) => c.label === p.label));
   const n = issues.length + bootIssues.length;
@@ -235,6 +271,7 @@ async function loadConversations(root) {
   const el = $("#pConv .body", root); if (!el) return;
   try { conv = await api("/api/conversations"); } catch { return; }
   const list = (conv.list || []).slice(0, 4);
+  tile(root, "pConv", String((conv.list || []).length));
   el.innerHTML = list.length ? `<ul class="sh-convs">${list.map((c) => `<li><button data-conv="${esc(c.id)}" class="${c.id === conv.current ? "cur" : ""}">${icon("talk")}<span class="grow"><b class="clip">${esc(c.title || "Conversation")}</b><small>${c.count} message${c.count === 1 ? "" : "s"}${c.updated_at ? ` · ${esc(ago(c.updated_at))}` : ""}</small></span></button></li>`).join("")}</ul>`
     : '<p class="muted sh-small" style="margin:0">No conversations yet — say hello.</p>';
   $$("[data-conv]", el).forEach((b) => b.onclick = async () => { await api(`/api/conversations/${b.dataset.conv}/current`, { method: "POST" }); CTX.go("talk"); });

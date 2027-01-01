@@ -80,7 +80,7 @@ html, html[data-accent="blue"] { --acc: var(--acc-blue); --acc-rgb: var(--acc-bl
   background: radial-gradient(120% 90% at 50% 45%, rgba(6, 9, 15, .18), rgba(5, 8, 13, .62) 100%), linear-gradient(180deg, rgba(5, 8, 14, .45), rgba(5, 8, 14, .18) 22%, rgba(5, 8, 14, .28) 70%, rgba(5, 8, 14, .6)); }
 html[data-tone="light"] .env-shade { background: radial-gradient(90% 70% at 50% 42%, transparent 40%, rgba(8, 22, 40, .32) 100%), linear-gradient(180deg, rgba(8, 24, 46, .32), transparent 20%, transparent 62%, rgba(8, 20, 36, .42)); }
 /* Keep the view luminous in the middle, seat the side columns and the floor a little deeper so text reads */
-html[data-tone="pano"] .env-shade { background: linear-gradient(90deg, rgba(8, 8, 10, .34), transparent 24%, transparent 76%, rgba(8, 8, 10, .34)), linear-gradient(180deg, rgba(6, 8, 12, .38), transparent 16%, transparent 60%, rgba(6, 7, 10, .42)); }
+html[data-tone="pano"] .env-shade { background: radial-gradient(125% 95% at 50% 44%, transparent 38%, rgba(3, 5, 9, .6) 100%), linear-gradient(180deg, rgba(4, 6, 10, .56), rgba(4, 6, 10, .14) 20%, rgba(4, 6, 10, .2) 58%, rgba(3, 4, 8, .66)), linear-gradient(rgba(6, 10, 18, .24), rgba(6, 10, 18, .24)); }
 html[data-tone="dusk"] .env-shade { background: radial-gradient(100% 80% at 50% 40%, rgba(6, 14, 28, .4), rgba(4, 10, 20, .72) 100%), linear-gradient(180deg, rgba(4, 10, 20, .5), rgba(4, 10, 20, .3) 40%, rgba(4, 10, 20, .6)); }
 html.mc-mode .env, html:not(.mc-mode):not(.mc-activating) .bg { display: none; }
 html:not(.mc-mode) body { background: #0b1220; }
@@ -962,36 +962,60 @@ html:not(.mc-mode) .sh-centre .voice-ctl .btn { color: rgba(240, 247, 255, .9); 
 .msg .txt.md th { font-weight: 600; color: var(--s-muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; }
 .msg.assistant { position: relative; }
 
-/* ==================================================================== Panoramic Home (7.3)
-   The whole window is the room: the dashboard spans it edge to edge, the sidebar folds to an icon rail, the side columns
-   fill the height (long lists scroll inside their own glass) and the sphere owns the centre. */
-html:not(.mc-mode)[data-section="home"] .view { max-width: none; padding: 4px clamp(14px, 1.6vw, 28px) 0; }
-.sh-home.pano { grid-template-columns: clamp(272px, 21vw, 390px) minmax(0, 1fr) clamp(272px, 21vw, 390px); gap: clamp(16px, 2.2vw, 44px);
-  height: calc(100vh - 72px - 100px); min-height: 600px; align-items: stretch; }
-.pano .sh-col { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
-.pano .sh-w { flex: none; display: flex; flex-direction: column; min-height: 0; }
-.pano .sh-flex { flex: 0 1 auto; min-height: 120px; }
-.pano #pCal { flex-shrink: 0; }                       /* the calendar keeps its few lines; long task and activity lists scroll instead */
-.pano #pCal > .body { max-height: 240px; }
-.pano .sh-w > .body { min-height: 0; overflow: auto; scrollbar-width: thin; overscroll-behavior: contain; margin-right: -6px; padding-right: 6px; }
-.pano .sh-flex > .body { flex: 1 1 auto; }
-html:not(.mc-mode) .pano .panel { padding: 14px 16px; }
-html:not(.mc-mode) .pano .panel-head { margin-bottom: 8px; }
-html:not(.mc-mode) #app .pano .feed { max-height: none; }
-.pano .sh-centre { position: relative; top: 0; align-content: center; gap: 4px; padding-bottom: 8px; }
-.pano .sh-stage { width: min(100%, 50vh, 560px); margin: -5vh 0 -3.5vh; }
-html:not(.mc-mode) .pano .sh-stage .core-state { bottom: 9%; }
-.pano .sh-brand { font-size: 17px; letter-spacing: .7em; padding-left: .7em; margin-top: 2px; }
-.sh-sub { font: 600 10px/1.4 var(--s-font); letter-spacing: .42em; padding-left: .42em; text-transform: uppercase; color: rgba(232, 242, 252, .72); text-shadow: 0 1px 10px rgba(0, 24, 60, .5); }
-html:not(.mc-mode) .pano .sh-centre .greeting { margin-top: 16px; font-size: clamp(26px, 2.5vw, 40px); }
-.sh-ready { margin: 0; font-size: 15px; color: rgba(240, 246, 252, .9); text-shadow: 0 1px 12px rgba(0, 24, 60, .55); }
-html:not(.mc-mode) .pano .sh-centre .subline { font-size: 12.5px; margin: 2px 0 0; opacity: .85; }
-.pano .sh-composer { width: min(100%, 700px); margin-top: 16px; }
+/* ==================================================================== Minimal Home (7.4)
+   The room is the dashboard: the sphere in the open centre, navigation as small glass tiles on the left, widgets as
+   small glass tiles on the right showing one real figure each. Selecting a tile slides its full panel out beside the
+   rail, one at a time. The top bar loses its slabs and the clock becomes a quiet time and date. */
+html:not(.mc-mode)[data-section="home"] .view { max-width: none; padding: 0 clamp(14px, 1.6vw, 28px) 0; }
+.sh-home.mini { position: relative; display: block; height: calc(100vh - 72px - 12px); min-height: 500px; }
+.mini .sh-centre { position: relative; top: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%;
+  padding: 0 clamp(96px, 8vw, 140px) 92px; gap: 3px; }
+.mini .sh-stage { width: min(100%, 46vh, 500px); margin: -6vh 0 -4vh; }
+html:not(.mc-mode) .mini .sh-stage .core-state { bottom: 9%; }
+.sh-sub { margin-top: 12px; font: 600 9.5px/1.4 var(--s-font); letter-spacing: .44em; padding-left: .44em; text-transform: uppercase; color: rgba(225, 238, 252, .62); text-shadow: 0 1px 10px rgba(0, 0, 0, .6); }
+html:not(.mc-mode) .mini .sh-centre .greeting { margin-top: 10px; font: 500 clamp(19px, 1.5vw, 24px)/1.2 var(--s-font); letter-spacing: -.01em; text-shadow: 0 2px 18px rgba(0, 0, 0, .55); }
+.sh-ready { margin: 0; font-size: 13px; color: rgba(236, 244, 252, .78); text-shadow: 0 1px 12px rgba(0, 0, 0, .6); }
+.mini .sh-composer { width: min(100%, 540px); margin-top: 14px; }
+html:not(.mc-mode) #app .mini .pill-input { height: 46px; background: linear-gradient(180deg, rgba(20, 24, 32, .5), rgba(10, 13, 19, .62)); border-color: rgba(255, 255, 255, .12); }
+html:not(.mc-mode) #app .mini .pill-input input { font-size: 14px; }
+html:not(.mc-mode) #app .mini .mic { width: 46px; height: 46px; }
+html:not(.mc-mode) .mini .sh-centre .caption { min-height: 20px; font-size: 12.5px; margin: 6px 0 2px; color: rgba(240, 246, 252, .8); }
+html:not(.mc-mode) .mini .sh-centre .voice-ctl { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; opacity: 1; background: rgba(10, 13, 19, .46); border: 1px solid rgba(255, 255, 255, .09); box-shadow: 0 6px 18px rgba(0, 0, 0, .25); }
+html:not(.mc-mode) .mini .sh-centre .voice-ctl .btn { height: 26px; padding: 0 11px; border-radius: 999px; font: 600 10px var(--s-font); letter-spacing: .12em; text-transform: uppercase; color: rgba(230, 240, 252, .72); text-shadow: none; }
+html:not(.mc-mode) .mini .sh-centre .voice-ctl .btn:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+.mini .voice-ctl .btn svg { width: 12px; height: 12px; }
+html:not(.mc-mode) .mini .sh-centre .subline { font-size: 11px; margin: 8px 0 0; color: rgba(225, 236, 250, .55); }
+
+/* Widget tiles */
+.sh-rail { position: absolute; right: 0; top: 50%; transform: translateY(-54%); z-index: 3; display: flex; flex-direction: column; gap: clamp(7px, 1.3vh, 13px); }
+.sh-tile { width: 78px; padding: 10px 6px 8px; display: grid; justify-items: center; gap: 3px; border-radius: 16px; color: var(--s-muted); cursor: pointer; font: inherit;
+  background: linear-gradient(170deg, rgba(255, 255, 255, .09), rgba(12, 15, 21, .46) 70%); border: 1px solid rgba(255, 255, 255, .12);
+  -webkit-backdrop-filter: blur(calc(16px * var(--g-k, 1))) saturate(140%); backdrop-filter: blur(calc(16px * var(--g-k, 1))) saturate(140%);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .3), inset 0 1px 0 rgba(255, 255, 255, .1); transition: transform .35s var(--s-spring), border-color .3s, box-shadow .3s, background .3s; }
+.sh-tile .ic { display: grid; place-items: center; height: 18px; color: rgba(190, 222, 255, .9); }
+.sh-tile .ic svg { width: 16px; height: 16px; }
+.sh-tile b { font: 600 13px/1.2 var(--s-font); color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.sh-tile small { font: 600 8.5px/1.2 var(--s-font); letter-spacing: .14em; text-transform: uppercase; color: rgba(215, 228, 244, .55); }
+.sh-tile:hover { transform: translateX(-3px); border-color: rgba(255, 255, 255, .22); }
+.sh-tile.on { border-color: rgba(140, 200, 255, .6); background: linear-gradient(170deg, rgba(120, 180, 255, .2), rgba(12, 18, 30, .55) 70%); box-shadow: 0 0 0 1px rgba(120, 190, 255, .2), 0 0 24px rgba(70, 150, 255, .28), inset 0 1px 0 rgba(255, 255, 255, .14); }
+.sh-tile[data-tone="bad"] b { color: #ff9b9b; } .sh-tile[data-tone="warn"] b { color: #ffd48a; } .sh-tile[data-tone="live"] b { color: #9fd3ff; }
+.sh-tile:focus-visible { outline: 2px solid rgba(140, 200, 255, .8); outline-offset: 2px; }
+
+/* The panel a tile opens */
+.sh-fly { position: absolute; right: 96px; top: 0; z-index: 4; width: clamp(300px, 24vw, 380px); }
+.sh-fly[hidden], .sh-fly > .panel[hidden] { display: none !important; }
+.sh-fly > .panel { display: flex; flex-direction: column; max-height: calc(100vh - 72px - 40px); }
+html:not(.mc-mode) .sh-fly > .panel { padding: 14px 16px; }
+html:not(.mc-mode) .sh-fly .panel-head { margin-bottom: 8px; gap: 8px; }
+.sh-fly .panel > .body { min-height: 0; overflow: auto; scrollbar-width: thin; overscroll-behavior: contain; }
+html:not(.mc-mode) #app .sh-fly .feed { max-height: none; }
+@keyframes sh-fly { from { opacity: 0; transform: translateX(14px) scale(.98); } to { opacity: 1; transform: none; } }
+html:not(.mc-mode):not(.reduce-motion) .sh-fly.in { animation: sh-fly .32s var(--s-ease) both; }
+.sh-fly [data-seg="recent"] { flex-wrap: nowrap; white-space: nowrap; }
 /* Calendar */
 .sh-calnav { display: flex; align-items: center; gap: 2px; }
 html:not(.mc-mode) #app .icon-btn.sm { width: 28px; height: 28px; border-radius: 9px; }
 .icon-btn.sm svg { width: 15px; height: 15px; }
-.sh-calnav .icon-btn.sm:first-child svg { transform: none; }
 .sh-calday { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
 .sh-calday b { font: 600 17px var(--s-font); letter-spacing: -.01em; } .sh-calday span { font-size: 12.5px; }
 /* Tasks */
@@ -1005,35 +1029,61 @@ html:not(.mc-mode) #app .sh-tasks .item:hover { background: rgba(255, 255, 255, 
 .sh-addtask { display: flex; gap: 6px; margin-top: 8px; }
 html:not(.mc-mode) #app .sh-addtask .inp { height: 32px; padding: 0 12px; font-size: 13px; border-radius: 10px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .1); }
 html:not(.mc-mode) #app .sh-addtask .inp:focus { border-color: rgba(190, 225, 255, .45); background: rgba(255, 255, 255, .09); }
-/* Narrower desktops: slimmer columns; short windows: the page scrolls instead of squeezing the panels */
-@media (max-width: 1280px) { .sh-home.pano { grid-template-columns: minmax(240px, 280px) minmax(0, 1fr) minmax(240px, 280px); gap: 14px; } }
-@media (max-height: 820px) and (min-width: 1101px) {
-  .sh-home.pano { min-height: 0; }
-  .pano .sh-stage { width: min(100%, 38vh, 560px); margin: -3vh 0 -2.5vh; }
-  .pano .sh-sub, .pano .sh-ready, html:not(.mc-mode) .pano .sh-centre .subline { display: none; }
-  html:not(.mc-mode) .pano .sh-centre .greeting { margin-top: 8px; font-size: 28px; }
-  .pano .sh-composer { margin-top: 10px; }
-  html:not(.mc-mode) .pano .sh-centre .caption { min-height: 20px; font-size: 13.5px; }
-}
-@media (max-width: 1100px) { .sh-home.pano { height: auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .pano .sh-flex { flex: none; } .pano .sh-w > .body { max-height: 300px; } .pano .sh-stage { margin: 0; } }
-@media (max-width: 700px) { .sh-home.pano { grid-template-columns: minmax(0, 1fr); } }
-
-/* Home glass finishes (7.3): clear, smoky blue, charcoal and cyan-tinted glass — each still dark enough to read */
-html:not(.mc-mode) .pano .panel.g-clear { --g-tint: rgba(22, 24, 30, .34); --g-tint-2: rgba(70, 76, 88, .22); --g-blur: calc(30px * var(--g-k, 1)); }
-html:not(.mc-mode) .pano .panel.g-smoke { --g-tint: rgba(14, 22, 38, .5); --g-tint-2: rgba(40, 60, 92, .34); }
-html:not(.mc-mode) .pano .panel.g-char { --g-tint: rgba(14, 15, 18, .56); --g-tint-2: rgba(36, 38, 44, .42); }
-html:not(.mc-mode) .pano .panel.g-cyan { --g-tint: rgba(10, 24, 30, .5); --g-tint-2: rgba(30, 78, 92, .3); --g-rim: rgba(200, 245, 255, .42); }
-/* A fine reflection line along the top edge of each Home panel, like light catching the edge of a pane */
-html:not(.mc-mode) .pano .panel > .panel-head { position: relative; }
+/* Glass finishes: clear, smoky blue, charcoal and cyan-tinted — each dark enough to read */
+html:not(.mc-mode) .pano .panel.g-clear { --g-tint: rgba(18, 20, 26, .5); --g-tint-2: rgba(60, 66, 78, .3); --g-blur: calc(30px * var(--g-k, 1)); }
+html:not(.mc-mode) .pano .panel.g-smoke { --g-tint: rgba(12, 20, 34, .6); --g-tint-2: rgba(40, 60, 92, .36); }
+html:not(.mc-mode) .pano .panel.g-char { --g-tint: rgba(12, 13, 16, .64); --g-tint-2: rgba(36, 38, 44, .44); }
+html:not(.mc-mode) .pano .panel.g-cyan { --g-tint: rgba(8, 22, 28, .6); --g-tint-2: rgba(30, 78, 92, .32); --g-rim: rgba(200, 245, 255, .42); }
 html:not(.mc-mode) .pano .panel::after { background: radial-gradient(120% 60% at 30% -10%, var(--g-sheen), transparent 60%), linear-gradient(90deg, transparent 6%, rgba(255, 255, 255, .16) 30%, rgba(255, 255, 255, .05) 70%, transparent 94%) top / 100% 1px no-repeat; }
-/* Staggered entrance and a soft lift for the Home panels */
-@keyframes sh-in { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: none; } }
-html:not(.mc-mode):not(.reduce-motion) .pano .sh-col > .panel { animation: sh-in .6s var(--s-ease) both; }
-html:not(.mc-mode):not(.reduce-motion) .pano .sh-col > .panel:nth-child(2) { animation-delay: .06s; }
-html:not(.mc-mode):not(.reduce-motion) .pano .sh-col > .panel:nth-child(3) { animation-delay: .12s; }
-html:not(.mc-mode):not(.reduce-motion) .pano .sh-col > .panel:nth-child(4) { animation-delay: .18s; }
-html:not(.mc-mode):not(.reduce-motion) .pano .sh-right > .panel { animation-name: sh-in; }
-html:not(.mc-mode) .pano .panel { transition: transform .45s var(--s-spring), box-shadow .45s var(--s-ease), border-color .35s var(--s-ease); }
-html:not(.mc-mode) .pano .panel:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, .17); }
-.pano [data-seg="recent"] { flex-wrap: nowrap; white-space: nowrap; }
-@media (max-width: 1440px) { html:not(.mc-mode) #app .pano [data-seg="recent"] button { padding: 3px 7px; } }
+
+/* Navigation on Home: the sidebar loses its slab and becomes a column of small glass tiles */
+html:not(.mc-mode) .app.home-min .sidebar { background: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html:not(.mc-mode) .app.home-min .nav { gap: 8px; }
+html:not(.mc-mode) .app.home-min .nav-btn { width: 50px; height: 46px; min-height: 46px; margin: 0 auto; padding: 0; justify-content: center; border-radius: 14px; color: rgba(225, 236, 250, .8);
+  background: linear-gradient(170deg, rgba(255, 255, 255, .08), rgba(12, 15, 21, .5) 70%); border: 1px solid rgba(255, 255, 255, .1); box-shadow: 0 6px 16px rgba(0, 0, 0, .26), inset 0 1px 0 rgba(255, 255, 255, .08); }
+html:not(.mc-mode) .app.home-min .nav-btn:hover { border-color: rgba(255, 255, 255, .22); color: #fff; }
+html:not(.mc-mode) .app.home-min .nav-btn.active { border-color: rgba(140, 200, 255, .55); background: linear-gradient(170deg, rgba(120, 180, 255, .22), rgba(12, 18, 30, .55) 70%); }
+html:not(.mc-mode) .app.home-min .nav-more, html:not(.mc-mode) .app.home-min .side-foot { border-top-color: transparent; }
+
+/* Top bar on Home: text over the scene, no slabs; a quiet clock */
+html:not(.mc-mode)[data-section="home"] :is(.brand, .sysbar .right, .sysbar .clock) { background: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html:not(.mc-mode)[data-section="home"] .toptabs { background: rgba(10, 13, 19, .34); border-color: rgba(255, 255, 255, .08); box-shadow: none; }
+html:not(.mc-mode)[data-section="home"] :is(.brand, .sysbar .right, .toptabs) { text-shadow: 0 1px 10px rgba(0, 0, 0, .55); }
+html:not(.mc-mode)[data-section="home"] .sysbar .clock { flex-direction: column; align-items: flex-end; justify-content: center; gap: 3px; padding: 0 6px 0 14px; }
+html:not(.mc-mode)[data-section="home"] .sysbar .clock b { font: 300 24px/1 var(--s-font); letter-spacing: .01em; text-shadow: 0 1px 14px rgba(0, 0, 0, .5); }
+html:not(.mc-mode)[data-section="home"] .sysbar .clock b i { display: none; }
+html:not(.mc-mode)[data-section="home"] .sysbar .clock span { display: block; font: 600 9.5px var(--s-font); letter-spacing: .16em; text-transform: uppercase; color: rgba(225, 236, 250, .6); }
+/* The dock: slimmer and quieter on Home */
+html:not(.mc-mode)[data-section="home"] .dock:not([hidden]) { padding: 5px; gap: 2px; border-radius: 20px; bottom: 14px; background: rgba(10, 13, 19, .42); }
+html:not(.mc-mode)[data-section="home"] .dock-btn { width: 38px; height: 38px; border-radius: 13px; }
+html:not(.mc-mode)[data-section="home"] .dock-btn svg { width: 17px; height: 17px; }
+
+/* Short windows: smaller sphere, tighter rhythm, tiles shrink */
+@media (max-height: 820px) and (min-width: 1101px) {
+  .mini .sh-stage { width: min(100%, 40vh, 500px); margin: -4vh 0 -3vh; }
+  .mini .sh-centre { padding-bottom: 80px; }
+  .mini .sh-ready { display: none; }
+  .sh-tile { width: 70px; padding: 7px 5px 6px; gap: 2px; }
+  .sh-tile .ic { height: 15px; } .sh-tile .ic svg { width: 14px; height: 14px; }
+  html:not(.mc-mode) .app.home-min .nav { gap: 5px; }
+  html:not(.mc-mode) .app.home-min .nav-btn { height: 40px; min-height: 40px; }
+  .sh-fly { right: 86px; }
+}
+/* Tablets and phones: tiles become a row under the top bar; a panel opens as a card below them */
+@media (max-width: 1100px) {
+  .sh-home.mini { height: auto; min-height: calc(100vh - 140px); display: flex; flex-direction: column; }
+  .sh-rail { position: static; transform: none; flex-direction: row; flex-wrap: wrap; justify-content: center; order: -1; margin: 6px 0 4px; }
+  .sh-fly { position: relative; right: auto; top: auto !important; width: min(100%, 460px); margin: 6px auto; order: 0; }
+  .mini .sh-centre { height: auto; padding: 0 0 100px; order: 1; }
+  .mini .sh-stage { margin: -2vh 0 -2vh; }
+}
+@media (max-width: 700px) {
+  .sh-rail { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; width: 100%; margin: 2px 0 0; }
+  .sh-tile { width: auto; padding: 7px 2px 6px; border-radius: 12px; gap: 1px; }
+  .sh-tile .ic { display: none; }
+  .sh-tile b { font-size: 11.5px; } .sh-tile small { font-size: 7.5px; letter-spacing: .06em; }
+  .mini .sh-stage { width: min(100%, 36vh); margin: -3vh 0 -3vh; }
+  .mini .sh-centre { padding-bottom: 120px; }
+}
+
+

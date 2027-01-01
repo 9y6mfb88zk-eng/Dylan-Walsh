@@ -1,4 +1,4 @@
-# SABLE OS 7.3
+# SABLE OS 7.4
 
 SABLE OS (formerly JARVIS) is your personal AI operating system. It's the same engine, model, memory, voice and integrations as before, with a new identity and two environments: a bright mountain **Home** and luxury **Workspaces** (Business Lab, Content Studio, Game Studio, Trading Lab and Projects). Everything runs on demand. The wake word is still **"Hey JARVIS"**, and SABLE answers to either name. The full design and workspace guide is in [`docs/sable.md`](docs/sable.md).
 
@@ -27,6 +27,15 @@ It is your personal AI system. It runs **entirely on your Windows laptop**, with
 - **Speech recognition** is free and runs on the laptop (NVIDIA Parakeet: 2.6 % word errors vs 11.4 % for the previous model in our benchmark — `docs/performance.md`).
 - **ElevenLabs voice** is optional and has a free tier.
 - **Weather** is free (Open-Meteo).
+
+## What's new in 7.4 — minimal Home
+
+| | |
+|---|---|
+| **A quieter room** | The same panoramic mountain room, darker and more polished: a deeper vignette, a soft cool grade and darker ceiling and floor, so the sphere and the view carry the page. |
+| **Widgets as tiles** | The seven Home widgets (Weather, Calendar, Tasks, Recent, System, Chats, Alerts) are now small glass tiles on the right, each showing one real figure: the temperature, your next event today, tasks left, today's activity, system health, conversations, unread alerts. Choose a tile and its full panel slides out beside the rail, with everything it had before; choose it again, click elsewhere or press Escape to close. |
+| **Minimal chrome** | On Home the navigation becomes a column of small glass tiles, the top bar loses its slabs, the clock is a quiet time with the date beneath, and the dock is slimmer. The sphere sits in the centre with one greeting line, a slim message bar and a small row of voice controls. |
+| **Phones** | The tiles sit in one compact row under the top bar. |
 
 ## What's new in 7.3 — the panoramic Home
 
@@ -130,8 +139,8 @@ Details and measurements: `PROJECT_STATUS.md` → "JARVIS 6.7" and `docs/perform
 
 ## The 15 things to know
 
-### 1. Install or update to 7.3
-Download **`JARVIS-Setup-7.3.exe`** from **[Releases → "JARVIS for Windows (latest)"](https://github.com/9y6mfb88zk-eng/Dylan-Walsh/releases/tag/desktop-latest)** and run it.
+### 1. Install or update to 7.4
+Download **`JARVIS-Setup-7.4.exe`** from **[Releases → "JARVIS for Windows (latest)"](https://github.com/9y6mfb88zk-eng/Dylan-Walsh/releases/tag/desktop-latest)** and run it.
 - **Updating:** quit JARVIS from the tray icon first (right-click → Quit). Your data, keys and settings are kept.
   - Before the database is upgraded, JARVIS saves a full copy to `%APPDATA%\JARVIS\data\backups\pre-migration-007-….db`.
 - **SmartScreen or Smart App Control** may block the unsigned installer:

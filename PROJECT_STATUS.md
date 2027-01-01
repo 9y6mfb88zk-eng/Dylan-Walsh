@@ -1,6 +1,19 @@
 # JARVIS — Project status
 
-_Last updated: 2027-01-01 — SABLE OS 7.3 (panoramic Home). 7.2, 7.1 and 7.0 notes follow._
+_Last updated: 2027-01-01 — SABLE OS 7.4 (minimal Home). 7.3, 7.2, 7.1 and 7.0 notes follow._
+
+### 7.4 verification (1 January 2027)
+
+Home only: `public/js/views/home.js` and the Home styles in `public/sable.css` (room shade, tiles, slide-out panels, Home-only sidebar/top bar/dock styling). No server changes. Rollback point: commit `b6ce176` (7.3).
+
+| Check | Result |
+|---|---|
+| `npm test` | 140 tests: 138 pass, 0 fail, 2 skipped by design |
+| `npm run test:ui` | 188 / 188 pass, no JavaScript errors. New: seven tiles with real values; panels closed until chosen; one panel at a time; Escape closes. Calendar day navigation, adding a task and Recent → Projects now run through the tiles. |
+| Real page, five sizes | 1536×864, 1920×1080, 2560×1080, 1280×720 and 390×844 inspected (closed and with a panel open): no overflow, the sphere unobstructed, panels inside the window; tiles in one row on a phone. |
+| Frame pacing (software rendering, 1536×864 @1.25, Home idle, 3 × 3 s) | 137–153 frames, median 16.7 ms (7.3: 140–153, 16.7 ms). |
+
+_7.3 — (panoramic Home). 7.2, 7.1 and 7.0 notes follow._
 
 ### 7.3 verification (1 January 2027)
 

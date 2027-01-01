@@ -54,7 +54,7 @@ try {
   await post(L, "/api/alarms", { time: "07:00", label: "Wake up", repeat: "weekdays" });
   await post(L, "/api/habits", { name: "Read 20 pages" });
   await L.reload({ waitUntil: "networkidle" });
-  await L.waitForSelector(".wx-days");
+  await L.waitForSelector(".wx-days", { state: "attached" });
   check("greeting addresses the user as Sir", /^Good (morning|afternoon|evening), Sir\.$/.test(await L.textContent("#greet")));
   await L.waitForFunction(() => !/Checking systems/.test(document.querySelector("#subline")?.textContent || ""), null, { timeout: 15000 }).catch(() => {});
   check("status line comes from real diagnostics", /^SABLE is online\. (All available systems are ready\.|\d+ items? needs? attention\.)$/.test(await L.textContent("#subline")), await L.textContent("#subline"));
@@ -63,24 +63,33 @@ try {
   check("Command Centre core is the 3D (WebGL) core", coreKind === "3d", `core ${coreKind}`);
   check("weather panel shows UV, sunrise and a 5-day outlook", (await L.locator(".wx-days > div").count()) === 5 && /UV index/.test(await L.textContent("#pWeather")) && /sunrise/.test(await L.textContent("#pWeather")));
   check("alarm panel shows the next alarm", /07:00/.test(await L.textContent("#pAlarms")));
-  await L.waitForSelector("#pDiag .sh-meters", { timeout: 15000 }).catch(() => {});
+  await L.waitForSelector("#pDiag .sh-meters", { state: "attached", timeout: 15000 }).catch(() => {});
   check("system widget shows real CPU, memory and storage meters", (await L.locator("#pDiag .sh-meters > *").count()) >= 3 && /CPU/.test(await L.textContent("#pDiag")));
   {
-    // Panoramic Home (7.3): every panel kept, the dashboard spans the window, calendar and tasks work from Home
-    const ids = ["#pWeather", "#pCal", "#pTasks", "#pRecent", "#pDiag", "#pConv", "#pNotify"];
-    const all = (await Promise.all(ids.map((i) => L.isVisible(i)))).every(Boolean);
-    const geo = await L.evaluate(() => ({ l: document.querySelector(".sh-left").getBoundingClientRect().left, r: document.querySelector(".sh-right").getBoundingClientRect().right, w: innerWidth, rail: document.getElementById("app").classList.contains("collapsed") }));
-    check("Home keeps all seven panels and spans the window (sidebar folded to its rail)", all && geo.r > geo.w - 60 && geo.l < 140 && geo.rail, JSON.stringify(geo));
+    // Minimal Home (7.4): seven widget tiles with real figures; each opens its full panel beside the rail, one at a time
+    const tiles = await L.locator(".sh-tile").count();
+    const vals = (await L.locator(".sh-tile b").allTextContents()).map((t) => t.trim());
+    const geo = await L.evaluate(() => ({ r: document.querySelector(".sh-rail").getBoundingClientRect().right, w: innerWidth, rail: document.getElementById("app").classList.contains("collapsed") }));
+    check("Home shows seven widget tiles on the right, each with a value", tiles === 7 && vals.filter((v) => v && v !== "—").length >= 6 && geo.r > geo.w - 60 && geo.rail, JSON.stringify({ vals, geo }));
+    check("widget panels stay closed until a tile is chosen", await L.isHidden("#shFly"));
+    await L.click('.sh-tile[data-open="pWeather"]');
+    const one = await L.isVisible("#pWeather") && !(await L.isVisible("#pCal"));
+    await L.click('.sh-tile[data-open="pCal"]');
+    check("a tile opens its panel, and only one panel shows at a time", one && await L.isVisible("#pCal") && !(await L.isVisible("#pWeather")));
     check("the sphere is introduced as SABLE, Personal Intelligence System", /Personal Intelligence System/i.test(await L.textContent(".sh-centre")));
     await L.click("#calNext"); await sleep(600);
     const tmr = await L.textContent("#pCal .sh-calday");
     await L.click("#calToday"); await sleep(300);
     check("the calendar moves between days", !/^Today/.test(tmr.trim()) && /^Today/.test((await L.textContent("#pCal .sh-calday")).trim()), tmr.trim());
+    await L.click('.sh-tile[data-open="pTasks"]');
     await L.fill("#newTask", "Water the plants"); await L.press("#newTask", "Enter");
     check("a task can be added from Home", await L.waitForSelector("#pTasks >> text=Water the plants", { timeout: 6000 }).then(() => true, () => false));
+    await L.click('.sh-tile[data-open="pRecent"]');
     await L.click('[data-seg="recent"] [data-v="projects"]');
     check("Recent shows project activity", /Website business/.test(await L.textContent("#pRecent")));
     await L.click('[data-seg="recent"] [data-v="activity"]');
+    await L.keyboard.press("Escape");
+    check("Escape closes the open panel", await L.isHidden("#shFly"));
   }
   check("the floating dock is shown on Home", await L.isVisible("#dock") && (await L.locator("#dock button").count()) >= 6);
   await L.screenshot({ path: path.join(out, "laptop-home.png") });
