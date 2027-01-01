@@ -9,7 +9,7 @@
 6. **Shots** (`shots.py`): 284 shots. Each one names a set, a camera path, the action, overlays and sound cues.
 7. **Renderer** (`gl.py`, `film.py`): draws the baked sets with moving lights, reflections, depth of field, fog and grading. `ov.py` draws titles, maps, timelines and documents.
 8. **Sound** (`audio.py`): original score and sound design, synthesised, ducked under the voice and mastered to about −15 LUFS.
-9. **Assembly** (`assemble.py`): joins the shots, adds sound, writes the MP4. `qa.py` checks it.
+9. **Assembly** (`assemble.py`): joins the shots, adds sound, writes the MP4. `qa.py` checks it. Other checks: `labels.py` (captions leaving the frame or colliding), `blocked.py` (camera behind scenery), `asr_final.py` (narration heard in the finished file). `frames.py` and `collect.py` refresh the delivery folders, `viewing_copy.sh` makes the smaller file.
 
 ## Changing things
 | You want to | Edit | Then run |
