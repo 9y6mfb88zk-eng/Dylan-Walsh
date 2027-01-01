@@ -784,3 +784,12 @@ html.glass-solid:not(.mc-mode) { --g-tint: rgba(14, 22, 36, .9); --g-tint-2: rgb
 html.glass-solid:not(.mc-mode) *, html.glass-solid:not(.mc-mode) *::before, html.glass-solid:not(.mc-mode) *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 .linkish { display: inline; padding: 0; background: none; border: 0; color: #a9d6ff; font: inherit; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: rgba(169, 214, 255, .4); cursor: pointer; }
 @media (max-width: 480px) { html:not(.mc-mode) #sysChip { max-width: 34px; } }
+
+/* Home with the real mountain photograph: a soft, wide shade behind the greeting and voice controls so small text
+   stays readable over bright snow and cloud, without a visible box. */
+html:not(.mc-mode)[data-env="home"] .sh-centre::before {
+  content: ""; position: absolute; left: 50%; top: 56%; width: min(760px, 100%); height: 58%; transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, rgba(12, 30, 58, .34), rgba(12, 30, 58, .16) 55%, transparent); filter: blur(8px); pointer-events: none; z-index: -1;
+}
+html:not(.mc-mode)[data-env="home"] .sh-centre { isolation: isolate; }
+html:not(.mc-mode) .sh-centre .voice-ctl .btn { color: rgba(240, 247, 255, .9); text-shadow: 0 1px 8px rgba(0, 24, 60, .55); }

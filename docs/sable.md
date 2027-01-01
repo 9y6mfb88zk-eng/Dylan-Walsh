@@ -35,6 +35,9 @@ model (`server/config.js`), the same tools, memory, conversation engine, voice p
   - Text contrast is tuned separately for the light Home and the dark workspaces.
 - **Colour meaning.** Blue = general, Gold = opportunities and business, Purple = creative, Green = completed or positive, Red = warnings and risks. Cards and sheets pick these up through `tint-*` classes and `data-accent`.
 - **Environments.**
+  - The six room photographs were generated for this project with OpenArt and are stored in `public/env/`:
+    - WebP at 2560 px (140–300 KB);
+    - plus a 1600 px copy (60–110 KB) for screens that don't need the large one.
   - Rooms: Home (bright mountain, light tone), Business (gold), Content (purple), Game (blue), Trading (green) and Projects.
   - Each room is a background image in `public/env/` (2560 px, plus a 1600 px version for smaller screens) over a gradient fallback, so a missing image never leaves a blank screen.
   - Only the current room and its neighbour layer are in the DOM.
@@ -86,7 +89,11 @@ model (`server/config.js`), the same tools, memory, conversation engine, voice p
   - a rule-based trend read-out.
 - **Analyse** sends only those computed figures to the AI, in one request. It is told not to add prices or news, not to predict, and not to advise buying or selling.
 - **Saved notes** keep the figures that were used. A note can get a separate, explicit **Research recent news** run with cited sources.
-- **Network access.** The cloud test environment blocks the live APIs, so the live sources were checked through the stand-ins in `test/mock-upstream.js`. On the laptop both are free and need no key.
+- **Verified live on 1 January 2027.**
+  - CoinGecko returned BTC £39,070, ETH £1,280.75 and SOL £48.11 with timestamps, 365 daily BTC closes and a working coin search. Search lists ranked coins first, ahead of look-alike tokens.
+  - Frankfurter (`api.frankfurter.dev/v1`, its current address) returned the 31 December ECB fixing (GBP/USD 1.2707) and 64 working days of history.
+  - The indicators were recomputed independently: 30-day BTC volatility came out at 89.9% both ways.
+  - Both sources are free and need no key.
 
 ## Start-up
 

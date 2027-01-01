@@ -11,7 +11,7 @@ import { kvGet, kvSet } from "../db.js";
 import { timed } from "./diagnostics.js";
 
 const CG = () => (process.env.COINGECKO_BASE || "https://api.coingecko.com/api/v3").replace(/\/$/, "");
-const FX = () => (process.env.FRANKFURTER_BASE || "https://api.frankfurter.app").replace(/\/$/, "");
+const FX = () => (process.env.FRANKFURTER_BASE || "https://api.frankfurter.dev/v1").replace(/\/$/, "");
 const bad = (m, status = 400) => Object.assign(new Error(m), { status, expose: true });
 const cache = new Map();
 async function cached(key, ttlMs, fn) {
@@ -105,7 +105,10 @@ export async function search(q) {
   const out = fx ? [{ type: "fx", id: `${fx[1]}/${fx[2]}`, symbol: `${fx[1]}/${fx[2]}`, name: `${fx[1]} / ${fx[2]}` }] : [];
   try {
     const j = await cached(`cg:s:${q.toLowerCase()}`, 60 * 60_000, () => getJson("coingecko", `${CG()}/search?query=${encodeURIComponent(q)}`));
-    out.push(...(j.coins || []).slice(0, 8).map((c) => ({ type: "crypto", id: c.id, symbol: String(c.symbol || "").toUpperCase(), name: c.name, rank: c.market_cap_rank ?? null })));
+    // Established coins first (by market-cap rank), then unranked look-alike tokens, which CoinGecko mixes in freely.
+    const coins = (j.coins || []).map((c) => ({ type: "crypto", id: c.id, symbol: String(c.symbol || "").toUpperCase(), name: c.name, rank: c.market_cap_rank ?? null }));
+    coins.sort((x, y) => (x.rank ?? 1e9) - (y.rank ?? 1e9));
+    out.push(...coins.slice(0, 8));
   } catch (e) { if (!out.length) throw e; }
   return out;
 }
