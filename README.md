@@ -6,7 +6,9 @@ It is your personal AI system. It runs **entirely on your Windows laptop**, with
 - **On the laptop** it listens for **"Hey JARVIS"** (or just **"JARVIS"**), keeps the conversation going without the wake word, rings alarms even with the window closed, and sits in the system tray.
 - **On your iPhone** you reach it privately through **Tailscale**. Phone and laptop share one account: conversations, alarms, tasks, money, projects and memory.
 
-![Command Centre](docs/screenshots/laptop-home.png)
+![SABLE Home](docs/screenshots/laptop-home.png)
+
+![Business Lab](docs/screenshots/laptop-bizlab-detail.png)
 
 ```
                 Windows laptop (JARVIS-Setup.exe)
@@ -360,7 +362,7 @@ All are entered in the app's keys window (tray → API keys & AI model). They're
 ```bash
 npm ci && npm test                  # backend end-to-end against stand-in services, finance, alarms, automations, diagnostics, voice commands
 cd desktop && npm ci && npm test    # wake-word accuracy and false triggers, laptop-action allowlist incl. new actions
-npm run test:ui                     # real UI in Chromium: Command Centre, 3D core, all 21 sections, alarms, palette, iPhone pairing, offline sync
+npm run test:ui                     # real UI in Chromium: SABLE Home, neural core, all 25 sections, workspaces, Trading Lab, alarms, palette, iPhone pairing, offline sync
 cd desktop && xvfb-run -a node test/electron-e2e.js        # the Windows app under Electron: wake word → conversation → follow-up without wake word, alarm window with verified audio, agent with window closed
 cd desktop && npm run dist:linux-dir && xvfb-run -a node test/electron-local-e2e.js   # the packaged app running its own server
 node desktop/scripts/schtasks-smoke.js   # Windows only (CI): Task Scheduler accepts the alarm wake task

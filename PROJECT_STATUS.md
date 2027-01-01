@@ -1,6 +1,18 @@
 # JARVIS — Project status
 
-_Last updated: 2026-11-17 — JARVIS 6.6 (Mission Control operations: Blackbox, Wayfinder, Sentinel, Orbit and the Global Situation Report; includes every earlier upgrade)_
+_Last updated: 2027-01-01 — SABLE OS 7.0 (new identity, Liquid Glass, two environments, Business Lab, Content Studio, Game Studio, Trading Lab; same engine, model, memory and voice). Design and workspace guide: `docs/sable.md`._
+
+### 7.0 verification (1 January 2027)
+
+| Check | Result |
+|---|---|
+| `npm test` (backend end-to-end, incl. `test/labs.test.js`) | 132 tests: 130 pass, 0 fail, 2 skipped by design |
+| `npm run test:ui` (Chromium, laptop + iPhone 13) | 173 / 173 pass, no JavaScript errors |
+| Live market sources | CoinGecko prices, history and search; ECB rates via Frankfurter; indicators recomputed independently |
+| Navigation / memory probe (`docs/perf-7.0.json`) | ~0.3 s per section change incl. the 190 ms leave animation; heap and DOM flat over 35 section changes; no idle long tasks |
+| On demand | Browsing the workspaces and the Trading Lab makes no AI requests (tested); the idea engine is off by default |
+| Speech model | sherpa-onnx re-published the Parakeet archive on 25 Dec 2026 (encoder weights now in a separate file). The build is re-pinned to the new checksum and bundles the weights file; the app's loader transcribed the sample correctly |
+
 
 This file is the hand-over document for the "JARVIS — Ultimate Upgrade & Redesign" specification. It lists what is done,
 what remains, known problems, technical decisions and exactly how to continue.
