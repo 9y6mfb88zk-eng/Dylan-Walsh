@@ -55,7 +55,7 @@
         }
       ],
       "icon": "build/icon.png",
-      "artifactName": "JARVIS-Setup-6.9.exe"
+      "artifactName": "JARVIS-Setup-7.0.exe"
     },
     "nsis": {
       "oneClick": false,
