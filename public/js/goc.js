@@ -521,8 +521,8 @@ export async function mountGoc(el, ctx, { mode = "globalops" } = {}) {
     const top = list.filter((a) => !a.ground).sort((a, b) => (a.posAge - b.posAge) || ((b.alt || 0) - (a.alt || 0))).slice(0, 60);
     right.innerHTML = `<section class="goc-box goc-feed">
       <h3>Flight tracking</h3>
-      <form class="goc-search" id="gocFSearch"><input class="goc-in" id="gocFQ" placeholder="Callsign, ICAO24 or registration" aria-label="Find a flight" autocomplete="off"><button class="goc-btn">Find</button></form>
-      <p class="goc-muted goc-small" id="gocFRes"></p>
+      <form class="goc-search" id="gocFSearch"><input class="goc-in" id="gocFQ" placeholder="Callsign, ICAO24 or registration" aria-label="Find a flight" autocomplete="off" value="${esc(st.flightQ || "")}"><button class="goc-btn">Find</button></form>
+      <p class="goc-muted goc-small" id="gocFRes">${esc(st.flightRes || "")}</p>
       <div class="goc-filters">
         <input class="goc-in" id="gocFType" placeholder="Aircraft type (e.g. A320, B77)" value="${esc(st.filter.type)}" aria-label="Filter by aircraft type">
         <select class="goc-sel" id="gocFAlt" aria-label="Altitude band">${ALT_BANDS.map(([k, n]) => `<option value="${k}" ${st.filter.alt === k ? "selected" : ""}>${n}</option>`).join("")}</select>
@@ -534,6 +534,8 @@ export async function mountGoc(el, ctx, { mode = "globalops" } = {}) {
         <li class="goc-muted goc-small goc-honest">Coverage depends on volunteer receivers and aircraft equipment: many aircraft are not visible, and positions can be delayed or wrong. Aircraft flagged as military, LADD or privacy (PIA) are not shown.</li></ol>
     </section>`;
     $("#gocFSearch", right).onsubmit = async (ev) => { ev.preventDefault(); await findFlight($("#gocFQ", right).value); };
+    // Keep what's being typed (and the caret) if a live refresh rebuilds the panel mid-word.
+    { const q = $("#gocFQ", right); q.oninput = () => { st.flightQ = q.value; }; if (st.flightTyping) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } q.onfocus = () => { st.flightTyping = true; }; q.onblur = () => { setTimeout(() => { if (!right.contains(document.activeElement)) st.flightTyping = false; }, 0); }; }
     $("#gocFType", right).oninput = (ev) => { st.filter.type = ev.target.value; clearTimeout(ev.target.__t); ev.target.__t = setTimeout(() => { draw(); renderBottom("flights"); }, 250); };
     $("#gocFAlt", right).onchange = (ev) => { st.filter.alt = ev.target.value; draw(); renderFlightPanel(); };
     $("#gocFRegion", right).onchange = (ev) => ev.target.value && goRegion(ev.target.value);
@@ -542,19 +544,21 @@ export async function mountGoc(el, ctx, { mode = "globalops" } = {}) {
     $$("[data-hex]", right).forEach((b) => b.onclick = () => selectAircraft(b.dataset.hex));
   }
   async function findFlight(q) {
-    const out = $("#gocFRes", right);
+    // The panel is rebuilt on every live refresh, so the query and its result are kept in state and written back each time.
+    const say = (t) => { st.flightRes = t; const o = $("#gocFRes", right); if (o) o.textContent = t; };
     if (!String(q || "").trim()) return null;
-    if (out) out.textContent = "Searching…";
+    st.flightQ = String(q).trim();
+    say("Searching…");
     try {
       const r = await api(`/api/flights/search?q=${encodeURIComponent(q)}`);
-      if (!r.ok || !r.results.length) { if (out) out.textContent = r.error || `${r.query} is not visible in the available data right now.`; return r; }
+      if (!r.ok || !r.results.length) { say(r.error || `${r.query} is not visible in the available data right now.`); return r; }
       const a = r.results[0];
       if (!st.layers.flights) setOverlay("flights", true);
       map.setView([a.lat, a.lon], 7);
       await selectAircraft(a.hex, { follow: true });
-      if (out) out.textContent = `Found ${a.callsign || a.hex.toUpperCase()}${r.results.length > 1 ? ` (${r.results.length} matches)` : ""} — from ${r.from}.`;
+      say(`Found ${a.callsign || a.hex.toUpperCase()}${r.results.length > 1 ? ` (${r.results.length} matches)` : ""} — from ${r.from}.`);
       return r;
-    } catch (e) { if (out) out.textContent = e.message; return { ok: false, error: e.message }; }
+    } catch (e) { say(e.message); return { ok: false, error: e.message }; }
   }
   // ------------------------------------------------------------ World Explorer workspace (same map, larger, with search)
   // Search: Open-Meteo geocoding through /api/locations/lookup. Selected place: /api/wayfinder/destination (weather,

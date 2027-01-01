@@ -127,7 +127,7 @@ const SECTIONS = {
         ${Object.entries({ weather: "Weather", calendar: "Calendar", tasks: "Tasks & reminders", finance: "Financial overview", projects: "Project progress", news: "Relevant news (web search)" }).map(([k, l]) => row(l, "", sw(`bs_${k}`, s.briefing.sections[k]))).join("")}
       </article>
       <article class="panel"><div class="panel-head"><span class="label">Intelligence</span></div>
-        ${row("Background idea engine", `A new business idea every ${s.ideas.everyMinutes} minutes`, sw("ideas", s.ideas.enabled))}
+        ${row("Background idea engine", `Off by default — SABLE works on demand. On: an AI request every ${s.ideas.everyMinutes} minutes to draft a business idea, which uses API credit`, sw("ideas", s.ideas.enabled))}
         ${row("Let SABLE save memories automatically", "Sensitive ones still need your approval", sw("memAuto", s.memory.autoSave))}
         ${row("Keep summaries of long conversations as memories", "Off: a long conversation's summary stays with that conversation only. Things you ask SABLE to remember are always kept", sw("memSum", s.memory.saveSummaries === true))}
         ${row("Computer control", "Allow actions on your laptop", sw("comp", s.computer.enabled))}
@@ -367,9 +367,11 @@ Object.assign(SECTIONS, {
     const a = s.appearance || {};
     el.innerHTML = `<article class="panel" style="max-width:760px"><div class="panel-head"><span class="label">Appearance</span></div>
       ${row("Animation", "Reduced slows the core and turns off parallax; Off shows a still core", `<div class="seg" id="anim">${["full", "reduced", "off"].map((k) => `<button data-a="${k}" class="${(a.animation || "full") === k ? "active" : ""}">${k[0].toUpperCase() + k.slice(1)}</button>`).join("")}</div>`)}
+      ${row("Liquid Glass", "Balanced: blur and reflections tuned for speed. High: adds light refraction on supported displays. Solid: no blur — the fastest, for older graphics", `<div class="seg" id="glass">${[["balanced", "Balanced"], ["high", "High"], ["solid", "Solid"]].map(([k, l]) => `<button data-g="${k}" class="${(a.glass || "balanced") === k ? "active" : ""}">${l}</button>`).join("")}</div>`)}
       ${row("Sidebar", "", `<div class="seg" id="side"><button data-sb="expanded">Expanded</button><button data-sb="collapsed">Collapsed</button></div>`)}
       <p class="faint" style="font-size:12.5px">Your system's “reduce motion” setting is always respected.</p></article>`;
     $$("[data-a]", el).forEach((x) => x.onclick = async () => { await P({ appearance: { animation: x.dataset.a } }); location.reload(); });
+    $$("[data-g]", el).forEach((x) => x.onclick = async () => { await P({ appearance: { glass: x.dataset.g } }); $$("[data-g]", el).forEach((b) => b.classList.toggle("active", b === x)); document.documentElement.classList.toggle("glass-hi", x.dataset.g === "high"); document.documentElement.classList.toggle("glass-solid", x.dataset.g === "solid"); });
     $$("[data-sb]", el).forEach((x) => x.onclick = () => { document.getElementById("app").classList.toggle("collapsed", x.dataset.sb === "collapsed"); try { localStorage.setItem("jarvis.sidebar", x.dataset.sb); } catch {} });
   },
   async alarmprefs(el) {

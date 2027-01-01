@@ -1,6 +1,8 @@
-# JARVIS 6.9
+# SABLE OS 7.0
 
-JARVIS is your personal AI system. It runs **entirely on your Windows laptop**, with no cloud server and no hosting bill.
+SABLE OS (formerly JARVIS) is your personal AI operating system. It's the same engine, model, memory, voice and integrations as before, with a new identity and two environments: a bright mountain **Home** and luxury **Workspaces** (Business Lab, Content Studio, Game Studio, Trading Lab and Projects). Everything runs on demand. The wake word is still **"Hey JARVIS"**, and SABLE answers to either name. The full design and workspace guide is in [`docs/sable.md`](docs/sable.md).
+
+It is your personal AI system. It runs **entirely on your Windows laptop**, with no cloud server and no hosting bill.
 - **On the laptop** it listens for **"Hey JARVIS"** (or just **"JARVIS"**), keeps the conversation going without the wake word, rings alarms even with the window closed, and sits in the system tray.
 - **On your iPhone** you reach it privately through **Tailscale**. Phone and laptop share one account: conversations, alarms, tasks, money, projects and memory.
 
@@ -23,6 +25,21 @@ JARVIS is your personal AI system. It runs **entirely on your Windows laptop**, 
 - **Speech recognition** is free and runs on the laptop (NVIDIA Parakeet: 2.6 % word errors vs 11.4 % for the previous model in our benchmark — `docs/performance.md`).
 - **ElevenLabs voice** is optional and has a free tier.
 - **Weather** is free (Open-Meteo).
+
+## What's new in 7.0 — SABLE OS
+
+| Area | What you get |
+|---|---|
+| **Identity** | SABLE OS branding across the app, the start-up sequence and the assistant. The AI provider, model, memory, tools and voice are unchanged. The wake word "Hey JARVIS" still works, and "SABLE, …" is accepted as a command prefix. |
+| **Liquid Glass** | One material for every panel, card, menu, sheet and bar: blur, tint, a light rim, a pointer-following sheen and lift on hover. *Settings → Appearance → Liquid Glass* offers Balanced, High (adds refraction) or Solid (no blur, fastest). |
+| **Two environments** | Home is a bright, peaceful mountain scene with the new neural-sphere core. The Workspaces are dark interiors with a colour each: Business = gold, Content = purple, Game = blue, Trading = green. Changing section crossfades the environment, and panels leave and arrive with a short stagger. Reduced motion is respected. |
+| **Home** | Weather; Today (calendar and tasks, next alarm); Recent (activity or saved ideas). The neural sphere and SABLE sit in the centre with the conversation bar. Real CPU, memory and storage meters; recent conversations; notifications; and a floating glass dock. |
+| **Business Lab** | Opportunities, market research, competitor scans, pricing and costs, and business plans. Results arrive as cards with facts and SABLE's score. Open any card to deep-research it (web search with cited sources), develop it into documents, compare 2–4 options side by side, or turn it into a real project with milestones and tasks. |
+| **Content Studio** | Video ideas for YouTube, documentaries, Shorts and TikTok; niche and competitor research; titles and thumbnail concepts; a content calendar; and a script, storyboard and production-plan editor with word count and spoken length. |
+| **Game Studio** | Concepts for Roblox, indie PC, browser and mobile; monetisation research; characters; mechanics and progression; a game design document; a development plan; and starter code (Luau, HTML/JS or GDScript) you can copy or download. |
+| **Trading Lab** | Real prices (CoinGecko) and ECB currency rates (Frankfurter), each with its source and time. Daily charts with SMA 20/50/200 and Bollinger Bands, plus RSI, MACD, volatility, and support and resistance, all calculated on your device. An optional AI read uses only those figures. Research notes can be saved. **Read-only: no exchange or broker connection, no trading, no predictions.** |
+| **AI Core** | The conversation page in glass, with streaming bubbles, starter prompts and the same voice controls. |
+| **On demand** | The background idea engine is now **off** by default, so SABLE makes no AI requests unless you ask. Every workspace action says how many AI requests it makes. |
 
 ## What's new in 6.9
 

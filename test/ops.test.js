@@ -63,8 +63,8 @@ test("Wayfinder: destination research returns real weather, FCDO advice, airport
 });
 
 test("Wayfinder: plan a trip — saved with real research and an AI draft that is labelled; routes use the router's figures", async () => {
-  const t = (await d.call("/api/wayfinder/plan", { method: "POST", body: { destination: "Larnaca", days: 5, kind: "hiking", start: "2026-12-01" } })).data;
-  assert.equal(t.op, "wayfinder"); assert.equal(t.kind, "expedition"); assert.equal(t.data.depart, "2026-12-01"); assert.equal(t.data.return, "2026-12-05");
+  const t = (await d.call("/api/wayfinder/plan", { method: "POST", body: { destination: "Larnaca", days: 5, kind: "hiking", start: "2030-12-01" } })).data;
+  assert.equal(t.op, "wayfinder"); assert.equal(t.kind, "expedition"); assert.equal(t.data.depart, "2030-12-01"); assert.equal(t.data.return, "2030-12-05");
   assert.ok(t.data.itinerary.every((x) => x.by === "AI draft")); assert.equal(t.data.aiDraft, true);
   assert.ok(t.data.budget.items.every((x) => x.estimate && x.by === "AI estimate"), "cost estimates labelled");
   assert.ok(t.data.checklist.some((c) => /Check-in time agreed/.test(c.text)), "expedition checklist");

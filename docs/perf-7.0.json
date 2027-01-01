@@ -1,0 +1,9 @@
+{
+  "what": "SABLE 7.0 navigation and memory probe: 1920x1080 Chromium (software GL) against the mock upstreams. One warm-up lap of 7 sections, then 5 more laps.",
+  "navigateMsMedian": { "bizlab": 337, "content": 273, "game": 306, "trading": 317, "talk": 350, "projects": 278, "home": 339 },
+  "note": "Navigation time includes the deliberate 190 ms leave animation and the network fetch for the section.",
+  "heapMB": { "afterWarmUpLap": 10.1, "after5MoreLaps": 10.4 },
+  "domNodes": { "afterWarmUpLap": 588, "after5MoreLaps": 588 },
+  "idleHomeLongTasksOver5s": { "count": 0, "totalMs": 0 },
+  "pageErrors": 0
+}

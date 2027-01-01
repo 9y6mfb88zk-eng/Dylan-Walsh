@@ -92,8 +92,10 @@ html:not(.mc-mode) ::selection { background: rgba(108, 178, 255, .35); }
 html:not(.mc-mode) :focus-visible { outline: 2px solid rgba(160, 205, 255, .9); outline-offset: 2px; }
 
 /* ---------------------------------------------------------------- The glass material */
+/* position is set with zero specificity (:where) so fixed/absolute glass (sheets, bars, menus) keeps its own positioning */
+:where(html:not(.mc-mode)) :where(#app .glass, #app .panel, .glass-card, .toast.glass, .hud.glass) { position: relative; }
 html:not(.mc-mode) #app .glass, html:not(.mc-mode) #app .panel, html:not(.mc-mode) .glass-card, html:not(.mc-mode) .toast.glass, html:not(.mc-mode) .hud.glass {
-  position: relative; isolation: isolate;
+  isolation: isolate;
   background: linear-gradient(160deg, var(--g-tint-2), var(--g-tint) 55%);
   -webkit-backdrop-filter: blur(var(--g-blur)) saturate(var(--g-sat)); backdrop-filter: blur(var(--g-blur)) saturate(var(--g-sat));
   border: 1px solid var(--g-line); border-radius: var(--s-r);
@@ -305,15 +307,23 @@ html:not(.mc-mode) .page-head p { color: var(--s-muted); }
 .refract-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 
 /* ---------------------------------------------------------------- Mobile */
+@media (max-width: 480px) {
+  html:not(.mc-mode) .brand-text { letter-spacing: .28em; }
+  html:not(.mc-mode) #sysChip { max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html:not(.mc-mode) .sysbar .clock { padding: 0 10px; }
+}
 @media (max-width: 900px) {
   html:not(.mc-mode) .sysbar { height: calc(60px + var(--safe-t)); padding: calc(8px + var(--safe-t)) 10px 0; }
   html:not(.mc-mode) .toptabs, html:not(.mc-mode) .sysbar .clock span { display: none; }
   html:not(.mc-mode) .brand { height: 42px; padding: 0 12px 0 8px; }
   html:not(.mc-mode) .sysbar .right, html:not(.mc-mode) .sysbar .clock { height: 42px; }
   html:not(.mc-mode) .sysbar .clock { order: 0; margin-left: auto; padding: 0 12px; }
-  html:not(.mc-mode) .sysbar .right { margin-left: 0; }
+  html:not(.mc-mode) .sysbar .right { margin-left: 0; min-width: 0; gap: 2px; padding: 0 6px; }
+  html:not(.mc-mode) .sysbar .right .hide-m { display: none; }
+  html:not(.mc-mode) .sysbar { gap: 8px; overflow: hidden; }
+  html:not(.mc-mode) .brand { flex: none; }
   html:not(.mc-mode) .view { padding: 8px 12px calc(92px + var(--safe-b)); }
-  html:not(.mc-mode) .mobile-nav { left: 10px; right: 10px; bottom: calc(10px + var(--safe-b)); border-radius: 24px; border: 1px solid var(--g-line);
+  html:not(.mc-mode) .mobile-nav { z-index: 35; left: 10px; right: 10px; bottom: calc(10px + var(--safe-b)); border-radius: 24px; border: 1px solid var(--g-line);
     background: linear-gradient(170deg, var(--g-tint-2), var(--g-tint) 70%); -webkit-backdrop-filter: blur(var(--g-blur)) saturate(var(--g-sat)); backdrop-filter: blur(var(--g-blur)) saturate(var(--g-sat)); box-shadow: var(--g-shadow); }
   .sheet { width: calc(100vw - 20px); max-height: calc(100vh - 40px); border-radius: 22px; }
   .sheet-body { padding: 20px 18px 24px; }
@@ -768,3 +778,9 @@ html:not(.mc-mode) .aic .msg.live { border-color: rgba(120, 200, 255, .5); box-s
 .boot2.sable.ready .b2-log { max-height: 20vh; transition: max-height .5s ease; }
 .boot2.sable.ready .b2-orb { width: clamp(84px, 11vh, 120px); transition: width .6s cubic-bezier(.2, .9, .25, 1); }
 @media (max-height: 760px) { .boot2.sable .b2-log { max-height: 30vh; } .b2-orb { width: 96px; } }
+
+/* Glass quality "Solid": no backdrop blur anywhere (fastest on older graphics); panels get a denser tint so text stays readable */
+html.glass-solid:not(.mc-mode) { --g-tint: rgba(14, 22, 36, .9); --g-tint-2: rgba(30, 44, 66, .86); }
+html.glass-solid:not(.mc-mode) *, html.glass-solid:not(.mc-mode) *::before, html.glass-solid:not(.mc-mode) *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.linkish { display: inline; padding: 0; background: none; border: 0; color: #a9d6ff; font: inherit; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: rgba(169, 214, 255, .4); cursor: pointer; }
+@media (max-width: 480px) { html:not(.mc-mode) #sysChip { max-width: 34px; } }

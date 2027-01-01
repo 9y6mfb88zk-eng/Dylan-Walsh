@@ -71,7 +71,7 @@ router.get("/api/home", wrap(async (req, res) => {
   const today = localDate(now, tz);
   const dayEnd = new Date(Date.now() + 36 * 3600_000).toISOString();
   const events = calendar.list(new Date(Date.now() - 3600_000).toISOString(), dayEnd);
-  const sched = alarms.schedule(48);
+  const sched = alarms.schedule(8 * 24);
   const fin = finance.financeFacts("position");
   res.json({
     now: now.toISOString(), timezone: tz, partOfDay: partOfDay(now, tz), title: s.profile?.title || "Sir", name: s.profile?.name || "",
@@ -80,6 +80,7 @@ router.get("/api/home", wrap(async (req, res) => {
     weather: weather && { place: weather.place, current: weather.current, today: weather.today, tomorrow: weather.tomorrow, daily: weather.daily, unitTemp: weather.unitTemp, unitWind: weather.unitWind, fetchedAt: weather.fetchedAt, source: weather.source },
     weatherError,
     events: events.slice(0, 12), nextEvent: calendar.nextEvent(now),
+    calendarSource: (await import("../services/oauth.js")).connections.all().some((c) => c.provider === "google") ? "google" : "local",
     alarms: { next: sched.upcoming.find((a) => !a.snoozed) || null, upcoming: sched.upcoming.slice(0, 5), ringing: sched.ringing },
     tasks: { open: tasks.list().slice(0, 12), overdue: tasks.overdue(), dueToday: tasks.dueToday(), total: tasks.list().length },
     reminders: reminders.upcoming().slice(0, 8),

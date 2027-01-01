@@ -480,6 +480,7 @@ function applyAppearance() {
   document.documentElement.classList.toggle("reduce-motion", a.animation === "off" || a.animation === "reduced" || !!a.reduceMotion);
   // Glass: "high" adds backdrop refraction to the dock (Chromium); "balanced" (default) is blur and tint only.
   document.documentElement.classList.toggle("glass-hi", a.glass === "high");
+  document.documentElement.classList.toggle("glass-solid", a.glass === "solid");
 }
 
 // ---------------------------------------------------------------- Desktop bridge

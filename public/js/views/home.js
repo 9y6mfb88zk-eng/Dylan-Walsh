@@ -151,7 +151,7 @@ function drawToday(root, animate = false) {
     const todays = H.events.filter((e) => (e.all_day ? e.start : new Date(e.start).toLocaleDateString("en-CA", { timeZone: tz })) === today);
     const next = H.nextEvent, a = H.alarms;
     el.innerHTML = `${next ? `<div class="sh-next"><span class="label">Next</span><b>${esc(next.title)}</b><span class="muted sh-small">${esc(new Date(next.start).toLocaleString("en-GB", { timeZone: tz, weekday: "short", hour: "2-digit", minute: "2-digit" }))} · <span data-count="${esc(next.start)}"></span></span></div>` : ""}
-      ${todays.length ? `<div class="feed">${todays.slice(0, 4).map((e) => `<div class="ev"><time>${e.all_day ? "all day" : hm(e.start, tz)}</time><div>${esc(e.title)}</div></div>`).join("")}</div>` : `<p class="muted sh-small" style="margin:0">Nothing else scheduled today.</p>`}
+      ${todays.length ? `<div class="feed">${todays.slice(0, 4).map((e) => `<div class="ev"><time>${e.all_day ? "all day" : hm(e.start, tz)}</time><div>${esc(e.title)}</div></div>`).join("")}</div>` : `<p class="muted sh-small" style="margin:0">Nothing else scheduled today.${H.calendarSource === "local" ? ` <button class="linkish" data-go="settings">Google Calendar isn't connected</button>` : ""}</p>`}
       <div class="sh-alarm" id="pAlarms">${a.ringing.length ? `<span class="pill warn">⏰ ${esc(a.ringing[0].label)} is ringing</span>` : a.next ? `${icon("alarm")}<span>Next alarm <b class="mono">${hm(a.next.at, tz)}</b> · ${esc(a.next.label)}</span>` : `${icon("alarm")}<span class="faint">No alarms set</span>`}<button class="btn tiny ghost" data-go="calendar">Calendar</button></div>`;
   } else {
     const t = H.tasks;
