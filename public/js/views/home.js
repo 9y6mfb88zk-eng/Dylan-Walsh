@@ -9,8 +9,10 @@ import { ensureCore, attachCore, parkCore } from "../corehost.js";
 import { $, $$, esc, fmtTime, wxIcon, icon, toast, fmtRel, debounce, statusDot, ago } from "../util.js";
 import { expand, reveal } from "../sable/motion.js";
 
-let H = null, CTX = null, briefingPending = null, conv = null, saved = [];
-const tabs = { today: "calendar", recent: "activity" };
+let H = null, CTX = null, briefingPending = null, conv = null, saved = [], projectsList = [], calDay = null;
+const tabs = { recent: "activity" };
+const todayStr = () => new Date().toLocaleDateString("en-CA", { timeZone: CTX?.settings?.timezone || undefined });
+const addDay = (ds, n) => { const t = new Date(`${ds}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
 
 const partOfDay = (tz) => { const h = Number(new Date().toLocaleString("en-GB", { timeZone: tz, hour: "2-digit", hour12: false })); return h < 5 ? "evening" : h < 12 ? "morning" : h < 18 ? "afternoon" : "evening"; };
 const greet = (ctx) => `Good ${partOfDay(ctx.settings.timezone)}, ${ctx.settings.profile?.title || "Sir"}.`;
@@ -20,17 +22,21 @@ const seg = (id, opts, cur) => `<div class="seg mini" data-seg="${id}">${opts.ma
 export async function render(root, ctx, params = {}) {
   CTX = ctx;
   const d = ctx.desktop;
+  calDay = todayStr();
   root.innerHTML = `
-  <div class="sh-home">
+  <div class="sh-home pano">
     <div class="sh-col sh-left">
-      <article class="panel sh-w lift" id="pWeather" data-go="world"><div class="panel-head"><span class="label">Weather</span><span class="faint sh-small" id="wxPlace"></span></div><div class="body"><p class="empty">Fetching forecast…</p></div></article>
-      <article class="panel sh-w" id="pToday"><div class="panel-head"><span class="label">Today</span>${seg("today", [["calendar", "Calendar"], ["tasks", "Tasks"]], tabs.today)}</div><div class="body"><p class="empty">…</p></div></article>
-      <article class="panel sh-w" id="pRecent"><div class="panel-head"><span class="label">Recent</span>${seg("recent", [["activity", "Activity"], ["ideas", "Saved ideas"]], tabs.recent)}</div><div class="body"><p class="empty">…</p></div></article>
+      <article class="panel g-clear sh-w lift" id="pWeather" data-go="world"><div class="panel-head"><span class="label">Weather</span><span class="faint sh-small" id="wxPlace"></span></div><div class="body"><p class="empty">Fetching forecast…</p></div></article>
+      <article class="panel g-smoke sh-w sh-flex" id="pCal"><div class="panel-head"><span class="label">Calendar</span><div class="sh-calnav"><button class="icon-btn sm" id="calPrev" aria-label="Previous day">${icon("chevronLeft")}</button><button class="btn tiny ghost" id="calToday">Today</button><button class="icon-btn sm" id="calNext" aria-label="Next day">${icon("chevron")}</button></div></div><div class="body"><p class="empty">…</p></div></article>
+      <article class="panel g-char sh-w sh-flex" id="pTasks"><div class="panel-head"><span class="label">Today's tasks</span><button class="btn tiny ghost" data-go="tasks">All</button></div><div class="body"><p class="empty">…</p></div></article>
+      <article class="panel g-cyan sh-w sh-flex" id="pRecent"><div class="panel-head"><span class="label">Recent</span>${seg("recent", [["activity", "Activity"], ["ideas", "Ideas"], ["projects", "Projects"]], tabs.recent)}</div><div class="body"><p class="empty">…</p></div></article>
     </div>
     <section class="sh-centre">
       <div class="core-stage sh-stage"><div class="core-state" id="coreState">${STATE_LABEL[core.state]}</div></div>
       <div class="sh-brand" aria-hidden="true">SABLE</div>
+      <div class="sh-sub" aria-hidden="true">Personal Intelligence System</div>
       <h1 class="greeting" id="greet">${esc(greet(ctx))}</h1>
+      <p class="sh-ready" id="ready">I'm ready when you are.</p>
       <p class="subline" id="subline">SABLE is online. Checking systems…</p>
       <div id="pPending" class="sh-pending" hidden></div>
       <div class="composer sh-composer">
@@ -46,11 +52,18 @@ export async function render(root, ctx, params = {}) {
       </div>
     </section>
     <div class="sh-col sh-right">
-      <article class="panel sh-w lift" id="pDiag" data-go="diagnostics"><div class="panel-head"><span class="label">System</span><span id="diagAll"></span></div><div class="body"><p class="empty">Running checks…</p></div></article>
-      <article class="panel sh-w" id="pConv"><div class="panel-head"><span class="label">Conversations</span><button class="btn tiny ghost" data-go="talk">AI Core</button></div><div class="body"><p class="empty">…</p></div></article>
-      <article class="panel sh-w" id="pNotify"><div class="panel-head"><span class="label">Notifications</span><button class="btn tiny ghost" id="openBell">All</button></div><div class="body"><p class="empty">…</p></div></article>
+      <article class="panel g-char sh-w lift" id="pDiag" data-go="diagnostics"><div class="panel-head"><span class="label">System</span><span id="diagAll"></span></div><div class="body"><p class="empty">Running checks…</p></div></article>
+      <article class="panel g-smoke sh-w sh-flex" id="pConv"><div class="panel-head"><span class="label">Conversations</span><button class="btn tiny ghost" data-go="talk">AI Core</button></div><div class="body"><p class="empty">…</p></div></article>
+      <article class="panel g-clear sh-w sh-flex" id="pNotify"><div class="panel-head"><span class="label">Notifications</span><button class="btn tiny ghost" id="openBell">All</button></div><div class="body"><p class="empty">…</p></div></article>
     </div>
   </div>`;
+  // Panoramic: on Home the sidebar folds to its icon rail (unless it already is, or the user opens it here).
+  const app = document.getElementById("app");
+  const railed = !!app && !app.classList.contains("collapsed") && innerWidth > 1100;
+  if (railed) app.classList.add("collapsed");
+  $("#calPrev", root).onclick = () => { calDay = addDay(calDay, -1); drawCalendar(root, true); };
+  $("#calNext", root).onclick = () => { calDay = addDay(calDay, 1); drawCalendar(root, true); };
+  $("#calToday", root).onclick = () => { calDay = todayStr(); drawCalendar(root, true); };
 
   // Core: the app's single persistent core (corehost.js), shown here as the SABLE neural sphere.
   const anim = ctx.settings.appearance?.animation || "full";
@@ -82,7 +95,7 @@ export async function render(root, ctx, params = {}) {
   $("#openBell", root).addEventListener("click", () => document.querySelector("#bellBtn").click());
   root.addEventListener("click", (e) => {
     const sg = e.target.closest("[data-seg] button");
-    if (sg) { const w = sg.closest("[data-seg]").dataset.seg; tabs[w] = sg.dataset.v; $$("button", sg.parentElement).forEach((b) => b.classList.toggle("active", b === sg)); (w === "today" ? drawToday : drawRecent)(root, true); return; }
+    if (sg) { const w = sg.closest("[data-seg]").dataset.seg; tabs[w] = sg.dataset.v; $$("button", sg.parentElement).forEach((b) => b.classList.toggle("active", b === sg)); drawRecent(root, true); return; }
     const g = e.target.closest("[data-go]");
     if (g && !e.target.closest("button:not([data-go]), input, .item, a")) ctx.go(g.dataset.go);
   }, { signal: ls.signal });
@@ -97,21 +110,27 @@ export async function render(root, ctx, params = {}) {
   const dock = document.getElementById("dock"), centre = $(".sh-centre", root);
   const placeDock = () => { if (!dock || !centre) return; const r = centre.getBoundingClientRect(); if (r.width) dock.style.left = `${Math.round(r.left + r.width / 2)}px`; };
   const dockRO = new ResizeObserver(placeDock); if (centre) dockRO.observe(centre); placeDock();
-  return () => { offCore(); offCap(); clearInterval(tick); clearInterval(diagT); ls.abort(); dockRO.disconnect(); if (dock) dock.style.removeProperty("left"); if (stage.contains(document.getElementById("core"))) parkCore(); };
+  // Shorter desktop windows: four panels don't fit the left column comfortably, so Recent moves to the top of the right.
+  const balance = () => { const r = $("#pRecent", root), L = $(".sh-left", root), R = $(".sh-right", root); if (!r || !L || !R) return;
+    const short = innerHeight < 960 && innerWidth > 1100;
+    if (short && r.parentElement !== R) R.prepend(r); else if (!short && r.parentElement !== L) L.append(r); };
+  balance(); addEventListener("resize", balance, { signal: ls.signal });
+  return () => { if (railed) app.classList.remove("collapsed"); offCore(); offCap(); clearInterval(tick); clearInterval(diagT); ls.abort(); dockRO.disconnect(); if (dock) dock.style.removeProperty("left"); if (stage.contains(document.getElementById("core"))) parkCore(); };
 }
 
 const reload = debounce(() => load(document), 400);
 export function refresh(entities) {
+  if (entities.includes("*") || entities.includes("calendar")) dayCache.clear();
   if (entities.includes("*") || entities.some((e) => ["tasks", "reminders", "calendar", "alarms", "notifications", "activity", "projects", "focus", "habits", "finance", "briefing", "settings", "pending", "business", "lab"].includes(e))) reload();
   if (entities.includes("health")) drawDiag(document);
   if (entities.includes("*") || entities.includes("conversations")) loadConversations(document);
 }
 
 async function load(root) {
-  try { [H, saved] = await Promise.all([api("/api/home"), api("/api/lab/items?status=saved&limit=6").catch(() => [])]); }
+  try { [H, saved, projectsList] = await Promise.all([api("/api/home"), api("/api/lab/items?status=saved&limit=6").catch(() => []), api("/api/projects").catch(() => [])]); }
   catch (e) { const s = $("#subline", root); if (s) s.textContent = e.status === 0 ? "Offline — reconnecting to SABLE…" : e.message; return; }
   if (!$("#pWeather", root)) return;
-  drawWeather(root); drawToday(root); drawRecent(root); drawNotifications(root); drawPending(root); drawDiag(root); drawCountdowns(root);
+  drawWeather(root); drawCalendar(root); drawTasks(root); drawRecent(root); drawNotifications(root); drawPending(root); drawDiag(root); drawCountdowns(root);
 }
 
 function drawDiag(root) {
@@ -148,24 +167,46 @@ function drawWeather(root) {
     <p class="faint sh-tiny">${esc(w.source)} · updated ${esc(fmtTime(w.fetchedAt))} · sunrise ${hhmm(t.sunrise)}</p>`;
 }
 
-function drawToday(root, animate = false) {
-  const el = $("#pToday .body", root); if (!el || !H) return;
-  const tz = H.timezone;
-  if (tabs.today === "calendar") {
-    const today = new Date().toLocaleDateString("en-CA", { timeZone: tz });
-    const todays = H.events.filter((e) => (e.all_day ? e.start : new Date(e.start).toLocaleDateString("en-CA", { timeZone: tz })) === today);
-    const next = H.nextEvent, a = H.alarms;
-    el.innerHTML = `${next ? `<div class="sh-next"><span class="label">Next</span><b>${esc(next.title)}</b><span class="muted sh-small">${esc(new Date(next.start).toLocaleString("en-GB", { timeZone: tz, weekday: "short", hour: "2-digit", minute: "2-digit" }))} · <span data-count="${esc(next.start)}"></span></span></div>` : ""}
-      ${todays.length ? `<div class="feed">${todays.slice(0, 4).map((e) => `<div class="ev"><time>${e.all_day ? "all day" : hm(e.start, tz)}</time><div>${esc(e.title)}</div></div>`).join("")}</div>` : `<p class="muted sh-small" style="margin:0">Nothing else scheduled today.${H.calendarSource === "local" ? ` <button class="linkish" data-go="settings">Google Calendar isn't connected</button>` : ""}</p>`}
-      <div class="sh-alarm" id="pAlarms">${a.ringing.length ? `<span class="pill warn">⏰ ${esc(a.ringing[0].label)} is ringing</span>` : a.next ? `${icon("alarm")}<span>Next alarm <b class="mono">${hm(a.next.at, tz)}</b> · ${esc(a.next.label)}</span>` : `${icon("alarm")}<span class="faint">No alarms set</span>`}<button class="btn tiny ghost" data-go="calendar">Calendar</button></div>`;
-  } else {
-    const t = H.tasks;
-    const list = [...t.overdue, ...t.dueToday, ...t.open.filter((x) => !t.overdue.some((o) => o.id === x.id) && !t.dueToday.some((o) => o.id === x.id))].slice(0, 5);
-    el.innerHTML = list.length ? `<ul class="list">${list.map((x) => `<li class="item"><button class="check" data-done="${x.id}" aria-label="Complete ${esc(x.title)}"></button><div class="grow"><div class="t clip">${esc(x.title)}</div><div class="meta">${x.due ? (t.overdue.some((o) => o.id === x.id) ? `<span style="color:var(--acc-red)">overdue · ${esc(x.due)}</span>` : `due ${esc(x.due)}`) : "no due date"}</div></div>${x.priority === 1 ? '<span class="pill warn">high</span>' : ""}</li>`).join("")}</ul>
-      <div class="spread sh-tiny faint" style="margin-top:8px"><span>${t.total} open · ${t.overdue.length} overdue</span><button class="btn tiny ghost" data-go="tasks">All tasks</button></div>`
-      : `<p class="muted" style="margin:0">No open tasks.</p><button class="btn tiny ghost" data-go="tasks" style="margin-top:6px">${icon("plus")}Add a task</button>`;
-    $$("[data-done]", el).forEach((b) => b.onclick = async () => { b.classList.add("on"); await api(`/api/tasks/${b.dataset.done}`, { method: "PATCH", body: { done: true } }); toast("Done."); });
+// Calendar: any day (previous / next / today). Today comes with the home payload; other days are fetched when asked.
+const dayCache = new Map();
+async function drawCalendar(root, animate = false) {
+  const el = $("#pCal .body", root); if (!el || !H) return;
+  const tz = H.timezone, day = calDay || todayStr(), isToday = day === todayStr();
+  const dayOf = (e) => (e.all_day ? String(e.start).slice(0, 10) : new Date(e.start).toLocaleDateString("en-CA", { timeZone: tz }));
+  let events;
+  if (isToday) events = H.events.filter((e) => dayOf(e) === day);
+  else if (dayCache.has(day)) events = dayCache.get(day);
+  else {
+    el.innerHTML = `<p class="faint sh-small" style="margin:0">Loading ${esc(day)}…</p>`;
+    try { const r = await api(`/api/calendar?from=${addDay(day, -1)}T00:00:00Z&to=${addDay(day, 2)}T00:00:00Z`); events = r.events.filter((e) => dayOf(e) === day); dayCache.set(day, events); }
+    catch (e) { el.innerHTML = `<p class="error sh-small">${esc(e.message)}</p>`; return; }
+    if (day !== calDay) return;
   }
+  const label = new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+  const a = H.alarms, next = H.nextEvent;
+  el.innerHTML = `<div class="sh-calday"><b>${isToday ? "Today" : esc(label.split(" ")[0])}</b><span class="faint">${esc(isToday ? label : label.split(" ").slice(1).join(" "))}</span></div>
+    ${isToday && next && dayOf(next) !== day ? `<div class="sh-next"><span class="label">Next</span><b>${esc(next.title)}</b><span class="muted sh-small">${esc(new Date(next.start).toLocaleString("en-GB", { timeZone: tz, weekday: "short", hour: "2-digit", minute: "2-digit" }))} · <span data-count="${esc(next.start)}"></span></span></div>` : ""}
+    ${events.length ? `<div class="feed">${events.slice(0, 5).map((e) => `<div class="ev"><time>${e.all_day ? "all day" : hm(e.start, tz)}</time><div>${esc(e.title)}</div></div>`).join("")}</div>`
+      : `<p class="muted sh-small" style="margin:0">${isToday ? "Nothing else scheduled today." : "Nothing scheduled."}${H.calendarSource === "local" ? ` <button class="linkish" data-go="settings">Google Calendar isn't connected</button>` : ""}</p>`}
+    ${isToday ? `<div class="sh-alarm" id="pAlarms">${a.ringing.length ? `<span class="pill warn">⏰ ${esc(a.ringing[0].label)} is ringing</span>` : a.next ? `${icon("alarm")}<span>Next alarm <b class="mono">${hm(a.next.at, tz)}</b> · ${esc(a.next.label)}</span>` : `${icon("alarm")}<span class="faint">No alarms set</span>`}<button class="btn tiny ghost" data-go="calendar">Calendar</button></div>` : `<div class="sh-alarm"><span></span><button class="btn tiny ghost" data-go="calendar">Open calendar</button></div>`}`;
+  drawCountdowns(root);
+  if (animate) reveal(el.children);
+}
+
+// Today's tasks: overdue and due today first, then other open tasks; progress counts what was finished today.
+function drawTasks(root, animate = false) {
+  const el = $("#pTasks .body", root); if (!el || !H) return;
+  const t = H.tasks, tz = H.timezone, today = todayStr();
+  const doneToday = (t.doneRecent || []).filter((x) => new Date(String(x.completed_at).replace(" ", "T") + "Z").toLocaleDateString("en-CA", { timeZone: tz }) === today);
+  const focus = [...t.overdue, ...t.dueToday.filter((x) => !t.overdue.some((o) => o.id === x.id))];
+  const list = [...focus, ...t.open.filter((x) => !focus.some((o) => o.id === x.id))].slice(0, 4);
+  const planned = focus.length + doneToday.length, pct = planned ? Math.round((doneToday.length / planned) * 100) : 0;
+  el.innerHTML = `<div class="sh-prog"><div class="spread"><span class="sh-small"><b>${doneToday.length}</b> done today${focus.length ? ` · <b>${focus.length}</b> to go` : ""}</span><span class="faint sh-tiny" style="margin:0">${t.total} open${t.overdue.length ? ` · <span style="color:var(--acc-red)">${t.overdue.length} overdue</span>` : ""}</span></div><span class="bar"><i style="width:${pct}%"></i></span></div>
+    ${list.length ? `<ul class="list sh-tasks">${list.map((x) => `<li class="item"><button class="check" data-done="${x.id}" aria-label="Complete ${esc(x.title)}"></button><div class="grow"><div class="t clip">${esc(x.title)}</div><div class="meta">${x.due ? (t.overdue.some((o) => o.id === x.id) ? `<span style="color:var(--acc-red)">overdue · ${esc(x.due)}</span>` : x.due === today ? "due today" : `due ${esc(x.due)}`) : "no due date"}</div></div></li>`).join("")}</ul>`
+      : `<p class="muted sh-small" style="margin:6px 0 0">${doneToday.length ? "All clear for today." : "No open tasks."}</p>`}
+    <form class="sh-addtask" id="addTask" autocomplete="off"><input class="inp" id="newTask" placeholder="Add a task for today…" aria-label="New task" maxlength="300"><button class="icon-btn sm" aria-label="Add task">${icon("plus")}</button></form>`;
+  $$("[data-done]", el).forEach((b) => b.onclick = async () => { b.classList.add("on"); b.closest(".item")?.classList.add("done"); try { await api(`/api/tasks/${b.dataset.done}`, { method: "PATCH", body: { done: true } }); toast("Done."); } catch (e) { b.classList.remove("on"); toast(e.message); } });
+  $("#addTask", el).addEventListener("submit", async (e) => { e.preventDefault(); const inp = $("#newTask", el), v = inp.value.trim(); if (!v) return; inp.value = ""; try { await api("/api/tasks", { method: "POST", body: { title: v, due: today } }); toast("Task added."); } catch (err) { toast(err.message); } });
   if (animate) reveal(el.children);
 }
 
@@ -175,8 +216,13 @@ const WS_TINT = { business: "gold", content: "purple", game: "blue", trading: "g
 function drawRecent(root, animate = false) {
   const el = $("#pRecent .body", root); if (!el || !H) return;
   if (tabs.recent === "activity") {
-    el.innerHTML = H.activity.length ? `<div class="feed">${H.activity.slice(0, 5).map((a) => `<div class="ev"><time>${esc(new Date(a.at).toLocaleTimeString("en-GB", { timeZone: H.timezone, hour: "2-digit", minute: "2-digit" }))}</time><div class="sh-small">${esc(a.summary)}</div></div>`).join("")}</div>`
+    el.innerHTML = H.activity.length ? `<div class="feed">${H.activity.slice(0, 6).map((a) => `<div class="ev"><time>${esc(new Date(a.at).toLocaleTimeString("en-GB", { timeZone: H.timezone, hour: "2-digit", minute: "2-digit" }))}</time><div class="sh-small">${esc(a.summary)}</div></div>`).join("")}</div>`
       : '<p class="muted sh-small" style="margin:0">No activity yet today.</p>';
+  } else if (tabs.recent === "projects") {
+    const ps = [...projectsList].sort((x, y) => String(y.updated_at).localeCompare(String(x.updated_at))).slice(0, 4);
+    el.innerHTML = ps.length ? `<div class="sh-ideas">${ps.map((p) => `<button class="sh-idea tint-blue" data-proj="${p.id}"><b class="clip">${esc(p.title)}</b><span>${p.stage ? `${esc(p.stage)} · ` : ""}${p.progress.done}/${p.progress.total} tasks · ${esc(ago(p.updated_at))}</span></button>`).join("")}</div>`
+      : `<p class="muted sh-small" style="margin:0 0 8px">No projects yet.</p><button class="btn tiny" data-go="projects">${icon("projects")}Projects</button>`;
+    $$("[data-proj]", el).forEach((b) => b.onclick = () => CTX.go("projects", { focus: Number(b.dataset.proj) }));
   } else {
     el.innerHTML = saved.length ? `<div class="sh-ideas">${saved.slice(0, 4).map((s) => `<button class="sh-idea tint-${WS_TINT[s.workspace] || "blue"}" data-idea="${s.id}" data-ws="${esc(s.workspace)}"><b class="clip">${esc(s.title)}</b><span>${esc(WS_NAME[s.workspace] || s.workspace)} · ${esc(ago(s.updated_at))}</span></button>`).join("")}</div>`
       : `<p class="muted sh-small" style="margin:0 0 8px">No saved ideas yet. Ask for some in Business Lab, Content Studio or Game Studio — only what you save appears here.</p><button class="btn tiny" data-go="bizlab">${icon("bulb")}Business Lab</button>`;

@@ -1,11 +1,11 @@
 // SABLE environments: the world behind the interface.
 //
-// Home sits in a bright mountain pavilion; each workspace is its own room (Business, Content, Game, Trading, Projects).
+// Home is a panoramic command room overlooking the mountains; AI Core keeps the bright pavilion, dimmed; each workspace is its own room (Business, Content, Game, Trading, Projects).
 // Two stacked layers crossfade so a change of place is a gentle dissolve, never a jump. Each room is one still image
 // (no video, no WebGL, nothing animating while you work), loaded only when it's first needed and kept by the browser's
 // cache afterwards. Until an image arrives — or if it's missing — a tuned gradient in the room's colours stands in.
 const ROOMS = {
-  home:     { file: "home",     tone: "light" },
+  home:     { file: "panorama", tone: "pano" },        // 7.3: the panoramic command room (warm interior, mountain view)
   core:     { file: "home",     tone: "dusk" },        // AI Core: the home vista, dimmed so the conversation reads
   business: { file: "business", tone: "dark", accent: "gold" },
   content:  { file: "content",  tone: "dark", accent: "purple" },

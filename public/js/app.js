@@ -97,7 +97,9 @@ const DOCK = [
   ["calendar", "Calendar", () => go("calendar")],
   ["tasks", "Tasks", () => go("tasks")],
   ["alarm", "Alarms", () => go("alarms")],
-  ["folder", "Files", () => go("documents")],
+  ["projects", "Projects", () => go("projects")],
+  ["documents", "Files", () => go("documents")],
+  ["diagnostics", "System", () => go("diagnostics")],
   ["cpu", "Mission Control", () => ctx.handleUi({ kind: "mission", on: true }, { speak: shouldSpeakTyped() })],
   ["settings", "Settings", () => go("settings")],
 ];

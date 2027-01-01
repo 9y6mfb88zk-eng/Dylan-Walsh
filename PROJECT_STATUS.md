@@ -1,6 +1,19 @@
 # JARVIS — Project status
 
-_Last updated: 2027-01-01 — SABLE OS 7.2 (project memory and continuity, evidence labels, price freshness, refined glass and sphere). 7.1 and 7.0 notes follow._
+_Last updated: 2027-01-01 — SABLE OS 7.3 (panoramic Home). 7.2, 7.1 and 7.0 notes follow._
+
+### 7.3 verification (1 January 2027)
+
+Home only: `public/js/views/home.js`, Home styles in `public/sable.css`, the Home room (`public/env/panorama*.webp`, generated with OpenArt, 2 images / 20 credits, the better one used), two dock entries, and `doneRecent` in `/api/home`. Rollback point: commit `4fc0c13` (7.2).
+
+| Check | Result |
+|---|---|
+| `npm test` | 140 tests: 138 pass, 0 fail, 2 skipped by design |
+| `npm run test:ui` | 185 / 185 pass, no JavaScript errors. New: all seven panels present and the dashboard spans the window with the sidebar on its rail; "Personal Intelligence System" under the sphere; calendar day navigation; adding a task from Home; Recent → Projects. |
+| Real page, four sizes | 1536×864, 1920×1080, 2560×1080 and 1280×720 inspected: no horizontal overflow, nothing under the dock, sphere unobstructed in the centre pane; at 864 px and below Recent moves to the right column; at 720 px decorative lines hide and side panels scroll inside themselves. |
+| Frame pacing (software rendering, 1536×864 @1.25, Home idle, 3 × 3 s) | 7.2: 104–121 frames, median 33 ms. 7.3: 140–153 frames, median 16.7 ms. |
+
+_7.2 — (project memory and continuity, evidence labels, price freshness, refined glass and sphere). 7.1 and 7.0 notes follow._
 
 ### 7.2 verification (1 January 2027)
 

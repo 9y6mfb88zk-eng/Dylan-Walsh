@@ -1,4 +1,4 @@
-# SABLE OS 7.2
+# SABLE OS 7.3
 
 SABLE OS (formerly JARVIS) is your personal AI operating system. It's the same engine, model, memory, voice and integrations as before, with a new identity and two environments: a bright mountain **Home** and luxury **Workspaces** (Business Lab, Content Studio, Game Studio, Trading Lab and Projects). Everything runs on demand. The wake word is still **"Hey JARVIS"**, and SABLE answers to either name. The full design and workspace guide is in [`docs/sable.md`](docs/sable.md).
 
@@ -27,6 +27,17 @@ It is your personal AI system. It runs **entirely on your Windows laptop**, with
 - **Speech recognition** is free and runs on the laptop (NVIDIA Parakeet: 2.6 % word errors vs 11.4 % for the previous model in our benchmark — `docs/performance.md`).
 - **ElevenLabs voice** is optional and has a free tier.
 - **Weather** is free (Open-Meteo).
+
+## What's new in 7.3 — the panoramic Home
+
+| | |
+|---|---|
+| **A panoramic command room** | Home is now a warm luxury room with a curved floor-to-ceiling window onto the mountains (a new photograph; AI Core keeps the bright pavilion). The dashboard spans the whole window and the sidebar folds to its icon rail on Home, so the view fills a widescreen or ultra-wide display. |
+| **Every panel kept, rearranged** | Left: Weather, Calendar, Today's tasks, Recent. Centre: the neural sphere, **SABLE · Personal Intelligence System**, a time-of-day greeting, the message bar and voice controls. Right: System, Conversations, Notifications. On shorter windows Recent moves to the top of the right column, and everything stays inside the window. |
+| **More you can do from Home** | Calendar moves between days (previous, today, next). Today's tasks shows progress for the day, ticks tasks off and adds a task for today. Recent has Activity, Ideas and Projects. The dock adds Projects and System. |
+| **Glass** | Each panel is its own pane — clear, smoky blue, charcoal or cyan-tinted — with a warm light rim, a fine reflection along the top edge, layered shadows, a staggered entrance and a soft lift on hover. |
+
+Still only real data on every panel; nothing runs in the background. Home frame pacing measured smoother than 7.2.
 
 ## What's new in 7.2 — projects that remember, clearer information, refined glass
 
@@ -119,8 +130,8 @@ Details and measurements: `PROJECT_STATUS.md` → "JARVIS 6.7" and `docs/perform
 
 ## The 15 things to know
 
-### 1. Install or update to 7.2
-Download **`JARVIS-Setup-7.2.exe`** from **[Releases → "JARVIS for Windows (latest)"](https://github.com/9y6mfb88zk-eng/Dylan-Walsh/releases/tag/desktop-latest)** and run it.
+### 1. Install or update to 7.3
+Download **`JARVIS-Setup-7.3.exe`** from **[Releases → "JARVIS for Windows (latest)"](https://github.com/9y6mfb88zk-eng/Dylan-Walsh/releases/tag/desktop-latest)** and run it.
 - **Updating:** quit JARVIS from the tray icon first (right-click → Quit). Your data, keys and settings are kept.
   - Before the database is upgraded, JARVIS saves a full copy to `%APPDATA%\JARVIS\data\backups\pre-migration-007-….db`.
 - **SmartScreen or Smart App Control** may block the unsigned installer:

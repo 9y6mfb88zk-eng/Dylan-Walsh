@@ -82,7 +82,9 @@ router.get("/api/home", wrap(async (req, res) => {
     events: events.slice(0, 12), nextEvent: calendar.nextEvent(now),
     calendarSource: (await import("../services/oauth.js")).connections.all().some((c) => c.provider === "google") ? "google" : "local",
     alarms: { next: sched.upcoming.find((a) => !a.snoozed) || null, upcoming: sched.upcoming.slice(0, 5), ringing: sched.ringing },
-    tasks: { open: tasks.list().slice(0, 12), overdue: tasks.overdue(), dueToday: tasks.dueToday(), total: tasks.list().length },
+    tasks: { open: tasks.list().slice(0, 12), overdue: tasks.overdue(), dueToday: tasks.dueToday(), total: tasks.list().length,
+      // Completed in the last 36 h (the page keeps the ones from the user's today, in their time zone) — for today's progress.
+      doneRecent: tasks.completedSince(new Date(Date.now() - 36 * 3600_000).toISOString()).slice(0, 30).map((t) => ({ id: t.id, title: t.title, completed_at: t.completed_at })) },
     reminders: reminders.upcoming().slice(0, 8),
     projects: projects.list({ includeDone: false }).slice(0, 6).map((p) => ({ id: p.id, title: p.title, kind: p.kind, status: p.status, progress: p.progress, deadline: p.deadline })),
     notifications: { unread: notifications.unreadCount(), latest: notifications.list({ limit: 8 }) },

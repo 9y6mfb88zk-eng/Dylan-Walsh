@@ -65,6 +65,23 @@ try {
   check("alarm panel shows the next alarm", /07:00/.test(await L.textContent("#pAlarms")));
   await L.waitForSelector("#pDiag .sh-meters", { timeout: 15000 }).catch(() => {});
   check("system widget shows real CPU, memory and storage meters", (await L.locator("#pDiag .sh-meters > *").count()) >= 3 && /CPU/.test(await L.textContent("#pDiag")));
+  {
+    // Panoramic Home (7.3): every panel kept, the dashboard spans the window, calendar and tasks work from Home
+    const ids = ["#pWeather", "#pCal", "#pTasks", "#pRecent", "#pDiag", "#pConv", "#pNotify"];
+    const all = (await Promise.all(ids.map((i) => L.isVisible(i)))).every(Boolean);
+    const geo = await L.evaluate(() => ({ l: document.querySelector(".sh-left").getBoundingClientRect().left, r: document.querySelector(".sh-right").getBoundingClientRect().right, w: innerWidth, rail: document.getElementById("app").classList.contains("collapsed") }));
+    check("Home keeps all seven panels and spans the window (sidebar folded to its rail)", all && geo.r > geo.w - 60 && geo.l < 140 && geo.rail, JSON.stringify(geo));
+    check("the sphere is introduced as SABLE, Personal Intelligence System", /Personal Intelligence System/i.test(await L.textContent(".sh-centre")));
+    await L.click("#calNext"); await sleep(600);
+    const tmr = await L.textContent("#pCal .sh-calday");
+    await L.click("#calToday"); await sleep(300);
+    check("the calendar moves between days", !/^Today/.test(tmr.trim()) && /^Today/.test((await L.textContent("#pCal .sh-calday")).trim()), tmr.trim());
+    await L.fill("#newTask", "Water the plants"); await L.press("#newTask", "Enter");
+    check("a task can be added from Home", await L.waitForSelector("#pTasks >> text=Water the plants", { timeout: 6000 }).then(() => true, () => false));
+    await L.click('[data-seg="recent"] [data-v="projects"]');
+    check("Recent shows project activity", /Website business/.test(await L.textContent("#pRecent")));
+    await L.click('[data-seg="recent"] [data-v="activity"]');
+  }
   check("the floating dock is shown on Home", await L.isVisible("#dock") && (await L.locator("#dock button").count()) >= 6);
   await L.screenshot({ path: path.join(out, "laptop-home.png") });
 

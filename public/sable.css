@@ -47,6 +47,10 @@ html[data-tone="light"] {
   --g-sheen: rgba(255, 255, 255, .12);
   --g-inner: rgba(255, 255, 255, .07);
 }
+/* Panoramic command room (Home): warm interior around a bright window — charcoal glass, gently saturated */
+html[data-tone="pano"] { --g-tint: rgba(18, 20, 26, .46); --g-tint-2: rgba(46, 50, 60, .34); --g-blur: calc(24px * var(--g-k, 1)); --g-sat: 135%;
+  --g-rim: rgba(255, 246, 232, .4); --g-rim-2: rgba(255, 255, 255, .07); --g-line: rgba(255, 255, 255, .11); --g-sheen: rgba(255, 250, 240, .09); --g-inner: rgba(255, 255, 255, .07);
+  --g-shadow: 0 1px 1px rgba(0, 0, 0, .16), 0 10px 26px rgba(0, 0, 0, .24), 0 34px 70px rgba(0, 0, 0, .32); }
 html[data-tone="dusk"] { --g-tint: rgba(16, 21, 30, .5); --g-tint-2: rgba(34, 42, 56, .38); --g-rim: rgba(255, 255, 255, .38); }
 html[data-accent="gold"] { --acc: var(--acc-gold); --acc-rgb: var(--acc-gold-rgb); }
 html[data-accent="purple"] { --acc: var(--acc-purple); --acc-rgb: var(--acc-purple-rgb); }
@@ -64,6 +68,7 @@ html, html[data-accent="blue"] { --acc: var(--acc-blue); --acc-rgb: var(--acc-bl
 .env-layer.loaded::after { opacity: 1; }
 .env-layer.instant::after { transition: none; }
 /* Stand-ins with each room's light, shown until (or instead of) the photograph */
+.env-layer[data-room="panorama"] { background-image: radial-gradient(40% 30% at 50% 36%, rgba(255, 236, 205, .5), transparent 70%), linear-gradient(90deg, #2a2420 0%, transparent 18%, transparent 82%, #23201e 100%), linear-gradient(180deg, #1d1a18 0%, #3a352f 10%, #9db2c8 20%, #dfe5ea 40%, #7d8a96 52%, #3b3936 62%, #1e1c1b 100%); }
 .env-layer[data-room="home"] { background-image: radial-gradient(60% 40% at 70% 18%, rgba(255, 248, 230, .55), transparent 70%), linear-gradient(180deg, #5f97cf 0%, #9cc3e6 34%, #dbe8f2 52%, #a9b8c6 58%, #5d6f80 72%, #2c3844 100%); }
 .env-layer[data-room="business"] { background-image: radial-gradient(50% 30% at 55% 46%, rgba(255, 190, 110, .45), transparent 70%), linear-gradient(180deg, #1d150f 0%, #3e2a1a 30%, #a9733e 48%, #4a3320 58%, #1a130d 80%, #0e0a07 100%); }
 .env-layer[data-room="content"] { background-image: radial-gradient(50% 30% at 50% 44%, rgba(230, 170, 200, .4), transparent 70%), linear-gradient(180deg, #1c1830 0%, #4d416c 34%, #b58aa6 48%, #3b3150 60%, #15121f 82%, #0c0a12 100%); }
@@ -74,6 +79,8 @@ html, html[data-accent="blue"] { --acc: var(--acc-blue); --acc-rgb: var(--acc-bl
 .env-shade { position: absolute; inset: 0; transition: background .9s var(--s-ease), opacity .9s var(--s-ease);
   background: radial-gradient(120% 90% at 50% 45%, rgba(6, 9, 15, .18), rgba(5, 8, 13, .62) 100%), linear-gradient(180deg, rgba(5, 8, 14, .45), rgba(5, 8, 14, .18) 22%, rgba(5, 8, 14, .28) 70%, rgba(5, 8, 14, .6)); }
 html[data-tone="light"] .env-shade { background: radial-gradient(90% 70% at 50% 42%, transparent 40%, rgba(8, 22, 40, .32) 100%), linear-gradient(180deg, rgba(8, 24, 46, .32), transparent 20%, transparent 62%, rgba(8, 20, 36, .42)); }
+/* Keep the view luminous in the middle, seat the side columns and the floor a little deeper so text reads */
+html[data-tone="pano"] .env-shade { background: linear-gradient(90deg, rgba(8, 8, 10, .34), transparent 24%, transparent 76%, rgba(8, 8, 10, .34)), linear-gradient(180deg, rgba(6, 8, 12, .38), transparent 16%, transparent 60%, rgba(6, 7, 10, .42)); }
 html[data-tone="dusk"] .env-shade { background: radial-gradient(100% 80% at 50% 40%, rgba(6, 14, 28, .4), rgba(4, 10, 20, .72) 100%), linear-gradient(180deg, rgba(4, 10, 20, .5), rgba(4, 10, 20, .3) 40%, rgba(4, 10, 20, .6)); }
 html.mc-mode .env, html:not(.mc-mode):not(.mc-activating) .bg { display: none; }
 html:not(.mc-mode) body { background: #0b1220; }
@@ -954,3 +961,79 @@ html:not(.mc-mode) .sh-centre .voice-ctl .btn { color: rgba(240, 247, 255, .9); 
 .msg .txt.md th, .msg .txt.md td { padding: 6px 9px; border-bottom: 1px solid rgba(255, 255, 255, .08); text-align: left; vertical-align: top; }
 .msg .txt.md th { font-weight: 600; color: var(--s-muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; }
 .msg.assistant { position: relative; }
+
+/* ==================================================================== Panoramic Home (7.3)
+   The whole window is the room: the dashboard spans it edge to edge, the sidebar folds to an icon rail, the side columns
+   fill the height (long lists scroll inside their own glass) and the sphere owns the centre. */
+html:not(.mc-mode)[data-section="home"] .view { max-width: none; padding: 4px clamp(14px, 1.6vw, 28px) 0; }
+.sh-home.pano { grid-template-columns: clamp(272px, 21vw, 390px) minmax(0, 1fr) clamp(272px, 21vw, 390px); gap: clamp(16px, 2.2vw, 44px);
+  height: calc(100vh - 72px - 100px); min-height: 600px; align-items: stretch; }
+.pano .sh-col { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.pano .sh-w { flex: none; display: flex; flex-direction: column; min-height: 0; }
+.pano .sh-flex { flex: 0 1 auto; min-height: 120px; }
+.pano #pCal { flex-shrink: 0; }                       /* the calendar keeps its few lines; long task and activity lists scroll instead */
+.pano #pCal > .body { max-height: 240px; }
+.pano .sh-w > .body { min-height: 0; overflow: auto; scrollbar-width: thin; overscroll-behavior: contain; margin-right: -6px; padding-right: 6px; }
+.pano .sh-flex > .body { flex: 1 1 auto; }
+html:not(.mc-mode) .pano .panel { padding: 14px 16px; }
+html:not(.mc-mode) .pano .panel-head { margin-bottom: 8px; }
+html:not(.mc-mode) #app .pano .feed { max-height: none; }
+.pano .sh-centre { position: relative; top: 0; align-content: center; gap: 4px; padding-bottom: 8px; }
+.pano .sh-stage { width: min(100%, 50vh, 560px); margin: -5vh 0 -3.5vh; }
+html:not(.mc-mode) .pano .sh-stage .core-state { bottom: 9%; }
+.pano .sh-brand { font-size: 17px; letter-spacing: .7em; padding-left: .7em; margin-top: 2px; }
+.sh-sub { font: 600 10px/1.4 var(--s-font); letter-spacing: .42em; padding-left: .42em; text-transform: uppercase; color: rgba(232, 242, 252, .72); text-shadow: 0 1px 10px rgba(0, 24, 60, .5); }
+html:not(.mc-mode) .pano .sh-centre .greeting { margin-top: 16px; font-size: clamp(26px, 2.5vw, 40px); }
+.sh-ready { margin: 0; font-size: 15px; color: rgba(240, 246, 252, .9); text-shadow: 0 1px 12px rgba(0, 24, 60, .55); }
+html:not(.mc-mode) .pano .sh-centre .subline { font-size: 12.5px; margin: 2px 0 0; opacity: .85; }
+.pano .sh-composer { width: min(100%, 700px); margin-top: 16px; }
+/* Calendar */
+.sh-calnav { display: flex; align-items: center; gap: 2px; }
+html:not(.mc-mode) #app .icon-btn.sm { width: 28px; height: 28px; border-radius: 9px; }
+.icon-btn.sm svg { width: 15px; height: 15px; }
+.sh-calnav .icon-btn.sm:first-child svg { transform: none; }
+.sh-calday { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+.sh-calday b { font: 600 17px var(--s-font); letter-spacing: -.01em; } .sh-calday span { font-size: 12.5px; }
+/* Tasks */
+.sh-prog { display: grid; gap: 6px; margin-bottom: 8px; }
+.sh-prog .bar { height: 4px; }
+html:not(.mc-mode) #app .sh-tasks { gap: 2px; }
+html:not(.mc-mode) #app .sh-tasks .item { padding: 5px 6px; background: none; border: 0; border-radius: 10px; }
+html:not(.mc-mode) #app .sh-tasks .item:hover { background: rgba(255, 255, 255, .05); }
+.sh-tasks .meta { font-size: 11px; }
+.sh-tasks .item.done .t { text-decoration: line-through; color: var(--s-muted); }
+.sh-addtask { display: flex; gap: 6px; margin-top: 8px; }
+html:not(.mc-mode) #app .sh-addtask .inp { height: 32px; padding: 0 12px; font-size: 13px; border-radius: 10px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .1); }
+html:not(.mc-mode) #app .sh-addtask .inp:focus { border-color: rgba(190, 225, 255, .45); background: rgba(255, 255, 255, .09); }
+/* Narrower desktops: slimmer columns; short windows: the page scrolls instead of squeezing the panels */
+@media (max-width: 1280px) { .sh-home.pano { grid-template-columns: minmax(240px, 280px) minmax(0, 1fr) minmax(240px, 280px); gap: 14px; } }
+@media (max-height: 820px) and (min-width: 1101px) {
+  .sh-home.pano { min-height: 0; }
+  .pano .sh-stage { width: min(100%, 38vh, 560px); margin: -3vh 0 -2.5vh; }
+  .pano .sh-sub, .pano .sh-ready, html:not(.mc-mode) .pano .sh-centre .subline { display: none; }
+  html:not(.mc-mode) .pano .sh-centre .greeting { margin-top: 8px; font-size: 28px; }
+  .pano .sh-composer { margin-top: 10px; }
+  html:not(.mc-mode) .pano .sh-centre .caption { min-height: 20px; font-size: 13.5px; }
+}
+@media (max-width: 1100px) { .sh-home.pano { height: auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .pano .sh-flex { flex: none; } .pano .sh-w > .body { max-height: 300px; } .pano .sh-stage { margin: 0; } }
+@media (max-width: 700px) { .sh-home.pano { grid-template-columns: minmax(0, 1fr); } }
+
+/* Home glass finishes (7.3): clear, smoky blue, charcoal and cyan-tinted glass — each still dark enough to read */
+html:not(.mc-mode) .pano .panel.g-clear { --g-tint: rgba(22, 24, 30, .34); --g-tint-2: rgba(70, 76, 88, .22); --g-blur: calc(30px * var(--g-k, 1)); }
+html:not(.mc-mode) .pano .panel.g-smoke { --g-tint: rgba(14, 22, 38, .5); --g-tint-2: rgba(40, 60, 92, .34); }
+html:not(.mc-mode) .pano .panel.g-char { --g-tint: rgba(14, 15, 18, .56); --g-tint-2: rgba(36, 38, 44, .42); }
+html:not(.mc-mode) .pano .panel.g-cyan { --g-tint: rgba(10, 24, 30, .5); --g-tint-2: rgba(30, 78, 92, .3); --g-rim: rgba(200, 245, 255, .42); }
+/* A fine reflection line along the top edge of each Home panel, like light catching the edge of a pane */
+html:not(.mc-mode) .pano .panel > .panel-head { position: relative; }
+html:not(.mc-mode) .pano .panel::after { background: radial-gradient(120% 60% at 30% -10%, var(--g-sheen), transparent 60%), linear-gradient(90deg, transparent 6%, rgba(255, 255, 255, .16) 30%, rgba(255, 255, 255, .05) 70%, transparent 94%) top / 100% 1px no-repeat; }
+/* Staggered entrance and a soft lift for the Home panels */
+@keyframes sh-in { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: none; } }
+html:not(.mc-mode):not(.reduce-motion) .pano .sh-col > .panel { animation: sh-in .6s var(--s-ease) both; }
+html:not(.mc-mode):not(.reduce-motion) .pano .sh-col > .panel:nth-child(2) { animation-delay: .06s; }
+html:not(.mc-mode):not(.reduce-motion) .pano .sh-col > .panel:nth-child(3) { animation-delay: .12s; }
+html:not(.mc-mode):not(.reduce-motion) .pano .sh-col > .panel:nth-child(4) { animation-delay: .18s; }
+html:not(.mc-mode):not(.reduce-motion) .pano .sh-right > .panel { animation-name: sh-in; }
+html:not(.mc-mode) .pano .panel { transition: transform .45s var(--s-spring), box-shadow .45s var(--s-ease), border-color .35s var(--s-ease); }
+html:not(.mc-mode) .pano .panel:hover { transform: translateY(-2px); border-color: rgba(255, 255, 255, .17); }
+.pano [data-seg="recent"] { flex-wrap: nowrap; white-space: nowrap; }
+@media (max-width: 1440px) { html:not(.mc-mode) #app .pano [data-seg="recent"] button { padding: 3px 7px; } }
