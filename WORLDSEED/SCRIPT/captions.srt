@@ -219,7 +219,7 @@ And one branch, stopped moving altogether.
 It looks like a flower. It smells like water.
 
 56
-00:05:22,141 --> 00:05:23,502
+00:05:22,141 --> 00:05:23,701
 It is neither.
 
 57
@@ -323,7 +323,7 @@ And from orbit, you can see what they have done. Those teal lines are not rivers
 This world has no rivers.
 
 82
-00:08:31,708 --> 00:08:33,070
+00:08:31,708 --> 00:08:33,555
 They are footprints.
 
 83

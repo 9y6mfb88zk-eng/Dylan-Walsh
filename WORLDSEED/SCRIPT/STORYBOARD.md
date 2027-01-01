@@ -108,7 +108,7 @@
 - **Narration:** "The rest sank. Deep beneath the desert, in caverns of warm, black water, Erythra kept a hidden ocean."
 - **Environment:** The Undersea, air-filled cavern
 - **Creatures:** None
-- **Camera:** Descent through rock to black water
+- **Camera:** Slow descent out of darkness to black water
 - **Animation:** Drips and rings on the water
 - **Lighting:** Skylight shafts
 - **Sound:** Drips, cave air
