@@ -110,13 +110,58 @@ test("Trading Lab: quotes and history carry their source and time; indicators ma
   for (const p of ["/api/markets/order", "/api/markets/trade", "/api/markets/buy"]) assert.equal((await d.call(p, { method: "POST", body: {} })).status, 404, `${p} doesn't exist`);
 });
 
-test("market analysis is one request, written only from computed figures, and tells the AI not to advise", async () => {
+test("market analysis is one request, built on computed figures and the best-guess signal, with a buy/sell view that can't invent prices", async () => {
   const before = aiCalls();
   const a = (await d.call("/api/markets/analyse", { method: "POST", body: { type: "crypto", id: "bitcoin", symbol: "BTC", name: "Bitcoin" } })).data;
   assert.equal(aiCalls(), before + 1);
   assert.ok(a.headline && a.signals.length && a.facts.includes("RSI(14)"));
+  assert.ok(a.view.call && a.view.buy && a.view.sell && a.view.wrong_if);
+  assert.ok(a.guess && ["buy", "lean-buy", "wait", "lean-sell", "sell"].includes(a.guess.lean));
   const prompt = JSON.stringify(mock.log.anthropic.at(-1));
-  assert.match(prompt, /Use ONLY the figures below/); assert.match(prompt, /never tell the user to buy or sell/);
+  assert.match(prompt, /Use ONLY the figures below/); assert.match(prompt, /best-guess signal/); assert.match(prompt, /Track record on this asset/);
+  assert.match(prompt, /never invent a price/); assert.match(prompt, /never promise an outcome/);
+  assert.equal(a.usedNews, false);
+});
+
+test("the chart's history carries SABLE's best guess (no AI) and news research happens only when asked, with sources", async () => {
+  const before = aiCalls();
+  const h = (await d.call("/api/markets/history?type=crypto&id=bitcoin&days=365")).data;
+  assert.equal(aiCalls(), before, "the best guess costs no AI request");
+  const g = h.guess;
+  assert.ok(g && Number.isInteger(g.score) && g.score >= -100 && g.score <= 100);
+  assert.ok(["low", "medium", "high"].includes(g.confidence) && g.note && g.parts.length >= 4);
+  assert.ok(g.track.days > 0 && g.track.horizon === 14);
+  const n = (await d.call("/api/markets/news", { method: "POST", body: { type: "crypto", id: "bitcoin", symbol: "BTC", name: "Bitcoin" } }));
+  assert.equal(n.status, 200); assert.equal(aiCalls(), before + 1);
+  assert.match(n.data.text, /What's happening/); assert.equal(n.data.sources[0].url, "https://example.org/btc-news");
+  const again = (await d.call("/api/markets/news", { method: "POST", body: { type: "crypto", id: "bitcoin", symbol: "BTC", name: "Bitcoin" } })).data;
+  assert.equal(again.cached, true); assert.equal(aiCalls(), before + 1, "a repeat within 20 minutes doesn't spend again");
+  const a = (await d.call("/api/markets/analyse", { method: "POST", body: { type: "crypto", id: "bitcoin", symbol: "BTC", name: "Bitcoin" } })).data;
+  assert.equal(a.usedNews, true);
+  assert.match(JSON.stringify(mock.log.anthropic.at(-1)), /ETF inflows slowed/);
+});
+
+test("best guess: levels are consistent and the track record lowers confidence when the rule hasn't worked", async () => {
+  const { signal, bestGuess, backtest } = await import("../public/js/sable/ta.js");
+  const up = Array.from({ length: 365 }, (_, i) => 100 * 1.004 ** i * (1 + 0.02 * Math.sin(i / 3)));
+  const s = signal(up);
+  assert.ok(s.score >= 12, "a steady uptrend leans buy");
+  const p = s.plan;
+  assert.ok(p.stop < p.buyZone[0] && p.buyZone[0] <= p.buyZone[1] && p.buyZone[1] <= p.target, "stop < buy zone < target");
+  assert.ok(p.reward >= 1.5 - 1e-9);
+  const down = [...up].reverse(), sd = signal(down);
+  assert.ok(sd.score <= -12 && sd.plan.sellZone[0] <= sd.plan.sellZone[1] && sd.plan.rebuy < sd.last && sd.plan.invalidation > sd.plan.sellZone[1]);
+  assert.equal(signal(up.slice(0, 40)), null, "not enough history → no guess");
+  // No look-ahead: the guess for day i is the same whether or not later prices exist.
+  const cut = bestGuess(up.slice(0, 300)), cut2 = signal(up.slice(0, 300));
+  assert.equal(cut.score, cut2.score);
+  // Noise: whatever the lean, a rule with no edge must not be reported as confident.
+  let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const walk = [100]; for (let i = 1; i < 365; i++) walk.push(walk[i - 1] * (1 + (rnd() - 0.5) * 0.06));
+  const g = bestGuess(walk);
+  const side = g.score >= 12 ? "buy" : g.score <= -12 ? "sell" : null;
+  if (side && g.track[side].hit < 50) assert.equal(g.confidence, "low");
+  assert.equal(backtest(walk).horizon, 14); assert.equal(backtest(walk, { year: 252 }).horizon, 10);
 });
 
 test("the assistant is SABLE, on the same engine, and can fill a workspace when asked", async () => {

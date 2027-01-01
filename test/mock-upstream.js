@@ -112,7 +112,7 @@ export function startMock() {
     }
     if (/"recommendation"/.test(fmtSchema)) return text(JSON.stringify({ summary: "Two workable options with different risk.", criteria: [{ name: "Demand", values: ["High", "Medium"], best: 0 }, { name: "Startup cost", values: ["£300", "£1,200"], best: 0 }], recommendation: "Start with the first: cheaper to test and the demand is clearer." }));
     if (/"milestones"/.test(fmtSchema) && /"goal"/.test(fmtSchema)) return text(JSON.stringify({ title: "Villa cleaning scheduler", goal: "Sign five paying owners in eight weeks.", milestones: [{ title: "Validate", tasks: [{ title: "Interview five owners", priority: 1 }, { title: "Price test", priority: 2 }] }, { title: "Build", tasks: [{ title: "Booking form", priority: 2 }] }] }));
-    if (/"headline"/.test(fmtSchema) && /"watch"/.test(fmtSchema)) return text(JSON.stringify({ headline: "Bitcoin is holding above its 50-day average with neutral momentum.", summary: "Price sits above the 50-day average. RSI is mid-range. Volatility is moderate.", signals: [{ label: "Trend", tone: "green", detail: "Above the 50-day average" }, { label: "Momentum", tone: "blue", detail: "RSI neutral" }], risks: ["A break below support"], watch: ["Support near the recent swing low"] }));
+    if (/"headline"/.test(fmtSchema) && /"watch"/.test(fmtSchema)) return text(JSON.stringify({ headline: "Bitcoin is holding above its 50-day average with neutral momentum.", summary: "Price sits above the 50-day average. RSI is mid-range. Volatility is moderate.", signals: [{ label: "Trend", tone: "green", detail: "Above the 50-day average" }, { label: "Momentum", tone: "blue", detail: "RSI neutral" }], risks: ["A break below support"], watch: ["Support near the recent swing low"], view: { call: "Lean buy, low confidence: the rule's track record here is weak.", buy: "Only inside the buy zone given.", sell: "Take profit near the first target.", wrong_if: "A daily close below the stop." } }));
     if (body.output_config?.format) {
       ideaN++;
       return text(JSON.stringify({ title: `Idea ${ideaN}: ${["Villa cleaning scheduler", "Ship crew visa assistant", "Greek menu translator"][ideaN % 3]}`,
@@ -139,6 +139,7 @@ export function startMock() {
       return text("Very good, sir. Consider it done.");
     }
     const t = typeof last.content === "string" ? last.content : "";
+    if (/find out what has been happening with/.test(t)) return text("## What's happening\n- 28 Dec: ETF inflows slowed.\n## Coming up\n- Nothing notable found.\n## What it could mean\nA mild headwind; low confidence.", [{ type: "web_search_result_location", url: "https://example.org/btc-news", title: "BTC news", cited_text: "ETF inflows slowed" }]);
     if (/Research this subject for a dossier/.test(t)) return text("The A350 first flew in 2013.", [{ type: "web_search_result_location", url: "https://example.org/a350-history", title: "A350 history", cited_text: "first flew in 2013" }]);
     if (/business idea/i.test(t)) { const m = JSON.stringify(body.system || "").match(/#(\d+) [^#]*website design agency[^\\|]*/i); return text(m ? `That would be the website design agency for small businesses, Sir (memory #${m[1]}).` : "I don't have a business idea on file, Sir."); }
     if (body.tools) {

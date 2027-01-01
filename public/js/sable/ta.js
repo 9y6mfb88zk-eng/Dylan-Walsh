@@ -95,3 +95,113 @@ export function analyse(closes, { year = 365 } = {}) {
   out.notes = notes;
   return out;
 }
+
+// ---------------------------------------------------------------- SABLE's best guess
+// A rule-based lean (buy ↔ sell) from six indicators, with price levels sized to how much the asset normally moves,
+// and a check of how that same rule would have done over the history supplied. Everything comes from past closes:
+// it can't see news, and it is a best guess for the next one to three weeks, not a forecast or financial advice.
+const clamp = (x, lo = -1, hi = 1) => Math.max(lo, Math.min(hi, x));
+export const LEANS = [
+  { at: 35, key: "buy", label: "Buy" }, { at: 12, key: "lean-buy", label: "Lean buy" },
+  { at: -12, key: "wait", label: "Wait" }, { at: -35, key: "lean-sell", label: "Lean sell" }, { at: -Infinity, key: "sell", label: "Sell" },
+];
+export function signal(closes, { year = 365 } = {}) {
+  const v = closes.filter((x) => Number.isFinite(x) && x > 0);
+  if (v.length < 60) return null;
+  const a = analyse(v, { year });
+  if (a.sma50 == null || a.volatility30 == null) return null;
+  const last = a.last, m = macd(v), hist = m.hist, prevHist = hist.at(-2);
+  const b = bollinger(v), up = b.up.at(-1), lo = b.lo.at(-1);
+  const parts = [];
+  const add = (key, label, value, weight, text) => parts.push({ key, label, value: Math.round(clamp(value) * 100) / 100, weight, text });
+  const d50 = (last / a.sma50 - 1) * 100;
+  add("trend", "Price vs 50-day average", d50 / 5, 1.5, `${Math.abs(d50).toFixed(1)}% ${d50 >= 0 ? "above" : "below"} its 50-day average`);
+  if (a.sma200 != null) {
+    const d = (a.sma50 / a.sma200 - 1) * 100;
+    add("long", "Long-term trend", d / 5, 1.5, `50-day average ${Math.abs(d).toFixed(1)}% ${d >= 0 ? "above" : "below"} the 200-day (${d >= 0 ? "uptrend" : "downtrend"})`);
+  }
+  if (a.macdHist != null && prevHist != null) {
+    const rising = a.macdHist > prevHist;
+    add("momentum", "Momentum (MACD)", a.macdHist > 0 ? (rising ? 1 : 0.5) : (rising ? -0.5 : -1), 1,
+      `MACD ${a.macdHist > 0 ? "above" : "below"} its signal line and ${rising ? "improving" : "weakening"}`);
+  }
+  if (a.rsi14 != null) {
+    const r = a.rsi14;
+    add("rsi", "RSI 14", r <= 30 ? 1 : r >= 70 ? -1 : r < 45 ? 0.3 : r > 60 ? -0.3 : 0, 1,
+      r <= 30 ? `RSI ${r.toFixed(0)}: oversold, bounces are common from here` : r >= 70 ? `RSI ${r.toFixed(0)}: overbought, pullbacks are common from here` : `RSI ${r.toFixed(0)}: neutral`);
+  }
+  if (up != null && up > lo) {
+    const pb = (last - lo) / (up - lo);
+    add("bands", "Bollinger position", pb < 0.05 ? 1 : pb > 0.95 ? -1 : (0.5 - pb) * 0.6, 0.5,
+      pb < 0.05 ? "At or below the lower band (stretched down)" : pb > 0.95 ? "At or above the upper band (stretched up)" : `${Math.round(pb * 100)}% of the way up its Bollinger range`);
+  }
+  if (a.change.d30 != null) add("roc", "30-day change", a.change.d30 / 15, 1, `${a.change.d30 >= 0 ? "+" : ""}${a.change.d30.toFixed(1)}% over 30 days`);
+  const W = parts.reduce((s, p) => s + p.weight, 0);
+  const score = Math.round((parts.reduce((s, p) => s + p.value * p.weight, 0) / W) * 100);
+  const lean = LEANS.find((l) => score >= l.at);
+  const dir = Math.sign(score);
+  const agree = dir ? parts.filter((p) => Math.sign(p.value) === dir).reduce((s, p) => s + p.weight, 0) / W : 0;
+  const confidence = Math.abs(score) >= 50 && agree >= 0.75 ? "high" : Math.abs(score) >= 25 && agree >= 0.6 ? "medium" : "low";
+
+  // Levels, sized by the typical daily move (30-day volatility) and anchored to recent swing lows/highs.
+  const move = last * (a.volatility30 / 100) / Math.sqrt(year);
+  const S = a.support != null && a.support > last - 8 * move ? a.support : last - 3 * move;
+  const R = a.resistance != null && a.resistance < last + 8 * move ? a.resistance : last + 3 * move;
+  let plan;
+  if (score >= 12) {
+    const buyLow = Math.max(S, last - 2 * move), stop = Math.max(Math.min(S, buyLow) - move, last - 4 * move);
+    const target = Math.max(R, last + 1.5 * (last - stop));   // the nearest resistance, or at least 1.5× the risk
+    plan = { buyZone: [buyLow, last], target, stop, reward: (target - last) / (last - stop) };
+  } else if (score <= -12) {
+    plan = { sellZone: [last, Math.min(R, last + 2 * move)], rebuy: S, invalidation: Math.max(R, last + 2 * move) + move };
+  } else {
+    plan = { buyBelow: S, sellAbove: R };
+  }
+  return { score, lean: lean.key, label: lean.label, confidence, agree: Math.round(agree * 100), parts, plan, move, last, horizon: year === 252 ? "1–2 weeks" : "1–3 weeks" };
+}
+
+/** How the same rule would have done on this history: at each past day, the lean it gave, then the price `horizon` points later. */
+export function backtest(closes, { year = 365, horizon = year === 252 ? 10 : 14, step = 1 } = {}) {
+  const v = closes.filter((x) => Number.isFinite(x) && x > 0);
+  const buys = { n: 0, right: 0, sum: 0 }, sells = { n: 0, right: 0, sum: 0 }, all = { n: 0, up: 0, sum: 0 };
+  for (let i = 59; i + horizon < v.length; i += step) {
+    const s = signal(v.slice(0, i + 1), { year });
+    if (!s) continue;
+    const fwd = (v[i + horizon] / v[i] - 1) * 100;
+    all.n++; all.sum += fwd; if (fwd > 0) all.up++;
+    if (s.score >= 12) { buys.n++; buys.sum += fwd; if (fwd > 0) buys.right++; }
+    else if (s.score <= -12) { sells.n++; sells.sum += fwd; if (fwd < 0) sells.right++; }
+  }
+  const rate = (x) => (x.n ? Math.round((x.right / x.n) * 100) : null), avg = (x) => (x.n ? Math.round((x.sum / x.n) * 10) / 10 : null);
+  return { horizon, days: all.n,
+    buy: { n: buys.n, hit: rate(buys), avg: avg(buys) }, sell: { n: sells.n, hit: rate(sells), avg: avg(sells) },
+    base: { up: all.n ? Math.round((all.up / all.n) * 100) : null, avg: avg(all) } };
+}
+
+/** The signal plus its track record on this asset, with confidence lowered when the rule hasn't actually worked here. */
+export function bestGuess(closes, { year = 365 } = {}) {
+  const s = signal(closes, { year });
+  if (!s) return null;
+  const track = backtest(closes, { year });
+  const side = s.score >= 12 ? "buy" : s.score <= -12 ? "sell" : null;
+  const order = ["low", "medium", "high"];
+  let confidence = s.confidence, note = "";
+  if (side) {
+    const t = track[side], base = side === "buy" ? track.base.up : track.base.up == null ? null : 100 - track.base.up;
+    if (t.n < 15) { confidence = order[Math.min(order.indexOf(confidence), 1)]; note = `Only ${t.n} similar ${side} signals in this history, too few to judge how reliable it is.`; }
+    const any = side === "buy" ? `the price rose over ${track.horizon} days from ${base}% of all days` : `the price fell over ${track.horizon} days from ${base}% of all days`;
+    if (t.hit < 50) { confidence = "low"; note = `On this asset the ${side} signal was right only ${t.hit}% of the time over the past year (${t.n} signals), worse than a coin flip, so treat it lightly.`; }
+    else if (base != null && t.hit <= base + 2) { confidence = "low"; note = `The ${side} signal was right ${t.hit}% of the time over the past year, but ${any}, so the signal itself added little.`; }
+    else if (t.hit >= 60 && base != null && t.hit >= base + 8) note = `On this asset the ${side} signal was right ${t.hit}% of the time over the past year (${t.n} signals), against ${base}% for picking any day.`;
+    else { confidence = order[Math.min(order.indexOf(confidence), 1)]; note = `On this asset the ${side} signal was right ${t.hit}% of the time over the past year (${t.n} signals), against ${base}% for picking any day: a small edge at best.`; }
+  } else note = "The indicators disagree, so there's no clear edge either way right now. Waiting for a better price is the usual move.";
+  return { ...s, rawConfidence: s.confidence, confidence, track, note };
+}
+
+/** Closes with the latest close replaced by the live price, so levels are measured from where the price is now.
+ * Ignored when it's missing or implausible (more than 30% away from the last close). */
+export function withLive(closes, live) {
+  const v = closes.slice(), last = v.at(-1);
+  if (Number.isFinite(live) && live > 0 && last && Math.abs(live / last - 1) < 0.3) v[v.length - 1] = live;
+  return v;
+}
