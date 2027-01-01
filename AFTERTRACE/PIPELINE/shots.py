@@ -574,7 +574,7 @@ def _(f): f.who('civ1',talk(f.t,3,.5),(2.7,2.45,0),0); f.path('pilot',((-3.4,-2.
 def _(f): f.who('pilot',phone(f.t,1),(2.6,.62,0),165); f.who('civ1',stand(f.t,3),(1.5,2.4,0),20)
 @sh('e403','burger','4.0,2.2,2.55;2.55,.6,1.3;34|4.0,2.2,2.55;2.55,.6,1.35;32',s='tick low',sat=.35,vig=1.1,hand=0)
 def _(f): f.who('pilot',phone(f.t,1),(2.6,.62,0),165); f.draw(lambda o:V.loc(o,f.t,'“JOHN”','THE NAME GIVEN FOR THE TAXI',.4,f.T))
-@sh('e404','junction','-17.4,-5.8,2.4;-9.4,4,1.2;40|-16,-5.4,2.1;-9.4,4,1.25;36',s='city engine',rec=1,loc=('27 SEPTEMBER 2009','FOUR DAYS AFTER THE ROBBERY'))
+@sh('e404','junction','-14.4,-4.9,2.7;-9.4,4,1.1;40|-13.2,-4.3,2.2;-9.4,4,1.2;36',s='city engine',rec=1,loc=('27 SEPTEMBER 2009','FOUR DAYS AFTER THE ROBBERY'))
 def _(f): f.car('police',(-8,-1.5,0),94,blue=1); f.car('car_dark',(-14.6,1.5,0),-86,head=.6); f.who('officer',stand(f.t,1),(-10.2,4.6,.14),20); f.who('detective',stand(f.t,2),(-8.8,4.7,.14),-20); f.who('planner',stand(f.t,3,hl=(.05,.16,.9),hR=(-.05,.16,.9),hp=12),(-9.5,4.9,.14),0)
 @sh('e405','airport','-3.4,-5.6,2.;1.3,1.2,1.2;36|-1.6,-5.0,1.8;1.3,1.2,1.2;34',s='room airport',rec=1,loc=('STOCKHOLM ARLANDA','28 SEPTEMBER 2009'))
 def _(f): f.who('civ2',stand(f.t,1),(1.4,2.05,0),0); f.who('pilot',stand(f.t,2,hy=30*V.io((f.t-3.6)/.6)),(1.4,.55,0),180); f.path('detective',((-4.6,-2.2,0),(.4,.0,0)),.6,1.3); f.path('officer',((5,-2.6,0),(2.5,.0,0)),.9,1.2); f.path('civ3',((-5,-3,0),(5,-3.2,0)),0,1.)
@@ -671,10 +671,10 @@ def _(f):
 def _(f): courtfill(f,'accused1'); f.draw(lambda o:V.loc(o,f.t,'“MAYBE SOMEONE WAS FOLLOWING ME”','CHARBEL CHARRO, IN COURT · TRANSLATED',1.4,f.T))
 @sh('f206','court','-2.2,-3.2,1.6;0,-.8,1.1;32|-1.6,-3.2,1.5;0,-.8,1.15;29',s='court',rec='RECONSTRUCTION · AS REPORTED FROM COURT')
 def _(f): courtfill(f,'planner')
-@sh('f206@2','gravel','-3,-19,1.7;2,-9.6,1.9;34|-.6,-19,1.6;2,-9.6,1.9;32',s='low crane',dim=.8,rec='ILLUSTRATION OF BOJOVIC’S EXPLANATION')
+@sh('f206@2','gravel','-2.6,-17.2,1.7;1.5,-9.6,1.9;43|-.3,-17.1,1.6;1.5,-9.6,1.9;40',s='low crane',dim=.8,focus=(.6,-13,1.3),dof=7,rec='ILLUSTRATION OF BOJOVIC’S EXPLANATION')
 def _(f):
     f.who('pilotpol',crossed(f.t,1),(.6,-13,.02),-12); f.light((-2,-17,4),(1,.8,.55),36,1); f.x['dim']=1.3 
-    for p,q in(((5.5,-2,0),(5.5,-2,8)),((-4,-2,7.6),(9,-2,7.6)),((5.5,-2,9),(-4,-2,7.7)),((5.5,-2,9),(9,-2,7.7)),((-2,-2,7.6),(-2,-2,4+.8*math.sin(f.t*.7)))): f.rib.append(dict(p=[p,q],w=.07,c=(.75,.50,.10),m=3.))
+    sl=5.5+2.6*V.io(f.t/max(f.T,1)); f.thing('crane',(4.2,5.5,0),196+10*V.io(f.t/max(f.T,1)),B=lambda m:[m,m@T4(np.eye(3),np.array([sl,0,0.])),m]); f.light((1,-2,11),(1,.86,.62),60,1)
 @sh('f207','court','2.6,-4.6,2.;0,-.6,1.1;34|1.9,-4.,1.7;0,-.7,1.12;31',s='court',rec='RECONSTRUCTION · AS REPORTED FROM COURT')
 def _(f): courtfill(f,'accused2'); f.draw(lambda o:(V.loc(o,f.t,'SAFA KADHUM','ADMITTED BEING ONE OF THE MEN ON FILM',f.at('f207@1'),f.at('f207@2')) if f.t<f.at('f207@2') else V.loc(o,f.t,'HIS CLAIM: THE RIFLE DID NOT WORK','AND THAT HE EXPECTED NOBODY INSIDE',f.at('f207@2')+.2,f.T)))
 @sh('f208','court','.6,-3.4,1.7;4.2,.8,1.3;34|1.4,-2.8,1.6;4.2,.9,1.35;31',s='court',who=('LEIF SILBERSKY','Defence lawyer for Alexander Eriksson'))

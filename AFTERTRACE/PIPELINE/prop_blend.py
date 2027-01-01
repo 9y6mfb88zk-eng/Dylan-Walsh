@@ -1,7 +1,7 @@
 """Vehicles and movable props as Blender models, one object per moving part (rotor, wheels, …)."""
 import bpy,numpy as np,sys,os; sys.path.insert(0,'/root/at/pl')
 D='/home/user/Dylan-Walsh/AFTERTRACE/BLENDER/VEHICLES_PROPS/'; os.makedirs(D,exist_ok=True)
-N='heli heli_police police policevan van truck car_dark car_red audi peugeot toyota taxi boat dog ladder hammer rifle toolbox sack phone blood'.split()
+N='heli heli_police police policevan van truck car_dark car_red audi peugeot toyota taxi boat dog ladder hammer rifle toolbox sack phone blood crane'.split()
 bpy.ops.wm.read_factory_settings(use_empty=True)
 from char_blend import material
 M=material(); x=0
