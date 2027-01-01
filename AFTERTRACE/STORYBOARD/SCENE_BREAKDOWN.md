@@ -2,7 +2,7 @@
 
 Generated from the final edit: 284 shots, 42.19 minutes, 29 miniature sets. Frames for every shot are in `frames/`.
 
-## Act1: The Extraordinary Event
+## Act 1: The extraordinary event
 
 **Central Stockholm, night**
 
@@ -73,7 +73,7 @@ Generated from the final edit: 284 shots, 42.19 minutes, 29 miniature sets. Fram
 - `00:02:26:00` shot 21 (15.0 s, 35 mm, pull back, arc right 26°, travelling target, crane up)
 - `00:02:41:00` shot 22 (7.4 s, 37 mm, push in)
 
-## Act2: Before The Robbery
+## Act 2: Before the robbery
 
 **Central Stockholm, dawn**
 
@@ -222,7 +222,7 @@ Generated from the final edit: 284 shots, 42.19 minutes, 29 miniature sets. Fram
 
 - `00:09:32:22` shot 67 (7.4 s, 37 mm, arc right 6°)
 
-## Act3: The Robbery
+## Act 3: The robbery
 
 **Central Stockholm, night**
 
@@ -391,7 +391,7 @@ Generated from the final edit: 284 shots, 42.19 minutes, 29 miniature sets. Fram
 
 - `00:18:46:19` shot 132 (7.4 s, 37 mm, arc left 6°)
 
-## Act4: The Disappearing Money
+## Act 4: The disappearing money
 
 **Central Stockholm, dawn**
 
@@ -405,7 +405,7 @@ Generated from the final edit: 284 shots, 42.19 minutes, 29 miniature sets. Fram
 
 **Gravel road, night**
 
-- `00:19:23:05` shot 137 (7.3 s, 39 mm, push in, arc right 10°)
+- `00:19:23:05` shot 137 (7.3 s, 35 mm, push in, arc right 8°)
 
 **Map table (relief map of the Stockholm region)**
 
@@ -448,7 +448,7 @@ Generated from the final edit: 284 shots, 42.19 minutes, 29 miniature sets. Fram
 
 **Office with television**
 
-- `00:21:07:21` shot 150 (8.2 s, 37 mm, push in, arc left 5°): “The next day, G4S offered a reward of seven million kronor. The newspapers offered something less generous.”
+- `00:21:07:21` shot 150 (8.2 s, 35 mm, push in): “The next day, G4S offered a reward of seven million kronor. The newspapers offered something less generous.”
 
 **Evidence wall**
 
@@ -462,7 +462,7 @@ Generated from the final edit: 284 shots, 42.19 minutes, 29 miniature sets. Fram
 
 - `00:21:39:06` shot 153 (7.4 s, 37 mm, push in, arc right 7°)
 
-## Act5: The Investigation
+## Act 5: The investigation
 
 **Office with television**
 
@@ -583,7 +583,7 @@ Generated from the final edit: 284 shots, 42.19 minutes, 29 miniature sets. Fram
 
 - `00:28:42:06` shot 197 (7.4 s, 37 mm, push in, arc left 6°)
 
-## Act6: Arrests And Legal Proceedings
+## Act 6: Arrests and legal proceedings
 
 **Central Stockholm street, evening**
 
@@ -714,7 +714,7 @@ Generated from the final edit: 284 shots, 42.19 minutes, 29 miniature sets. Fram
 
 - `00:35:41:21` shot 242 (7.4 s, 37 mm, arc left 7°)
 
-## Act7: The Aftermath
+## Act 7: The aftermath
 
 **Residential street**
 
@@ -788,7 +788,7 @@ Generated from the final edit: 284 shots, 42.19 minutes, 29 miniature sets. Fram
 
 - `00:39:02:16` shot 263 (7.4 s, 37 mm, arc right 9°)
 
-## Act8: The Final Questions
+## Act 8: The final questions
 
 **Evidence wall**
 

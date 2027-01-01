@@ -1,0 +1,1 @@
+import film,os; film.load(); d=[s for s in film.SH if os.path.exists(f"{film.OUT}{s['i']:03}_{s['h']}.mp4")]; print('frames',sum(s['f1']-s['f0'] for s in d),'of',film.SH[-1]['f1'],'shots',len(d),'of',len(film.SH)); print('missing',[s['key'] for s in film.SH if s not in d][:400] if len(d)>200 else '')

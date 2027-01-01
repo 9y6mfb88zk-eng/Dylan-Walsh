@@ -77,7 +77,11 @@ def call(o,t,p,txt,sub='',dx=120,dy=-90,t0=0,t1=99,c=OR,z=36,dot=1):
     if p is None: return
     a=win(t,t0,t1,.35,.3)
     if a<=0: return
-    x,y=p[0],p[1]; k=ez((t-t0)/.5); ex,ey=x+dx*k,y+dy*k; al='l' if dx>=0 else 'r'; w=max(o.tw(txt,BC,z,.5),o.tw(sub,MO,21) if sub else 0); s=1 if dx>=0 else -1
+    x,y=p[0],p[1]; k=ez((t-t0)/.5); w=max(o.tw(txt,BC,z,.5),o.tw(sub,MO,21) if sub else 0)
+    a*=io((x+150)/110)*io((W+150-x)/110)*io((y+150)/110)*io((H+150-y)/110)  # anchor well out of frame: let go
+    if a<=0: return
+    ex,ey=x+dx*k,y+dy*k; al='l' if dx>=0 else 'r'; s=1 if dx>=0 else -1
+    ex=max(12,min(ex,W-40-w-28)) if s>0 else min(W-12,max(ex,40+w+28)); ey=max(62,min(H-50-(30 if sub else 0),ey))  # keep the label inside the frame
     X0=ex if dx>=0 else ex-w-14; o.soft(X0-2,ey-z*.8,w+22,z*1.05+(34 if sub else 0),.82*a*k,14)
     if dot: o.circ(x,y,6,c,a); o.circ(x,y,6+10*((t*0.8)%1),c,a*(1-(t*.8)%1)*.7,2)
     o.poly([(x,y),(ex,ey),(ex+s*18*k,ey)],c,a,2.5); b=a*io((t-t0-.2)/.35); o.text(ex+s*28,ey+z*.33,txt,BC,z,IV,b,al,sp=.5)

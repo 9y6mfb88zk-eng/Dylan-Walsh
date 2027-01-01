@@ -22,6 +22,8 @@ def move(s):
     elif e0[2]-e1[2]>.12*r0: o.append('crane down')
     return (', '.join(o) or 'slow drift').capitalize()
 def beat(s): k=s['key'].split('@')[0].split('+')[0]; return k if k in TX else ''
+def actname(a):
+    m=re.match(r'ACT\s*(\d+)\W+(.*)',a,re.I); return f'Act {m[1]}: {m[2].capitalize()}' if m else a.capitalize()
 rows=[]; cur=''
 for s in SH:
     b=beat(s); cur=ACT.get(b,cur) if b else ('TITLE' if s['key']=='TITLE' else cur); K=[pcam(c) for c in s['cam'].split('|')]
@@ -37,7 +39,7 @@ with open(S+'SCENE_BREAKDOWN.md','w') as f:
     f.write(f'# Scene breakdown\n\nGenerated from the final edit: {len(SH)} shots, {TOTAL/60:.2f} minutes, {len(set(s["set"] for s in SH))} miniature sets. Frames for every shot are in `frames/`.\n')
     la=ls=None
     for r in rows:
-        if r['Act']!=la: f.write(f"\n## {re.sub(r'^ACT(\d) \| ',r'Act \1: ',r['Act']).title()}\n"); la=r['Act']; ls=None
+        if r['Act']!=la: f.write(f"\n## {actname(r['Act'])}\n"); la=r['Act']; ls=None
         if r['Miniature']!=ls: f.write(f"\n**{r['Miniature']}**\n\n"); ls=r['Miniature']
         n=r['Narration']; f.write(f"- `{r['In']}` shot {r['Shot']} ({r['Seconds']:.1f} s, {r['Lens (35 mm eq.)']}, {r['Camera move'].lower()})"+(f": “{n[:110]}{'…' if len(n)>110 else ''}”" if n and '@' not in r['ID'] else '')+'\n')
 # --- editing project
