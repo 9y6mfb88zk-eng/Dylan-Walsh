@@ -793,3 +793,10 @@ html:not(.mc-mode)[data-env="home"] .sh-centre::before {
 }
 html:not(.mc-mode)[data-env="home"] .sh-centre { isolation: isolate; }
 html:not(.mc-mode) .sh-centre .voice-ctl .btn { color: rgba(240, 247, 255, .9); text-shadow: 0 1px 8px rgba(0, 24, 60, .55); }
+
+/* A workspace that couldn't load: the room and title stay, with the reason and a way to retry */
+.ws-fail { display: flex; align-items: center; gap: 16px; padding: 18px 20px; margin-top: 6px; }
+.ws-fail strong { display: block; font-size: 15px; color: var(--s-text, #fff); }
+.ws-fail p { margin: 4px 0 0; font-size: 13.5px; color: rgba(255, 200, 200, .92); line-height: 1.45; word-break: break-word; }
+.ws-fail > div { flex: 1; min-width: 0; }
+.ws-fail .btn { flex: none; }

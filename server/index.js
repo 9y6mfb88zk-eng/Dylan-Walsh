@@ -69,7 +69,11 @@ app.use((err, req, res, _next) => {
   const status = err.status && err.status >= 400 && err.status < 600 ? err.status : err.type === "entity.too.large" ? 413 : 500;
   if (status >= 500) { console.error("[error]", err); logError("http", err.message, { path: req.path, method: req.method, status }); }
   // Deliberate, user-facing errors (err.expose) always show their message; unexpected ones are hidden in production.
-  res.status(status).json({ error: status >= 500 && isProd && !err.expose ? "Something unexpected went wrong in JARVIS. Details are in the server log." : err.message || "Internal error", code: err.code });
+  // On a laptop-hosted install the only caller is the signed-in owner, so the real reason is shown (it is what they need
+  // to report a problem); a public server keeps unexpected details in its log.
+  const reason = String(err.message || "").replace(/\s+/g, " ").slice(0, 240);
+  const hidden = config.hosting === "laptop" ? `Something went wrong in SABLE: ${reason || "unknown error"}` : "Something unexpected went wrong in SABLE. Details are in the server log.";
+  res.status(status).json({ error: status >= 500 && isProd && !err.expose ? hidden : err.message || "Internal error", code: err.code });
 });
 
 // ---------------- Static PWA

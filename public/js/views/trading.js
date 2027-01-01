@@ -2,6 +2,7 @@
 // computed on this device, and an AI summary only when asked. SABLE has no exchange or broker connection and cannot trade.
 import { api } from "../api.js";
 import { $, $$, esc, icon, toast, confirmDialog, ago, debounce } from "../util.js";
+import { failPanel } from "../sable/workspace.js";
 import { sma, bollinger, rsi, macd } from "../sable/ta.js";
 import { reveal, expand } from "../sable/motion.js";
 
@@ -37,10 +38,14 @@ export function refresh(entities) { if (S.view === "research" && (entities.inclu
 
 async function draw(animate) {
   $$("[data-view]", ROOT).forEach((b) => b.classList.toggle("active", b.dataset.view === S.view));
-  const notes = await api("/api/lab/items?workspace=trading&status=saved");
-  $("#nNotes", ROOT).textContent = notes.length ? ` ${notes.length}` : "";
   const body = $("#tlBody", ROOT);
-  if (S.view === "research") drawResearch(body, notes); else await drawMarkets(body);
+  // Saved notes only feed the Research tab and its count: if they can't be read, the markets still work.
+  let notes = [], notesErr = null;
+  try { notes = await api("/api/lab/items?workspace=trading&status=saved"); } catch (e) { notesErr = e; console.error(e); }
+  $("#nNotes", ROOT).textContent = notes.length ? ` ${notes.length}` : "";
+  try {
+    if (S.view === "research") { if (notesErr) throw notesErr; drawResearch(body, notes); } else await drawMarkets(body);
+  } catch (e) { console.error(e); failPanel(body, e, () => draw(true)); return; }
   if (animate) reveal(body.children, { stagger: 40 });
 }
 

@@ -49,10 +49,31 @@ check(`keyword spotter hears "JARVIS" on ${os.platform()}`, hits.includes("JARVI
 const data = fs.mkdtempSync(path.join(os.tmpdir(), "jarvis-smoke-"));
 const port = 47900 + Math.floor(Math.random() * 50);
 const srv = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", path.join(app, "server", "index.js")], {
-  cwd: app, env: { ...process.env, PORT: String(port), HOST: "127.0.0.1", JARVIS_DATA_DIR: data, JARVIS_ASR_DIR: asr, JARVIS_HOSTING: "laptop", NODE_ENV: "production", IDEAS_ENABLED: "false" }, stdio: "ignore",
+  cwd: app, env: { ...process.env, PORT: String(port), HOST: "127.0.0.1", JARVIS_DATA_DIR: data, JARVIS_ASR_DIR: asr, JARVIS_HOSTING: "laptop", NODE_ENV: "production", IDEAS_ENABLED: "false", JARVIS_SETUP_TOKEN: "SMOKE-1234" }, stdio: ["ignore", "pipe", "pipe"],
 });
+let srvLog = ""; srv.stdout.on("data", (d) => { srvLog += d; }); srv.stderr.on("data", (d) => { srvLog += d; });
 let up = false;
 for (let i = 0; i < 60 && !up; i++) { try { up = (await fetch(`http://127.0.0.1:${port}/api/health/ping`)).ok; } catch {} if (!up) await new Promise((r) => setTimeout(r, 250)); }
 check(`bundled JARVIS server runs on ${os.platform()} (Node ${process.version})`, up);
+// The SABLE workspaces and Trading Lab, read through the packaged server exactly as the app does (production mode,
+// so a failure here shows the same generic error the user would see; the server log below gives the real cause).
+if (up) {
+  const base = `http://127.0.0.1:${port}`;
+  let cookie = "";
+  const call = async (p, { method = "GET", body } = {}) => {
+    const r = await fetch(base + p, { method, headers: { "x-jarvis": "1", "user-agent": "Mozilla/5.0 (Windows NT 10.0) Chrome/130", ...(body ? { "content-type": "application/json" } : {}), ...(cookie ? { cookie } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    for (const c of r.headers.getSetCookie?.() || []) if (c.startsWith("jarvis_session=")) cookie = c.split(";")[0];
+    const text = await r.text(); return { status: r.status, text };
+  };
+  const s = await call("/api/setup", { method: "POST", body: { code: "SMOKE-1234", password: "smoke test password 1", deviceName: "Smoke" } });
+  check("bundled server: first-run setup", s.status === 201, `${s.status} ${s.text.slice(0, 120)}`);
+  for (const p of ["/api/lab/meta", "/api/lab/items?workspace=business&status=draft,saved", "/api/lab/items?workspace=content&status=draft,saved", "/api/lab/items?workspace=game&status=draft,saved", "/api/lab/items?workspace=trading&status=saved", "/api/markets/watchlist", "/api/home"]) {
+    const r = await call(p);
+    check(`bundled server: GET ${p}`, r.status === 200, r.status === 200 ? "" : `${r.status} ${r.text.slice(0, 160)}`);
+  }
+  const c = await call("/api/lab/items", { method: "POST", body: { workspace: "business", title: "Smoke note", data: { summary: "x" } } });
+  check("bundled server: save a workspace item", c.status === 201, c.status === 201 ? "" : `${c.status} ${c.text.slice(0, 160)}`);
+  if (failed) console.log("---- bundled server log ----\n" + srvLog.split("\n").filter((l) => !/FIRST-RUN|┌|└|│/.test(l)).slice(-60).join("\n"));
+}
 srv.kill();
 process.exit(failed ? 1 : 0);

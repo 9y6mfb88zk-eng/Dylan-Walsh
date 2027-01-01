@@ -15,7 +15,13 @@ const META = {};
 // Changes made here also come back over the realtime channel; skip that echo so the page doesn't redraw under the pointer.
 let quiet = 0;
 const call = (url, o) => { if (o?.method && o.method !== "GET") quiet = Date.now() + 2500; return api(url, o); };
-async function meta(ws) { return (META[ws] ||= call("/api/lab/meta").then((m) => m[ws])); }
+// Cached once it succeeds; a failed load is forgotten so the next visit (or Try again) asks afresh.
+async function meta(ws) { return (META[ws] ||= call("/api/lab/meta").then((m) => m[ws], (e) => { delete META[ws]; throw e; })); }
+/** A failure inside a workspace: the page stays, the reason is shown, and it can be retried. */
+export function failPanel(el, e, retry) {
+  el.innerHTML = `<div class="glass-card ws-fail"><span class="ws-orb tint-red">${icon("shield")}</span><div><strong>This workspace couldn't load</strong><p>${esc(e?.message || String(e))}</p></div><button type="button" class="btn small" data-retry>${icon("refresh")}Try again</button></div>`;
+  $("[data-retry]", el).onclick = retry;
+}
 const TOOL_ICON = { ideas: "bulb", market: "intel", competitors: "target", pricing: "money", plan: "documents", niche: "target", titles: "spark", calendar: "calendar", script: "pen", storyboard: "layers", production: "tasks", concepts: "game", monetisation: "money", characters: "spark", mechanics: "layers", gdd: "documents", devplan: "projects", code: "code" };
 const excerpt = (s, n = 170) => { const t = String(s || "").replace(/[#*_`>|[\]-]+/g, " ").replace(/\s+/g, " ").trim(); return t.length > n ? `${t.slice(0, n).trim()}…` : t; };
 const fmtDate = (d) => new Date(`${d}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
@@ -26,7 +32,6 @@ export function workspaceView(cfg) {
 
   async function render(root, ctx, params = {}) {
     ROOT = root; CTX = ctx;
-    M = await meta(cfg.ws);
     if (params.view && ["studio", "saved", "calendar"].includes(params.view)) S.view = params.view;
     root.innerHTML = `<div class="ws" data-ws="${cfg.ws}">
       <header class="ws-head">
@@ -36,13 +41,16 @@ export function workspaceView(cfg) {
       <div id="wsBody"></div></div>`;
     $$("[data-view]", root).forEach((b) => b.onclick = () => { if (S.view === b.dataset.view) return; S.view = b.dataset.view; draw(true); });
     await draw(false);
+    if (!M) return;
     if (params.open) openItem(Number(params.open));
   }
   async function draw(animate) {
     if (!ROOT?.isConnected) return;
     $$("[data-view]", ROOT).forEach((b) => b.classList.toggle("active", b.dataset.view === S.view));
     const body = $("#wsBody", ROOT);
-    const items = await call(`/api/lab/items?workspace=${cfg.ws}&status=draft,saved`);
+    let items;
+    try { M = await meta(cfg.ws); items = await call(`/api/lab/items?workspace=${cfg.ws}&status=draft,saved`); }
+    catch (e) { console.error(e); failPanel(body, e, () => draw(true)); return; }
     const saved = items.filter((i) => i.status === "saved"), drafts = items.filter((i) => i.status === "draft");
     const n = $('[data-n="saved"]', ROOT); if (n) n.textContent = saved.length ? ` ${saved.length}` : "";
     if (S.view === "studio") drawStudio(body, drafts, saved);
