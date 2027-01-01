@@ -1,0 +1,6 @@
+RENDERS/
+PIPELINE/cache/
+__pycache__/
+AUDIO/**/*.wav
+EXPORT/*.mp4
+EXPORT/*.wav
