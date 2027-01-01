@@ -93,7 +93,7 @@ Details and measurements: `PROJECT_STATUS.md` → "JARVIS 6.7" and `docs/perform
 
 ## The 15 things to know
 
-### 1. Install or update to 6.6
+### 1. Install or update to 7.0
 Download **`JARVIS-Setup-7.0.exe`** from **[Releases → "JARVIS for Windows (latest)"](https://github.com/9y6mfb88zk-eng/Dylan-Walsh/releases/tag/desktop-latest)** and run it.
 - **Updating from 3.x:** your data, keys and settings are kept.
   - Before the database is upgraded, JARVIS saves a full copy to `%APPDATA%\JARVIS\data\backups\pre-migration-007-….db`.
