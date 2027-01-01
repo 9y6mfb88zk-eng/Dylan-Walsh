@@ -3,7 +3,7 @@
 | File | Use |
 |---|---|
 | `AFTERTRACE_The_Helicopter_Heist_1080p24.mp4` | Master of the suspense cut (version 2), 2.9 GB. Upload this one to YouTube |
-| `AFTERTRACE_The_Helicopter_Heist_1080p24_viewing.mp4` | Same film in a smaller file, for watching and checking |
+| `AFTERTRACE_The_Helicopter_Heist_v2_suspense_cut.mp4` | Same film in a smaller file, for watching and checking |
 | `AFTERTRACE_The_Helicopter_Heist.en.srt` | English subtitles |
 | `YOUTUBE/` | Title, description, tags, pinned comment, announcement, end-screen text |
 
