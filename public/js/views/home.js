@@ -92,7 +92,12 @@ export async function render(root, ctx, params = {}) {
   const tick = setInterval(() => { const g = $("#greet", root); if (g) g.textContent = greet(ctx); drawCountdowns(root); }, 30_000);
   const diagT = setInterval(() => drawDiag(root), 15_000);
   if (params.briefing) { try { briefingPending = await api(`/api/briefings/${Number(params.briefing)}`); ctx.caption(`Your ${briefingPending.kind} briefing is ready, ${ctx.settings.profile?.title || "Sir"}. Tap the core to hear it.`); } catch {} }
-  return () => { offCore(); offCap(); clearInterval(tick); clearInterval(diagT); ls.abort(); if (stage.contains(document.getElementById("core"))) parkCore(); };
+  // The dock floats under the centre column (sphere and composer), not the middle of the window, so on narrower
+  // laptops it never covers the widget columns either side.
+  const dock = document.getElementById("dock"), centre = $(".sh-centre", root);
+  const placeDock = () => { if (!dock || !centre) return; const r = centre.getBoundingClientRect(); if (r.width) dock.style.left = `${Math.round(r.left + r.width / 2)}px`; };
+  const dockRO = new ResizeObserver(placeDock); if (centre) dockRO.observe(centre); placeDock();
+  return () => { offCore(); offCap(); clearInterval(tick); clearInterval(diagT); ls.abort(); dockRO.disconnect(); if (dock) dock.style.removeProperty("left"); if (stage.contains(document.getElementById("core"))) parkCore(); };
 }
 
 const reload = debounce(() => load(document), 400);
