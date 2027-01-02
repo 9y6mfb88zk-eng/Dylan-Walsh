@@ -28,7 +28,7 @@ class Overlay:
             if it.t0 <= t <= it.t1: it.draw(im, t)
         a = np.asarray(im).astype('f4'); al = a[..., 3:]/255; 
         import cv2
-        glow = cv2.resize(cv2.GaussianBlur(cv2.resize(a[..., 3], (480, 270), interpolation=cv2.INTER_AREA), (0, 0), 4.5), (W, H))[..., None]/255; sa = np.clip(glow*.75, 0, .42)*(1-al); out = np.concatenate([a[..., :3]*al, (al+sa)*255], -1); s.k = k; s.r = (hash(k), out.astype('u1')); return s.r
+        glow = cv2.resize(cv2.GaussianBlur(cv2.resize(a[..., 3], (480, 270), interpolation=cv2.INTER_AREA), (0, 0), 4.5), (W, H))[..., None]/255; sa = np.clip(glow*1.15, 0, .52)*(1-al); out = np.concatenate([a[..., :3]*al, (al+sa)*255], -1); s.k = k; s.r = (hash(k), out.astype('u1')); return s.r
 class Item:
     def __init__(s, t0, t1, fn, live=False, settle=2.4): s.t0, s.t1, s.fn, s.live, s.settle = t0, t1, fn, live, settle
     def key(s, t): return (t,) if s.live or t < s.t0+s.settle or t > s.t1-1. else (1e3,)
@@ -41,7 +41,7 @@ def era(t0, t1, num, unit, frac):
     return Item(t0, t1, f)
 def species(t0, t1, name, latin, facts, right=True):
     def f(d, im, t, it):
-        a = env(t, t0, t1); g = ss(t0, t0+1.1, t); x = W-110 if right else 110; an = 'r' if right else 'l'; y = 880; s = -1 if right else 1; w = text(d, (x, y), name.upper(), font('Jost-Regular', 50), CREAM, a, 9, an); d.line((x, y+20, x+s*max(w, 330)*g, y+20), fill=(*TEAL, int(230*a)), width=2); a2 = a*ss(t0+.45, t0+1.3, t); text(d, (x, y+62), latin, font('Cormorant-Italic', 37), CREAM, a2, 0, an); text(d, (x, y+102), facts.upper(), font('Jost-Medium', 20), AMBER, a2, 3.5, an)
+        a = env(t, t0, t1); g = ss(t0, t0+1.1, t); x = W-110 if right else 110; an = 'r' if right else 'l'; y = 880; s = -1 if right else 1; w = text(d, (x, y), name.upper(), font('Jost-Regular', 50), CREAM, a, 9, an); d.line((x, y+20, x+s*max(w, 330)*g, y+20), fill=(*TEAL, int(230*a)), width=2); a2 = a*ss(t0+.45, t0+1.3, t); text(d, (x, y+62), latin, font('Cormorant-Italic', 37), CREAM, a2, 0, an); text(d, (x, y+102), facts.upper(), font('Jost-Medium', 20), CREAM, a2, 3.5, an)
     return Item(t0, t1, f)
 def panel(t0, t1, rows, x=1240, y=330, dy=82, head=None):
     def f(d, im, t, it):
