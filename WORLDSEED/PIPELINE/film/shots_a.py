@@ -141,7 +141,7 @@ def s14():
     s.dust(600, 24, (.012, .05), (.45, .9, 1.), .5, wind=(.2, .05, .10), h=12); s.N = [('15', 1.5)]; s.sc.overlay = OV.Overlay([OV.species(2.2, 11, 'Primoria', 'Primoria abyssi', '1 micrometre  /  first life')]); return s
 @shot
 def s15():
-    T_ = 13.; cam = move(T_, (0, -5.2, .8), (1.5, -15, 4.0), (0, 0, .3), (0, 2, .9), 38, 46, ein=.9)
+    T_ = 13.; cam = move(T_, (0, -5.2, .8), (1.2, -11.6, 3.1), (0, 0, .3), (0, 2, .8), 38, 46, ein=.9)
     s = Shot('s15', T_, cam, 'day', sun=(.3, .5, .8), pal='cave', casc=(8, 25, 70)); uw(s, uUnder=(1, 14, .5, 1.), uUnderCol=(.014, .050, .080), uUnderAbs=(.07, .040, .036), uSunCol=(1.6, 2.1, 2.0), uGrade=(1.5, 1.10, 1.08, .28), uLight2=(0, -.2, -1), uLight2C=(1.6, .55, .14), uDof=(6., 10, 14, 1.)); s.terrain(lambda x, y: (-3.4+2.2*fbm(x/7, y/7, 5, seed=14)+.05*np.hypot(x, y), masks(x, 1), 0*x), half=60, minsize=.5)
     r = np.random.default_rng(5); rel = []      # lineage: cells split at t=1.5, 4.2, 6.6, 8.6, 10.4
     TS = [1.3, 4.0, 6.3, 8.3, 10.0]
@@ -153,14 +153,22 @@ def s15():
     def wpos(node, t):
         if node is None: return np.array([0, 0, .5+.12*math.sin(t*.7)])
         par, d, ts, lvl = node; a0 = MI.SPLIT*.93**lvl; x = max(t-ts-1.5, 0); return wpos(par, t)+norm(d)*(a0+(1.18-a0)*(1-math.exp(-.4*x*x/(1+.6*x))))     # starts exactly where the parent's two halves ended
-    mut = np.array([.95, .45, .20]); 
+    # "it makes a mistake": one third-generation cell, nearest the camera, turns amber on the word and hands the colour to its descendants
+    nid = lambda r: r[0]; M0 = min((r for r in rel if r[4] == 3), key=lambda r: wpos(nid(r), 9.)[1]-.6*abs(wpos(nid(r), 9.)[0])); mut0 = nid(M0)
+    def heir(n):
+        while n is not None and n is not mut0: n = n[0]
+        return n is not None
+    BLUE, AMB = ((.20, .78, .92), (.95, .30, .12)), ((2.3, .74, .10), (.35, 1.2, 1.0))
     for i, (pos, ax, t0, t1, lvl) in enumerate(rel):
-        col = (.20, .78, .92) if i != len(rel)-9 and not (lvl == 5 and i % 7 == 3) else (1., .42, .16); m, f = MI.splitter(56, 32, col, .05, .55); m2, f2 = MI.splitter(30, 20, (.95, .30, .12) if col[0] < .5 else (.3, .9, .8), .55, .6); R = np.stack([ax, norm(np.cross(ax, (0.1, .3, .9))), np.cross(ax, norm(np.cross(ax, (0.1, .3, .9))))], 1)
+      R = np.stack([ax, norm(np.cross(ax, (0.1, .3, .9))), np.cross(ax, norm(np.cross(ax, (0.1, .3, .9))))], 1); first = pos is mut0
+      for col, fade in ([(BLUE, -1), (AMB, 1)] if first else [(AMB if heir(pos) else BLUE, 0)]):
+        m, f = MI.splitter(56, 32, col[0], .05, .55); m2, f2 = MI.splitter(30, 20, col[1], .55, .6)
         for mm, ff, k in ((m, f, 1.), (m2, f2, .36)):
             d = Draw(mm, 'GHOST', two=True, u=dict(uGhost=(1.25, .22, 2.4, 0)), vis=(t0, t1+1.5)); sz = 1.0*.93**lvl
             def dyn(t, ff=ff, k=k, pos=pos, R=R, t0=t0, t1=t1, sz=sz):
                 e = ease((t-t1)/1.5); q, n = ff(e); q = q.copy(); b = math.exp(-max(t-t0, 0)*1.6) if t0 > 0 else 0.; w = 1+.03*(1-b)*(1-e)*np.sin(q[:, :1]*3+t*2.5)     # wobble fades in after birth, out before division
                 c_ = np.sign(q[:, :1])*np.array([[MI.SPLIT*smooth(0, 1, e), 0, 0]]); q[:, 1:] *= 1-(k < 1)*smooth(.2, 1, e)*np.exp(-(q[:, :1]/.2)**4); q = c_+(q-c_)*k; return wpos(pos, t)+(q*w*sz*(1-(1-.84/.93)*b)) @ R.T, n @ R.T
+            if fade: d.ut = lambda t, t0=t0, g=fade: (lambda h: dict(uGhost=(1.25*h, .22*h, 2.4, 0)))(float(smooth(0, 1, (t-t0-.1)/1.) if g > 0 else 1-smooth(0, 1, (t-t0-.1)/1.)))
             d.dyn = dyn; s.sc.ghosts.append(d)
     s.dust(600, 30, (.015, .05), (.45, .9, 1.), .45, wind=(.12, .05, .08), h=14); s.N = [('16', 1.1)]; return s
 @shot

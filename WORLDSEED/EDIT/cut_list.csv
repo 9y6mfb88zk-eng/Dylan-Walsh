@@ -1,0 +1,51 @@
+shot,film_in,film_out,frames,transition_out,overlap_frames,file
+s01,00:00:00:00,00:00:11:12,276,Hard cut,0,RENDERS/scenes/s01.mp4
+s02,00:00:11:12,00:00:19:12,192,Sand wipe,36,RENDERS/scenes/s02.mp4
+s03,00:00:18:00,00:00:30:12,300,Dissolve,29,RENDERS/scenes/s03.mp4
+s04,00:00:29:07,00:00:38:07,216,Dissolve,24,RENDERS/scenes/s04.mp4
+s05,00:00:37:07,00:00:50:19,324,Hard cut,0,RENDERS/scenes/s05.mp4
+s06,00:00:50:19,00:01:01:19,264,Dissolve,19,RENDERS/scenes/s06.mp4
+s07,00:01:01:00,00:01:10:00,216,Hard cut,0,RENDERS/scenes/s07.mp4
+s08,00:01:10:00,00:01:22:00,288,Sand wipe,31,RENDERS/scenes/s08.mp4
+s09,00:01:20:17,00:01:28:05,180,Dissolve,34,RENDERS/scenes/s09.mp4
+s10,00:01:26:19,00:01:37:19,264,Dissolve,19,RENDERS/scenes/s10.mp4
+s11,00:01:37:00,00:01:48:00,264,Dissolve,29,RENDERS/scenes/s11.mp4
+s12,00:01:46:19,00:01:58:07,276,Dip to black,29,RENDERS/scenes/s12.mp4
+s13,00:01:57:02,00:02:05:14,204,Dissolve,29,RENDERS/scenes/s13.mp4
+s14,00:02:04:09,00:02:19:21,372,Dissolve,19,RENDERS/scenes/s14.mp4
+s15,00:02:19:02,00:02:32:02,312,Dissolve,24,RENDERS/scenes/s15.mp4
+s16,00:02:31:02,00:02:46:02,360,Dissolve,24,RENDERS/scenes/s16.mp4
+s17,00:02:45:02,00:02:51:14,156,Hard cut,0,RENDERS/scenes/s17.mp4
+s18,00:02:51:14,00:03:09:14,432,Sand wipe,34,RENDERS/scenes/s18.mp4
+s19,00:03:08:04,00:03:19:04,264,Dip to black,29,RENDERS/scenes/s19.mp4
+s20,00:03:17:23,00:03:27:23,240,Dissolve,24,RENDERS/scenes/s20.mp4
+s21,00:03:26:23,00:03:36:23,240,Hard cut,0,RENDERS/scenes/s21.mp4
+s22,00:03:36:23,00:03:45:23,216,Dissolve,24,RENDERS/scenes/s22.mp4
+s23,00:03:44:23,00:03:56:11,276,Dissolve,22,RENDERS/scenes/s23.mp4
+s24,00:03:55:13,00:04:08:01,300,Hard cut,0,RENDERS/scenes/s24.mp4
+s25,00:04:08:01,00:04:19:13,276,Sand wipe,31,RENDERS/scenes/s25.mp4
+s26,00:04:18:06,00:04:29:06,264,Dissolve,24,RENDERS/scenes/s26.mp4
+s27,00:04:28:06,00:04:38:06,240,Sand wipe,34,RENDERS/scenes/s27.mp4
+s28,00:04:36:20,00:04:50:20,336,Hard cut,0,RENDERS/scenes/s28.mp4
+s29,00:04:50:20,00:04:59:08,204,Dissolve,24,RENDERS/scenes/s29.mp4
+s30,00:04:58:08,00:05:12:20,348,Sand wipe,31,RENDERS/scenes/s30.mp4
+s31,00:05:11:13,00:05:29:01,420,Dip to black,29,RENDERS/scenes/s31.mp4
+s32,00:05:27:20,00:05:37:08,228,Hard cut,0,RENDERS/scenes/s32.mp4
+s33,00:05:37:08,00:05:55:20,444,Hard cut,0,RENDERS/scenes/s33.mp4
+s34,00:05:55:20,00:06:03:20,192,Dissolve,19,RENDERS/scenes/s34.mp4
+s35,00:06:03:01,00:06:12:01,216,Hard cut,0,RENDERS/scenes/s35.mp4
+s36,00:06:12:01,00:06:19:01,168,Hard cut,0,RENDERS/scenes/s36.mp4
+s37,00:06:19:01,00:06:31:13,300,Hard cut,0,RENDERS/scenes/s37.mp4
+s38,00:06:31:13,00:06:41:01,228,Dip to black,29,RENDERS/scenes/s38.mp4
+s39,00:06:39:20,00:06:50:08,252,Dissolve,24,RENDERS/scenes/s39.mp4
+s40,00:06:49:08,00:07:01:20,300,Dip to black,24,RENDERS/scenes/s40.mp4
+s41,00:07:00:20,00:07:17:08,396,Sand wipe,24,RENDERS/scenes/s41.mp4
+s42,00:07:16:08,00:07:28:20,300,Sand wipe,34,RENDERS/scenes/s42.mp4
+s43,00:07:27:10,00:07:37:22,252,Dip to black,34,RENDERS/scenes/s43.mp4
+s44a,00:07:36:12,00:07:44:12,192,Sand wipe,62,RENDERS/scenes/s44a.mp4
+s44b,00:07:41:22,00:07:50:12,206,Hard cut,0,RENDERS/scenes/s44b.mp4
+s45,00:07:50:12,00:07:58:12,192,Hard cut,0,RENDERS/scenes/s45.mp4
+s46,00:07:58:12,00:08:06:00,180,Sand wipe,29,RENDERS/scenes/s46.mp4
+s47,00:08:04:19,00:08:21:07,396,Dissolve,38,RENDERS/scenes/s47.mp4
+s48,00:08:19:17,00:08:37:05,420,Dissolve,34,RENDERS/scenes/s48.mp4
+s49,00:08:35:19,00:08:46:19,264,End,0,RENDERS/scenes/s49.mp4

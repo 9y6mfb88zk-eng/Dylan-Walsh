@@ -15,7 +15,20 @@ Erythra is a fictional desert planet with no oceans, no rivers and almost no rai
 Everything here is invented. The planet, its animals and its history are speculative fiction, guided by real ideas about evolution and geology.
 
 CHAPTERS
-@@CHAPTERS@@
+0:00 The animal that carries a sea
+0:37 Erythra, a world without oceans
+0:51 Year zero: before life
+1:57 The first cell
+2:52 Into the light
+3:18 The six-armed swimmer
+3:56 The first steps on land
+4:37 Armour, wings and a false flower
+5:28 Giants
+6:03 The hunt
+6:40 Night at the spring
+7:01 The sky goes dark
+7:37 The same places, five billion years later
+8:20 Footprints
 
 WORLDSEED
 Imagine a world. Watch it evolve.

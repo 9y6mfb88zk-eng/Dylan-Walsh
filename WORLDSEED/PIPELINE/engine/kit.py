@@ -44,7 +44,7 @@ def move(T, e0, e1, a0, a1, f0=40, f1=None, mid=None, roll=(0, 0), shake=.0, ein
 
 class Shot:
     def __init__(s, name, T_, cam, light='gold', sun=(-.6, .6, .3), pal='dune', casc=(16, 70, 420), **env):
-        s.name, s.T, s.pal = name, T_, dict(PAL[pal]); s.sc = Scene(); s.sc.cam = cam; s.cam = cam; s.sc.env.update(LIGHT[light]); s.sc.env['uSun'] = norm(sun); s.sc.env.update(env); s.sc.casc = casc; s.H = None; s.actors = []; s.feet = []; s.cues = []
+        s.name, s.T, s.pal = name, T_, dict(PAL[pal]); s.sc = Scene(); s.sc.cam = cam; s.cam = cam; s.sc.env.update(LIGHT[light]); s.sc.env['uSun'] = norm(sun); s.sc.env.update(env); s.sc.casc = casc; s.H = None; s.actors = []; s.feet = []; s.cues = []; s.N = []
     def terrain(s, H, mat='TERRAIN', **k): 
         s.H = H; clear = k.pop('clear', .6); clear and s.lift(clear); u = dict(s.pal); u.update(k.pop('u', {})); m = T.build(H, s.cam, s.T, **k); s.sc.draws.append(Draw(m, mat, u=u)); return s
     def lift(s, clear):
