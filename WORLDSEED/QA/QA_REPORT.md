@@ -9,6 +9,8 @@ Film: `EXPORT/WORLDSEED_We_Let_a_Desert_Planet_Evolve_for_5_Billion_Years_1080p.
 | Check | Result |
 |---|---|
 | Picture | H.264, 1920 x 1080, 24 fps, 4:2:0 |
+| Size and bitrate | 459 MB, 7.0 Mbit/s |
+| Compression loss | SSIM 0.985 on average against the near-lossless master, 0.958 in the worst sampled frame (one frame per second compared) |
 | Sound | AAC, 48 kHz, stereo |
 | Length | 8:46.79; picture and sound match to within 1 ms |
 | Frames | 12,643 of 12,643 |
@@ -32,7 +34,7 @@ Film: `EXPORT/WORLDSEED_We_Let_a_Desert_Planet_Evolve_for_5_Billion_Years_1080p.
 ## Checked by eye
 
 - Every shot: 16 evenly spaced frames, plus a frame-to-frame scan of every frame.
-- The first complete export: one frame every 1.5 seconds from start to end. After that only scene 38 and the species labels changed. Scene 38 was inspected again, as were the labels of two species, and every transition was inspected in the final export.
+- The first complete export: one frame every 1.5 seconds from start to end. After that only scene 38 and the species labels changed. Scene 38 was inspected again, as were the labels of three species and every transition. The delivered file is a smaller encode of that same picture; the automated scan was repeated on it, and sample frames were inspected at full size.
 - This was done from still frames and measurements, not by watching in real time.
 
 ## Found and fixed
