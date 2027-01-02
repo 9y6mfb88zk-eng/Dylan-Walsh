@@ -19,7 +19,7 @@ def main():
         return out
     R['black_runs_over_0.25s'] = runs(m < 2.2, 6); R['frozen_runs_over_0.4s'] = runs(d < .004, 10); cuts = {round(q['t0']*24) for q in tl}; near = lambda i: any(abs(i-k) <= 1 for k in cuts)
     dd = np.abs(np.diff(m)); R['sudden_brightness_jumps'] = [(round((i+1)/24, 2), round(float(dd[i]), 1)) for i in np.nonzero(dd > 9)[0] if not near(i+1)]
-    med = np.array([np.median(d[max(0, i-6):i+7]) for i in range(len(d))]); R['single_frame_glitches'] = [(round(i/24, 2), round(float(d[i]), 1)) for i in np.nonzero((d > 6*med+2.5))[0] if not near(i)]
+    med = np.array([np.median(d[max(0, i-6):i+7]) for i in range(len(d))]); R['single_frame_glitches'] = [(round(i/24, 2), round(float(d[i]), 1)) for i in np.nonzero((d > 2.2*med+.6))[0] if not near(i)]
     json.dump(R, open(edit.ROOT+'QA/measurements.json', 'w'), indent=1); print(json.dumps(R, indent=1))
 def sheets(step=1.5, per=48):
     """contact sheets covering the whole film, one frame every `step` seconds"""
