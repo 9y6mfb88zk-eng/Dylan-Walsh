@@ -416,8 +416,8 @@
 - **Narration:** "The herd only has to last for five."
 - **Environment:** Open dunes
 - **Creatures:** Adults close ranks; skerrows give up
-- **Camera:** Low and wide, feet of giants
-- **Animation:** Adults step in front of the calf
+- **Camera:** Low and wide, looking up at the giant
+- **Animation:** Lead adult lowers its head and bellows over the calf
 - **Lighting:** Dust glow
 - **Sound:** Bellow, heavy steps
 - **Transition out:** Dip through black (1.2 s)

@@ -15,7 +15,8 @@
 | `BLENDER/` | Rigged creature and plant models (`.blend`) |
 | `BRAND/` | Colours, fonts, rules |
 | `PIPELINE/` | Everything that makes the film: renderer, shots, score, sound, mix, edit |
-| `QA/` | Quality report |
+| `QA/`, `PRODUCTION_REPORT.md` | Quality report, production status |
+| `ENVIRONMENTS/`, `GRAPHICS/`, `EDIT/` | Location stills, on-screen graphics, cut list and edit file |
 | `AUDIO/`, `RENDERS/` | Generated files, rebuilt by the pipeline |
 
 ## How it was made
