@@ -30,10 +30,11 @@ class Swimmer:
             pos = PA[N[f'g{g}_0']].copy(); a = g*2.094+.5
             for i in range(12): j = N[f'g{g}_{i}']; am = .16+.05*i; d = np.array([-1, am*math.sin(w*2-i*.75+g*.5)+.10*math.cos(a), am*math.cos(w*2-i*.75+g*.5)+.10*math.sin(a)]); PA[j] = pos; pos = pos+R @ (d/np.linalg.norm(d))*c.L[j]*k; PB[j] = pos
         return c.skin(PA, PB, PU, scale=k)
+SPLIT = .85     # half the distance between daughters when the waist closes (their radius is .84, so they part cleanly)
 def splitter(nx=72, na=40, col=(.20, .78, .92), em=.05, rim=.5):
     """cell of revolution whose waist pinches in two as s goes 0..1. returns mesh, f(s)->pos,nrm (local)"""
     u = np.linspace(0, 1, nx); a = np.linspace(0, 2*np.pi, na, endpoint=False); m = grid_mesh(np.zeros((nx, na, 3))+np.random.rand(nx, na, 3), True); n = nx*na; m.col = np.tile(np.array([*col, 1], 'f4'), (n, 1)); m.ext = np.tile(np.array([rim, 0, em, 0], 'f4'), (n, 1))
     def f(s):
-        L = .62*smooth(0, 1, s); r0 = 1-.16*s; x = (L+r0)*np.cos(np.pi*(1-u)); d1 = r0**2-(x-L)**2; d2 = r0**2-(x+L)**2; R = np.sqrt(np.maximum(np.maximum(d1, d2), 1e-5)); neck = np.sqrt(max(r0**2-L**2*.9, .0))*(1-s)**.5; br = np.maximum(R, neck*np.exp(-(x/.5)**2)) if s < .98 else R; br = np.where(np.abs(x) < L*.8, br*(1-.55*smooth(.3, 1, s)*np.exp(-(x/.22)**2)), br); k = 1+.015*np.sin(a*7)
+        L = SPLIT*smooth(0, 1, s); r0 = 1-.16*s; x = (L+r0)*np.cos(np.pi*(1-u)); d1 = r0**2-(x-L)**2; d2 = r0**2-(x+L)**2; R = np.sqrt(np.maximum(np.maximum(d1, d2), 1e-5)); neck = np.sqrt(max(r0**2-L**2*.9, .0))*max(1-s, 0); br = np.maximum(R, neck*np.exp(-(x/.5)**2)); br = np.where(np.abs(x) < L*.8, br*(1-.55*smooth(.3, 1, s)*np.exp(-(x/.22)**2)), br); k = 1+.015*np.sin(a*7)
         P = np.stack([np.broadcast_to(x[:, None], (nx, na)), br[:, None]*np.cos(a)*k, br[:, None]*np.sin(a)*k], -1).reshape(-1, 3); return P, calc_normals(P, m.idx)
     return m, f

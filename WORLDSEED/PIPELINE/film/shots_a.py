@@ -152,13 +152,15 @@ def s15():
     grow(None, 0, np.array([1., 0, 0]), -9)
     def wpos(node, t):
         if node is None: return np.array([0, 0, .5+.12*math.sin(t*.7)])
-        par, d, ts, lvl = node; spread = 1+.50*(1-math.exp(-max(t-ts-1.5, 0)*.55)); return wpos(par, t)+d*ease((t-ts)/1.5)*spread*1.0
+        par, d, ts, lvl = node; a0 = MI.SPLIT*.93**lvl; x = max(t-ts-1.5, 0); return wpos(par, t)+norm(d)*(a0+(1.18-a0)*(1-math.exp(-.4*x*x/(1+.6*x))))     # starts exactly where the parent's two halves ended
     mut = np.array([.95, .45, .20]); 
     for i, (pos, ax, t0, t1, lvl) in enumerate(rel):
         col = (.20, .78, .92) if i != len(rel)-9 and not (lvl == 5 and i % 7 == 3) else (1., .42, .16); m, f = MI.splitter(56, 32, col, .05, .55); m2, f2 = MI.splitter(30, 20, (.95, .30, .12) if col[0] < .5 else (.3, .9, .8), .55, .6); R = np.stack([ax, norm(np.cross(ax, (0.1, .3, .9))), np.cross(ax, norm(np.cross(ax, (0.1, .3, .9))))], 1)
         for mm, ff, k in ((m, f, 1.), (m2, f2, .36)):
             d = Draw(mm, 'GHOST', two=True, u=dict(uGhost=(1.25, .22, 2.4, 0)), vis=(t0, t1+1.5)); sz = 1.0*.93**lvl
-            def dyn(t, ff=ff, k=k, pos=pos, R=R, t0=t0, t1=t1, sz=sz): q, n = ff(ease((t-t1)/1.5)); w = 1+.03*np.sin(q[:, :1]*3+t*2.5); kk = k; L = .62*ease((t-t1)/1.5); q = q.copy(); q[:, 0] = np.sign(q[:, 0])*np.maximum(np.abs(q[:, 0])-0, 0); c_ = np.sign(q[:, :1])*np.array([[L, 0, 0]]); q = c_+(q-c_)*kk if L > .01 else q*kk; return wpos(pos, t)+(q*w*sz) @ R.T, n @ R.T
+            def dyn(t, ff=ff, k=k, pos=pos, R=R, t0=t0, t1=t1, sz=sz):
+                e = ease((t-t1)/1.5); q, n = ff(e); q = q.copy(); b = math.exp(-max(t-t0, 0)*1.6) if t0 > 0 else 0.; w = 1+.03*(1-b)*(1-e)*np.sin(q[:, :1]*3+t*2.5)     # wobble fades in after birth, out before division
+                c_ = np.sign(q[:, :1])*np.array([[MI.SPLIT*smooth(0, 1, e), 0, 0]]); q[:, 1:] *= 1-(k < 1)*smooth(.2, 1, e)*np.exp(-(q[:, :1]/.2)**4); q = c_+(q-c_)*k; return wpos(pos, t)+(q*w*sz*(1-(1-.84/.93)*b)) @ R.T, n @ R.T
             d.dyn = dyn; s.sc.ghosts.append(d)
     s.dust(600, 30, (.015, .05), (.45, .9, 1.), .45, wind=(.12, .05, .08), h=14); s.N = [('16', 1.1)]; return s
 @shot
