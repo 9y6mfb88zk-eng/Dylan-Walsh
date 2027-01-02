@@ -47,5 +47,5 @@ Every animal on Erythra has six limbs, because they all descend from the same si
 - Category: Science & Technology (or Film & Animation)
 - Made for kids: No
 - Captions: upload `SCRIPT/captions.srt` (English)
-- Thumbnail: `THUMBNAILS/concept_A.png`
+- Thumbnail: `THUMBNAILS/concept_C.png` (illustrated look; `concept_A.png` is the calmer alternative)
 - Disclosure: read YouTube's current "altered or synthetic content" question when uploading. The film is clearly stylised fiction, but it does use a synthetic narration voice.

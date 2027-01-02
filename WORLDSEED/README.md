@@ -7,7 +7,7 @@
 | Folder | Contents |
 |---|---|
 | `EXPORT/` | YouTube upload sheet. The finished MP4 lands here but is too large for GitHub, so it is not in the repository |
-| `THUMBNAILS/` | Two concepts; A is the chosen one |
+| `THUMBNAILS/` | Three concepts; C (illustrated) is the chosen one |
 | `SCRIPT/` | Narration script, storyboard and shot list, captions |
 | `WORLD/` | Planet design, five-billion-year timeline, food web |
 | `RESEARCH/` | Scientific assumptions and deliberate liberties |

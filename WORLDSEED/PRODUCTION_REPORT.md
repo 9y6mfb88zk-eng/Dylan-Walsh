@@ -9,7 +9,7 @@
 | 50 shots rendered at 1920 x 1080 | Done |
 | Narration, score, sound design, mix | Done |
 | Edit and transitions | Done |
-| Two thumbnails, one chosen | Done |
+| Three thumbnails, one chosen | Done |
 | YouTube text and chapters | Done |
 | Export and quality check | Done, see `QA/QA_REPORT.md` |
 | Listening check by a person | **Still to do** |
