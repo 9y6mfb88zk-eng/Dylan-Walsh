@@ -40,7 +40,7 @@ python assemble.py         # transitions and picture edit
 cd ../audio
 python music.py && python sfx.py && python mix.py
 cd ../film
-python export.py           # final MP4
+python export.py           # final MP4, about 377 MB; "python export.py 9000" for a larger, higher-quality file
 ```
 
 **On Windows 11:** in `engine/renderer.py` remove `backend='egl'` from `create_standalone_context`, because EGL is only for Linux. This has not been tested on Windows.

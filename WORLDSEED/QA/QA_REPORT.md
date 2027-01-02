@@ -9,8 +9,8 @@ Film: `EXPORT/WORLDSEED_We_Let_a_Desert_Planet_Evolve_for_5_Billion_Years_1080p.
 | Check | Result |
 |---|---|
 | Picture | H.264, 1920 x 1080, 24 fps, 4:2:0 |
-| Size and bitrate | 459 MB, 7.0 Mbit/s |
-| Compression loss | SSIM 0.985 on average against the near-lossless master, 0.958 in the worst sampled frame (one frame per second compared) |
+| Size and bitrate | 377 MB, 5.7 Mbit/s, two-pass |
+| Compression loss | SSIM 0.986 on average against the near-lossless master, 0.971 in the worst sampled frame (one frame per second compared) |
 | Sound | AAC, 48 kHz, stereo |
 | Length | 8:46.79; picture and sound match to within 1 ms |
 | Frames | 12,643 of 12,643 |
