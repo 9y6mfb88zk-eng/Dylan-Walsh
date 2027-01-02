@@ -1,7 +1,7 @@
 """Picture assembly with transitions. Resumable by reel.
    python assemble.py               all reels -> RENDERS/reels/NN.mp4, then RENDERS/picture.mp4
    python assemble.py --draft       use whatever shots exist (missing ones are reported and skipped only in draft)"""
-import os, sys, subprocess, numpy as np, cv2, edit
+import os, sys, subprocess, numpy as np, cv2, edit; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from engine.noise import fbm
 W, H = 1920, 1080; OUT = edit.ROOT+'RENDERS/reels/'; os.makedirs(OUT, exist_ok=True)
 class Reader:

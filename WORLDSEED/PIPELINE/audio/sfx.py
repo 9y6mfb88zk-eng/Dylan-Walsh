@@ -43,7 +43,7 @@ def steps():
         for i, (t, p, z) in enumerate(ev):
             e = E[min(int(t*2), len(E)-1)]; d = max(1.5, np.linalg.norm(np.array(p[:3])-e[:3])); g = min(1.1, (3+14*z)/d)*(.55 if c['k'] in ('s37', 's38', 's36') and z < .5 else 1); q = math.sin(i*2.7)*.35
             if g > .04: fx.put(c['t0']+t-c['start'], pan(step(z, i), q), g*.40*min(1., .35+z))
-        for t in m.get('drips', []): fx.put(c['t0']+float(t), drip(i := int(t*10)), .5)
+        for t in [q for q in m.get('drips', []) if q >= 0]: fx.put(c['t0']+float(t), drip(i := int(t*10)), .5)
 def drip(seed): r = np.random.default_rng(seed); n = int(.5*SR); t = np.arange(n)/SR; f = r.uniform(700, 1300); return pan((np.sin(6.283*(f*t+1500*t*t))*np.exp(-t*26)+.4*np.sin(6.283*f*2.3*t)*np.exp(-t*50))*.5, r.uniform(-.6, .6))
 def voice(f, d, seed=0, form=(300, 750, 1500), rough=.3, noise=.15, vib=4.):
     """creature voice: glottal pulse train with a pitch contour f (list) through a vocal tract"""
